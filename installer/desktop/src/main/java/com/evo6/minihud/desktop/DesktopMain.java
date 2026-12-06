@@ -511,6 +511,13 @@ public class DesktopMain {
         logSection.setOpaque(false);
         logSection.add(section("실시간 로그"), BorderLayout.NORTH);
         logSection.add(logSp, BorderLayout.CENTER);
+        JPanel logBtns = row();
+        logBtns.setBorder(new EmptyBorder(6, 0, 0, 0));
+        logBtns.add(button("로그 저장", BTN, e -> saveLog()));
+        logBtns.add(Box.createHorizontalStrut(8));
+        logBtns.add(button("로그 지우기", BTN, e -> { if (logArea != null) logArea.setText(""); }));
+        logBtns.add(Box.createHorizontalGlue());
+        logSection.add(logBtns, BorderLayout.SOUTH);
         logSection.setPreferredSize(new Dimension(360, 500));
         logSection.setMinimumSize(new Dimension(300, 200));
 
@@ -757,6 +764,24 @@ public class DesktopMain {
         if (logSection != null) logSection.setVisible(false);
         mainLayout.show(mainStack, "home");
         restack();
+    }
+
+    /** 실시간 로그를 텍스트 파일로 저장. */
+    private void saveLog() {
+        if (logArea == null) return;
+        String ts = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("로그 저장");
+        fc.setSelectedFile(new File("mini-installer-log-" + ts + ".txt"));
+        if (fc.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        File f = fc.getSelectedFile();
+        try {
+            java.nio.file.Files.write(f.toPath(), logArea.getText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            log("· 로그를 저장했습니다: " + f.getAbsolutePath());
+        } catch (Exception ex) {
+            log("· 로그 저장 실패: " + ex.getMessage());
+            JOptionPane.showMessageDialog(frame, "로그 저장 실패: " + ex.getMessage(), "오류", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     /** 프로그램 종료(확인 후). */
