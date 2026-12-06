@@ -166,6 +166,13 @@ public class MainActivity extends Activity {
         appTitle.setTextSize(17f);
         head.addView(appTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // 상단 초보용/전문가용 전환(항상 보임)
+        Button btnUpd = button("업데이트 확인", CARD2, v -> { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); });
+        btnUpd.setTextSize(12f);
+        btnUpd.setPadding(dp(10), dp(6), dp(10), dp(6));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ulp.rightMargin = dp(4);
+        btnUpd.setLayoutParams(ulp);
+        head.addView(btnUpd);
         tabBeginner = modeButton("초보용", false);
         tabExpert = modeButton("전문가용", true);
         head.addView(tabBeginner);
