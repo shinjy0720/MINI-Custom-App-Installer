@@ -399,7 +399,20 @@ public class MainActivity extends Activity {
 
         // --- 진행 로그 ---
         LinearLayout c5 = card();
-        c5.addView(sectionLabel("진행 로그"));
+        LinearLayout logHead = new LinearLayout(this);
+        logHead.setOrientation(LinearLayout.HORIZONTAL);
+        logHead.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView logLbl = sectionLabel("진행 로그");
+        logHead.addView(logLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button btnLogCopy = button("로그 복사", CARD2, v -> copyLogNow());
+        Button btnLogSave = button("로그 저장", CARD2, v -> saveLogNow());
+        LinearLayout.LayoutParams lhb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lhb.leftMargin = dp(6); lhb.topMargin = 0;
+        btnLogCopy.setLayoutParams(lhb);
+        btnLogSave.setLayoutParams(lhb);
+        logHead.addView(btnLogCopy);
+        logHead.addView(btnLogSave);
+        c5.addView(logHead);
         logView = new TextView(this);
         logView.setTextColor(TEXT);
         logView.setTextSize(12.5f);
@@ -2393,6 +2406,40 @@ public class MainActivity extends Activity {
     /** 로그를 다운로드 폴더에 저장(가능하면), 아니면 앱 폴더에. 사용자용 위치 문자열 반환. */
     private String saveLog(byte[] data, String prefix) throws Exception {
         return saveToDownloads(prefix + "-hud-" + System.currentTimeMillis() + ".log", "text/plain", data);
+    }
+
+    /** 현재 진행 로그 전체를 다운로드 폴더에 .log 파일로 저장. */
+    private void saveLogNow() {
+        final String text = logView == null ? "" : logView.getText().toString();
+        if (text.trim().isEmpty()) { toast("저장할 로그가 없습니다."); return; }
+        new Thread(() -> {
+            try {
+                String name = "mini-installer-" + logStamp() + ".log";
+                String where = saveToDownloads(name, "text/plain", text.getBytes("UTF-8"));
+                runOnUiThread(() -> { log("· 로그 저장됨: " + where); toast("로그 저장: " + where); });
+            } catch (Exception ex) {
+                runOnUiThread(() -> { log("· 로그 저장 실패: " + ex.getMessage()); toast("로그 저장 실패: " + ex.getMessage()); });
+            }
+        }).start();
+    }
+
+    /** 현재 진행 로그 전체를 클립보드에 복사. */
+    private void copyLogNow() {
+        String text = logView == null ? "" : logView.getText().toString();
+        if (text.trim().isEmpty()) { toast("복사할 로그가 없습니다."); return; }
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("MINI 설치 로그", text));
+            toast("로그를 복사했습니다.");
+        } catch (Exception ex) { toast("복사 실패: " + ex.getMessage()); }
+    }
+
+    private String logStamp() {
+        return new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date());
+    }
+
+    private void toast(String m) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show());
     }
 
     /** 파일을 다운로드 폴더에 저장(가능하면), 아니면 앱 폴더에. 사용자용 위치 문자열 반환. */
