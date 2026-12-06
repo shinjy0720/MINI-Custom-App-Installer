@@ -1456,6 +1456,12 @@ public class DesktopMain {
         if (mode() == DesktopNet.MODE_WIRED && kind != KIND_ENTRY && verifyHu(DesktopNet.HU_LINK_LOCAL_PREFIX + "99", port, pw, kind))
             return DesktopNet.HU_LINK_LOCAL_PREFIX + "99";
         boolean wired = mode() == DesktopNet.MODE_WIRED;
+        if (wired) {
+            java.util.List<String> ifs = DesktopNet.ifaceIPv4();
+            log("· 현재 어댑터 주소: " + (ifs.isEmpty() ? "(없음)" : String.join(", ", ifs)));
+            boolean hasLL = ifs.stream().anyMatch(s -> s.contains("=169.254."));
+            if (!hasLL) log("·   ⚠ ENET 어댑터에 169.254 주소가 없습니다 → 헤드유닛으로 가는 경로가 없어 못 찾습니다.");
+        }
         java.util.List<String> own = DesktopNet.localIPv4(mode());
         java.util.LinkedHashSet<String> prefSet = new java.util.LinkedHashSet<>();
         for (String ip : own) {

@@ -87,6 +87,25 @@ final class DesktopNet {
                 || s.contains("wireless") || s.contains("802.11");
     }
 
+    /** 진단용: 현재 올라온 모든 인터페이스의 IPv4 를 "이름=IP(유/무선)" 로. */
+    static List<String> ifaceIPv4() {
+        List<String> out = new ArrayList<>();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String nm;
+                try { nm = ni.getDisplayName(); } catch (Exception e) { nm = ni.getName(); }
+                if (nm == null || nm.isEmpty()) nm = ni.getName();
+                if (nm.length() > 28) nm = nm.substring(0, 28);
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (a instanceof Inet4Address)
+                        out.add(nm + "=" + a.getHostAddress() + (isWireless(ni) ? "(무선)" : "(유선)"));
+                }
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
     static List<String> localIPv4(int mode) {
         List<String> match = new ArrayList<>(), all = new ArrayList<>();
         try {
