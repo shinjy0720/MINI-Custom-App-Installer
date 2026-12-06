@@ -238,6 +238,7 @@ public class DesktopMain {
         }, "access-poll").start();
     }
     private volatile boolean busy;
+    private volatile String lastError;   // 직전 비동기 작업 실패 사유(성공이면 null) — 대화형 흐름 제어용
 
     private static String UI_FONT = null;   // 번들 글꼴(마루부리) 로드되면 그 패밀리 이름
 
@@ -528,36 +529,37 @@ public class DesktopMain {
         // 오른쪽: 실시간 로그
         workCol.add(logSection, BorderLayout.EAST);
 
-        // 가운데(초보): 챗 + 단계 컨트롤 + 액션
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
-        center.setOpaque(false);
-        center.setBorder(new EmptyBorder(10, 0, 0, 0));
-
+        // 가운데(초보): 대화형 챗만. 설치 컨트롤(시작전확인·연결·릴리스·동작)은 전문가 뷰에 상주(대화가 뒤에서 조작).
+        // 채팅 패널은 가운데를 꽉 채우고(고정 배경), 메시지는 그 안에서 위→아래로 쌓이며 넘칠 때만 내부 스크롤.
         chatArea = new JPanel();
         chatArea.setLayout(new BoxLayout(chatArea, BoxLayout.Y_AXIS));
         chatArea.setOpaque(false);
-        chatArea.setBorder(new EmptyBorder(10, 12, 10, 12));
-        JPanel chatBox = new JPanel(new BorderLayout());   // 스크롤 없이 위에서부터 쌓이는 챗 상자(전체 세로 스크롤은 centerScroll 이 담당)
+        chatArea.setBorder(new EmptyBorder(14, 14, 14, 14));
+        JPanel chatTop = new JPanel(new BorderLayout());   // chatArea를 위쪽에 고정(세로로 안 늘어나게)
+        chatTop.setOpaque(false);
+        chatTop.add(chatArea, BorderLayout.NORTH);
+        chatScroll = new JScrollPane(chatTop, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        chatScroll.setBorder(null);
+        chatScroll.setOpaque(false);
+        chatScroll.getViewport().setOpaque(false);
+        chatScroll.getVerticalScrollBar().setUnitIncrement(24);
+        JPanel chatBox = new JPanel(new BorderLayout());   // 가운데를 채우는 채팅 패널(배경+테두리)
         chatBox.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
         chatBox.setBackground(CARD);
-        chatBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        chatBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        chatBox.add(chatArea, BorderLayout.NORTH);
-        center.add(chatBox);
-        center.add(Box.createVerticalStrut(12));
+        chatBox.add(chatScroll, BorderLayout.CENTER);
+        beginnerView = chatBox;
 
-        // 단계별 컨트롤: 준비(시작전확인) / 연결 / 기능설치(기능바+본문) / 마무리
+        // 설치 컨트롤(전문가 뷰에 상주) = 기능바 + 기능 본문
         JPanel installStep = new JPanel();
         installStepRef = installStep;
         installStep.setLayout(new BoxLayout(installStep, BoxLayout.Y_AXIS));
         installStep.setOpaque(false);
         installStep.setAlignmentX(Component.LEFT_ALIGNMENT);
-        featureBar = row();                 // 이 차의 기능 버튼(selectCar 에서 채움)
+        featureBar = row();
         installStep.add(featureBar);
-        installStep.add(subLabel);          // 선택한 기능 설명
+        installStep.add(subLabel);
         installStep.add(Box.createVerticalStrut(6));
-        featLayout = new CardLayout();      // 기능별 본문(보이는 기능 높이에 맞춤)
+        featLayout = new CardLayout();
         featPanes = new JPanel(featLayout) {
             @Override public Dimension getPreferredSize() {
                 Dimension d = super.getPreferredSize();
@@ -579,54 +581,33 @@ public class DesktopMain {
         featPanes.add(cphud, String.valueOf(TAB_CPHUD));
         installStep.add(featPanes);
 
-        JPanel doneStep = new JPanel();     // 마무리(안내는 챗로)
-        doneStep.setOpaque(false);
-        doneStep.setPreferredSize(new Dimension(10, 0));
-
-        stepLayout = new CardLayout();      // 보이는 단계 높이에 맞춤
-        stepHolder = new JPanel(stepLayout) {
-            @Override public Dimension getPreferredSize() {
-                Dimension d = super.getPreferredSize();
-                for (Component c : getComponents()) if (c.isVisible()) {
-                    Insets in = getInsets();
-                    return new Dimension(d.width, c.getPreferredSize().height + in.top + in.bottom);
-                }
-                return d;
-            }
-            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
-        };
-        stepHolder.setOpaque(false);
-        stepHolder.setAlignmentX(Component.LEFT_ALIGNMENT);
         startCardRef = startCard; connCardRef = connCard;
-        stepHolder.add(startCard, "prep");     // 시작 전 확인
-        stepHolder.add(connCard, "connect");   // 연결
-        stepHolder.add(installStep, "install");
-        stepHolder.add(doneStep, "done");
-        center.add(stepHolder);
-
-        // 가운데: 초보(마법사) ↔ 전문가(한 화면) 전환
-        beginnerView = center;
         expertView = new JPanel();
         expertView.setLayout(new BoxLayout(expertView, BoxLayout.Y_AXIS));
         expertView.setOpaque(false);
         expertView.setBorder(new EmptyBorder(10, 0, 0, 0));
-        modeLayout = new CardLayout();
-        modeStack = new JPanel(modeLayout);
-        modeStack.setOpaque(false);
-        modeStack.add(beginnerView, "beginner");
-        modeStack.add(expertView, "expert");
-        // 가운데: 창을 크게 잡아 보통은 다 보이고, 내용이 창보다 길 때만(예: NBT) 내부 스크롤. 로그는 별도 박스 스크롤.
-        centerScroll = new JScrollPane(modeStack, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        expertView.add(startCard);
+        expertView.add(Box.createVerticalStrut(10));
+        expertView.add(connCard);
+        expertView.add(Box.createVerticalStrut(12));
+        expertView.add(installStep);
+
+        // 전문가 뷰는 위쪽 고정 + 자체 스크롤(NBT처럼 길어질 때만)
+        JPanel expertTop = new JPanel(new BorderLayout());
+        expertTop.setOpaque(false);
+        expertTop.add(expertView, BorderLayout.NORTH);
+        centerScroll = new JScrollPane(expertTop, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         centerScroll.setBorder(null);
         centerScroll.setOpaque(false);
         centerScroll.getViewport().setOpaque(false);
         centerScroll.getVerticalScrollBar().setUnitIncrement(24);
-        workCol.add(centerScroll, BorderLayout.CENTER);
 
-        // 단계 액션 버튼(하단 고정, goStep 에서 채움)
-        actionRow = row();
-        actionRow.setBorder(new EmptyBorder(8, 0, 0, 0));
-        workCol.add(actionRow, BorderLayout.SOUTH);
+        modeLayout = new CardLayout();
+        modeStack = new JPanel(modeLayout);
+        modeStack.setOpaque(false);
+        modeStack.add(beginnerView, "beginner");   // 채팅 패널(자체 내부 스크롤)
+        modeStack.add(centerScroll, "expert");     // 전문가 뷰(자체 스크롤)
+        workCol.add(modeStack, BorderLayout.CENTER);
 
         // ====== 차 고르기(HOME) 화면: 카드 선택 ======
         JPanel homeCol = new JPanel();
@@ -767,18 +748,17 @@ public class DesktopMain {
         restack();
     }
 
-    /** 차를 골라 작업(대화형 마법사) 화면으로 들어간다. 첫 기능을 준비하고 1단계부터 안내한다. */
+    /** 차를 골라 작업 화면으로. 초보=대화 시작, 전문가=컨트롤 화면. */
     private void selectCar(int car) {
         curCar = car;
         workHeaderLabel.setText("내 차: " + carName(car));
         int[] fs = carFeatures(car);
         if (logSection != null) logSection.setVisible(true);
-        selectFeature(fs.length > 0 ? fs[0] : TAB_HUD);   // 설치 단계에서 보일 첫 기능 준비
+        selectFeature(fs.length > 0 ? fs[0] : TAB_HUD);   // 기본 기능 준비(전문가 뷰 + curTab)
         if (chatArea != null) chatArea.removeAll();       // 새 대화 시작
         mainLayout.show(mainStack, "work");
-        wizStep = -1;
-        if (expertMode) setMode(true);                    // 토글이 전문가면 전문가 화면으로
-        else { modeLayout.show(modeStack, "beginner"); sidebarRef.setVisible(true); goStep(0); }
+        if (expertMode) setMode(true);
+        else { sidebarRef.setVisible(true); modeLayout.show(modeStack, "beginner"); convStart(); }
     }
 
     /** 왼쪽 진행 단계 사이드바(준비 → 연결 → 기능 설치 → 마무리). */
@@ -827,11 +807,10 @@ public class DesktopMain {
         return side;
     }
 
-    /** 마법사 단계 이동: 단계 컨트롤 전환 + 사이드바 강조 + 안내 말풍선 + 액션 버튼. */
-    private void goStep(int n) {
-        if (n < 0 || n >= STEP_KEYS.length || stepHolder == null) return;
+    /** 사이드바 진행 단계 강조(0 준비 · 1 연결 · 2 기능 설치 · 3 마무리). */
+    private void updateSidebar(int n) {
         wizStep = n;
-        stepLayout.show(stepHolder, STEP_KEYS[n]);
+        if (stepRows == null) return;
         for (int i = 0; i < stepRows.length; i++) {
             boolean active = i == n, done = i < n;
             Color c = active ? ACCENT : done ? OK : TAB_UNSEL;
@@ -840,29 +819,263 @@ public class DesktopMain {
             stepNums[i].setText(done ? "✓" : String.valueOf(i + 1));
             stepTexts[i].setForeground(active ? TEXT : SUB);
         }
-        switch (n) {
-            case 0:
-                aiSay(carName(curCar) + " 작업을 시작할게요. 이 차는 SSH 가 이미 열려 있어야 해요(이 앱은 SSH 잠금 해제는 하지 않습니다). "
-                        + "차는 정차한 상태에서 시동(ACC)을 켜 주세요. 아래 두 가지에 체크하고 넘어가세요.");
-                setActions(button("다음: 연결 →", ACCENT, e -> goStep(1)));
-                break;
-            case 1:
-                aiSay("연결할 차례예요. 연결 방식(유선 ENET/USB · 무선 Wi-Fi OBD)을 고르고 '연결 / 상태확인'을 누르세요. "
-                        + "IP 는 비워두면 자동으로 찾습니다. 연결되면 '다음: 기능 설치'로 넘어가세요.");
-                setActions(button("← 준비로", BTN, e -> goStep(0)), button("다음: 기능 설치 →", ACCENT, e -> goStep(2)));
-                break;
-            case 2:
-                aiSay("이 차에서 할 수 있는 기능이에요. 위에서 기능을 고르면 설치 화면이 열려요. "
-                        + "'릴리스 불러오기'로 버전을 받고 설치하면 됩니다. 다 끝나면 '다음: 마무리'.");
-                setActions(button("← 연결로", BTN, e -> goStep(1)), button("다음: 마무리 →", ACCENT, e -> goStep(3)));
-                break;
-            case 3:
-                aiSay("끝났어요! 설치한 게 있으면 각 기능 화면의 '재부팅'으로 헤드유닛을 다시 시작하세요. "
-                        + "다른 기능도 설치하려면 '기능 설치'로 돌아가고, 다른 차면 '처음으로'를 누르세요.");
-                setActions(button("← 기능 설치로", BTN, e -> goStep(2)), button("처음으로", BTN, e -> showHome()));
-                break;
+    }
+
+    // ===================== 대화형(초보) 엔진 =====================
+
+    private static final class Choice { final String label; final Runnable act; Choice(String l, Runnable a) { label = l; act = a; } }
+    private Choice ch(String label, Runnable act) { return new Choice(label, act); }
+
+    /** 고를 수 있는 답 말풍선들(오른쪽). 하나 누르면 그 줄은 사라지고, 내 답 말풍선이 찍힌 뒤 동작 실행. */
+    private void choices(Choice... cs) {
+        if (chatArea == null) return;
+        final JPanel group = new JPanel();
+        group.setLayout(new BoxLayout(group, BoxLayout.Y_AXIS));
+        group.setOpaque(false);
+        group.setAlignmentX(Component.LEFT_ALIGNMENT);
+        for (Choice c : cs) {
+            final Choice cc = c;
+            JButton b = choiceBubble(c.label);
+            b.addActionListener(e -> {
+                if (busy) return;
+                chatArea.remove(group);
+                addBubble(cc.label, false);     // 내가 고른 답(오른쪽)
+                chatArea.revalidate(); chatArea.repaint();
+                cc.act.run();
+            });
+            JPanel line = new JPanel();
+            line.setLayout(new BoxLayout(line, BoxLayout.X_AXIS));
+            line.setOpaque(false);
+            line.setAlignmentX(Component.LEFT_ALIGNMENT);
+            line.setBorder(new EmptyBorder(3, 0, 3, 0));
+            line.add(Box.createHorizontalGlue());
+            line.add(b);
+            group.add(line);
         }
-        restack();
+        chatArea.add(group);
+        chatArea.revalidate();
+        chatArea.repaint();
+        chatScrollToBottom();
+    }
+
+    /** 선택지 말풍선(누를 수 있는 파란 둥근 버튼). */
+    private JButton choiceBubble(String label) {
+        final int arc = 16;
+        JButton b = new JButton(label) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                Color fill = TAB_SEL;
+                if (getModel().isPressed()) fill = fill.darker();
+                else if (getModel().isRollover()) fill = brighten(fill);
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
+                g2.setColor(Color.WHITE);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(getText(), (getWidth() - fm.stringWidth(getText())) / 2, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
+            }
+        };
+        b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false); b.setOpaque(false);
+        b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
+        b.setBorder(new EmptyBorder(10, 18, 10, 18));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setMaximumSize(new Dimension(520, 60));
+        return b;
+    }
+
+    /** 비동기 작업(연결·설치 등)을 돌리고, 끝나면(busy=false) onDone 실행. lastError 로 성공/실패 구분. */
+    private void convRun(Runnable trigger, Runnable onDone) {
+        lastError = null;
+        trigger.run();                       // bg(...) 가 busy=true 로 만든다
+        final javax.swing.Timer[] t = new javax.swing.Timer[1];
+        t[0] = new javax.swing.Timer(150, e -> {
+            if (!busy) { t[0].stop(); onDone.run(); }
+        });
+        t[0].setInitialDelay(300);
+        t[0].start();
+    }
+
+    // ===================== 대화 흐름 =====================
+
+    private void convStart() {
+        updateSidebar(0);
+        aiSay(carName(curCar) + " 작업을 시작할게요. 이 작업은 헤드유닛 고장 위험이 있고 책임은 본인에게 있어요. "
+                + "차는 정차한 채로 시동(ACC)을 켜 주세요. (SSH 는 이미 열려 있어야 해요.) 준비됐나요?");
+        choices(
+                ch("네, 확인했어요", () -> { ck1.setSelected(true); ck2.setSelected(true); refresh(); convConnMethod(); }),
+                ch("아니요 (처음으로)", this::showHome)
+        );
+    }
+
+    private void convConnMethod() {
+        updateSidebar(1);
+        aiSay("헤드유닛에 어떻게 연결할까요?");
+        choices(
+                ch("유선 (ENET/USB 케이블)", () -> { if (rbWired != null) rbWired.setSelected(true); convConnect(); }),
+                ch("무선 (Wi-Fi OBD)", () -> { if (rbWireless != null) rbWireless.setSelected(true); convConnect(); })
+        );
+    }
+
+    private void convConnect() {
+        aiSay("연결할게요. IP·포트·비밀번호는 자동으로 맞춰요. 잠깐만요…");
+        ipField.setText("");   // 자동 탐색
+        convRun(() -> { if (curTab == TAB_CPHUD) onCpStatus(); else onConnectStatus(); }, () -> {
+            boolean ok = lastError == null && hu != null && hu.alive();
+            connected = ok; if (connDot != null) connDot.repaint();
+            if (ok) { aiSay("연결됐어요 ✓"); convPickFeature(); }
+            else {
+                aiSay("연결이 안 됐어요" + (lastError != null ? " (" + lastError + ")" : "") + ". 어떻게 할까요?");
+                choices(ch("다시 연결", this::convConnect),
+                        ch("연결 방법 다시 고르기", this::convConnMethod),
+                        ch("처음으로", this::showHome));
+            }
+        });
+    }
+
+    private void convPickFeature() {
+        updateSidebar(2);
+        aiSay("무엇을 설치할까요?");
+        int[] fs = carFeatures(curCar);
+        Choice[] cs = new Choice[fs.length + 1];
+        for (int i = 0; i < fs.length; i++) {
+            final int idx = fs[i];
+            cs[i] = ch(featureName(idx) + " 설치", () -> { selectFeature(idx); convLoadRelease(); });
+        }
+        cs[fs.length] = ch("처음으로", this::showHome);
+        choices(cs);
+    }
+
+    private void convLoadRelease() {
+        aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요…");
+        convRun(this::convLoadReleasesForTab, () -> {
+            java.util.List<Ota.Release> rs = convReleaseList();
+            if (rs == null || rs.isEmpty()) {
+                aiSay("불러온 버전이 없어요" + (lastError != null ? " (" + lastError + ")" : "") + ". 인터넷을 확인하고 다시 해볼까요?");
+                choices(ch("다시 불러오기", this::convLoadRelease), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+                return;
+            }
+            aiSay("어떤 버전으로 설치할까요? (맨 위가 최신)");
+            int n = Math.min(rs.size(), 6);
+            Choice[] cs = new Choice[n + 1];
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                final Ota.Release r = rs.get(i);
+                cs[i] = ch(r.label() + (i == 0 ? "  (최신)" : ""), () -> { convSetReleaseIndex(idx); convConfirmInstall(r); });
+            }
+            cs[n] = ch("다른 기능", this::convPickFeature);
+            choices(cs);
+        });
+    }
+
+    private void convConfirmInstall(Ota.Release r) {
+        aiSay(featureName(curTab) + " · " + r.tag + " 을(를) 설치할까요?");
+        choices(
+                ch("설치할게요", this::convInstall),
+                ch("다른 버전", this::convLoadRelease),
+                ch("취소", this::convPickFeature)
+        );
+    }
+
+    private void convInstall() {
+        updateSidebar(2);
+        aiSay("설치를 시작할게요. 오른쪽 '실시간 로그'에 진행 상황이 나와요…");
+        convRun(this::convInstallForTab, () -> {
+            if (lastError == null) {
+                updateSidebar(3);
+                aiSay("설치가 끝났어요! ✓ 이제 어떻게 할까요?");
+                choices(
+                        ch("재부팅", this::convReboot),
+                        ch("복원 (되돌리기)", this::convUninstall),
+                        ch("다른 기능 설치", this::convPickFeature),
+                        ch("처음으로", this::showHome)
+                );
+            } else {
+                aiSay("설치 중 문제가 있었어요: " + lastError + ". 어떻게 할까요?");
+                choices(ch("다시 설치", this::convInstall), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+            }
+        });
+    }
+
+    private void convReboot() {
+        aiSay("헤드유닛을 재부팅할게요…");
+        convRun(this::convRebootForTab, () -> {
+            aiSay("재부팅을 보냈어요. 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?");
+            choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    private void convUninstall() {
+        aiSay("방금 설치한 걸 되돌릴게요…");
+        convRun(this::convUninstallForTab, () -> {
+            aiSay(lastError == null ? "순정으로 되돌렸어요 ✓ 더 할까요?" : "되돌리는 중 문제가 있었어요: " + lastError);
+            choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    // ===================== 탭별 디스패치(기존 핸들러 재사용) =====================
+
+    private void convLoadReleasesForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaLoadReleases(); break;
+            case TAB_NBT:   onNbtLoadReleases(); break;
+            case TAB_ENTRY: onEntryLoadReleases(); break;
+            case TAB_GAUGE: onGaugeLoadReleases(); break;
+            case TAB_CPHUD: onCpLoadReleases(); break;
+            default:        onLoadReleases(); break;
+        }
+    }
+
+    private java.util.List<Ota.Release> convReleaseList() {
+        switch (curTab) {
+            case TAB_AA:    return aaReleases;
+            case TAB_NBT:   return nbtReleases;
+            case TAB_ENTRY: return entryReleases;
+            case TAB_GAUGE: return gaugeReleasesKo;
+            case TAB_CPHUD: return cphudReleases;
+            default:        return releases;
+        }
+    }
+
+    private void convSetReleaseIndex(int i) {
+        JComboBox<String> c = curTab == TAB_AA ? aaReleaseCombo : curTab == TAB_NBT ? nbtReleaseCombo
+                : curTab == TAB_ENTRY ? entryReleaseCombo : curTab == TAB_GAUGE ? gaugeReleaseCombo
+                : curTab == TAB_CPHUD ? cphudReleaseCombo : releaseCombo;
+        if (c != null && i >= 0 && i < c.getItemCount()) c.setSelectedIndex(i);
+    }
+
+    private void convInstallForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaInstall(); break;
+            case TAB_NBT:   onNbtInstall(); break;
+            case TAB_ENTRY: onEntryInstall(); break;
+            case TAB_GAUGE: onGaugeInstall(); break;
+            case TAB_CPHUD: onCpInstallRam(); break;
+            default:        onInstall(); break;
+        }
+    }
+
+    private void convRebootForTab() {
+        switch (curTab) {
+            case TAB_NBT:   onNbtRestart(); break;
+            case TAB_ENTRY: onEntryReboot(); break;
+            case TAB_GAUGE: onGaugeRestart(); break;
+            case TAB_CPHUD: onCpReboot(); break;
+            default:        onReboot(); break;   // HUD·AA(NBT Evo)
+        }
+    }
+
+    private void convUninstallForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaUninstall(); break;
+            case TAB_NBT:   onNbtUninstall(); break;
+            case TAB_ENTRY: onEntryUninstall(); break;
+            case TAB_GAUGE: onGaugeUninstall(); break;
+            case TAB_CPHUD: onCpUninstall(); break;
+            default:        onUninstall(); break;
+        }
     }
 
     /** AI 안내 말풍선 추가. */
@@ -933,19 +1146,18 @@ public class DesktopMain {
         chatArea.add(line);
         chatArea.revalidate();
         chatArea.repaint();
-        SwingUtilities.invokeLater(() -> {
-            if (centerScroll != null) { JScrollBar v = centerScroll.getVerticalScrollBar(); v.setValue(0); }
-        });
+        chatScrollToBottom();
     }
 
-    /** 단계 액션 버튼 교체. */
-    private void setActions(JButton... btns) {
-        if (actionRow == null) return;
-        actionRow.removeAll();
-        for (JButton b : btns) { actionRow.add(b); actionRow.add(Box.createHorizontalStrut(8)); }
-        actionRow.add(Box.createHorizontalGlue());
-        actionRow.revalidate();
-        actionRow.repaint();
+    /** 새 말풍선이 쌓이면 레이아웃을 확정한 뒤 맨 아래로 스크롤(한 박자 늦게 두 번 시도). */
+    private void chatScrollToBottom() {
+        if (chatScroll == null) return;
+        Runnable toBottom = () -> {
+            chatScroll.getViewport().revalidate();
+            JScrollBar v = chatScroll.getVerticalScrollBar();
+            v.setValue(v.getMaximum());
+        };
+        SwingUtilities.invokeLater(() -> { toBottom.run(); SwingUtilities.invokeLater(toBottom); });
     }
 
     /** 초보/전문가 토글 버튼(선택된 쪽이 파란색). */
@@ -977,42 +1189,14 @@ public class DesktopMain {
         return b;
     }
 
-    /** 초보(마법사) ↔ 전문가(한 화면) 전환. 공유 패널(연결·기능)을 두 레이아웃 사이에서 옮긴다. */
+    /** 초보(대화) ↔ 전문가(컨트롤 한 화면) 전환. 컨트롤은 전문가 뷰에 상주하므로 카드만 바꾼다. */
     private void setMode(boolean expert) {
-        if (modeStack == null) return;
         expertMode = expert;
-        if (curCar < 0) {   // 차 고르기 화면에선 모드만 기억(들어갈 때 적용)
-            if (tabBeginner != null) tabBeginner.repaint();
-            if (tabExpert != null) tabExpert.repaint();
-            return;
-        }
-        if (expert) {
-            expertView.removeAll();
-            expertView.add(startCardRef); expertView.add(Box.createVerticalStrut(10));
-            expertView.add(connCardRef); expertView.add(Box.createVerticalStrut(12));
-            expertView.add(featureBar); expertView.add(subLabel); expertView.add(Box.createVerticalStrut(6));
-            expertView.add(featPanes);
-            sidebarRef.setVisible(false);
-            if (actionRow != null) actionRow.setVisible(false);   // 전문가: 단계 액션 버튼 숨김
-            modeLayout.show(modeStack, "expert");
-            // CardLayout(stepHolder)에서 빠져나오며 숨김 상태로 딸려오므로 마지막에 다시 보이게 한다
-            startCardRef.setVisible(true);
-            connCardRef.setVisible(true);
-        } else {
-            installStepRef.removeAll();
-            installStepRef.add(featureBar);
-            installStepRef.add(subLabel);
-            installStepRef.add(Box.createVerticalStrut(6));
-            installStepRef.add(featPanes);
-            stepHolder.add(startCardRef, "prep");
-            stepHolder.add(connCardRef, "connect");
-            sidebarRef.setVisible(true);
-            if (actionRow != null) actionRow.setVisible(true);
-            modeLayout.show(modeStack, "beginner");
-            goStep(wizStep < 0 ? 0 : wizStep);
-        }
         if (tabBeginner != null) tabBeginner.repaint();
         if (tabExpert != null) tabExpert.repaint();
+        if (modeStack == null || curCar < 0) return;   // 홈에선 모드만 기억
+        sidebarRef.setVisible(!expert);                 // 사이드바는 초보(대화)에서만
+        modeLayout.show(modeStack, expert ? "expert" : "beginner");
         restack();
     }
 
@@ -2200,10 +2384,10 @@ public class DesktopMain {
             SwingUtilities.invokeLater(this::applyGate);
             return;
         }
-        busy = true; refresh();
+        busy = true; lastError = null; refresh();
         new Thread(() -> {
             try { task.run(); }
-            catch (Exception e) { log("✗ " + what + " 실패: " + e.getMessage()); }
+            catch (Exception e) { lastError = e.getMessage() == null ? e.toString() : e.getMessage(); log("✗ " + what + " 실패: " + lastError); }
             finally { busy = false; SwingUtilities.invokeLater(this::refresh); }
         }, "minihud-" + what).start();
     }
