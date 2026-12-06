@@ -189,6 +189,14 @@ public final class HuShell implements ShellExec {
         return exec("ls " + q(path) + " >/dev/null 2>&1").ok();
     }
 
+    /** 파일의 특정 4바이트 블록 구간만 읽는다(안심주행 바이트 패치 검증용). */
+    public byte[] readBlocks(String path, int skipBlocks, int count) throws IOException {
+        Result r = exec("dd if=" + q(path) + " bs=4 skip=" + skipBlocks + " count=" + count + " 2>/dev/null | sed -n l");
+        byte[] b = SafetyPatch.parseSedL(SafetyPatch.latin1(r.out), count * 4);
+        if (b == null) throw new IOException("바이트를 읽을 수 없습니다: " + r.text());
+        return b;
+    }
+
     public static String q(String s) { return "'" + s.replace("'", "'\\''") + "'"; }
 
     private static String shortCmd(String c) { return c.length() > 60 ? c.substring(0, 60) + "…" : c; }
