@@ -19,7 +19,7 @@ zig cc -target arm-linux-gnueabihf.2.15 -mcpu=cortex_a15+neon -O2 -shared -fPIC 
   -o "$LIBDIR/libvmost.so.1.6.0"
 
 echo "[build] cerary build.sh (호스트 테스트 + ARM 크로스 + 검증)"
-( cd "$SRC" && RUNTIME_LIB="$LIBDIR" ./build.sh )
+( cd "$SRC" && RUNTIME_LIB="$LIBDIR" bash ./build.sh )
 
 echo "[collect] -> $DIST"
 mkdir -p "$DIST/cphud/bin" "$DIST/cphud/systemd"
