@@ -591,23 +591,35 @@ public class MainActivity extends Activity {
         tabHud = button("CarPlay HUD", CARD2, v -> selectTab(TAB_HUD));
         tabAa = button("Android Auto", CARD2, v -> selectTab(TAB_AA));
         tabNbt = button("NBT AA/CP", CARD2, v -> selectTab(TAB_NBT));
-        tabEntry = button("EntryNav2", CARD2, v -> selectTab(TAB_ENTRY));
+        tabEntry = button("EntryNav2 AA", CARD2, v -> selectTab(TAB_ENTRY));
         tabGauge = button("iDrive 게이지", CARD2, v -> selectTab(TAB_GAUGE));
-        tabCphud = button("EN2 HUD", CARD2, v -> selectTab(TAB_CPHUD));
-        Button[] tabs = {tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud};
-        for (int i = 0; i < tabs.length; i++) {
-            Button t = tabs[i];
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.topMargin = 0;
-            lp.rightMargin = i == tabs.length - 1 ? 0 : dp(2);
-            lp.leftMargin = i == 0 ? 0 : dp(2);
-            t.setTextSize(10f);
-            t.setSingleLine(true);
-            t.setPadding(dp(3), t.getPaddingTop(), dp(3), t.getPaddingBottom());
-            t.setLayoutParams(lp);
-            bar.addView(t);
-        }
+        tabCphud = button("EntryNav2 HUD", CARD2, v -> selectTab(TAB_CPHUD));
+        // 두 줄 × 3개(풀네임). 윗줄=NBT Evo, 아랫줄=EntryNav2·구형 NBT
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.addView(tabRow(new Button[]{tabHud, tabAa, tabGauge}, dp(0)));
+        bar.addView(tabRow(new Button[]{tabEntry, tabCphud, tabNbt}, dp(4)));
         return bar;
+    }
+
+    /** 탭 한 줄(버튼 3개 균등 분할). */
+    private LinearLayout tabRow(Button[] btns, int topMargin) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = topMargin;
+        row.setLayoutParams(rlp);
+        for (int i = 0; i < btns.length; i++) {
+            Button t = btns[i];
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = i == btns.length - 1 ? 0 : dp(4);
+            lp.leftMargin = i == 0 ? 0 : dp(4);
+            t.setTextSize(13f);
+            t.setSingleLine(true);
+            t.setPadding(dp(6), t.getPaddingTop(), dp(6), t.getPaddingBottom());
+            t.setLayoutParams(lp);
+            row.addView(t);
+        }
+        return row;
     }
 
     private static boolean isEntryClass(int tab) { return tab == TAB_ENTRY || tab == TAB_CPHUD; }
