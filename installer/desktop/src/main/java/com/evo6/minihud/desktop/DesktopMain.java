@@ -326,6 +326,13 @@ public class DesktopMain {
         head.add(t);
         head.add(by);
         head.add(Box.createHorizontalGlue());
+        // 상단 초보용/전문가용 전환(항상 보임)
+        tabBeginner = modeButton("초보용", false);
+        tabExpert = modeButton("전문가용", true);
+        head.add(tabBeginner);
+        head.add(Box.createHorizontalStrut(6));
+        head.add(tabExpert);
+        head.add(Box.createHorizontalStrut(12));
         connDot = new JComponent() {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -507,15 +514,10 @@ public class DesktopMain {
         workHeaderLabel.setForeground(TEXT);
         workHeaderLabel.setFont(workHeaderLabel.getFont().deriveFont(Font.BOLD, 17f));
         JButton btnHome = button("← 처음으로", BTN, e -> showHome());
-        tabBeginner = modeButton("초보 모드", false);
-        tabExpert = modeButton("전문가 모드", true);
         workHead.add(workHeaderLabel);
         workHead.add(Box.createHorizontalStrut(14));
         workHead.add(btnHome);
         workHead.add(Box.createHorizontalGlue());
-        workHead.add(tabBeginner);
-        workHead.add(Box.createHorizontalStrut(6));
-        workHead.add(tabExpert);
         workCol.add(workHead, BorderLayout.NORTH);
 
         // 왼쪽: 진행 단계
@@ -964,6 +966,11 @@ public class DesktopMain {
     private void setMode(boolean expert) {
         if (modeStack == null) return;
         expertMode = expert;
+        if (curCar < 0) {   // 차 고르기 화면에선 모드만 기억(들어갈 때 적용)
+            if (tabBeginner != null) tabBeginner.repaint();
+            if (tabExpert != null) tabExpert.repaint();
+            return;
+        }
         if (expert) {
             expertView.removeAll();
             expertView.add(startCardRef); expertView.add(Box.createVerticalStrut(10));
