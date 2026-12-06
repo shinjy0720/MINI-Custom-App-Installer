@@ -61,6 +61,21 @@ jobs:
           echo "== 컴파일 대상 =="; cat build/sources.txt
           javac --release 17 -encoding UTF-8 -cp build/libs/jsch-0.2.16.jar -d build/classes @build/sources.txt
 
+      - name: Bundle MaruBuri font (OFL-1.1, Naver)
+        shell: bash
+        run: |
+          mkdir -p build/classes/fonts
+          base="https://cdn.jsdelivr.net/npm/@kfonts/maruburi@0.1.0/src"
+          for w in Regular Bold; do
+            curl -fsSL "$base/MaruBuri-$w.ttf" -o "build/classes/fonts/MaruBuri-$w.ttf"
+          done
+          cat > build/classes/fonts/NOTICE.txt <<'TXT'
+          MaruBuri (마루 부리) — © NAVER Corp. / NAVER Cultural Foundation, AG Typography Institute.
+          Licensed under the SIL Open Font License 1.1 (OFL-1.1).
+          License: https://openfontlicense.org/  ·  Source: https://www.npmjs.com/package/@kfonts/maruburi
+          TXT
+          ls -la build/classes/fonts
+
       - name: Package jars
         shell: bash
         run: |

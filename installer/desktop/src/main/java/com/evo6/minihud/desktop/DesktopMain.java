@@ -209,8 +209,11 @@ public class DesktopMain {
     }
     private volatile boolean busy;
 
+    private static String UI_FONT = null;   // 번들 글꼴(마루부리) 로드되면 그 패밀리 이름
+
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
+        installBundledFont();
         bumpFonts(1.3f);
         // 탭 본문의 흰 테두리를 없애 블록(둥근 카드)이 깔끔히 보이게 한다.
         UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
@@ -219,14 +222,32 @@ public class DesktopMain {
         SwingUtilities.invokeLater(() -> new DesktopMain().build());
     }
 
-    /** 모든 기본 폰트를 비율만큼 키운다(글씨가 작다는 문제 대응). */
+    /** 앱에 포함된 마루부리(.ttf)를 등록한다. 없으면 기본 글꼴로 동작(안전). */
+    private static void installBundledFont() {
+        try {
+            GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+            String fam = null;
+            for (String res : new String[]{"/fonts/MaruBuri-Regular.ttf", "/fonts/MaruBuri-Bold.ttf"}) {
+                try (java.io.InputStream in = DesktopMain.class.getResourceAsStream(res)) {
+                    if (in == null) continue;
+                    Font f = Font.createFont(Font.TRUETYPE_FONT, in);
+                    ge.registerFont(f);
+                    if (fam == null) fam = f.getFamily();
+                }
+            }
+            UI_FONT = fam;
+        } catch (Exception e) { UI_FONT = null; }
+    }
+
+    /** 기본 글꼴을 번들 글꼴(있으면)로 바꾸고 비율만큼 키운다. 고정폭 로그창은 따로 지정하므로 영향 없음. */
     private static void bumpFonts(float scale) {
         for (Object key : java.util.Collections.list(UIManager.getDefaults().keys())) {
             Object val = UIManager.get(key);
             if (val instanceof javax.swing.plaf.FontUIResource) {
                 javax.swing.plaf.FontUIResource fr = (javax.swing.plaf.FontUIResource) val;
+                String fam = (UI_FONT != null) ? UI_FONT : fr.getFamily();
                 UIManager.put(key, new javax.swing.plaf.FontUIResource(
-                        fr.getFamily(), fr.getStyle(), Math.round(fr.getSize() * scale)));
+                        fam, fr.getStyle(), Math.round(fr.getSize() * scale)));
             }
         }
     }
