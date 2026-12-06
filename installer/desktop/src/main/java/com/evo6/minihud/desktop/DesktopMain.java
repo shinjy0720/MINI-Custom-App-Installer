@@ -280,7 +280,7 @@ public class DesktopMain {
     }
 
     private void build() {
-        JFrame f = new JFrame("MINI Custom App Installer");
+        JFrame f = new JFrame("MINI Custom App Installer  v" + System.getProperty("app.version", "dev"));
         f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel root = new ScrollablePanel();
@@ -513,7 +513,10 @@ public class DesktopMain {
         bottomRow.add(ver);
         bottomRow.add(Box.createHorizontalGlue());
         JButton btnCheckUpdate = button("업데이트 확인", BTN, e -> { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); });
+        JButton btnInstallUpdate = button("업데이트 설치", OK, e -> onInstallUpdate());
         bottomRow.add(btnCheckUpdate);
+        bottomRow.add(Box.createHorizontalStrut(6));
+        bottomRow.add(btnInstallUpdate);
         root.add(bottomRow);
 
         JScrollPane appScroll = new JScrollPane(root,
@@ -614,6 +617,31 @@ public class DesktopMain {
             Thread.sleep(800);
             System.exit(0);
         });
+    }
+
+    /** '업데이트 설치' 버튼: 확인된 새 버전이 있으면 바로 설치, 없으면 확인 후 있으면 설치(최신이면 안내). */
+    private void onInstallUpdate() {
+        if (busy) return;
+        if (pendingUpdate != null) { onAppUpdate(); return; }
+        final int cur = appBuild();
+        if (cur <= 0) { log("· 개발 실행(설치된 exe 아님)이라 업데이트할 수 없습니다. 릴리스에서 설치 버전을 받아 쓰세요."); return; }
+        log("· 업데이트 확인 중…");
+        new Thread(() -> {
+            try {
+                com.evo6.minihud.core.AppUpdate.Info i = com.evo6.minihud.core.AppUpdate.check(
+                        Ota.Source.APP_PC, cur, ".zip", "win64", null);
+                if (i == null) { log("· 이미 최신 버전입니다 (v" + System.getProperty("app.version") + ")."); return; }
+                pendingUpdate = i;
+                SwingUtilities.invokeLater(() -> {
+                    updateLabel.setText("새 버전 v" + i.version() + " 이 나왔습니다 (지금 v" + System.getProperty("app.version") + ").");
+                    updatePanel.setVisible(true);
+                    updatePanel.revalidate();
+                    onAppUpdate();   // 바로 설치 진행
+                });
+            } catch (Exception e) {
+                log("· 업데이트 확인 실패: " + e.getMessage());
+            }
+        }, "update-install").start();
     }
 
     private static File findExeDir(File dir) {
