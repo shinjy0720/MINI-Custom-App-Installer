@@ -623,19 +623,7 @@ public class MainActivity extends Activity {
         subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY : tab == TAB_GAUGE ? SUB_GAUGE : SUB_HUD);
         connHelp.setText(tab == TAB_NBT ? CONN_NBT : tab == TAB_ENTRY ? CONN_ENTRY : CONN_EVO);
         sp.edit().putInt("tab", tab).apply();
-        autoLoadReleases(tab);
-    }
-
-    /** 탭을 열 때마다 그 탭의 최신 릴리스를 자동으로 다시 불러온다(로딩 중이면 건너뜀). */
-    private void autoLoadReleases(int tab) {
-        if (busy) return;
-        switch (tab) {
-            case TAB_HUD:   onLoadReleases(); break;
-            case TAB_AA:    onAaLoadReleases(); break;
-            case TAB_NBT:   onNbtLoadReleases(); break;
-            case TAB_ENTRY: onEntryLoadReleases(); break;
-            case TAB_GAUGE: onGaugeLoadReleases(); break;
-        }
+        // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
     }
 
     // ------------------------------------------------------------------ EntryNav2 탭 (Jiraiya43)
@@ -769,11 +757,7 @@ public class MainActivity extends Activity {
         gaugeSourceGroup.addView(rbGaugeUpstream);
         gaugeSourceGroup.check(rbGaugeKo.getId());
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스). check() 뒤에 등록해 초기 1회는 안 터지게.
-        gaugeSourceGroup.setOnCheckedChangeListener((grp, id) -> {
-            List<Ota.Release> rs = gaugeCache(gaugeSource());
-            if (rs != null && !rs.isEmpty()) showGaugeReleases();   // 이미 불러온 소스면 즉시 표시(네트워크 X)
-            else onGaugeLoadReleases();                             // 아직 안 불러온 소스만 1회 로드
-        });
+        gaugeSourceGroup.setOnCheckedChangeListener((grp, id) -> showGaugeReleases());   // 캐시만 표시(네트워크 X). 없으면 '불러오기' 안내
         g1.addView(gaugeSourceGroup);
         gaugeReleaseSpinner = new Spinner(this);
         setReleaseNames(gaugeReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
@@ -823,7 +807,7 @@ public class MainActivity extends Activity {
         boolean up = gaugeSource() == Ota.Source.GAUGE_UP;
         List<Ota.Release> rs = gaugeCache(gaugeSource());
         final String[] names = new String[Math.max(1, rs.size())];
-        if (rs.isEmpty()) names[0] = up ? "(원작 릴리스 없음)" : "(릴리스 없음 — gauge- 태그 릴리스를 올리세요)";
+        if (rs.isEmpty()) names[0] = "(릴리스 불러오기를 누르세요)";
         else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
         runOnUiThread(() -> setReleaseNames(gaugeReleaseSpinner, names));
     }

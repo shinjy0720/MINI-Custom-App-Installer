@@ -674,20 +674,29 @@ public class DesktopMain {
         subLabel.setText(subHtml(ti == TAB_AA ? SUB_AA : ti == TAB_NBT ? SUB_NBT : ti == TAB_ENTRY ? SUB_ENTRY : ti == TAB_GAUGE ? SUB_GAUGE : SUB_HUD));
         connHelp.setText(subHtml(ti == TAB_NBT ? CONN_NBT : ti == TAB_ENTRY ? CONN_ENTRY : CONN_EVO));
         p.putInt("tab", ti);
-        autoLoadReleases(ti);
+        // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
+        refreshReleaseCombo(ti);
+    }
+
+    /** 탭 전환 시: 이미 받아둔 목록이 있으면 콤보에 다시 채우고, 없으면 '불러오기' 안내만. 네트워크 호출 없음. */
+    private void refreshReleaseCombo(int ti) {
+        switch (ti) {
+            case TAB_HUD:   fillCombo(releaseCombo, releases); break;
+            case TAB_AA:    fillCombo(aaReleaseCombo, aaReleases); break;
+            case TAB_NBT:   fillCombo(nbtReleaseCombo, nbtReleases); break;
+            case TAB_ENTRY: fillCombo(entryReleaseCombo, entryReleases); break;
+            case TAB_GAUGE: showGaugeReleases(); break;
+        }
+    }
+
+    private static void fillCombo(JComboBox<String> combo, List<Ota.Release> rs) {
+        if (combo == null) return;
+        combo.removeAllItems();
+        if (rs == null || rs.isEmpty()) { combo.addItem("(릴리스 불러오기를 누르세요)"); return; }
+        for (int i = 0; i < rs.size(); i++) combo.addItem(rs.get(i).label() + (i == 0 ? "  (최신)" : ""));
     }
 
     /** 탭을 열 때마다 그 탭의 최신 릴리스를 자동으로 다시 불러온다(로딩 중이면 건너뜀). */
-    private void autoLoadReleases(int ti) {
-        if (busy) return;
-        switch (ti) {
-            case TAB_HUD:   onLoadReleases(); break;
-            case TAB_AA:    onAaLoadReleases(); break;
-            case TAB_NBT:   onNbtLoadReleases(); break;
-            case TAB_ENTRY: onEntryLoadReleases(); break;
-            case TAB_GAUGE: onGaugeLoadReleases(); break;
-        }
-    }
 
     // ------------------------------------------------------------------ EntryNav2 탭 (Jiraiya43)
 
@@ -812,9 +821,7 @@ public class DesktopMain {
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스).
         java.awt.event.ItemListener gl = e -> {
             if (e.getStateChange() != java.awt.event.ItemEvent.SELECTED) return;
-            List<Ota.Release> rs = gaugeCache(gaugeSource());
-            if (rs != null && !rs.isEmpty()) showGaugeReleases();   // 이미 불러온 소스면 즉시(네트워크 X)
-            else onGaugeLoadReleases();
+            showGaugeReleases();   // 캐시만 표시(네트워크 X). 없으면 '불러오기' 안내 → 버튼으로 받는다.
         };
         rbGaugeKo.addItemListener(gl); rbGaugeUpstream.addItemListener(gl);
         srcRow.add(rbGaugeKo); srcRow.add(rbGaugeUpstream);
@@ -869,7 +876,7 @@ public class DesktopMain {
         List<Ota.Release> rs = gaugeCache(gaugeSource());
         SwingUtilities.invokeLater(() -> {
             gaugeReleaseCombo.removeAllItems();
-            if (rs.isEmpty()) gaugeReleaseCombo.addItem(up ? "(원작 릴리스 없음)" : "(릴리스 없음 — gauge- 태그 릴리스를 올리세요)");
+            if (rs.isEmpty()) gaugeReleaseCombo.addItem("(릴리스 불러오기를 누르세요)");
             else for (int i = 0; i < rs.size(); i++) gaugeReleaseCombo.addItem(rs.get(i).label() + (i == 0 ? "  (최신)" : ""));
         });
     }
