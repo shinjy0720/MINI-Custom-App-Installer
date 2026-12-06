@@ -83,10 +83,12 @@ public class MainActivity extends Activity {
     private static final int CAR_NBT = 0, CAR_NBTEVO = 1, CAR_ENTRY = 2;
     private int curCar = -1;
     private boolean expertMode;
+    private boolean testMode;            // 실제 차량 연결 없이 대화 흐름만 연습(가짜 연결·설치)
     private int wizStep = -1;
-    private LinearLayout homeView, workView, c1Ref, c2Ref, installBox, featureBar, chatArea, actionRow, stepChips;
+    private LinearLayout homeView, workView, c1Ref, c2Ref, installBox, featureBar, chatArea, actionRow, stepChips, choicesRow;
+    private ScrollView chatScroll;
     private TextView workHeadLabel;
-    private Button tabBeginner, tabExpert;
+    private Button tabBeginner, tabExpert, tabTest;
     private TextView[] chipNums, chipTexts;
     private static final String[] STEP_NAMES = {"준비", "연결", "기능 설치", "마무리"};
 
@@ -130,6 +132,7 @@ public class MainActivity extends Activity {
     private Button btnLockRequest;
     private volatile String pollingId;
     private volatile boolean busy;
+    private volatile String lastError;   // 직전 비동기 작업 실패 사유(성공이면 null) — 대화형 흐름 제어용
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -215,17 +218,31 @@ public class MainActivity extends Activity {
         workHeadLabel.setTextSize(16f);
         workHeadLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         workHead.addView(workHeadLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabTest = testToggleButton();      // 테스트 모드(실제 차량 없이 연습)
+        workHead.addView(tabTest);
+        View whGap = new View(this); workHead.addView(whGap, new LinearLayout.LayoutParams(dp(6), dp(1)));
         Button btnHome = button("← 처음으로", CARD2, v -> showHome());
         btnHome.setTextSize(12f);
         workHead.addView(btnHome);
         LinearLayout.LayoutParams whlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        whlp.topMargin = dp(6);
+        whlp.topMargin = dp(10);           // 아래 블록과 닿지 않게 간격
         workView.addView(workHead, whlp);
 
-        // 진행 단계 칩 + 안내 말풍선
+        // 진행 단계 칩 + 대화형 챗(아래에서부터 쌓여 위로 올라감)
         workView.addView(buildStepChips());
         chatArea = vbox();
-        workView.addView(chatArea);
+        LinearLayout chatHolder = vbox();            // 내용이 적으면 하단 정렬(채팅 느낌)
+        chatHolder.setGravity(Gravity.BOTTOM);
+        chatHolder.addView(chatArea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);            // 자식이 짧아도 뷰포트를 채워 하단 정렬이 되게
+        android.graphics.drawable.GradientDrawable chatBg = new android.graphics.drawable.GradientDrawable();
+        chatBg.setColor(CARD); chatBg.setCornerRadius(dp(14));
+        chatScroll.setBackground(chatBg);
+        chatScroll.addView(chatHolder);
+        LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(440));
+        cslp.topMargin = dp(8);
+        workView.addView(chatScroll, cslp);
 
         // --- 시작 전 확인 (준비 단계) ---
         LinearLayout c1 = card();
@@ -860,83 +877,376 @@ public class MainActivity extends Activity {
         homeView.setVisibility(View.GONE);
         workView.setVisibility(View.VISIBLE);
         wizStep = -1;
-        if (expertMode) setMode(true);
-        else goStep(0);
+        setMode(expertMode);   // 초보면 setMode(false)가 빈 채팅을 보고 convStart() 시작
     }
 
-    /** 초보(마법사) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
+    /** 초보(대화) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
     private void setMode(boolean expert) {
         expertMode = expert;
         updateModeButtons();
         if (curCar < 0) return;   // 홈에선 모드만 기억(들어갈 때 적용)
         boolean beg = !expert;
         stepChips.setVisibility(beg ? View.VISIBLE : View.GONE);
-        chatArea.setVisibility(beg ? View.VISIBLE : View.GONE);
-        actionRow.setVisibility(beg ? View.VISIBLE : View.GONE);
-        if (expert) {
-            c1Ref.setVisibility(View.VISIBLE);
-            c2Ref.setVisibility(View.VISIBLE);
-            installBox.setVisibility(View.VISIBLE);
-        } else {
-            goStep(wizStep < 0 ? 0 : wizStep);
-        }
+        chatScroll.setVisibility(beg ? View.VISIBLE : View.GONE);
+        actionRow.setVisibility(View.GONE);                    // 대화형에선 하단 액션바 미사용
+        c1Ref.setVisibility(expert ? View.VISIBLE : View.GONE);
+        c2Ref.setVisibility(expert ? View.VISIBLE : View.GONE);
+        installBox.setVisibility(expert ? View.VISIBLE : View.GONE);
+        if (beg && chatArea != null && chatArea.getChildCount() == 0) convStart();
     }
 
-    /** 마법사 단계 이동: 단계 컨트롤 표시 + 칩 강조 + 안내 말풍선 + 액션. */
-    private void goStep(int n) {
-        wizStep = n;
-        updateStepChips(n);
-        c1Ref.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
-        c2Ref.setVisibility(n == 1 ? View.VISIBLE : View.GONE);
-        installBox.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
-        switch (n) {
-            case 0:
-                aiSay(carName(curCar) + " 작업을 시작할게요. 이 차는 SSH 가 이미 열려 있어야 해요(이 앱은 SSH 잠금 해제는 하지 않습니다). "
-                        + "차는 정차한 상태에서 시동(ACC)을 켜 주세요. 아래 두 가지에 체크하고 넘어가세요.");
-                setActions(button("다음: 연결 →", ACCENT, v -> goStep(1)));
-                break;
-            case 1:
-                aiSay("연결할 차례예요. 연결 방식(유선/무선)을 고르고 '연결 / 상태확인'을 누르세요. IP 는 비워두면 자동으로 찾습니다.");
-                setActions(button("← 준비", CARD2, v -> goStep(0)), button("다음: 기능 설치 →", ACCENT, v -> goStep(2)));
-                break;
-            case 2:
-                aiSay("이 차에서 할 수 있는 기능이에요. 기능을 고르면 설치 화면이 열려요. '릴리스 불러오기'로 버전을 받고 설치하면 됩니다. 다 끝나면 '다음: 마무리'.");
-                setActions(button("← 연결", CARD2, v -> goStep(1)), button("다음: 마무리 →", ACCENT, v -> goStep(3)));
-                break;
-            case 3:
-                aiSay("끝났어요! 설치한 게 있으면 각 기능 화면의 '재부팅'으로 헤드유닛을 다시 시작하세요. 다른 기능은 '기능 설치'로, 다른 차는 '처음으로'.");
-                setActions(button("← 기능 설치", CARD2, v -> goStep(2)), button("처음으로", CARD2, v -> showHome()));
-                break;
-        }
-    }
+    // ===================== 대화형 챗 엔진 =====================
 
-    private void aiSay(String text) { addBubble(text); }
+    private static final class Choice { final String label; final Runnable act; Choice(String l, Runnable a){ label=l; act=a; } }
+    private Choice ch(String label, Runnable act) { return new Choice(label, act); }
 
-    private void addBubble(String text) {
+    private void aiSay(String text) { addBubble(text, true); }
+
+    /** 말풍선 추가: ai=true 왼쪽(아바타+스틸블루), false 오른쪽(파란 내 말풍선). */
+    private void addBubble(String text, boolean ai) {
         if (chatArea == null) return;
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         llp.topMargin = dp(6);
         line.setLayoutParams(llp);
-        TextView av = new TextView(this);
-        av.setText("AI"); av.setTextColor(0xFFFFFFFF); av.setTextSize(10f);
-        av.setGravity(Gravity.CENTER);
-        av.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        android.graphics.drawable.GradientDrawable ag = new android.graphics.drawable.GradientDrawable();
-        ag.setShape(android.graphics.drawable.GradientDrawable.OVAL); ag.setColor(ACCENT);
-        av.setBackground(ag);
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(26), dp(26));
-        al.rightMargin = dp(8); al.topMargin = dp(2);
-        line.addView(av, al);
+        if (ai) {
+            TextView av = new TextView(this);
+            av.setText("AI"); av.setTextColor(0xFFFFFFFF); av.setTextSize(10f);
+            av.setGravity(Gravity.CENTER);
+            av.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            android.graphics.drawable.GradientDrawable ag = new android.graphics.drawable.GradientDrawable();
+            ag.setShape(android.graphics.drawable.GradientDrawable.OVAL); ag.setColor(ACCENT);
+            av.setBackground(ag);
+            LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(26), dp(26));
+            al.rightMargin = dp(8); al.topMargin = dp(2);
+            line.addView(av, al);
+        } else {
+            View glue = new View(this);
+            line.addView(glue, new LinearLayout.LayoutParams(0, dp(1), 1f));   // 오른쪽으로 밀기
+        }
         TextView bubble = new TextView(this);
-        bubble.setText(text); bubble.setTextColor(TEXT); bubble.setTextSize(13.5f);
+        bubble.setText(text); bubble.setTextColor(ai ? TEXT : 0xFFFFFFFF); bubble.setTextSize(13.5f);
         bubble.setPadding(dp(12), dp(10), dp(12), dp(10));
+        bubble.setMaxWidth(dp(260));
         android.graphics.drawable.GradientDrawable bgd = new android.graphics.drawable.GradientDrawable();
-        bgd.setCornerRadius(dp(14)); bgd.setColor(CARD2);
+        bgd.setCornerRadius(dp(14)); bgd.setColor(ai ? 0xFF27405F : ACCENT);   // AI=스틸블루, 나=파랑
         bubble.setBackground(bgd);
-        line.addView(bubble, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(bubble, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         chatArea.addView(line);
+        chatScrollToBottom();
+    }
+
+    /** 선택지(오른쪽에 쌓인 파란 말풍선). 하나 누르면 그 선택을 내 말풍선으로 남기고 다음으로. */
+    private void choices(Choice... cs) {
+        if (chatArea == null) return;
+        choicesRow = vbox();
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        choicesRow.setLayoutParams(rlp);
+        final LinearLayout box = choicesRow;
+        for (final Choice c : cs) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            llp.topMargin = dp(6);
+            line.setLayoutParams(llp);
+            View glue = new View(this);
+            line.addView(glue, new LinearLayout.LayoutParams(0, dp(1), 1f));
+            TextView b = new TextView(this);
+            b.setText(c.label); b.setTextColor(0xFFFFFFFF); b.setTextSize(13.5f);
+            b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            b.setPadding(dp(14), dp(11), dp(14), dp(11));
+            b.setMaxWidth(dp(280));
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setCornerRadius(dp(14)); g.setColor(ACCENT);
+            b.setBackground(g);
+            b.setOnClickListener(v -> {
+                if (choicesRow == box && chatArea != null) chatArea.removeView(box);
+                choicesRow = null;
+                addBubble(c.label, false);     // 고른 답을 내 말풍선으로
+                c.act.run();
+            });
+            line.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.addView(line);
+        }
+        chatArea.addView(box);
+        chatScrollToBottom();
+    }
+
+    private void chatScrollToBottom() {
+        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    /** 비동기 작업(trigger)이 끝날 때까지 기다렸다가 onDone 실행(busy 폴링). */
+    private void convRun(Runnable trigger, Runnable onDone) {
+        lastError = null;
+        trigger.run();
+        final android.os.Handler h = new android.os.Handler(getMainLooper());
+        h.postDelayed(new Runnable() {
+            @Override public void run() { if (busy) h.postDelayed(this, 150); else onDone.run(); }
+        }, 350);
+    }
+
+    // ===================== 대화 흐름 =====================
+
+    private void convStart() {
+        updateStepChips(0);
+        aiSay(carName(curCar) + " 작업을 시작할게요. 이 작업은 헤드유닛 고장 위험이 있고 책임은 본인에게 있어요. "
+                + "차는 정차한 채로 시동(ACC)을 켜 주세요. (SSH 는 이미 열려 있어야 해요.) 준비됐나요?");
+        choices(
+                ch("네, 확인했어요", () -> { ck1.setChecked(true); ck2.setChecked(true); refreshButtons(); convConnMethod(); }),
+                ch("아니요 (처음으로)", this::showHome)
+        );
+    }
+
+    private void convConnMethod() {
+        updateStepChips(1);
+        aiSay("헤드유닛에 어떻게 연결할까요?");
+        choices(
+                ch("유선 (ENET/USB 케이블)", () -> { setConnMode(0); convConnect(); }),
+                ch("무선 (Wi-Fi OBD)", () -> { setConnMode(1); convConnect(); })
+        );
+    }
+
+    private void setConnMode(int which) {
+        if (modeGroup != null && modeGroup.getChildAt(which) instanceof RadioButton)
+            ((RadioButton) modeGroup.getChildAt(which)).setChecked(true);
+    }
+
+    private void convConnect() {
+        if (testMode) {
+            aiSay("테스트 모드예요. 실제 차량에는 연결하지 않고 연결된 것처럼 진행해요. 잠깐만요…");
+            convRun(() -> bg("테스트 연결", () -> { Thread.sleep(400); log("· (테스트) 헤드유닛 탐색…"); Thread.sleep(500); log("· (테스트) 연결 성공"); }),
+                    () -> { setDot(true); aiSay("연결됐어요 ✓ (테스트)"); convPickFeature(); });
+            return;
+        }
+        aiSay("연결할게요. IP·포트·비밀번호는 자동으로 맞춰요. 잠깐만요…");
+        if (ipField != null) ipField.setText("");   // 자동 탐색
+        convRun(() -> { if (curTab == TAB_CPHUD) onCpStatus(); else onConnectStatus(); }, () -> {
+            boolean ok = lastError == null && hu != null && hu.alive();
+            setDot(ok);
+            if (ok) { aiSay("연결됐어요 ✓"); convPickFeature(); }
+            else {
+                aiSay("연결이 안 됐어요" + (lastError != null ? " (" + lastError + ")" : "") + ". 어떻게 할까요?");
+                choices(ch("다시 연결", this::convConnect),
+                        ch("연결 방법 다시 고르기", this::convConnMethod),
+                        ch("처음으로", this::showHome));
+            }
+        });
+    }
+
+    private void setDot(boolean on) {
+        if (connDot != null && connDot.getBackground() instanceof android.graphics.drawable.GradientDrawable)
+            ((android.graphics.drawable.GradientDrawable) connDot.getBackground()).setColor(on ? OK : BAD);
+    }
+
+    private void convPickFeature() {
+        updateStepChips(2);
+        aiSay("무엇을 설치할까요?");
+        int[] fs = carFeatures(curCar);
+        Choice[] cs = new Choice[fs.length + 1];
+        for (int i = 0; i < fs.length; i++) {
+            final int idx = fs[i];
+            cs[i] = ch(featureName(idx) + " 설치", () -> { selectTab(idx); convLoadRelease(); });
+        }
+        cs[fs.length] = ch("처음으로", this::showHome);
+        choices(cs);
+    }
+
+    private void convLoadRelease() {
+        if (testMode) {
+            aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요… (테스트)");
+            convRun(() -> bg("테스트 버전", () -> { Thread.sleep(500); log("· (테스트) 버전 목록 불러옴"); }),
+                    () -> {
+                        aiSay("어떤 버전으로 설치할까요? (테스트라 실제 버전은 아니에요)");
+                        String[] fake = {"v9.9.9  (최신·테스트)", "v9.9.8  (테스트)", "v9.9.7  (테스트)"};
+                        Choice[] cs = new Choice[fake.length + 1];
+                        for (int i = 0; i < fake.length; i++) { final String fl = fake[i]; cs[i] = ch(fl, () -> convConfirmInstallTest(fl)); }
+                        cs[fake.length] = ch("다른 기능", this::convPickFeature);
+                        choices(cs);
+                    });
+            return;
+        }
+        aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요…");
+        convRun(this::convLoadReleasesForTab, () -> {
+            java.util.List<Ota.Release> rs = convReleaseList();
+            if (rs == null || rs.isEmpty()) {
+                aiSay("불러온 버전이 없어요" + (lastError != null ? " (" + lastError + ")" : "") + ". 인터넷을 확인하고 다시 해볼까요?");
+                choices(ch("다시 불러오기", this::convLoadRelease), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+                return;
+            }
+            aiSay("어떤 버전으로 설치할까요? (맨 위가 최신)");
+            int n = Math.min(rs.size(), 6);
+            Choice[] cs = new Choice[n + 1];
+            for (int i = 0; i < n; i++) {
+                final int idx = i;
+                final Ota.Release r = rs.get(i);
+                cs[i] = ch(r.label() + (i == 0 ? "  (최신)" : ""), () -> { convSetReleaseIndex(idx); convConfirmInstall(r.label(), r.tag); });
+            }
+            cs[n] = ch("다른 기능", this::convPickFeature);
+            choices(cs);
+        });
+    }
+
+    private void convConfirmInstall(String label, String tag) {
+        aiSay(featureName(curTab) + " · " + tag + " 을(를) 설치할까요?");
+        choices(
+                ch("설치할게요", this::convInstall),
+                ch("다른 버전", this::convLoadRelease),
+                ch("취소", this::convPickFeature)
+        );
+    }
+
+    private void convConfirmInstallTest(String label) {
+        aiSay(featureName(curTab) + " · " + label + " 을(를) 설치할까요? (테스트라 실제로는 설치되지 않아요)");
+        choices(
+                ch("설치할게요", this::convInstall),
+                ch("다른 버전", this::convLoadRelease),
+                ch("취소", this::convPickFeature)
+        );
+    }
+
+    private void convInstall() {
+        if (testMode) {
+            updateStepChips(2);
+            aiSay("설치를 시작할게요. (테스트라 실제로는 아무것도 바뀌지 않아요) 아래 '진행 로그'를 보세요…");
+            convRun(() -> bg("테스트 설치", () -> {
+                String[] steps = {"· (테스트) 내려받기…", "· (테스트) 검증…", "· (테스트) 적용…", "· (테스트) 마무리…"};
+                for (String s : steps) { Thread.sleep(600); log(s); }
+                log("✓ (테스트) 설치 완료");
+            }), () -> {
+                updateStepChips(3);
+                aiSay("설치가 끝났어요! ✓ (테스트) 이제 어떻게 할까요?");
+                choices(ch("재부팅", this::convReboot), ch("복원 (되돌리기)", this::convUninstall),
+                        ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+            });
+            return;
+        }
+        updateStepChips(2);
+        aiSay("설치를 시작할게요. 아래 '진행 로그'에 진행 상황이 나와요…");
+        convRun(this::convInstallForTab, () -> {
+            if (lastError == null) {
+                updateStepChips(3);
+                aiSay("설치가 끝났어요! ✓ 이제 어떻게 할까요?");
+                choices(ch("재부팅", this::convReboot), ch("복원 (되돌리기)", this::convUninstall),
+                        ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+            } else {
+                aiSay("설치 중 문제가 있었어요: " + lastError + ". 어떻게 할까요?");
+                choices(ch("다시 설치", this::convInstall), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+            }
+        });
+    }
+
+    private void convReboot() {
+        if (testMode) {
+            aiSay("헤드유닛을 재부팅할게요… (테스트)");
+            convRun(() -> bg("테스트 재부팅", () -> { Thread.sleep(700); log("· (테스트) 재부팅 신호 전송"); }),
+                    () -> { aiSay("재부팅을 보냈어요(테스트). 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?"); choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
+        aiSay("헤드유닛을 재부팅할게요…");
+        convRun(this::convRebootForTab, () -> {
+            aiSay("재부팅을 보냈어요. 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?");
+            choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    private void convUninstall() {
+        if (testMode) {
+            aiSay("방금 설치한 걸 되돌릴게요… (테스트)");
+            convRun(() -> bg("테스트 복원", () -> { Thread.sleep(700); log("· (테스트) 순정 복원 신호 전송"); }),
+                    () -> { aiSay("순정으로 되돌렸어요 ✓ (테스트) 더 할까요?"); choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
+        aiSay("방금 설치한 걸 되돌릴게요…");
+        convRun(this::convUninstallForTab, () -> {
+            aiSay(lastError == null ? "순정으로 되돌렸어요 ✓ 더 할까요?" : "되돌리는 중 문제가 있었어요: " + lastError);
+            choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    // ---------- 탭별 디스패치(기존 핸들러 재사용) ----------
+
+    private void convLoadReleasesForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaLoadReleases(); break;
+            case TAB_NBT:   onNbtLoadReleases(); break;
+            case TAB_ENTRY: onEntryLoadReleases(); break;
+            case TAB_GAUGE: onGaugeLoadReleases(); break;
+            case TAB_CPHUD: onCpLoadReleases(); break;
+            default:        onLoadReleases(); break;
+        }
+    }
+
+    private java.util.List<Ota.Release> convReleaseList() {
+        switch (curTab) {
+            case TAB_AA:    return aaReleases;
+            case TAB_NBT:   return nbtReleases;
+            case TAB_ENTRY: return entryReleases;
+            case TAB_GAUGE: return gaugeReleasesKo;
+            case TAB_CPHUD: return cphudReleases;
+            default:        return releases;
+        }
+    }
+
+    private void convSetReleaseIndex(int i) {
+        Spinner s = curTab == TAB_AA ? aaReleaseSpinner : curTab == TAB_NBT ? nbtReleaseSpinner
+                : curTab == TAB_ENTRY ? entryReleaseSpinner : curTab == TAB_GAUGE ? gaugeReleaseSpinner
+                : curTab == TAB_CPHUD ? cphudReleaseSpinner : releaseSpinner;
+        if (s != null && i >= 0 && i < s.getCount()) s.setSelection(i);
+    }
+
+    private void convInstallForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaInstall(); break;
+            case TAB_NBT:   onNbtInstall(); break;
+            case TAB_ENTRY: onEntryInstall(); break;
+            case TAB_GAUGE: onGaugeInstall(); break;
+            case TAB_CPHUD: onCpInstallRam(); break;
+            default:        onInstall(); break;
+        }
+    }
+
+    private void convRebootForTab() {
+        switch (curTab) {
+            case TAB_NBT:   onNbtRestart(); break;
+            case TAB_ENTRY: onEntryReboot(); break;
+            case TAB_GAUGE: onGaugeRestart(); break;
+            case TAB_CPHUD: onCpReboot(); break;
+            default:        onReboot(); break;
+        }
+    }
+
+    private void convUninstallForTab() {
+        switch (curTab) {
+            case TAB_AA:    onAaUninstall(); break;
+            case TAB_NBT:   onNbtUninstall(); break;
+            case TAB_ENTRY: onEntryUninstall(); break;
+            case TAB_GAUGE: onGaugeUninstall(); break;
+            case TAB_CPHUD: onCpUninstall(); break;
+            default:        onUninstall(); break;
+        }
+    }
+
+    // ---------- 테스트 모드 토글 ----------
+
+    private Button testToggleButton() {
+        Button b = button("🧪 테스트", testMode ? WARN : CARD2, v -> toggleTest());
+        b.setTextSize(12f);
+        b.setPadding(dp(10), dp(6), dp(10), dp(6));
+        b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return b;
+    }
+
+    private void toggleTest() {
+        testMode = !testMode;
+        if (tabTest != null) { tabTest.setText(testMode ? "테스트 종료" : "🧪 테스트"); tabTest.setBackgroundColor(testMode ? WARN : CARD2); tabTest.setTextColor(testMode ? 0xFF08121F : 0xFFFFFFFF); }
+        log(testMode ? "· 테스트 모드 켜짐 — 실제 차량 연결 없이 연습만 합니다(아무것도 바뀌지 않음)."
+                     : "· 테스트 모드 꺼짐 — 이제부터 실제로 동작합니다.");
+        if (curCar >= 0 && !expertMode && chatArea != null) {
+            aiSay(testMode ? "테스트 모드를 켰어요. 실제 차량에 연결하지 않고 연결·설치를 흉내만 내며 끝까지 연습할 수 있어요. 아무것도 실제로 바뀌지 않아요."
+                           : "테스트 모드를 껐어요. 이제부터는 실제로 동작하니 차량 연결을 확인하세요.");
+        }
     }
 
     private void setActions(Button... btns) {
@@ -2040,13 +2350,14 @@ public class MainActivity extends Activity {
             applyGate();
             return;
         }
-        busy = true;
+        busy = true; lastError = null;
         refreshButtons();
         new Thread(() -> {
             try {
                 task.run();
             } catch (Exception e) {
-                log("✗ " + what + " 실패: " + e.getMessage());
+                lastError = e.getMessage() == null ? e.toString() : e.getMessage();
+                log("✗ " + what + " 실패: " + lastError);
             } finally {
                 busy = false;
                 runOnUiThread(this::refreshButtons);
