@@ -1438,6 +1438,13 @@ public class DesktopMain {
     }
 
     private String resolveIp(String typed, int port, String pw, int kind) throws Exception {
+        if (mode() == DesktopNet.MODE_WIRED) {
+            java.net.InetAddress b = DesktopNet.setBindForMode(DesktopNet.MODE_WIRED);
+            log("· 유선 연결: ENET 어댑터(" + (b != null ? b.getHostAddress() : "주소 없음")
+                    + ")로 보냅니다 — 테더링과 대역이 겹쳐도 차 쪽으로 갑니다.");
+        } else {
+            DesktopNet.setBindForMode(DesktopNet.MODE_WIRELESS);
+        }
         if (!typed.isEmpty()) {
             // 저장된 IP 가 이번엔 응답 없으면(어댑터가 IP 를 새로 배정 등) 자동 탐색으로 넘어간다.
             try (java.net.Socket s = DesktopNet.open(typed, port, 3000)) { return typed; }
@@ -1459,37 +1466,26 @@ public class DesktopMain {
         if (wired) {
             java.util.List<String> ifs = DesktopNet.ifaceIPv4();
             log("· 현재 어댑터 주소: " + (ifs.isEmpty() ? "(없음)" : String.join(", ", ifs)));
-            boolean hasLL = ifs.stream().anyMatch(s -> s.contains("=169.254."));
-            if (!hasLL) log("·   ⚠ ENET 어댑터에 169.254 주소가 없습니다 → 헤드유닛으로 가는 경로가 없어 못 찾습니다.");
         }
         java.util.List<String> own = DesktopNet.localIPv4(mode());
         java.util.LinkedHashSet<String> prefSet = new java.util.LinkedHashSet<>();
-        for (String ip : own) {
-            String p = DesktopNet.prefixOf(ip);
-            if (p == null) continue;
-            // 유선: 헤드유닛은 항상 링크로컬(169.254.x). 테더링/LAN(192.168·10·172) 대역은 스캔하지 않는다(공유기 오인 방지).
-            if (wired && !ip.startsWith("169.254.")) continue;
-            prefSet.add(p);
-        }
+        // ENET 어댑터가 속한 대역(차 ENET 이 192.168.x DHCP 를 주기도 함) + 링크로컬을 모두 스캔.
+        // 바인딩(BIND)이 걸려 있어 같은 192.168.x 라도 테더링이 아니라 차 쪽으로 나간다.
+        for (String ip : own) { String p = DesktopNet.prefixOf(ip); if (p != null) prefSet.add(p); }
         prefSet.add(DesktopNet.HU_LINK_LOCAL_PREFIX);
         if (kind == KIND_ENTRY) prefSet.add("169.254.1.");
         java.util.List<String> pref = new java.util.ArrayList<>(prefSet);
         log("· 스캔 중… (" + pref.size() + "개 대역, 몇 초~십여 초)");
         java.util.LinkedHashMap<String, String> res = DesktopNet.scan(pref, own, port, 800);
-        if (res.isEmpty()) {
-            if (wired) throw new Exception("유선(ENET)으로 헤드유닛(169.254.x)을 찾지 못했습니다. "
-                    + "테더링을 함께 쓰면 ENET 어댑터에 169.254 주소가 없을 수 있어요. "
-                    + "네트워크 설정에서 ENET 어댑터 IPv4 를 169.254.199.98 / 서브넷 255.255.0.0 (게이트웨이 비움)으로 고정한 뒤 다시 시도하거나, IP 칸에 169.254.199.99 를 직접 입력하세요.");
-            throw new Exception("SSH(22) 열린 기기를 찾지 못했습니다. 차량 네트워크 연결을 확인하거나 IP를 직접 입력하세요.");
-        }
+        if (res.isEmpty())
+            throw new Exception("SSH(22) 열린 기기를 찾지 못했습니다. 차량 네트워크(ENET) 연결을 확인하거나 IP를 직접 입력하세요.");
         log("· 헤드유닛 확인 중…");
         for (String h : res.keySet()) {
             if (verifyHu(h, port, pw, kind)) return h;
             log("·   " + h + " 는 헤드유닛이 아님(건너뜀)");
         }
-        throw new Exception("SSH 열린 기기는 찾았지만 헤드유닛이 아닙니다"
-                + (wired ? " (유선이면 ENET 어댑터 IPv4 를 169.254.199.98/255.255.0.0 으로 고정해 보세요)" : "")
-                + ". 헤드유닛 IP(169.254.199.99)를 직접 입력하거나 차량 네트워크 연결을 확인하세요.");
+        throw new Exception("SSH 열린 기기는 찾았지만 헤드유닛이 아닙니다. "
+                + "헤드유닛 IP를 직접 입력하거나(예: Bavarian 이 쓰는 주소) 차량 네트워크 연결을 확인하세요.");
     }
 
     /** 접속해 uname 이 hu-* 면 헤드유닛으로 판정. */
@@ -1512,6 +1508,7 @@ public class DesktopMain {
 
     private void connect(String ip, int port, String pass) throws Exception {
         closeSession();
+        DesktopNet.setBindForMode(mode());   // 유선이면 ENET 어댑터로 바인딩(세션 소켓도)
         log("· 접속: " + ip + ":" + port + (mode() == DesktopNet.MODE_WIRED ? " (유선)" : " (무선)"));
         hu = HuShell.connect(ip, port, "root", pass == null ? "" : pass, DesktopNet.jsch(15000), 20000);
         log("· SSH 연결됨.");

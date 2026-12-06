@@ -18,6 +18,28 @@ final class DesktopNet {
     static final String HU_LINK_LOCAL_PREFIX = "169.254.199.";
     static final int MODE_WIRED = 0, MODE_WIRELESS = 1;
 
+    /** 유선일 때 묶을 로컬 주소(ENET 어댑터). 테더링과 같은 대역이 겹쳐도 차 쪽으로 보내려고 바인딩한다. null=바인딩 안 함. */
+    static volatile InetAddress BIND;
+
+    /** 유선이면 ENET(비무선) 인터페이스의 IPv4 에 바인딩 설정, 무선이면 해제. 고른 주소를 돌려준다(없으면 null). */
+    static InetAddress setBindForMode(int mode) {
+        if (mode != MODE_WIRED) { BIND = null; return null; }
+        InetAddress best = null;
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback() || isWireless(ni)) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address)) continue;
+                    if (best == null) best = a;
+                    // 실주소(192.168·10·172 등)를 링크로컬보다 우선(차 ENET 이 DHCP 주소를 받는 경우가 있음)
+                    if (!a.getHostAddress().startsWith("169.254.")) best = a;
+                }
+            }
+        } catch (Exception ignored) {}
+        BIND = best;
+        return best;
+    }
+
     /** "192.168.1.23" → "192.168.1." */
     static String prefixOf(String ip) {
         String[] p = ip.split("\\.");
@@ -126,6 +148,10 @@ final class DesktopNet {
     static Socket open(String host, int port, int timeoutMs) throws IOException {
         Socket s = new Socket();
         try {
+            InetAddress b = BIND;
+            if (b != null) {
+                try { s.bind(new InetSocketAddress(b, 0)); } catch (IOException ignored) {}
+            }
             s.connect(new InetSocketAddress(host, port), timeoutMs);
         } catch (IOException e) {
             try { s.close(); } catch (IOException ignored) {}
