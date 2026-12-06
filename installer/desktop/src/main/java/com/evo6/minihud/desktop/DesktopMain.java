@@ -109,7 +109,8 @@ public class DesktopMain {
     private JPanel startCardRef, connCardRef, installStepRef, sidebarRef, beginnerView, expertView, modeStack;
     private CardLayout modeLayout;
     private boolean expertMode;
-    private JButton tabBeginner, tabExpert;
+    private boolean testMode;          // 실제 차량 연결 없이 대화 흐름만 연습(가짜 연결·설치)
+    private JButton tabBeginner, tabExpert, tabTest;
     private static final int CAR_NBT = 0, CAR_NBTEVO = 1, CAR_ENTRY = 2;
     private volatile HuShell hu;
 
@@ -512,7 +513,8 @@ public class DesktopMain {
 
         // 머리말: 내 차 + 처음으로 + 초보/전문가 토글
         JPanel workHead = row();
-        workHead.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        workHead.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+        workHead.setBorder(new EmptyBorder(0, 0, 12, 0));   // 아래 블록(진행 단계·채팅)과 닿지 않게 간격
         workHeaderLabel = new JLabel("내 차");
         workHeaderLabel.setForeground(TEXT);
         workHeaderLabel.setFont(workHeaderLabel.getFont().deriveFont(Font.BOLD, 17f));
@@ -658,10 +660,13 @@ public class DesktopMain {
         JButton btnInstallUpdate = button("업데이트 설치", OK, e -> onInstallUpdate());
         btnCheckUpdate.setAlignmentY(Component.CENTER_ALIGNMENT);
         btnInstallUpdate.setAlignmentY(Component.CENTER_ALIGNMENT);
+        tabTest = testToggleButton();
         JPanel bottomRow = row();
         bottomRow.setBorder(new EmptyBorder(10, 2, 2, 0));   // 위아래 여백(상하), 좌우는 카드와 같은 가장자리에 맞춤
         bottomRow.add(ver);
         bottomRow.add(Box.createHorizontalGlue());
+        bottomRow.add(tabTest);                             // 업데이트 버튼 왼편: 테스트 모드 ↔ 종료
+        bottomRow.add(Box.createHorizontalStrut(14));
         bottomRow.add(btnCheckUpdate);
         bottomRow.add(Box.createHorizontalStrut(8));
         bottomRow.add(btnInstallUpdate);
@@ -919,6 +924,12 @@ public class DesktopMain {
     }
 
     private void convConnect() {
+        if (testMode) {
+            aiSay("테스트 모드예요. 실제 차량에는 연결하지 않고 연결된 것처럼 진행해요. 잠깐만요…");
+            convRun(() -> bg("테스트 연결", () -> { Thread.sleep(400); log("· (테스트) 헤드유닛 탐색…"); Thread.sleep(500); log("· (테스트) 연결 성공"); }),
+                    () -> { connected = true; if (connDot != null) connDot.repaint(); aiSay("연결됐어요 ✓ (테스트)"); convPickFeature(); });
+            return;
+        }
         aiSay("연결할게요. IP·포트·비밀번호는 자동으로 맞춰요. 잠깐만요…");
         ipField.setText("");   // 자동 탐색
         convRun(() -> { if (curTab == TAB_CPHUD) onCpStatus(); else onConnectStatus(); }, () -> {
@@ -948,6 +959,19 @@ public class DesktopMain {
     }
 
     private void convLoadRelease() {
+        if (testMode) {
+            aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요… (테스트)");
+            convRun(() -> bg("테스트 버전", () -> { Thread.sleep(500); log("· (테스트) 버전 목록 불러옴"); }),
+                    () -> {
+                        aiSay("어떤 버전으로 설치할까요? (테스트라 실제 버전은 아니에요)");
+                        String[] fake = {"v9.9.9  (최신·테스트)", "v9.9.8  (테스트)", "v9.9.7  (테스트)"};
+                        Choice[] cs = new Choice[fake.length + 1];
+                        for (int i = 0; i < fake.length; i++) { final String fl = fake[i]; cs[i] = ch(fl, () -> convConfirmInstallTest(fl)); }
+                        cs[fake.length] = ch("다른 기능", this::convPickFeature);
+                        choices(cs);
+                    });
+            return;
+        }
         aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요…");
         convRun(this::convLoadReleasesForTab, () -> {
             java.util.List<Ota.Release> rs = convReleaseList();
@@ -978,7 +1002,36 @@ public class DesktopMain {
         );
     }
 
+    /** 테스트 모드 설치 확인(가짜 버전 라벨). */
+    private void convConfirmInstallTest(String label) {
+        aiSay(featureName(curTab) + " · " + label + " 을(를) 설치할까요? (테스트라 실제로는 설치되지 않아요)");
+        choices(
+                ch("설치할게요", this::convInstall),
+                ch("다른 버전", this::convLoadRelease),
+                ch("취소", this::convPickFeature)
+        );
+    }
+
     private void convInstall() {
+        if (testMode) {
+            updateSidebar(2);
+            aiSay("설치를 시작할게요. (테스트라 실제로는 아무것도 바뀌지 않아요) 오른쪽 '실시간 로그'를 보세요…");
+            convRun(() -> bg("테스트 설치", () -> {
+                String[] steps = {"· (테스트) 내려받기…", "· (테스트) 검증…", "· (테스트) 적용…", "· (테스트) 마무리…"};
+                for (String s : steps) { Thread.sleep(600); log(s); }
+                log("✓ (테스트) 설치 완료");
+            }), () -> {
+                updateSidebar(3);
+                aiSay("설치가 끝났어요! ✓ (테스트) 이제 어떻게 할까요?");
+                choices(
+                        ch("재부팅", this::convReboot),
+                        ch("복원 (되돌리기)", this::convUninstall),
+                        ch("다른 기능 설치", this::convPickFeature),
+                        ch("처음으로", this::showHome)
+                );
+            });
+            return;
+        }
         updateSidebar(2);
         aiSay("설치를 시작할게요. 오른쪽 '실시간 로그'에 진행 상황이 나와요…");
         convRun(this::convInstallForTab, () -> {
@@ -999,6 +1052,12 @@ public class DesktopMain {
     }
 
     private void convReboot() {
+        if (testMode) {
+            aiSay("헤드유닛을 재부팅할게요… (테스트)");
+            convRun(() -> bg("테스트 재부팅", () -> { Thread.sleep(700); log("· (테스트) 재부팅 신호 전송"); }),
+                    () -> { aiSay("재부팅을 보냈어요(테스트). 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?"); choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
         aiSay("헤드유닛을 재부팅할게요…");
         convRun(this::convRebootForTab, () -> {
             aiSay("재부팅을 보냈어요. 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?");
@@ -1007,6 +1066,12 @@ public class DesktopMain {
     }
 
     private void convUninstall() {
+        if (testMode) {
+            aiSay("방금 설치한 걸 되돌릴게요… (테스트)");
+            convRun(() -> bg("테스트 복원", () -> { Thread.sleep(700); log("· (테스트) 순정 복원 신호 전송"); }),
+                    () -> { aiSay("순정으로 되돌렸어요 ✓ (테스트) 더 할까요?"); choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
         aiSay("방금 설치한 걸 되돌릴게요…");
         convRun(this::convUninstallForTab, () -> {
             aiSay(lastError == null ? "순정으로 되돌렸어요 ✓ 더 할까요?" : "되돌리는 중 문제가 있었어요: " + lastError);
@@ -1205,6 +1270,48 @@ public class DesktopMain {
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.addActionListener(e -> setMode(forExpert));
         return b;
+    }
+
+    /** 우측 하단 '테스트 모드' 토글(켜지면 호박색 + 라벨이 '테스트 모드 종료'). */
+    private JButton testToggleButton() {
+        final int arc = 16;
+        JButton b = new JButton("🧪 테스트 모드") {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                Color fill = testMode ? WARN : TAB_UNSEL;
+                if (getModel().isRollover()) fill = brighten(fill);
+                int w = getWidth(), h = getHeight();
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
+                g2.setColor(testMode ? BG : Color.WHITE);   // 호박색 위에선 어두운 글자
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                String s = getText();
+                g2.drawString(s, (w - fm.stringWidth(s)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
+            }
+        };
+        b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false); b.setOpaque(false);
+        b.setFont(b.getFont().deriveFont(Font.BOLD, 13f));
+        b.setBorder(new EmptyBorder(8, 16, 8, 16));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setToolTipText("실제 차량에 연결하지 않고 대화 흐름만 연습합니다.");
+        b.addActionListener(e -> toggleTest());
+        return b;
+    }
+
+    /** 테스트 모드 On/Off. 실제 연결·설치 없이 대화 흐름을 연습하게 한다. */
+    private void toggleTest() {
+        testMode = !testMode;
+        if (tabTest != null) { tabTest.setText(testMode ? "테스트 모드 종료" : "🧪 테스트 모드"); tabTest.repaint(); }
+        log(testMode ? "· 테스트 모드 켜짐 — 실제 차량 연결 없이 연습만 합니다(아무것도 바뀌지 않음)."
+                     : "· 테스트 모드 꺼짐 — 이제부터 실제로 동작합니다.");
+        if (curCar >= 0 && !expertMode && chatArea != null) {
+            aiSay(testMode ? "테스트 모드를 켰어요. 실제 차량에 연결하지 않고 연결·설치를 흉내만 내며 끝까지 연습할 수 있어요. 아무것도 실제로 바뀌지 않아요."
+                           : "테스트 모드를 껐어요. 이제부터는 실제로 동작하니 차량 연결을 확인하세요.");
+        }
     }
 
     /** 초보(대화) ↔ 전문가(컨트롤 한 화면) 전환. 컨트롤은 전문가 뷰에 상주하므로 카드만 바꾼다. */
