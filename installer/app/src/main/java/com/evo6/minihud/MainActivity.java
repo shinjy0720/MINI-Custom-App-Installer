@@ -79,6 +79,17 @@ public class MainActivity extends Activity {
     private TextView subView, connHelp;
     private int curTab = -1;
 
+    // --- 차 고르기(HOME) → 대화형 마법사(WORK) ---
+    private static final int CAR_NBT = 0, CAR_NBTEVO = 1, CAR_ENTRY = 2;
+    private int curCar = -1;
+    private boolean expertMode;
+    private int wizStep = -1;
+    private LinearLayout homeView, workView, c1Ref, c2Ref, installBox, featureBar, chatArea, actionRow, stepChips;
+    private TextView workHeadLabel;
+    private Button tabBeginner, tabExpert;
+    private TextView[] chipNums, chipTexts;
+    private static final String[] STEP_NAMES = {"준비", "연결", "기능 설치", "마무리"};
+
     // --- EntryNav2 탭 ---
     private Spinner entryReleaseSpinner;
     private Button btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryInstall, btnEntryReboot, btnEntryUninstall, btnEntryStatus;
@@ -144,7 +155,15 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView appTitle = title("MINI Custom App Installer");
+        appTitle.setTextSize(17f);
         head.addView(appTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // 상단 초보용/전문가용 전환(항상 보임)
+        tabBeginner = modeButton("초보용", false);
+        tabExpert = modeButton("전문가용", true);
+        head.addView(tabBeginner);
+        head.addView(tabExpert);
+        View headGap = new View(this);
+        head.addView(headGap, new LinearLayout.LayoutParams(dp(8), dp(1)));
         // 연결 상태 표시 원 (빨강=끊김, 초록=연결)
         connDot = new View(this);
         android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
@@ -173,8 +192,44 @@ public class MainActivity extends Activity {
         body = vbox();
         col.addView(body);
 
-        // --- 시작 전 확인 ---
+        // ===== 차 고르기(HOME) =====
+        homeView = vbox();
+        homeView.addView(sectionLabel("어떤 차를 작업할까요?"));
+        homeView.addView(sub("차에 달린 헤드유닛(내비 화면)에 맞는 것을 고르세요. 고르면 그 차에서 할 수 있는 기능만 보여줍니다."));
+        homeView.addView(carCardView(CAR_NBTEVO, "NBT Evo (iDrive 5·6)", "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지"));
+        homeView.addView(carCardView(CAR_ENTRY, "EntryNav2 (iDrive 5·6 · 리눅스)", "EntryNav2 Android Auto · EntryNav2 CarPlay HUD 길안내"));
+        homeView.addView(carCardView(CAR_NBT, "NBT (구형 iDrive)", "Android Auto · CarPlay (NBT AA/CP)"));
+        body.addView(homeView);
+
+        // ===== 작업(WORK) — 대화형 마법사 =====
+        workView = vbox();
+        body.addView(workView);
+
+        // 머리말: 내 차 + 처음으로
+        LinearLayout workHead = new LinearLayout(this);
+        workHead.setOrientation(LinearLayout.HORIZONTAL);
+        workHead.setGravity(Gravity.CENTER_VERTICAL);
+        workHeadLabel = new TextView(this);
+        workHeadLabel.setText("내 차");
+        workHeadLabel.setTextColor(TEXT);
+        workHeadLabel.setTextSize(16f);
+        workHeadLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        workHead.addView(workHeadLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button btnHome = button("← 처음으로", CARD2, v -> showHome());
+        btnHome.setTextSize(12f);
+        workHead.addView(btnHome);
+        LinearLayout.LayoutParams whlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        whlp.topMargin = dp(6);
+        workView.addView(workHead, whlp);
+
+        // 진행 단계 칩 + 안내 말풍선
+        workView.addView(buildStepChips());
+        chatArea = vbox();
+        workView.addView(chatArea);
+
+        // --- 시작 전 확인 (준비 단계) ---
         LinearLayout c1 = card();
+        c1Ref = c1;
         c1.addView(sectionLabel("시작 전 확인"));
         ck1 = check("이 작업은 헤드유닛 고장의 위험이 있고, 작업의 책임은 본인에게 있습니다.");
         ck2 = check("차량은 정차 상태에서 시동이 걸려 있어야 합니다.");
@@ -183,10 +238,11 @@ public class MainActivity extends Activity {
         View.OnClickListener refresh = v -> refreshButtons();
         ck1.setOnClickListener(refresh);
         ck2.setOnClickListener(refresh);
-        body.addView(c1);
+        workView.addView(c1);
 
-        // --- 연결 ---
+        // --- 연결 (연결 단계) ---
         LinearLayout c2 = card();
+        c2Ref = c2;
         c2.addView(sectionLabel("연결"));
         modeGroup = new RadioGroup(this);
         modeGroup.setOrientation(LinearLayout.HORIZONTAL);
@@ -213,28 +269,38 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         passField.setLayoutParams(plp);
         c2.addView(passField);
-        connHelp = sub("");   // 탭마다 연결 방법(selectTab)
+        connHelp = sub("");   // 기능마다 연결 방법(selectTab)
         connHelp.setTextColor(TEXT);
         c2.addView(connHelp);
 
         btnConnect = button("연결 / 상태확인", ACCENT, v -> onConnectStatus());
         c2.addView(btnConnect);
-        body.addView(c2);
+        workView.addView(c2);
 
-        // --- 탭 바 (공통 영역 아래) ---
-        body.addView(buildTabBar());
+        // --- 기능 설치 (설치 단계): 기능 버튼 + 기능별 본문 ---
+        installBox = vbox();
+        featureBar = vbox();
+        installBox.addView(featureBar);
         hudPane = vbox();
         aaPane = vbox();
         nbtPane = vbox();
         entryPane = vbox();
         gaugePane = vbox();
         cphudPane = vbox();
-        body.addView(hudPane);
-        body.addView(aaPane);
-        body.addView(nbtPane);
-        body.addView(entryPane);
-        body.addView(gaugePane);
-        body.addView(cphudPane);
+        installBox.addView(hudPane);
+        installBox.addView(aaPane);
+        installBox.addView(nbtPane);
+        installBox.addView(entryPane);
+        installBox.addView(gaugePane);
+        installBox.addView(cphudPane);
+        workView.addView(installBox);
+
+        // 단계 액션 버튼
+        actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        arlp.topMargin = dp(6);
+        workView.addView(actionRow, arlp);
 
         // ================= CarPlay HUD 탭 =================
         // --- 설치 버전 ---
@@ -331,10 +397,11 @@ public class MainActivity extends Activity {
         setContentView(withScrollbar(root));   // 메인 화면에도 파란 스크롤바 고정
         startConnPoll();
         loadPrefs();
-        selectTab(getSharedPreferences("minihud", MODE_PRIVATE).getInt("tab", TAB_HUD));
+        selectTab(TAB_HUD);   // 첫 기능 준비(설치 단계에서 보일 패널)
+        showHome();           // 처음엔 차 고르기 화면
         checkAppUpdate(false);
         initGate();
-        log("준비됨. 연결 방식(유선/무선)을 고르고 '연결 / 상태확인'을 누르세요. IP는 비워두면 자동으로 찾습니다(유선=고정 IP, 무선=스캔).");
+        log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refreshButtons();
     }
 
@@ -640,18 +707,248 @@ public class MainActivity extends Activity {
         entryPane.setVisibility(tab == TAB_ENTRY ? View.VISIBLE : View.GONE);
         gaugePane.setVisibility(tab == TAB_GAUGE ? View.VISIBLE : View.GONE);
         cphudPane.setVisibility(tab == TAB_CPHUD ? View.VISIBLE : View.GONE);
-        tabHud.setBackgroundColor(tab == TAB_HUD ? ACCENT : CARD2);
-        tabAa.setBackgroundColor(tab == TAB_AA ? ACCENT : CARD2);
-        tabNbt.setBackgroundColor(tab == TAB_NBT ? ACCENT : CARD2);
-        tabEntry.setBackgroundColor(tab == TAB_ENTRY ? ACCENT : CARD2);
-        tabGauge.setBackgroundColor(tab == TAB_GAUGE ? ACCENT : CARD2);
-        tabCphud.setBackgroundColor(tab == TAB_CPHUD ? ACCENT : CARD2);
-        for (Button t : new Button[]{tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud}) t.setTextColor(0xFFFFFFFF);
+        rebuildFeatureButtons();   // 기능 버튼 색(선택=파랑) 갱신
         subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY
                 : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : SUB_HUD);
         connHelp.setText(tab == TAB_NBT ? CONN_NBT : isEntryClass(tab) ? CONN_ENTRY : CONN_EVO);
         sp.edit().putInt("tab", tab).apply();
         // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
+    }
+
+    // ------------------------------------------------------------------ 차 고르기 / 대화형 마법사
+
+    private int[] carFeatures(int car) {
+        switch (car) {
+            case CAR_NBT:    return new int[]{TAB_NBT};
+            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_GAUGE};
+            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD};
+            default:         return new int[0];
+        }
+    }
+
+    private static String carName(int car) {
+        return car == CAR_NBT ? "NBT (구형 iDrive)"
+             : car == CAR_NBTEVO ? "NBT Evo (iDrive 5·6)"
+             : "EntryNav2 (iDrive 5·6)";
+    }
+
+    private static String featureName(int idx) {
+        switch (idx) {
+            case TAB_HUD:   return "CarPlay HUD";
+            case TAB_AA:    return "Android Auto";
+            case TAB_NBT:   return "NBT AA/CP";
+            case TAB_ENTRY: return "EntryNav2 AA";
+            case TAB_GAUGE: return "iDrive 게이지";
+            case TAB_CPHUD: return "EntryNav2 HUD";
+            default:        return "";
+        }
+    }
+
+    /** 차 카드 한 장. '이 차예요'를 누르면 그 차의 작업(마법사) 화면으로. */
+    private View carCardView(int car, String name, String canDo) {
+        LinearLayout c = card();
+        TextView t = new TextView(this);
+        t.setText(name); t.setTextColor(TEXT); t.setTextSize(17f);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        c.addView(t);
+        TextView can = new TextView(this);
+        can.setText("할 수 있는 일: " + canDo);
+        can.setTextColor(ACCENT); can.setTextSize(12f);
+        can.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.topMargin = dp(4); cl.bottomMargin = dp(8);
+        c.addView(can, cl);
+        c.addView(button("이 차예요  →", ACCENT, v -> selectCar(car)));
+        return c;
+    }
+
+    /** 진행 단계 칩(준비·연결·기능 설치·마무리). */
+    private LinearLayout buildStepChips() {
+        stepChips = new LinearLayout(this);
+        stepChips.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10); lp.bottomMargin = dp(2);
+        stepChips.setLayoutParams(lp);
+        int n = STEP_NAMES.length;
+        chipNums = new TextView[n]; chipTexts = new TextView[n];
+        for (int i = 0; i < n; i++) {
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            TextView num = new TextView(this);
+            num.setText(String.valueOf(i + 1));
+            num.setTextColor(0xFFFFFFFF); num.setTextSize(11f);
+            num.setGravity(Gravity.CENTER);
+            num.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL); g.setColor(CARD2);
+            num.setBackground(g);
+            chip.addView(num, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            TextView txt = new TextView(this);
+            txt.setText(" " + STEP_NAMES[i]);
+            txt.setTextColor(SUB); txt.setTextSize(11f); txt.setSingleLine(true);
+            chip.addView(txt);
+            chipNums[i] = num; chipTexts[i] = txt;
+            stepChips.addView(chip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return stepChips;
+    }
+
+    private void updateStepChips(int n) {
+        if (chipNums == null) return;
+        for (int i = 0; i < chipNums.length; i++) {
+            boolean active = i == n, done = i < n;
+            int col = active ? ACCENT : done ? OK : CARD2;
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL); g.setColor(col);
+            chipNums[i].setBackground(g);
+            chipNums[i].setText(done ? "✓" : String.valueOf(i + 1));
+            chipTexts[i].setTextColor(active ? TEXT : SUB);
+        }
+    }
+
+    /** 현재 차의 기능 버튼(선택=파랑). */
+    private void rebuildFeatureButtons() {
+        if (featureBar == null || curCar < 0) return;
+        featureBar.removeAllViews();
+        int[] fs = carFeatures(curCar);
+        LinearLayout rowB = new LinearLayout(this);
+        rowB.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < fs.length; i++) {
+            final int idx = fs[i];
+            Button b = button(featureName(idx), idx == curTab ? ACCENT : CARD2, v -> selectTab(idx));
+            b.setTextSize(13f); b.setSingleLine(true);
+            b.setPadding(dp(4), dp(10), dp(4), dp(10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = i == fs.length - 1 ? 0 : dp(4);
+            lp.topMargin = dp(6);
+            b.setLayoutParams(lp);
+            rowB.addView(b);
+        }
+        featureBar.addView(rowB);
+    }
+
+    private Button modeButton(String label, boolean forExpert) {
+        Button b = button(label, (forExpert == expertMode) ? ACCENT : CARD2, v -> setMode(forExpert));
+        b.setTextSize(12f);
+        b.setPadding(dp(10), dp(6), dp(10), dp(6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(4);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void updateModeButtons() {
+        if (tabBeginner != null) tabBeginner.setBackgroundColor(expertMode ? CARD2 : ACCENT);
+        if (tabExpert != null) tabExpert.setBackgroundColor(expertMode ? ACCENT : CARD2);
+    }
+
+    /** 차 고르기 화면으로. */
+    private void showHome() {
+        curCar = -1;
+        if (workView != null) workView.setVisibility(View.GONE);
+        if (homeView != null) homeView.setVisibility(View.VISIBLE);
+    }
+
+    /** 차를 골라 작업(마법사) 화면으로. 첫 기능을 준비하고 1단계부터 안내. */
+    private void selectCar(int car) {
+        curCar = car;
+        workHeadLabel.setText("내 차: " + carName(car));
+        int[] fs = carFeatures(car);
+        selectTab(fs.length > 0 ? fs[0] : TAB_HUD);   // 첫 기능 준비(+기능 버튼 갱신)
+        if (chatArea != null) chatArea.removeAllViews();
+        homeView.setVisibility(View.GONE);
+        workView.setVisibility(View.VISIBLE);
+        wizStep = -1;
+        if (expertMode) setMode(true);
+        else goStep(0);
+    }
+
+    /** 초보(마법사) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
+    private void setMode(boolean expert) {
+        expertMode = expert;
+        updateModeButtons();
+        if (curCar < 0) return;   // 홈에선 모드만 기억(들어갈 때 적용)
+        boolean beg = !expert;
+        stepChips.setVisibility(beg ? View.VISIBLE : View.GONE);
+        chatArea.setVisibility(beg ? View.VISIBLE : View.GONE);
+        actionRow.setVisibility(beg ? View.VISIBLE : View.GONE);
+        if (expert) {
+            c1Ref.setVisibility(View.VISIBLE);
+            c2Ref.setVisibility(View.VISIBLE);
+            installBox.setVisibility(View.VISIBLE);
+        } else {
+            goStep(wizStep < 0 ? 0 : wizStep);
+        }
+    }
+
+    /** 마법사 단계 이동: 단계 컨트롤 표시 + 칩 강조 + 안내 말풍선 + 액션. */
+    private void goStep(int n) {
+        wizStep = n;
+        updateStepChips(n);
+        c1Ref.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        c2Ref.setVisibility(n == 1 ? View.VISIBLE : View.GONE);
+        installBox.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
+        switch (n) {
+            case 0:
+                aiSay(carName(curCar) + " 작업을 시작할게요. 이 차는 SSH 가 이미 열려 있어야 해요(이 앱은 SSH 잠금 해제는 하지 않습니다). "
+                        + "차는 정차한 상태에서 시동(ACC)을 켜 주세요. 아래 두 가지에 체크하고 넘어가세요.");
+                setActions(button("다음: 연결 →", ACCENT, v -> goStep(1)));
+                break;
+            case 1:
+                aiSay("연결할 차례예요. 연결 방식(유선/무선)을 고르고 '연결 / 상태확인'을 누르세요. IP 는 비워두면 자동으로 찾습니다.");
+                setActions(button("← 준비", CARD2, v -> goStep(0)), button("다음: 기능 설치 →", ACCENT, v -> goStep(2)));
+                break;
+            case 2:
+                aiSay("이 차에서 할 수 있는 기능이에요. 기능을 고르면 설치 화면이 열려요. '릴리스 불러오기'로 버전을 받고 설치하면 됩니다. 다 끝나면 '다음: 마무리'.");
+                setActions(button("← 연결", CARD2, v -> goStep(1)), button("다음: 마무리 →", ACCENT, v -> goStep(3)));
+                break;
+            case 3:
+                aiSay("끝났어요! 설치한 게 있으면 각 기능 화면의 '재부팅'으로 헤드유닛을 다시 시작하세요. 다른 기능은 '기능 설치'로, 다른 차는 '처음으로'.");
+                setActions(button("← 기능 설치", CARD2, v -> goStep(2)), button("처음으로", CARD2, v -> showHome()));
+                break;
+        }
+    }
+
+    private void aiSay(String text) { addBubble(text); }
+
+    private void addBubble(String text) {
+        if (chatArea == null) return;
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = dp(6);
+        line.setLayoutParams(llp);
+        TextView av = new TextView(this);
+        av.setText("AI"); av.setTextColor(0xFFFFFFFF); av.setTextSize(10f);
+        av.setGravity(Gravity.CENTER);
+        av.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.GradientDrawable ag = new android.graphics.drawable.GradientDrawable();
+        ag.setShape(android.graphics.drawable.GradientDrawable.OVAL); ag.setColor(ACCENT);
+        av.setBackground(ag);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(26), dp(26));
+        al.rightMargin = dp(8); al.topMargin = dp(2);
+        line.addView(av, al);
+        TextView bubble = new TextView(this);
+        bubble.setText(text); bubble.setTextColor(TEXT); bubble.setTextSize(13.5f);
+        bubble.setPadding(dp(12), dp(10), dp(12), dp(10));
+        android.graphics.drawable.GradientDrawable bgd = new android.graphics.drawable.GradientDrawable();
+        bgd.setCornerRadius(dp(14)); bgd.setColor(CARD2);
+        bubble.setBackground(bgd);
+        line.addView(bubble, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        chatArea.addView(line);
+    }
+
+    private void setActions(Button... btns) {
+        if (actionRow == null) return;
+        actionRow.removeAllViews();
+        for (int i = 0; i < btns.length; i++) {
+            Button b = btns[i];
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = i == btns.length - 1 ? 0 : dp(6);
+            b.setLayoutParams(lp);
+            actionRow.addView(b);
+        }
     }
 
     // ------------------------------------------------------------------ EntryNav2 탭 (Jiraiya43)
