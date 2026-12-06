@@ -28,6 +28,7 @@ import java.util.List;
  */
 public class DesktopMain {
 
+    private static final Color CARDFILL = new Color(0x15273F);   // 블록(카드) 배경
     private static final Color BG = new Color(0x0E1B2E), CARD = new Color(0x16273F), ACCENT = new Color(0x2E7DFF),
             TEXT = new Color(0xE8EEF6), SUB = new Color(0x9FB2C8), OK = new Color(0x46D17B), WARN = new Color(0xFFB34D),
             BAD = new Color(0xFF6B6B);
@@ -209,6 +210,10 @@ public class DesktopMain {
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
         bumpFonts(1.3f);
+        // 탭 본문의 흰 테두리를 없애 블록(둥근 카드)이 깔끔히 보이게 한다.
+        UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
+        UIManager.put("TabbedPane.tabsOverlapBorder", Boolean.TRUE);
+        UIManager.put("TabbedPane.contentAreaColor", BG);
         SwingUtilities.invokeLater(() -> new DesktopMain().build());
     }
 
@@ -226,6 +231,13 @@ public class DesktopMain {
 
     private static Color brighten(Color c) {
         return new Color(Math.min(255, c.getRed() + 24), Math.min(255, c.getGreen() + 24), Math.min(255, c.getBlue() + 24));
+    }
+
+    private static Color blend(Color a, Color b, float t) {
+        return new Color(
+                Math.round(a.getRed() * (1 - t) + b.getRed() * t),
+                Math.round(a.getGreen() * (1 - t) + b.getGreen() * t),
+                Math.round(a.getBlue() * (1 - t) + b.getBlue() * t));
     }
 
     /** 둥근 모서리 테두리(블록을 둥글게). */
@@ -295,15 +307,19 @@ public class DesktopMain {
         lockedFrom = root.getComponentCount();
         lockRoot = root;
 
-        root.add(section("시작 전 확인"));
+        JPanel startCard = card();
+        startCard.add(section("시작 전 확인"));
         ck1 = check("이 작업은 헤드유닛 고장의 위험이 있고, 작업의 책임은 본인에게 있습니다.");
         ck2 = check("차량은 정차 상태에서 시동이 걸려 있어야 합니다.");
         ck1.addActionListener(e -> refresh());
         ck2.addActionListener(e -> refresh());
-        root.add(ck1);
-        root.add(ck2);
+        startCard.add(ck1);
+        startCard.add(ck2);
+        root.add(startCard);
+        root.add(Box.createVerticalStrut(10));
 
-        root.add(section("연결"));
+        JPanel connCard = card();
+        connCard.add(section("연결"));
         JPanel modeRow = row();
         rbWired = radio("유선 (ENET/USB)");
         rbWireless = radio("무선 (Wi-Fi OBD)");
@@ -312,7 +328,7 @@ public class DesktopMain {
         rbWired.setSelected(true);
         modeRow.add(rbWired); modeRow.add(rbWireless);
         modeRow.add(Box.createHorizontalGlue());
-        root.add(modeRow);
+        connCard.add(modeRow);
 
         JPanel ipRow = row();
         ipField = field("", 220);
@@ -322,7 +338,7 @@ public class DesktopMain {
         ipRow.add(label("  포트"));
         ipRow.add(portField);
         ipRow.add(Box.createHorizontalGlue());
-        root.add(ipRow);
+        connCard.add(ipRow);
 
         JPanel passRow = row();
         passField = new JPasswordField();
@@ -331,15 +347,16 @@ public class DesktopMain {
         passRow.add(label("비밀번호"));
         passRow.add(passField);
         passRow.add(Box.createHorizontalGlue());
-        root.add(passRow);
+        connCard.add(passRow);
         connHelp = sub("");   // 탭마다 연결 방법(applyTab)
         connHelp.setForeground(TEXT);
-        root.add(connHelp);
+        connCard.add(connHelp);
         JPanel connRow = row();
         btnConnect = button("연결 / 상태확인", ACCENT, e -> onConnectStatus());
         connRow.add(btnConnect);
         connRow.add(Box.createHorizontalGlue());
-        root.add(connRow);
+        connCard.add(connRow);
+        root.add(connCard);
 
         // ================= 탭 =================
         JPanel hud = pane();
@@ -402,14 +419,19 @@ public class DesktopMain {
         JPanel gauge = pane();
         buildGaugePane(gauge);
         root = outer;
-        tabs = new JTabbedPane();
+        // 탭은 내용 높이까지만 쓰도록 제한 → 남는 세로 공간이 아래 '진행 로그'로 간다.
+        tabs = new JTabbedPane() {
+            @Override public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
         tabs.addTab("CarPlay HUD", hud);
         tabs.addTab("Android Auto", aa);
         tabs.addTab("NBT AA/CP", nbt);
         tabs.addTab("EntryNav2", entry);
         tabs.addTab("iDrive 게이지", gauge);
         tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
-        tabs.setBackground(CARD);
+        tabs.setBackground(BG);
         tabs.setForeground(Color.BLACK);
         tabs.addChangeListener(e -> applyTab(tabs.getSelectedIndex()));
         root.add(Box.createVerticalStrut(10));
@@ -438,6 +460,8 @@ public class DesktopMain {
         sp.setBackground(BG);
         sp.getViewport().setBackground(CARD);
         sp.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sp.setMinimumSize(new Dimension(200, 240));      // 로그가 항상 넉넉히 보이도록
+        sp.setPreferredSize(new Dimension(900, 280));
         root.add(sp);
         root.add(ver);
 
@@ -581,12 +605,11 @@ public class DesktopMain {
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
     private static final String CONN_EVO = "연결 방법 (NBT Evo · iDrive6): 유선 ENET 케이블(고정 IP 169.254.199.99) 또는 무선 Wi-Fi OBD. "
-            + "아이디는 root 로 자동 접속되고, 비밀번호는 한 번 넣으면 기억됩니다(기본 ts&amp;SK412). IP는 비워두면 자동으로 찾습니다.";
+            + "아이디는 root 로 자동 접속됩니다. IP는 비워두면 자동으로 찾습니다.";
     private static final String CONN_NBT = "연결 방법 (구형 NBT): 유선 ENET 케이블 권장(기본 169.254.199.99) 또는 무선 Wi-Fi OBD. "
-            + "아이디는 root 로 자동 접속되고, 비밀번호는 한 번 넣으면 기억됩니다. IP는 비워두면 자동으로 찾습니다. SSH 가 먼저 열려 있어야 합니다.";
+            + "아이디는 root 로 자동 접속됩니다. IP는 비워두면 자동으로 찾습니다. SSH 가 먼저 열려 있어야 합니다.";
     private static final String CONN_ENTRY = "연결 방법 (EntryNav2): 유선 ENET 케이블(기본 169.254.1.0) 또는 무선 Wi-Fi OBD. "
-            + "아이디는 root 로 자동 접속되고, 비밀번호는 EntryNav2 기본값(Entry0?Evo!1)이 자동으로 들어갑니다(다르면 고쳐 넣으면 기억됨). "
-            + "IP는 비워두면 자동으로 찾습니다. SSH 가 먼저 열려 있어야 합니다.";
+            + "아이디는 root 로 자동 접속됩니다. IP는 비워두면 자동으로 찾습니다. SSH 가 먼저 열려 있어야 합니다.";
 
     /** 탭 바뀜: 설명·연결 방법·비밀번호(EntryNav2 는 따로 기억). */
     private void applyTab(int ti) {
@@ -1447,13 +1470,51 @@ public class DesktopMain {
     // --- 위젯 ---
     private JLabel title(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); l.setFont(l.getFont().deriveFont(Font.BOLD, 22f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); return l; }
     private static String subHtml(String s) { return "<html><body style='width:560px'>" + s + "</body></html>"; }
-    private JPanel pane() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS)); p.setBackground(BG); p.setBorder(new EmptyBorder(4, 10, 10, 10)); return p; }
+    private JPanel pane() {
+        JPanel p = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                super.paintComponent(g);   // BG 채움(모서리는 창 배경과 동일)
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(CARDFILL);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g2.dispose();
+            }
+        };
+        p.setOpaque(true);
+        p.setBackground(BG);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(new EmptyBorder(12, 14, 14, 14));
+        return p;
+    }
     private JLabel sub(String s) { JLabel l = new JLabel(subHtml(s)); l.setForeground(SUB); l.setAlignmentX(Component.LEFT_ALIGNMENT); l.setBorder(new EmptyBorder(4, 0, 8, 0)); return l; }
     private JLabel section(String s) { JLabel l = new JLabel(s); l.setForeground(ACCENT); l.setFont(l.getFont().deriveFont(Font.BOLD, 15f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); l.setBorder(new EmptyBorder(12, 0, 4, 0)); return l; }
     private JLabel label(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); return l; }
-    private JCheckBox check(String s) { JCheckBox c = new JCheckBox(s); c.setForeground(TEXT); c.setBackground(BG); c.setAlignmentX(Component.LEFT_ALIGNMENT); return c; }
-    private JRadioButton radio(String s) { JRadioButton r = new JRadioButton(s); r.setForeground(TEXT); r.setBackground(BG); return r; }
-    private JPanel row() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setBackground(BG); p.setAlignmentX(Component.LEFT_ALIGNMENT); p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48)); return p; }
+    private JCheckBox check(String s) { JCheckBox c = new JCheckBox(s); c.setForeground(TEXT); c.setOpaque(false); c.setAlignmentX(Component.LEFT_ALIGNMENT); return c; }
+    private JRadioButton radio(String s) { JRadioButton r = new JRadioButton(s); r.setForeground(TEXT); r.setOpaque(false); return r; }
+    private JPanel row() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setOpaque(false); p.setAlignmentX(Component.LEFT_ALIGNMENT); p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48)); return p; }
+
+    /** 둥근 블록(카드): 안에 섹션/행을 쌓는다. 자식은 투명이라 카드 배경이 비친다. */
+    private JPanel card() {
+        JPanel p = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(CARDFILL);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+            @Override public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(new EmptyBorder(6, 14, 14, 14));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return p;
+    }
     private JTextField field(String val, int w) { JTextField t = new JTextField(val); t.setMaximumSize(new Dimension(w, 36)); t.setPreferredSize(new Dimension(w, 34)); return t; }
     private static boolean isDark(Color c) {
         return (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) < 140;
@@ -1461,29 +1522,40 @@ public class DesktopMain {
     private JButton button(String s, Color c, java.awt.event.ActionListener a) {
         final Color base = c;
         final int arc = 18, gap = 6;   // gap = 다음 버튼과의 오른쪽 간격
+        // 룩앤필이 배경·글자색을 무시해도 확실히 보이도록 배경과 글자를 모두 직접 그린다.
         JButton b = new JButton(s) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 ButtonModel m = getModel();
+                boolean dis = !isEnabled();
                 Color fill = base;
-                if (!isEnabled()) fill = base.darker();
+                if (dis) fill = blend(base, BG, 0.45f);          // 비활성: 배경쪽으로 흐리게
                 else if (m.isPressed()) fill = base.darker();
                 else if (m.isRollover()) fill = brighten(base);
+                int w = Math.max(0, getWidth() - gap), h = getHeight();
                 g2.setColor(fill);
-                g2.fillRoundRect(0, 0, Math.max(0, getWidth() - gap), getHeight(), arc, arc);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
+                // 글자색은 "실제 채워진 색"의 밝기로 정해 항상 대비 확보(녹색/비활성 포함)
+                Color fg = isDark(fill) ? Color.WHITE : new Color(0x08121F);
+                if (dis) fg = blend(fg, fill, 0.30f);
+                g2.setColor(fg);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                String txt = getText();
+                int tx = (w - fm.stringWidth(txt)) / 2;
+                int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
+                g2.drawString(txt, tx, ty);
                 g2.dispose();
-                super.paintComponent(g);   // 라벨(글씨)은 기본 UI가 그린다
             }
         };
-        // 룩앤필이 배경을 무시해도 확실히 보이도록 직접 그리고, 글자색은 배경 밝기로 대비 보장
-        b.setForeground(isDark(base) ? Color.WHITE : new Color(0x08121F));
         b.setContentAreaFilled(false);
         b.setBorderPainted(false);
         b.setFocusPainted(false);
         b.setOpaque(false);
         b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
-        b.setBorder(new EmptyBorder(10, 18, 10, 18 + gap));   // 오른쪽은 간격만큼 더
+        b.setBorder(new EmptyBorder(10, 18, 10, 18 + gap));   // 오른쪽은 간격만큼 더(글자 폭 계산에도 반영됨)
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.addActionListener(a);
         return b;
