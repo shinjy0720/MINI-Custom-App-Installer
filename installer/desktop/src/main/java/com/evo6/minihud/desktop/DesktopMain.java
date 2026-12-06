@@ -98,7 +98,7 @@ public class DesktopMain {
     private int curCar = -1;
     // 대화형 마법사
     private JPanel chatArea, actionRow, stepHolder;
-    private JScrollPane chatScroll;
+    private JScrollPane chatScroll, centerScroll;
     private CardLayout stepLayout;
     private int wizStep = -1;
     private JPanel[] stepRows;
@@ -488,6 +488,8 @@ public class DesktopMain {
         // 오른쪽 로그 패널 — 먼저 만들어 EAST 에 둔다
         logArea = new JTextArea(16, 36);
         logArea.setEditable(false);
+        logArea.setLineWrap(true);          // 박스 폭에 맞춰 줄바꿈(가로 스크롤 없음)
+        logArea.setWrapStyleWord(false);
         logArea.setBackground(CARD);
         logArea.setForeground(TEXT);
         logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
@@ -500,7 +502,7 @@ public class DesktopMain {
         logSection.setOpaque(false);
         logSection.add(section("실시간 로그"), BorderLayout.NORTH);
         logSection.add(logSp, BorderLayout.CENTER);
-        logSection.setPreferredSize(new Dimension(360, 480));
+        logSection.setPreferredSize(new Dimension(360, 500));
         logSection.setMinimumSize(new Dimension(300, 200));
 
         JPanel workCol = new JPanel(new BorderLayout(16, 0));
@@ -536,15 +538,13 @@ public class DesktopMain {
         chatArea.setLayout(new BoxLayout(chatArea, BoxLayout.Y_AXIS));
         chatArea.setOpaque(false);
         chatArea.setBorder(new EmptyBorder(10, 12, 10, 12));
-        chatScroll = new JScrollPane(chatArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        chatScroll.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
-        chatScroll.getViewport().setBackground(CARD);
-        chatScroll.setBackground(CARD);
-        chatScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
-        chatScroll.setPreferredSize(new Dimension(760, 240));
-        chatScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 340));
-        chatScroll.getVerticalScrollBar().setUnitIncrement(20);
-        center.add(chatScroll);
+        JPanel chatBox = new JPanel(new BorderLayout());   // 스크롤 없이 위에서부터 쌓이는 챗 상자(전체 세로 스크롤은 centerScroll 이 담당)
+        chatBox.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
+        chatBox.setBackground(CARD);
+        chatBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        chatBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        chatBox.add(chatArea, BorderLayout.NORTH);
+        center.add(chatBox);
         center.add(Box.createVerticalStrut(12));
 
         // 단계별 컨트롤: 준비(시작전확인) / 연결 / 기능설치(기능바+본문) / 마무리
@@ -603,10 +603,6 @@ public class DesktopMain {
         stepHolder.add(installStep, "install");
         stepHolder.add(doneStep, "done");
         center.add(stepHolder);
-        center.add(Box.createVerticalStrut(12));
-
-        actionRow = row();                   // 단계별 액션 버튼(goStep 에서 채움)
-        center.add(actionRow);
 
         // 가운데: 초보(마법사) ↔ 전문가(한 화면) 전환
         beginnerView = center;
@@ -619,7 +615,19 @@ public class DesktopMain {
         modeStack.setOpaque(false);
         modeStack.add(beginnerView, "beginner");
         modeStack.add(expertView, "expert");
-        workCol.add(modeStack, BorderLayout.CENTER);
+        // 가운데는 내부 세로 스크롤(전체 창은 스크롤 없음)
+        centerScroll = new JScrollPane(modeStack, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        centerScroll.setBorder(null);
+        centerScroll.setOpaque(false);
+        centerScroll.getViewport().setOpaque(false);
+        centerScroll.getVerticalScrollBar().setUnitIncrement(24);
+        centerScroll.setPreferredSize(new Dimension(720, 500));   // 높이 고정 → 넘치면 가운데만 내부 스크롤
+        workCol.add(centerScroll, BorderLayout.CENTER);
+
+        // 단계 액션 버튼(하단 고정, goStep 에서 채움)
+        actionRow = row();
+        actionRow.setBorder(new EmptyBorder(8, 0, 0, 0));
+        workCol.add(actionRow, BorderLayout.SOUTH);
 
         // ====== 차 고르기(HOME) 화면: 카드 선택 ======
         JPanel homeCol = new JPanel();
@@ -681,12 +689,7 @@ public class DesktopMain {
         root.add(Box.createVerticalStrut(10));
         root.add(bottomRow);
 
-        JScrollPane appScroll = new JScrollPane(root,
-                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        appScroll.setBorder(null);
-        appScroll.getViewport().setBackground(BG);
-        appScroll.getVerticalScrollBar().setUnitIncrement(24);
-        f.setContentPane(appScroll);
+        f.setContentPane(root);   // 전체 창은 스크롤 없음(가운데·로그만 내부 스크롤)
         f.pack();
         // 스크롤 없이 한눈에 보이도록 화면 안에서 적당히 키운다.
         Dimension pref = f.getPreferredSize();
@@ -897,20 +900,33 @@ public class DesktopMain {
         bubble.add(ta, BorderLayout.CENTER);
 
         if (ai) {
-            JLabel av = new JLabel("AI", SwingConstants.CENTER);
-            av.setOpaque(true);
-            av.setBackground(ACCENT);
-            av.setForeground(Color.WHITE);
+            JComponent av = new JComponent() {
+                @Override protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    int d = Math.min(getWidth(), getHeight()) - 1;
+                    g2.setColor(ACCENT);
+                    g2.fillOval((getWidth() - d) / 2, (getHeight() - d) / 2, d, d);
+                    g2.setColor(Color.WHITE);
+                    g2.setFont(getFont());
+                    FontMetrics fm = g2.getFontMetrics();
+                    g2.drawString("AI", (getWidth() - fm.stringWidth("AI")) / 2, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                    g2.dispose();
+                }
+            };
+            av.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
             av.setPreferredSize(new Dimension(30, 30));
+            av.setMinimumSize(new Dimension(30, 30));
             av.setMaximumSize(new Dimension(30, 30));
-            av.setFont(av.getFont().deriveFont(Font.BOLD, 11f));
-            av.setBorder(roundBorder(ACCENT, 15, 0, 0));
             av.setAlignmentY(Component.TOP_ALIGNMENT);
+            bubble.setAlignmentY(Component.TOP_ALIGNMENT);
             line.add(av);
             line.add(Box.createHorizontalStrut(8));
             line.add(bubble);
             line.add(Box.createHorizontalGlue());
         } else {
+            bubble.setAlignmentY(Component.TOP_ALIGNMENT);
             line.add(Box.createHorizontalGlue());
             line.add(bubble);
         }
@@ -918,8 +934,7 @@ public class DesktopMain {
         chatArea.revalidate();
         chatArea.repaint();
         SwingUtilities.invokeLater(() -> {
-            JScrollBar v = chatScroll.getVerticalScrollBar();
-            v.setValue(v.getMaximum());
+            if (centerScroll != null) { JScrollBar v = centerScroll.getVerticalScrollBar(); v.setValue(0); }
         });
     }
 
@@ -978,6 +993,7 @@ public class DesktopMain {
             expertView.add(featureBar); expertView.add(subLabel); expertView.add(Box.createVerticalStrut(6));
             expertView.add(featPanes);
             sidebarRef.setVisible(false);
+            if (actionRow != null) actionRow.setVisible(false);   // 전문가: 단계 액션 버튼 숨김
             modeLayout.show(modeStack, "expert");
             // CardLayout(stepHolder)에서 빠져나오며 숨김 상태로 딸려오므로 마지막에 다시 보이게 한다
             startCardRef.setVisible(true);
@@ -991,6 +1007,7 @@ public class DesktopMain {
             stepHolder.add(startCardRef, "prep");
             stepHolder.add(connCardRef, "connect");
             sidebarRef.setVisible(true);
+            if (actionRow != null) actionRow.setVisible(true);
             modeLayout.show(modeStack, "beginner");
             goStep(wizStep < 0 ? 0 : wizStep);
         }
