@@ -708,8 +708,9 @@ public class DesktopMain {
         t.setForeground(TEXT);
         t.setFont(t.getFont().deriveFont(Font.BOLD, 19f));
         t.setAlignmentX(Component.LEFT_ALIGNMENT);
+        t.setBorder(new EmptyBorder(0, 0, 6, 0));
         c.add(t);
-        c.add(sub(era));
+        // 년식·차종 줄(era)은 표시하지 않음 — 제목 + '할 수 있는 일'만
         JLabel can = new JLabel("할 수 있는 일: " + canDo);
         can.setForeground(ACCENT);
         can.setFont(can.getFont().deriveFont(Font.BOLD, 13f));
