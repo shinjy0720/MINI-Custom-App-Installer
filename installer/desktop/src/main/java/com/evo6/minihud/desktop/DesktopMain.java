@@ -1088,7 +1088,7 @@ public class DesktopMain {
         line.setAlignmentX(Component.LEFT_ALIGNMENT);
         line.setBorder(new EmptyBorder(4, 0, 4, 0));
 
-        final Color fill = ai ? CARDFILL : new Color(0x2E7DFF);
+        final Color fill = ai ? new Color(0x27405F) : new Color(0x2E7DFF);   // AI=또렷한 스틸블루 말풍선(패널 배경과 구분), 나=파란 말풍선
         JPanel bubble = new JPanel(new BorderLayout()) {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
