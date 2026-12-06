@@ -29,6 +29,8 @@ import java.util.List;
 public class DesktopMain {
 
     private static final Color CARDFILL = new Color(0x15273F);   // 블록(카드) 배경
+    private static final Color BTN = new Color(0x2B4568);         // 보조 버튼(카드 위에서 또렷이 보이는 스틸블루)
+    private static final Color TAB_SEL = new Color(0x2E7DFF), TAB_UNSEL = new Color(0x22364F);  // 탭 선택/비선택
     private static final Color BG = new Color(0x0E1B2E), CARD = new Color(0x16273F), ACCENT = new Color(0x2E7DFF),
             TEXT = new Color(0xE8EEF6), SUB = new Color(0x9FB2C8), OK = new Color(0x46D17B), WARN = new Color(0xFFB34D),
             BAD = new Color(0xFF6B6B);
@@ -260,7 +262,7 @@ public class DesktopMain {
         JFrame f = new JFrame("MINI Custom App Installer");
         f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        JPanel root = new JPanel();
+        JPanel root = new ScrollablePanel();
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.setBackground(BG);
         root.setBorder(new EmptyBorder(16, 16, 16, 16));
@@ -334,8 +336,11 @@ public class DesktopMain {
         ipField = field("", 220);
         portField = field("22", 70);
         ipRow.add(label("IP(비워두면 자동 탐색)"));
+        ipRow.add(Box.createHorizontalStrut(10));
         ipRow.add(ipField);
-        ipRow.add(label("  포트"));
+        ipRow.add(Box.createHorizontalStrut(16));
+        ipRow.add(label("포트"));
+        ipRow.add(Box.createHorizontalStrut(10));
         ipRow.add(portField);
         ipRow.add(Box.createHorizontalGlue());
         connCard.add(ipRow);
@@ -345,6 +350,7 @@ public class DesktopMain {
         passField.setMaximumSize(new Dimension(220, 36));
         passField.setPreferredSize(new Dimension(220, 34));
         passRow.add(label("비밀번호"));
+        passRow.add(Box.createHorizontalStrut(10));
         passRow.add(passField);
         passRow.add(Box.createHorizontalGlue());
         connCard.add(passRow);
@@ -379,8 +385,8 @@ public class DesktopMain {
         releaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         releaseCombo.setMaximumSize(new Dimension(360, 36));
         releaseCombo.setPreferredSize(new Dimension(360, 34));
-        btnLoadReleases = button("릴리스 불러오기", CARD, e -> onLoadReleases());
-        btnPrefetch = button("미리 받기(캐시)", CARD, e -> onPrefetch());
+        btnLoadReleases = button("릴리스 불러오기", BTN, e -> onLoadReleases());
+        btnPrefetch = button("미리 받기(캐시)", BTN, e -> onPrefetch());
         relRow.add(releaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(btnLoadReleases);
@@ -395,7 +401,7 @@ public class DesktopMain {
         btnInstall = button("HUD 설치", OK, e -> onInstall());
         btnReboot = button("재부팅", ACCENT, e -> onReboot());
         btnUninstall = button("되돌리기", WARN, e -> onUninstall());
-        btnStatus = button("상태확인", CARD, e -> onConnectStatus());
+        btnStatus = button("상태확인", BTN, e -> onConnectStatus());
         actions.add(btnInstall); actions.add(btnReboot);
         actions.add(btnUninstall); actions.add(btnStatus);
         actions.add(Box.createHorizontalGlue());
@@ -404,9 +410,9 @@ public class DesktopMain {
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
         JPanel logRow = row();
-        btnLogOn = button("디버그 로그 켜기", CARD, e -> onLogOn());
-        btnLogGetOem = button("순정 HUD 로그 가져오기", CARD, e -> onLogGet("순정 내비", "oem"));
-        btnLogGetCp = button("카플레이 HUD 로그 가져오기", CARD, e -> onLogGet("카플레이", "carplay"));
+        btnLogOn = button("디버그 로그 켜기", BTN, e -> onLogOn());
+        btnLogGetOem = button("순정 HUD 로그 가져오기", BTN, e -> onLogGet("순정 내비", "oem"));
+        btnLogGetCp = button("카플레이 HUD 로그 가져오기", BTN, e -> onLogGet("카플레이", "carplay"));
         logRow.add(btnLogOn); logRow.add(btnLogGetOem); logRow.add(btnLogGetCp);
         logRow.add(Box.createHorizontalGlue());
         root.add(logRow);
@@ -421,6 +427,18 @@ public class DesktopMain {
         root = outer;
         // 탭은 내용 높이까지만 쓰도록 제한 → 남는 세로 공간이 아래 '진행 로그'로 간다.
         tabs = new JTabbedPane() {
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                Component sel = getSelectedComponent();
+                if (sel != null && getTabCount() > 0) {
+                    try {
+                        Rectangle r = getBoundsAt(getSelectedIndex());
+                        int barBottom = r != null ? r.y + r.height : 44;
+                        d.height = barBottom + sel.getPreferredSize().height + getInsets().bottom + 8;
+                    } catch (Exception ignored) {}
+                }
+                return d;
+            }
             @Override public Dimension getMaximumSize() {
                 return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
             }
@@ -432,8 +450,14 @@ public class DesktopMain {
         tabs.addTab("iDrive 게이지", gauge);
         tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
         tabs.setBackground(BG);
-        tabs.setForeground(Color.BLACK);
-        tabs.addChangeListener(e -> applyTab(tabs.getSelectedIndex()));
+        tabs.setOpaque(false);
+        tabs.setUI(new RoundTabsUI());
+        tabs.addChangeListener(e -> {
+            applyTab(tabs.getSelectedIndex());
+            tabs.revalidate();
+            Container anc = tabs.getParent();
+            while (anc != null) { anc.revalidate(); anc = anc.getParent(); }
+        });
         root.add(Box.createVerticalStrut(10));
         root.add(tabs);
 
@@ -462,10 +486,16 @@ public class DesktopMain {
         sp.setAlignmentX(Component.LEFT_ALIGNMENT);
         sp.setMinimumSize(new Dimension(200, 240));      // 로그가 항상 넉넉히 보이도록
         sp.setPreferredSize(new Dimension(900, 280));
+        sp.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));   // 남는 세로 공간은 로그가 채움
         root.add(sp);
         root.add(ver);
 
-        f.setContentPane(root);
+        JScrollPane appScroll = new JScrollPane(root,
+                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        appScroll.setBorder(null);
+        appScroll.getViewport().setBackground(BG);
+        appScroll.getVerticalScrollBar().setUnitIncrement(24);
+        f.setContentPane(appScroll);
         f.pack();
         // 스크롤 없이 한눈에 보이도록 화면 안에서 적당히 키운다.
         Dimension pref = f.getPreferredSize();
@@ -647,8 +677,8 @@ public class DesktopMain {
         entryReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         entryReleaseCombo.setMaximumSize(new Dimension(420, 36));
         entryReleaseCombo.setPreferredSize(new Dimension(420, 34));
-        btnEntryLoad = button("릴리스 불러오기", CARD, e -> onEntryLoadReleases());
-        btnEntryPrefetch = button("미리 받기(캐시)", CARD, e -> onEntryPrefetch());
+        btnEntryLoad = button("릴리스 불러오기", BTN, e -> onEntryLoadReleases());
+        btnEntryPrefetch = button("미리 받기(캐시)", BTN, e -> onEntryPrefetch());
         relRow.add(entryReleaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(btnEntryLoad);
@@ -660,11 +690,11 @@ public class DesktopMain {
 
         root.add(section("동작"));
         JPanel actions = row();
-        btnEntryCheck = button("차량 확인", CARD, e -> onEntryCheck());
+        btnEntryCheck = button("차량 확인", BTN, e -> onEntryCheck());
         btnEntryInstall = button("EntryNav2 설치", OK, e -> onEntryInstall());
         btnEntryReboot = button("재부팅", ACCENT, e -> onEntryReboot());
         btnEntryUninstall = button("되돌리기", WARN, e -> onEntryUninstall());
-        btnEntryStatus = button("상태확인", CARD, e -> onEntryStatus());
+        btnEntryStatus = button("상태확인", BTN, e -> onEntryStatus());
         actions.add(btnEntryCheck); actions.add(btnEntryInstall); actions.add(btnEntryReboot);
         actions.add(btnEntryUninstall); actions.add(btnEntryStatus);
         actions.add(Box.createHorizontalGlue());
@@ -773,8 +803,8 @@ public class DesktopMain {
         gaugeReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         gaugeReleaseCombo.setMaximumSize(new Dimension(420, 36));
         gaugeReleaseCombo.setPreferredSize(new Dimension(420, 34));
-        btnGaugeLoad = button("릴리스 불러오기", CARD, e -> onGaugeLoadReleases());
-        btnGaugePrefetch = button("미리 받기(캐시)", CARD, e -> onGaugePrefetch());
+        btnGaugeLoad = button("릴리스 불러오기", BTN, e -> onGaugeLoadReleases());
+        btnGaugePrefetch = button("미리 받기(캐시)", BTN, e -> onGaugePrefetch());
         relRow.add(gaugeReleaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(btnGaugeLoad);
@@ -789,7 +819,7 @@ public class DesktopMain {
         btnGaugeInstall = button("게이지 설치", OK, e -> onGaugeInstall());
         btnGaugeRestart = button("HMI 리셋", ACCENT, e -> onGaugeRestart());
         btnGaugeUninstall = button("되돌리기", WARN, e -> onGaugeUninstall());
-        btnGaugeStatus = button("상태확인", CARD, e -> onGaugeStatus());
+        btnGaugeStatus = button("상태확인", BTN, e -> onGaugeStatus());
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(Box.createHorizontalGlue());
@@ -903,8 +933,8 @@ public class DesktopMain {
         nbtReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         nbtReleaseCombo.setMaximumSize(new Dimension(420, 36));
         nbtReleaseCombo.setPreferredSize(new Dimension(420, 34));
-        btnNbtLoad = button("릴리스 불러오기", CARD, e -> onNbtLoadReleases());
-        btnNbtPrefetch = button("미리 받기(캐시)", CARD, e -> onNbtPrefetch());
+        btnNbtLoad = button("릴리스 불러오기", BTN, e -> onNbtLoadReleases());
+        btnNbtPrefetch = button("미리 받기(캐시)", BTN, e -> onNbtPrefetch());
         relRow.add(nbtReleaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(btnNbtLoad);
@@ -918,7 +948,7 @@ public class DesktopMain {
         JPanel gwRow = row();
         nbtGatewayField = new JTextField(java.util.prefs.Preferences.userRoot().node("minihud-installer").get("nbt_gateway", ""), 16);
         nbtGatewayField.setMaximumSize(new Dimension(200, 34));
-        btnNbtGwSearch = button("찾기", CARD, e -> onNbtGatewaySearch());
+        btnNbtGwSearch = button("찾기", BTN, e -> onNbtGatewaySearch());
         gwRow.add(nbtGatewayField);
         gwRow.add(Box.createHorizontalStrut(8));
         gwRow.add(btnNbtGwSearch);
@@ -930,7 +960,7 @@ public class DesktopMain {
         btnNbtInstall = button("NBT 설치", OK, e -> onNbtInstall());
         btnNbtRestart = button("NBT 재시작", ACCENT, e -> onNbtRestart());
         btnNbtUninstall = button("되돌리기", WARN, e -> onNbtUninstall());
-        btnNbtStatus = button("상태확인", CARD, e -> onNbtStatus());
+        btnNbtStatus = button("상태확인", BTN, e -> onNbtStatus());
         actions.add(btnNbtInstall); actions.add(btnNbtRestart); actions.add(btnNbtUninstall); actions.add(btnNbtStatus);
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
@@ -1068,8 +1098,8 @@ public class DesktopMain {
         aaReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         aaReleaseCombo.setMaximumSize(new Dimension(420, 36));
         aaReleaseCombo.setPreferredSize(new Dimension(420, 34));
-        btnAaLoad = button("릴리스 불러오기", CARD, e -> onAaLoadReleases());
-        btnAaDownload = button("미리 받기(캐시)", CARD, e -> onAaDownload());
+        btnAaLoad = button("릴리스 불러오기", BTN, e -> onAaLoadReleases());
+        btnAaDownload = button("미리 받기(캐시)", BTN, e -> onAaDownload());
         relRow.add(aaReleaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(btnAaLoad);
@@ -1084,7 +1114,7 @@ public class DesktopMain {
         btnAaInstall = button("Android Auto 설치", OK, e -> onAaInstall());
         btnAaReboot = button("재부팅", ACCENT, e -> onReboot());
         btnAaUninstall = button("되돌리기", WARN, e -> onAaUninstall());
-        btnAaStatus = button("상태확인", CARD, e -> onAaStatus());
+        btnAaStatus = button("상태확인", BTN, e -> onAaStatus());
         actions.add(btnAaInstall); actions.add(btnAaReboot); actions.add(btnAaUninstall); actions.add(btnAaStatus);
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
@@ -1537,6 +1567,10 @@ public class DesktopMain {
                 int w = Math.max(0, getWidth() - gap), h = getHeight();
                 g2.setColor(fill);
                 g2.fillRoundRect(0, 0, w, h, arc, arc);
+                // 버튼임을 알 수 있게 살짝 밝은 테두리
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.setColor(dis ? fill : brighten(brighten(fill)));
+                g2.drawRoundRect(1, 1, w - 2, h - 2, arc - 2, arc - 2);
                 // 글자색은 "실제 채워진 색"의 밝기로 정해 항상 대비 확보(녹색/비활성 포함)
                 Color fg = isDark(fill) ? Color.WHITE : new Color(0x08121F);
                 if (dis) fg = blend(fg, fill, 0.30f);
@@ -1559,5 +1593,61 @@ public class DesktopMain {
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.addActionListener(a);
         return b;
+    }
+
+    /** 창 전체를 세로 스크롤에 담되, 내용이 짧으면 세로로 늘려(로그가 하단을 채우게) 빈 공간을 없앤다. */
+    private static class ScrollablePanel extends JPanel implements Scrollable {
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 24; }
+        @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return 220; }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() { return false; }
+    }
+
+    /** 모바일처럼 둥글고 선이 분명한 탭. 흰 테두리 없음. */
+    private static class RoundTabsUI extends javax.swing.plaf.basic.BasicTabbedPaneUI {
+        @Override protected void installDefaults() {
+            super.installDefaults();
+            tabInsets = new Insets(9, 18, 9, 18);
+            selectedTabPadInsets = new Insets(0, 0, 0, 0);
+            tabAreaInsets = new Insets(4, 2, 8, 2);
+            contentBorderInsets = new Insets(0, 0, 0, 0);
+            lightHighlight = shadow = darkShadow = highlight = BG;
+        }
+        @Override protected int calculateTabHeight(int tabPlacement, int tabIndex, int fontHeight) {
+            return super.calculateTabHeight(tabPlacement, tabIndex, fontHeight) + 6;
+        }
+        @Override protected void paintTabArea(Graphics g, int tabPlacement, int selectedIndex) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(BG);
+            g2.fillRect(0, 0, tabPane.getWidth(), calculateTabAreaHeight(tabPlacement, runCount, maxTabHeight));
+            g2.dispose();
+            super.paintTabArea(g, tabPlacement, selectedIndex);
+        }
+        @Override protected void paintTabBackground(Graphics g, int tabPlacement, int tabIndex, int x, int y, int w, int h, boolean isSelected) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(isSelected ? TAB_SEL : TAB_UNSEL);
+            g2.fillRoundRect(x + 2, y + 2, w - 4, h - 4, 16, 16);
+            g2.dispose();
+        }
+        @Override protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex, int x, int y, int w, int h, boolean isSelected) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.setColor(isSelected ? brighten(TAB_SEL) : new Color(0x33496A));
+            g2.drawRoundRect(x + 2, y + 2, w - 4, h - 4, 16, 16);
+            g2.dispose();
+        }
+        @Override protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) { /* 흰 테두리 제거 */ }
+        @Override protected void paintFocusIndicator(Graphics g, int tabPlacement, Rectangle[] rects, int tabIndex, Rectangle iconRect, Rectangle textRect, boolean isSelected) { /* 없음 */ }
+        @Override protected void paintText(Graphics g, int tabPlacement, Font font, FontMetrics metrics, int tabIndex, String title, Rectangle textRect, boolean isSelected) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setFont(font);
+            g2.setColor(isSelected ? Color.WHITE : TEXT);
+            g2.drawString(title, textRect.x, textRect.y + metrics.getAscent());
+            g2.dispose();
+        }
     }
 }
