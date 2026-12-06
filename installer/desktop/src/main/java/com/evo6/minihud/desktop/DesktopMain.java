@@ -208,7 +208,40 @@ public class DesktopMain {
 
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
+        bumpFonts(1.3f);
         SwingUtilities.invokeLater(() -> new DesktopMain().build());
+    }
+
+    /** 모든 기본 폰트를 비율만큼 키운다(글씨가 작다는 문제 대응). */
+    private static void bumpFonts(float scale) {
+        for (Object key : java.util.Collections.list(UIManager.getDefaults().keys())) {
+            Object val = UIManager.get(key);
+            if (val instanceof javax.swing.plaf.FontUIResource) {
+                javax.swing.plaf.FontUIResource fr = (javax.swing.plaf.FontUIResource) val;
+                UIManager.put(key, new javax.swing.plaf.FontUIResource(
+                        fr.getFamily(), fr.getStyle(), Math.round(fr.getSize() * scale)));
+            }
+        }
+    }
+
+    private static Color brighten(Color c) {
+        return new Color(Math.min(255, c.getRed() + 24), Math.min(255, c.getGreen() + 24), Math.min(255, c.getBlue() + 24));
+    }
+
+    /** 둥근 모서리 테두리(블록을 둥글게). */
+    private static javax.swing.border.Border roundBorder(Color color, int arc, int thickness, int pad) {
+        return new javax.swing.border.AbstractBorder() {
+            @Override public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(color);
+                g2.setStroke(new BasicStroke(thickness));
+                g2.drawRoundRect(x + thickness / 2, y + thickness / 2, w - thickness, h - thickness, arc, arc);
+                g2.dispose();
+            }
+            @Override public Insets getBorderInsets(Component c) { return new Insets(pad, pad, pad, pad); }
+            @Override public Insets getBorderInsets(Component c, Insets i) { i.left = i.right = i.top = i.bottom = pad; return i; }
+        };
     }
 
     private void build() {
@@ -224,7 +257,7 @@ public class DesktopMain {
         JLabel t = title("MINI Custom App Installer");
         JLabel by = new JLabel("  Made by 'I LOVE MINI' Musthav");
         by.setForeground(ACCENT);
-        by.setFont(by.getFont().deriveFont(Font.BOLD, 12f));
+        by.setFont(by.getFont().deriveFont(Font.BOLD, 14f));
         head.add(t);
         head.add(by);
         head.add(Box.createHorizontalGlue());
@@ -293,8 +326,8 @@ public class DesktopMain {
 
         JPanel passRow = row();
         passField = new JPasswordField();
-        passField.setMaximumSize(new Dimension(220, 30));
-        passField.setPreferredSize(new Dimension(220, 28));
+        passField.setMaximumSize(new Dimension(220, 36));
+        passField.setPreferredSize(new Dimension(220, 34));
         passRow.add(label("비밀번호"));
         passRow.add(passField);
         passRow.add(Box.createHorizontalGlue());
@@ -327,8 +360,8 @@ public class DesktopMain {
         root.add(srcRow);
         JPanel relRow = row();
         releaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        releaseCombo.setMaximumSize(new Dimension(360, 30));
-        releaseCombo.setPreferredSize(new Dimension(360, 28));
+        releaseCombo.setMaximumSize(new Dimension(360, 36));
+        releaseCombo.setPreferredSize(new Dimension(360, 34));
         btnLoadReleases = button("릴리스 불러오기", CARD, e -> onLoadReleases());
         btnPrefetch = button("미리 받기(캐시)", CARD, e -> onPrefetch());
         relRow.add(releaseCombo);
@@ -388,7 +421,7 @@ public class DesktopMain {
         logArea.setEditable(false);
         logArea.setBackground(CARD);
         logArea.setForeground(TEXT);
-        logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         logArea.setMargin(new Insets(8, 8, 8, 8));
         JLabel ver = new JLabel("버전 " + System.getProperty("app.version", "dev") + "  ·  I LOVE MINI");
         ver.setForeground(SUB);
@@ -401,7 +434,9 @@ public class DesktopMain {
         });
 
         JScrollPane sp = new JScrollPane(logArea);
-        sp.setBorder(BorderFactory.createLineBorder(CARD));
+        sp.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
+        sp.setBackground(BG);
+        sp.getViewport().setBackground(CARD);
         sp.setAlignmentX(Component.LEFT_ALIGNMENT);
         root.add(sp);
         root.add(ver);
@@ -587,8 +622,8 @@ public class DesktopMain {
         root.add(sub("'릴리스 불러오기'로 버전 목록을 받고 버전을 고르세요. 맨 위가 최신이고, [프리릴리스]는 시험판입니다. 설치는 그 버전의 entrynav2-android-auto-…-armhf.tar 를 씁니다."));
         JPanel relRow = row();
         entryReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        entryReleaseCombo.setMaximumSize(new Dimension(420, 30));
-        entryReleaseCombo.setPreferredSize(new Dimension(420, 28));
+        entryReleaseCombo.setMaximumSize(new Dimension(420, 36));
+        entryReleaseCombo.setPreferredSize(new Dimension(420, 34));
         btnEntryLoad = button("릴리스 불러오기", CARD, e -> onEntryLoadReleases());
         btnEntryPrefetch = button("미리 받기(캐시)", CARD, e -> onEntryPrefetch());
         relRow.add(entryReleaseCombo);
@@ -713,8 +748,8 @@ public class DesktopMain {
         root.add(srcRow);
         JPanel relRow = row();
         gaugeReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        gaugeReleaseCombo.setMaximumSize(new Dimension(420, 30));
-        gaugeReleaseCombo.setPreferredSize(new Dimension(420, 28));
+        gaugeReleaseCombo.setMaximumSize(new Dimension(420, 36));
+        gaugeReleaseCombo.setPreferredSize(new Dimension(420, 34));
         btnGaugeLoad = button("릴리스 불러오기", CARD, e -> onGaugeLoadReleases());
         btnGaugePrefetch = button("미리 받기(캐시)", CARD, e -> onGaugePrefetch());
         relRow.add(gaugeReleaseCombo);
@@ -843,8 +878,8 @@ public class DesktopMain {
         root.add(sub("'릴리스 불러오기'로 버전 목록을 받고 버전을 고르세요. 맨 위가 최신이고, [프리릴리스]는 시험판입니다. 설치는 그 버전의 Python 패키지(…Python….zip)를 씁니다."));
         JPanel relRow = row();
         nbtReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        nbtReleaseCombo.setMaximumSize(new Dimension(420, 30));
-        nbtReleaseCombo.setPreferredSize(new Dimension(420, 28));
+        nbtReleaseCombo.setMaximumSize(new Dimension(420, 36));
+        nbtReleaseCombo.setPreferredSize(new Dimension(420, 34));
         btnNbtLoad = button("릴리스 불러오기", CARD, e -> onNbtLoadReleases());
         btnNbtPrefetch = button("미리 받기(캐시)", CARD, e -> onNbtPrefetch());
         relRow.add(nbtReleaseCombo);
@@ -859,7 +894,7 @@ public class DesktopMain {
         root.add(sub("NBT 재시작은 차량 게이트웨이(ZGW)를 거쳐 보냅니다. 비워두면 설치·재시작 때 자동으로 찾습니다(유선 ENET). 못 찾으면 ISTA·E-Sys 등에 나오는 주소를 넣으세요."));
         JPanel gwRow = row();
         nbtGatewayField = new JTextField(java.util.prefs.Preferences.userRoot().node("minihud-installer").get("nbt_gateway", ""), 16);
-        nbtGatewayField.setMaximumSize(new Dimension(200, 28));
+        nbtGatewayField.setMaximumSize(new Dimension(200, 34));
         btnNbtGwSearch = button("찾기", CARD, e -> onNbtGatewaySearch());
         gwRow.add(nbtGatewayField);
         gwRow.add(Box.createHorizontalStrut(8));
@@ -1008,8 +1043,8 @@ public class DesktopMain {
         root.add(srcRow);
         JPanel relRow = row();
         aaReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        aaReleaseCombo.setMaximumSize(new Dimension(420, 30));
-        aaReleaseCombo.setPreferredSize(new Dimension(420, 28));
+        aaReleaseCombo.setMaximumSize(new Dimension(420, 36));
+        aaReleaseCombo.setPreferredSize(new Dimension(420, 34));
         btnAaLoad = button("릴리스 불러오기", CARD, e -> onAaLoadReleases());
         btnAaDownload = button("미리 받기(캐시)", CARD, e -> onAaDownload());
         relRow.add(aaReleaseCombo);
@@ -1410,26 +1445,47 @@ public class DesktopMain {
     }
 
     // --- 위젯 ---
-    private JLabel title(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); l.setFont(l.getFont().deriveFont(Font.BOLD, 20f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); return l; }
+    private JLabel title(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); l.setFont(l.getFont().deriveFont(Font.BOLD, 22f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); return l; }
     private static String subHtml(String s) { return "<html><body style='width:560px'>" + s + "</body></html>"; }
     private JPanel pane() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS)); p.setBackground(BG); p.setBorder(new EmptyBorder(4, 10, 10, 10)); return p; }
     private JLabel sub(String s) { JLabel l = new JLabel(subHtml(s)); l.setForeground(SUB); l.setAlignmentX(Component.LEFT_ALIGNMENT); l.setBorder(new EmptyBorder(4, 0, 8, 0)); return l; }
-    private JLabel section(String s) { JLabel l = new JLabel(s); l.setForeground(ACCENT); l.setFont(l.getFont().deriveFont(Font.BOLD, 13f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); l.setBorder(new EmptyBorder(12, 0, 4, 0)); return l; }
+    private JLabel section(String s) { JLabel l = new JLabel(s); l.setForeground(ACCENT); l.setFont(l.getFont().deriveFont(Font.BOLD, 15f)); l.setAlignmentX(Component.LEFT_ALIGNMENT); l.setBorder(new EmptyBorder(12, 0, 4, 0)); return l; }
     private JLabel label(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); return l; }
     private JCheckBox check(String s) { JCheckBox c = new JCheckBox(s); c.setForeground(TEXT); c.setBackground(BG); c.setAlignmentX(Component.LEFT_ALIGNMENT); return c; }
     private JRadioButton radio(String s) { JRadioButton r = new JRadioButton(s); r.setForeground(TEXT); r.setBackground(BG); return r; }
-    private JPanel row() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setBackground(BG); p.setAlignmentX(Component.LEFT_ALIGNMENT); p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40)); return p; }
-    private JTextField field(String val, int w) { JTextField t = new JTextField(val); t.setMaximumSize(new Dimension(w, 30)); t.setPreferredSize(new Dimension(w, 28)); return t; }
+    private JPanel row() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setBackground(BG); p.setAlignmentX(Component.LEFT_ALIGNMENT); p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48)); return p; }
+    private JTextField field(String val, int w) { JTextField t = new JTextField(val); t.setMaximumSize(new Dimension(w, 36)); t.setPreferredSize(new Dimension(w, 34)); return t; }
     private static boolean isDark(Color c) {
         return (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) < 140;
     }
     private JButton button(String s, Color c, java.awt.event.ActionListener a) {
-        JButton b = new JButton(s); b.setBackground(c);
-        b.setForeground(isDark(c) ? Color.WHITE : new Color(0x08121F));
-        b.setOpaque(true); b.setContentAreaFilled(true);
-        b.setFont(b.getFont().deriveFont(Font.BOLD, 13f)); b.setFocusPainted(false);
-        b.setBorder(new EmptyBorder(8, 12, 8, 12)); b.addActionListener(a);
-        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6), b.getBorder()));
+        final Color base = c;
+        final int arc = 18, gap = 6;   // gap = 다음 버튼과의 오른쪽 간격
+        JButton b = new JButton(s) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                ButtonModel m = getModel();
+                Color fill = base;
+                if (!isEnabled()) fill = base.darker();
+                else if (m.isPressed()) fill = base.darker();
+                else if (m.isRollover()) fill = brighten(base);
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, Math.max(0, getWidth() - gap), getHeight(), arc, arc);
+                g2.dispose();
+                super.paintComponent(g);   // 라벨(글씨)은 기본 UI가 그린다
+            }
+        };
+        // 룩앤필이 배경을 무시해도 확실히 보이도록 직접 그리고, 글자색은 배경 밝기로 대비 보장
+        b.setForeground(isDark(base) ? Color.WHITE : new Color(0x08121F));
+        b.setContentAreaFilled(false);
+        b.setBorderPainted(false);
+        b.setFocusPainted(false);
+        b.setOpaque(false);
+        b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
+        b.setBorder(new EmptyBorder(10, 18, 10, 18 + gap));   // 오른쪽은 간격만큼 더
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(a);
         return b;
     }
 }
