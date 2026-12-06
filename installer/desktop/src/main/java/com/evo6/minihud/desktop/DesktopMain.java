@@ -1455,23 +1455,35 @@ public class DesktopMain {
         if (kind == KIND_ENTRY && verifyHu(ENTRY_DEFAULT_IP, port, pw, kind)) return ENTRY_DEFAULT_IP;
         if (mode() == DesktopNet.MODE_WIRED && kind != KIND_ENTRY && verifyHu(DesktopNet.HU_LINK_LOCAL_PREFIX + "99", port, pw, kind))
             return DesktopNet.HU_LINK_LOCAL_PREFIX + "99";
+        boolean wired = mode() == DesktopNet.MODE_WIRED;
         java.util.List<String> own = DesktopNet.localIPv4(mode());
         java.util.LinkedHashSet<String> prefSet = new java.util.LinkedHashSet<>();
-        for (String ip : own) { String p = DesktopNet.prefixOf(ip); if (p != null) prefSet.add(p); }
+        for (String ip : own) {
+            String p = DesktopNet.prefixOf(ip);
+            if (p == null) continue;
+            // 유선: 헤드유닛은 항상 링크로컬(169.254.x). 테더링/LAN(192.168·10·172) 대역은 스캔하지 않는다(공유기 오인 방지).
+            if (wired && !ip.startsWith("169.254.")) continue;
+            prefSet.add(p);
+        }
         prefSet.add(DesktopNet.HU_LINK_LOCAL_PREFIX);
         if (kind == KIND_ENTRY) prefSet.add("169.254.1.");
         java.util.List<String> pref = new java.util.ArrayList<>(prefSet);
         log("· 스캔 중… (" + pref.size() + "개 대역, 몇 초~십여 초)");
         java.util.LinkedHashMap<String, String> res = DesktopNet.scan(pref, own, port, 800);
-        if (res.isEmpty())
+        if (res.isEmpty()) {
+            if (wired) throw new Exception("유선(ENET)으로 헤드유닛(169.254.x)을 찾지 못했습니다. "
+                    + "테더링을 함께 쓰면 ENET 어댑터에 169.254 주소가 없을 수 있어요. "
+                    + "네트워크 설정에서 ENET 어댑터 IPv4 를 169.254.199.98 / 서브넷 255.255.0.0 (게이트웨이 비움)으로 고정한 뒤 다시 시도하거나, IP 칸에 169.254.199.99 를 직접 입력하세요.");
             throw new Exception("SSH(22) 열린 기기를 찾지 못했습니다. 차량 네트워크 연결을 확인하거나 IP를 직접 입력하세요.");
+        }
         log("· 헤드유닛 확인 중…");
         for (String h : res.keySet()) {
             if (verifyHu(h, port, pw, kind)) return h;
             log("·   " + h + " 는 헤드유닛이 아님(건너뜀)");
         }
-        throw new Exception("SSH 열린 기기는 찾았지만(예: 공유기 " + res.keySet().iterator().next()
-                + ") 헤드유닛이 아닙니다. 헤드유닛 IP를 직접 입력하거나 차량 네트워크 연결을 확인하세요.");
+        throw new Exception("SSH 열린 기기는 찾았지만 헤드유닛이 아닙니다"
+                + (wired ? " (유선이면 ENET 어댑터 IPv4 를 169.254.199.98/255.255.0.0 으로 고정해 보세요)" : "")
+                + ". 헤드유닛 IP(169.254.199.99)를 직접 입력하거나 차량 네트워크 연결을 확인하세요.");
     }
 
     /** 접속해 uname 이 hu-* 면 헤드유닛으로 판정. */
