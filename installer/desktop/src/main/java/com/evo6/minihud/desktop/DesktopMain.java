@@ -557,7 +557,7 @@ public class DesktopMain {
         installStep.add(featureBar);
         installStep.add(subLabel);          // 선택한 기능 설명
         installStep.add(Box.createVerticalStrut(6));
-        featLayout = new CardLayout();      // 기능별 본문(보이는 것 높이에만 맞춤)
+        featLayout = new CardLayout();      // 기능별 본문(보이는 기능 높이에 맞춤)
         featPanes = new JPanel(featLayout) {
             @Override public Dimension getPreferredSize() {
                 Dimension d = super.getPreferredSize();
@@ -583,7 +583,7 @@ public class DesktopMain {
         doneStep.setOpaque(false);
         doneStep.setPreferredSize(new Dimension(10, 0));
 
-        stepLayout = new CardLayout();
+        stepLayout = new CardLayout();      // 보이는 단계 높이에 맞춤
         stepHolder = new JPanel(stepLayout) {
             @Override public Dimension getPreferredSize() {
                 Dimension d = super.getPreferredSize();
@@ -615,13 +615,12 @@ public class DesktopMain {
         modeStack.setOpaque(false);
         modeStack.add(beginnerView, "beginner");
         modeStack.add(expertView, "expert");
-        // 가운데는 내부 세로 스크롤(전체 창은 스크롤 없음)
+        // 가운데: 창을 크게 잡아 보통은 다 보이고, 내용이 창보다 길 때만(예: NBT) 내부 스크롤. 로그는 별도 박스 스크롤.
         centerScroll = new JScrollPane(modeStack, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         centerScroll.setBorder(null);
         centerScroll.setOpaque(false);
         centerScroll.getViewport().setOpaque(false);
         centerScroll.getVerticalScrollBar().setUnitIncrement(24);
-        centerScroll.setPreferredSize(new Dimension(720, 500));   // 높이 고정 → 넘치면 가운데만 내부 스크롤
         workCol.add(centerScroll, BorderLayout.CENTER);
 
         // 단계 액션 버튼(하단 고정, goStep 에서 채움)
@@ -694,8 +693,9 @@ public class DesktopMain {
         // 스크롤 없이 한눈에 보이도록 화면 안에서 적당히 키운다.
         Dimension pref = f.getPreferredSize();
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        f.setSize(Math.min(Math.max(pref.width + 20, 1240), screen.width - 80),   // 가로로 넓게(로그 패널이 오른쪽)
-                Math.min(Math.max(pref.height, 760), screen.height - 80));
+        // 창을 전반적으로 크게: 내용을 한눈에 담도록. 로그는 박스 스크롤, 가운데는 창보다 길 때만 스크롤.
+        f.setSize(Math.min(Math.max(pref.width + 20, 1340), screen.width - 40),
+                Math.min(Math.max(pref.height + 10, 900), screen.height - 56));
         f.setLocationRelativeTo(null);
         f.setVisible(true);
 
