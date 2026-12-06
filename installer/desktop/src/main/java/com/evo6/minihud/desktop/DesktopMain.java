@@ -260,6 +260,17 @@ public class DesktopMain {
     }
 
     /** 앱에 포함된 마루부리(.ttf)를 등록한다. 없으면 기본 글꼴로 동작(안전). */
+    /** 창(제목표시줄·작업표시줄) 아이콘을 앱 아이콘으로. */
+    private static void applyIcon(JFrame f) {
+        java.util.List<Image> imgs = new java.util.ArrayList<>();
+        for (String r : new String[]{"/icons/app-256.png", "/icons/app-64.png", "/icons/app-32.png"}) {
+            try (java.io.InputStream in = DesktopMain.class.getResourceAsStream(r)) {
+                if (in != null) imgs.add(javax.imageio.ImageIO.read(in));
+            } catch (Exception ignored) {}
+        }
+        if (!imgs.isEmpty()) f.setIconImages(imgs);
+    }
+
     private static void installBundledFont() {
         try {
             GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
@@ -318,6 +329,7 @@ public class DesktopMain {
 
     private void build() {
         JFrame f = new JFrame("MINI Custom App Installer  v" + System.getProperty("app.version", "dev"));
+        applyIcon(f);
         f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel root = new ScrollablePanel();
