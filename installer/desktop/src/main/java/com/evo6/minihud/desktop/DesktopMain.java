@@ -89,7 +89,28 @@ public class DesktopMain {
     private JButton btnNbtLoad, btnNbtPrefetch, btnNbtGwSearch, btnNbtInstall, btnNbtRestart, btnNbtUninstall, btnNbtStatus;
     private JTextField nbtGatewayField;
     private volatile List<Ota.Release> nbtReleases = new ArrayList<>();
-    private JTabbedPane tabs;
+    // 화면 전환: 차 고르기(home) ↔ 작업(work)
+    private CardLayout mainLayout;
+    private JPanel mainStack;
+    private CardLayout featLayout;
+    private JPanel featPanes, featureBar, logSection;
+    private JLabel workHeaderLabel;
+    private int curCar = -1;
+    // 대화형 마법사
+    private JPanel chatArea, actionRow, stepHolder;
+    private JScrollPane chatScroll;
+    private CardLayout stepLayout;
+    private int wizStep = -1;
+    private JPanel[] stepRows;
+    private JLabel[] stepNums, stepTexts;
+    private static final String[] STEP_NAMES = {"준비 (SSH 확인)", "연결", "기능 설치", "마무리"};
+    private static final String[] STEP_KEYS = {"prep", "connect", "install", "done"};
+    // 초보/전문가 모드 전환 + 재배치용 참조
+    private JPanel startCardRef, connCardRef, installStepRef, sidebarRef, beginnerView, expertView, modeStack;
+    private CardLayout modeLayout;
+    private boolean expertMode;
+    private JButton tabBeginner, tabExpert;
+    private static final int CAR_NBT = 0, CAR_NBTEVO = 1, CAR_ENTRY = 2;
     private volatile HuShell hu;
 
     // --- 텔레그램 승인 잠금 ---
@@ -327,8 +348,7 @@ public class DesktopMain {
             if (wasAlive && !connected) { ipField.setText(""); log("· 연결 끊김 → IP 칸을 비웠습니다."); }
             wasAlive = connected;
         }).start();
-        subLabel = sub(SUB_HUD);
-        root.add(subLabel);
+        subLabel = sub(SUB_HUD);         // 선택한 기능 설명(작업 화면에 들어감)
         root.add(buildUpdatePanel());   // 새 앱 버전이 있을 때만 보임
         accessLabel = new JLabel(" ");
         accessLabel.setForeground(OK);
@@ -347,8 +367,7 @@ public class DesktopMain {
         ck2.addActionListener(e -> refresh());
         startCard.add(ck1);
         startCard.add(ck2);
-        root.add(startCard);
-        root.add(Box.createVerticalStrut(10));
+        // startCard 는 아래 작업(work) 화면에 들어간다
 
         JPanel connCard = card();
         connCard.add(section("연결"));
@@ -392,9 +411,9 @@ public class DesktopMain {
         connRow.add(btnConnect);
         connRow.add(Box.createHorizontalGlue());
         connCard.add(connRow);
-        root.add(connCard);
+        // connCard 도 작업(work) 화면에 들어간다
 
-        // ================= 탭 =================
+        // ================= 기능 패널들(차 선택 후 보임) =================
         JPanel hud = pane();
         JPanel aa = pane();
         JPanel outer = root;          // 아래 HUD 위젯은 hud 패널에 쌓는다
@@ -457,51 +476,187 @@ public class DesktopMain {
         JPanel cphud = pane();
         buildCpHudPane(cphud);
         root = outer;
-        // 탭은 내용 높이까지만 쓰도록 제한 → 남는 세로 공간이 아래 '진행 로그'로 간다.
-        tabs = new JTabbedPane() {
-            @Override public Dimension getPreferredSize() {
-                Dimension d = super.getPreferredSize();
-                Component sel = getSelectedComponent();
-                if (sel != null && getTabCount() > 0) {
-                    try {
-                        Rectangle r = getBoundsAt(getSelectedIndex());
-                        int barBottom = r != null ? r.y + r.height : 44;
-                        d.height = barBottom + sel.getPreferredSize().height + getInsets().bottom + 8;
-                    } catch (Exception ignored) {}
-                }
-                return d;
-            }
-            @Override public Dimension getMaximumSize() {
-                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-            }
-        };
-        tabs.addTab("CarPlay HUD", hud);
-        tabs.addTab("Android Auto", aa);
-        tabs.addTab("NBT AA/CP", nbt);
-        tabs.addTab("EntryNav2", entry);
-        tabs.addTab("iDrive 게이지", gauge);
-        tabs.addTab("EntryNav2 HUD", cphud);
-        tabs.setAlignmentX(Component.LEFT_ALIGNMENT);
-        tabs.setBackground(BG);
-        tabs.setOpaque(false);
-        tabs.setUI(new RoundTabsUI());
-        tabs.addChangeListener(e -> {
-            applyTab(tabs.getSelectedIndex());
-            tabs.revalidate();
-            Container anc = tabs.getParent();
-            while (anc != null) { anc.revalidate(); anc = anc.getParent(); }
-        });
-        root.add(Box.createVerticalStrut(10));
-        root.add(tabs);
 
-        lockedTo = root.getComponentCount();
-        root.add(section("진행 로그"));
-        logArea = new JTextArea(16, 70);
+        // ====== 작업(WORK) 화면: [진행단계] | [마법사/전문가] | [실시간 로그] 가로 3단 ======
+        // 오른쪽 로그 패널 — 먼저 만들어 EAST 에 둔다
+        logArea = new JTextArea(16, 36);
         logArea.setEditable(false);
         logArea.setBackground(CARD);
         logArea.setForeground(TEXT);
-        logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        logArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         logArea.setMargin(new Insets(8, 8, 8, 8));
+        JScrollPane logSp = new JScrollPane(logArea);
+        logSp.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
+        logSp.getViewport().setBackground(CARD);
+        logSp.setBackground(CARD);
+        logSection = new JPanel(new BorderLayout(0, 6));
+        logSection.setOpaque(false);
+        logSection.add(section("실시간 로그"), BorderLayout.NORTH);
+        logSection.add(logSp, BorderLayout.CENTER);
+        logSection.setPreferredSize(new Dimension(360, 480));
+        logSection.setMinimumSize(new Dimension(300, 200));
+
+        JPanel workCol = new JPanel(new BorderLayout(16, 0));
+        workCol.setOpaque(false);
+        workCol.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // 머리말: 내 차 + 처음으로 + 초보/전문가 토글
+        JPanel workHead = row();
+        workHead.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        workHeaderLabel = new JLabel("내 차");
+        workHeaderLabel.setForeground(TEXT);
+        workHeaderLabel.setFont(workHeaderLabel.getFont().deriveFont(Font.BOLD, 17f));
+        JButton btnHome = button("← 처음으로", BTN, e -> showHome());
+        tabBeginner = modeButton("초보 모드", false);
+        tabExpert = modeButton("전문가 모드", true);
+        workHead.add(workHeaderLabel);
+        workHead.add(Box.createHorizontalStrut(14));
+        workHead.add(btnHome);
+        workHead.add(Box.createHorizontalGlue());
+        workHead.add(tabBeginner);
+        workHead.add(Box.createHorizontalStrut(6));
+        workHead.add(tabExpert);
+        workCol.add(workHead, BorderLayout.NORTH);
+
+        // 왼쪽: 진행 단계
+        sidebarRef = buildStepsSidebar();
+        workCol.add(sidebarRef, BorderLayout.WEST);
+        // 오른쪽: 실시간 로그
+        workCol.add(logSection, BorderLayout.EAST);
+
+        // 가운데(초보): 챗 + 단계 컨트롤 + 액션
+        JPanel center = new JPanel();
+        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+        center.setOpaque(false);
+        center.setBorder(new EmptyBorder(10, 0, 0, 0));
+
+        chatArea = new JPanel();
+        chatArea.setLayout(new BoxLayout(chatArea, BoxLayout.Y_AXIS));
+        chatArea.setOpaque(false);
+        chatArea.setBorder(new EmptyBorder(10, 12, 10, 12));
+        chatScroll = new JScrollPane(chatArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        chatScroll.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
+        chatScroll.getViewport().setBackground(CARD);
+        chatScroll.setBackground(CARD);
+        chatScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        chatScroll.setPreferredSize(new Dimension(760, 240));
+        chatScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 340));
+        chatScroll.getVerticalScrollBar().setUnitIncrement(20);
+        center.add(chatScroll);
+        center.add(Box.createVerticalStrut(12));
+
+        // 단계별 컨트롤: 준비(시작전확인) / 연결 / 기능설치(기능바+본문) / 마무리
+        JPanel installStep = new JPanel();
+        installStepRef = installStep;
+        installStep.setLayout(new BoxLayout(installStep, BoxLayout.Y_AXIS));
+        installStep.setOpaque(false);
+        installStep.setAlignmentX(Component.LEFT_ALIGNMENT);
+        featureBar = row();                 // 이 차의 기능 버튼(selectCar 에서 채움)
+        installStep.add(featureBar);
+        installStep.add(subLabel);          // 선택한 기능 설명
+        installStep.add(Box.createVerticalStrut(6));
+        featLayout = new CardLayout();      // 기능별 본문(보이는 것 높이에만 맞춤)
+        featPanes = new JPanel(featLayout) {
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                for (Component c : getComponents()) if (c.isVisible()) {
+                    Insets in = getInsets();
+                    return new Dimension(d.width, c.getPreferredSize().height + in.top + in.bottom);
+                }
+                return d;
+            }
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+        };
+        featPanes.setOpaque(false);
+        featPanes.setAlignmentX(Component.LEFT_ALIGNMENT);
+        featPanes.add(hud, String.valueOf(TAB_HUD));
+        featPanes.add(aa, String.valueOf(TAB_AA));
+        featPanes.add(nbt, String.valueOf(TAB_NBT));
+        featPanes.add(entry, String.valueOf(TAB_ENTRY));
+        featPanes.add(gauge, String.valueOf(TAB_GAUGE));
+        featPanes.add(cphud, String.valueOf(TAB_CPHUD));
+        installStep.add(featPanes);
+
+        JPanel doneStep = new JPanel();     // 마무리(안내는 챗로)
+        doneStep.setOpaque(false);
+        doneStep.setPreferredSize(new Dimension(10, 0));
+
+        stepLayout = new CardLayout();
+        stepHolder = new JPanel(stepLayout) {
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                for (Component c : getComponents()) if (c.isVisible()) {
+                    Insets in = getInsets();
+                    return new Dimension(d.width, c.getPreferredSize().height + in.top + in.bottom);
+                }
+                return d;
+            }
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+        };
+        stepHolder.setOpaque(false);
+        stepHolder.setAlignmentX(Component.LEFT_ALIGNMENT);
+        startCardRef = startCard; connCardRef = connCard;
+        stepHolder.add(startCard, "prep");     // 시작 전 확인
+        stepHolder.add(connCard, "connect");   // 연결
+        stepHolder.add(installStep, "install");
+        stepHolder.add(doneStep, "done");
+        center.add(stepHolder);
+        center.add(Box.createVerticalStrut(12));
+
+        actionRow = row();                   // 단계별 액션 버튼(goStep 에서 채움)
+        center.add(actionRow);
+
+        // 가운데: 초보(마법사) ↔ 전문가(한 화면) 전환
+        beginnerView = center;
+        expertView = new JPanel();
+        expertView.setLayout(new BoxLayout(expertView, BoxLayout.Y_AXIS));
+        expertView.setOpaque(false);
+        expertView.setBorder(new EmptyBorder(10, 0, 0, 0));
+        modeLayout = new CardLayout();
+        modeStack = new JPanel(modeLayout);
+        modeStack.setOpaque(false);
+        modeStack.add(beginnerView, "beginner");
+        modeStack.add(expertView, "expert");
+        workCol.add(modeStack, BorderLayout.CENTER);
+
+        // ====== 차 고르기(HOME) 화면: 카드 선택 ======
+        JPanel homeCol = new JPanel();
+        homeCol.setLayout(new BoxLayout(homeCol, BoxLayout.Y_AXIS));
+        homeCol.setOpaque(false);
+        homeCol.setAlignmentX(Component.LEFT_ALIGNMENT);
+        homeCol.add(section("어떤 차를 작업할까요?"));
+        homeCol.add(sub("차에 달린 헤드유닛(내비 화면)에 맞는 것을 고르세요. 고르면 그 차에서 할 수 있는 기능만 보여줍니다. 작업 중에도 '처음으로'로 돌아올 수 있어요."));
+        homeCol.add(Box.createVerticalStrut(6));
+        homeCol.add(carCard(CAR_NBTEVO, "NBT Evo (iDrive 5·6)",
+                "2016~2019년식 전후 · G30/G11/G01, F바디 LCI 등 · QNX",
+                "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지"));
+        homeCol.add(Box.createVerticalStrut(10));
+        homeCol.add(carCard(CAR_ENTRY, "EntryNav2 (iDrive 5·6 · 리눅스)",
+                "EntryEVO 헤드유닛 · 네비 빠진 보급형 · 임베디드 리눅스",
+                "EntryNav2 Android Auto · EntryNav2 CarPlay HUD 길안내"));
+        homeCol.add(Box.createVerticalStrut(10));
+        homeCol.add(carCard(CAR_NBT, "NBT (구형 iDrive)",
+                "2013~2016년식 전후 · F10/F30/F15/F25 등 · 구형 NBT(QNX)",
+                "Android Auto · CarPlay (NBT AA/CP)"));
+
+        // ====== 두 화면을 겹쳐 담고 전환 ======
+        mainLayout = new CardLayout();
+        mainStack = new JPanel(mainLayout) {
+            @Override public Dimension getPreferredSize() {
+                for (Component c : getComponents()) if (c.isVisible()) return c.getPreferredSize();
+                return super.getPreferredSize();
+            }
+            @Override public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+        };
+        mainStack.setOpaque(false);
+        mainStack.setAlignmentX(Component.LEFT_ALIGNMENT);
+        mainStack.add(homeCol, "home");
+        mainStack.add(workCol, "work");
+        root.add(Box.createVerticalStrut(6));
+        root.add(mainStack);
+
+        lockedTo = root.getComponentCount();
+        // (로그 패널은 이제 작업 화면 오른쪽(workCol EAST)에 있음)
         JLabel ver = new JLabel("버전 " + System.getProperty("app.version", "dev") + "  ·  I LOVE MINI");
         ver.setForeground(SUB);
         ver.setBorder(new EmptyBorder(8, 0, 0, 0));
@@ -511,16 +666,6 @@ public class DesktopMain {
         ver.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mouseClicked(java.awt.event.MouseEvent e) { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); }
         });
-
-        JScrollPane sp = new JScrollPane(logArea);
-        sp.setBorder(roundBorder(new Color(0x264463), 16, 2, 4));
-        sp.setBackground(BG);
-        sp.getViewport().setBackground(CARD);
-        sp.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sp.setMinimumSize(new Dimension(200, 240));      // 로그가 항상 넉넉히 보이도록
-        sp.setPreferredSize(new Dimension(900, 280));
-        sp.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));   // 남는 세로 공간은 로그가 채움
-        root.add(sp);
         JPanel bottomRow = row();
         bottomRow.add(ver);
         bottomRow.add(Box.createHorizontalGlue());
@@ -541,19 +686,338 @@ public class DesktopMain {
         // 스크롤 없이 한눈에 보이도록 화면 안에서 적당히 키운다.
         Dimension pref = f.getPreferredSize();
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        f.setSize(Math.min(pref.width + 20, screen.width - 80),
-                Math.min(Math.max(pref.height, 640), screen.height - 80));
+        f.setSize(Math.min(Math.max(pref.width + 20, 1240), screen.width - 80),   // 가로로 넓게(로그 패널이 오른쪽)
+                Math.min(Math.max(pref.height, 760), screen.height - 80));
         f.setLocationRelativeTo(null);
         f.setVisible(true);
 
         loadPrefs();
         checkAppUpdate(false);
         initGate();
-        int savedTab = java.util.prefs.Preferences.userRoot().node("minihud-installer").getInt("tab", 0);
-        tabs.setSelectedIndex(savedTab >= 0 && savedTab <= TAB_MAX ? savedTab : 0);
-        applyTab(tabs.getSelectedIndex());
-        log("준비됨. 연결 방식(유선/무선)을 고르고 '연결 / 상태확인'을 누르세요. IP는 비워두면 자동으로 찾습니다(유선=고정 IP, 무선=스캔).");
+        showHome();   // 처음엔 차 고르기 화면
+        log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refresh();
+    }
+
+    // ------------------------------------------------------------------ 차 고르기 / 기능 화면 전환
+
+    /** 차(헤드유닛) 카드 한 장. '이 차예요'를 누르면 그 차의 작업 화면으로 들어간다. */
+    private JPanel carCard(int car, String name, String era, String canDo) {
+        JPanel c = card();
+        JLabel t = new JLabel(name);
+        t.setForeground(TEXT);
+        t.setFont(t.getFont().deriveFont(Font.BOLD, 19f));
+        t.setAlignmentX(Component.LEFT_ALIGNMENT);
+        c.add(t);
+        c.add(sub(era));
+        JLabel can = new JLabel("할 수 있는 일: " + canDo);
+        can.setForeground(ACCENT);
+        can.setFont(can.getFont().deriveFont(Font.BOLD, 13f));
+        can.setAlignmentX(Component.LEFT_ALIGNMENT);
+        can.setBorder(new EmptyBorder(4, 0, 8, 0));
+        c.add(can);
+        JPanel r = row();
+        r.add(Box.createHorizontalGlue());
+        r.add(button("이 차예요  →", ACCENT, e -> selectCar(car)));
+        c.add(r);
+        return c;
+    }
+
+    private int[] carFeatures(int car) {
+        switch (car) {
+            case CAR_NBT:    return new int[]{TAB_NBT};
+            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_GAUGE};
+            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD};
+            default:         return new int[0];
+        }
+    }
+
+    private static String carName(int car) {
+        return car == CAR_NBT ? "NBT (구형 iDrive)"
+             : car == CAR_NBTEVO ? "NBT Evo (iDrive 5·6)"
+             : "EntryNav2 (iDrive 5·6)";
+    }
+
+    private static String featureName(int idx) {
+        switch (idx) {
+            case TAB_HUD:   return "CarPlay HUD";
+            case TAB_AA:    return "Android Auto";
+            case TAB_NBT:   return "NBT AA/CP";
+            case TAB_ENTRY: return "EntryNav2 AA";
+            case TAB_GAUGE: return "iDrive 게이지";
+            case TAB_CPHUD: return "EntryNav2 HUD";
+            default:        return "";
+        }
+    }
+
+    /** 차 고르기 화면으로. */
+    private void showHome() {
+        curCar = -1;
+        if (logSection != null) logSection.setVisible(false);
+        mainLayout.show(mainStack, "home");
+        restack();
+    }
+
+    /** 차를 골라 작업(대화형 마법사) 화면으로 들어간다. 첫 기능을 준비하고 1단계부터 안내한다. */
+    private void selectCar(int car) {
+        curCar = car;
+        workHeaderLabel.setText("내 차: " + carName(car));
+        int[] fs = carFeatures(car);
+        if (logSection != null) logSection.setVisible(true);
+        selectFeature(fs.length > 0 ? fs[0] : TAB_HUD);   // 설치 단계에서 보일 첫 기능 준비
+        if (chatArea != null) chatArea.removeAll();       // 새 대화 시작
+        mainLayout.show(mainStack, "work");
+        wizStep = -1;
+        if (expertMode) setMode(true);                    // 토글이 전문가면 전문가 화면으로
+        else { modeLayout.show(modeStack, "beginner"); sidebarRef.setVisible(true); goStep(0); }
+    }
+
+    /** 왼쪽 진행 단계 사이드바(준비 → 연결 → 기능 설치 → 마무리). */
+    private JPanel buildStepsSidebar() {
+        JPanel side = new JPanel();
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setOpaque(false);
+        side.setBorder(new EmptyBorder(10, 0, 0, 6));
+        side.setPreferredSize(new Dimension(172, 10));
+        side.setMaximumSize(new Dimension(172, Integer.MAX_VALUE));
+        JLabel head = new JLabel("진행 단계");
+        head.setForeground(SUB);
+        head.setFont(head.getFont().deriveFont(Font.BOLD, 13f));
+        head.setAlignmentX(Component.LEFT_ALIGNMENT);
+        head.setBorder(new EmptyBorder(0, 2, 8, 0));
+        side.add(head);
+        int n = STEP_NAMES.length;
+        stepRows = new JPanel[n];
+        stepNums = new JLabel[n];
+        stepTexts = new JLabel[n];
+        for (int i = 0; i < n; i++) {
+            JPanel r = new JPanel();
+            r.setLayout(new BoxLayout(r, BoxLayout.X_AXIS));
+            r.setOpaque(false);
+            r.setAlignmentX(Component.LEFT_ALIGNMENT);
+            r.setBorder(new EmptyBorder(5, 0, 5, 0));
+            JLabel num = new JLabel(String.valueOf(i + 1), SwingConstants.CENTER);
+            num.setOpaque(true);
+            num.setBackground(TAB_UNSEL);
+            num.setForeground(Color.WHITE);
+            num.setPreferredSize(new Dimension(26, 26));
+            num.setMaximumSize(new Dimension(26, 26));
+            num.setMinimumSize(new Dimension(26, 26));
+            num.setFont(num.getFont().deriveFont(Font.BOLD, 13f));
+            num.setBorder(roundBorder(TAB_UNSEL, 13, 0, 0));
+            JLabel txt = new JLabel("  " + STEP_NAMES[i]);
+            txt.setForeground(SUB);
+            txt.setFont(txt.getFont().deriveFont(Font.BOLD, 13f));
+            r.add(num);
+            r.add(txt);
+            r.add(Box.createHorizontalGlue());
+            stepRows[i] = r; stepNums[i] = num; stepTexts[i] = txt;
+            side.add(r);
+        }
+        side.add(Box.createVerticalGlue());
+        return side;
+    }
+
+    /** 마법사 단계 이동: 단계 컨트롤 전환 + 사이드바 강조 + 안내 말풍선 + 액션 버튼. */
+    private void goStep(int n) {
+        if (n < 0 || n >= STEP_KEYS.length || stepHolder == null) return;
+        wizStep = n;
+        stepLayout.show(stepHolder, STEP_KEYS[n]);
+        for (int i = 0; i < stepRows.length; i++) {
+            boolean active = i == n, done = i < n;
+            Color c = active ? ACCENT : done ? OK : TAB_UNSEL;
+            stepNums[i].setBackground(c);
+            stepNums[i].setBorder(roundBorder(c, 13, 0, 0));
+            stepNums[i].setText(done ? "✓" : String.valueOf(i + 1));
+            stepTexts[i].setForeground(active ? TEXT : SUB);
+        }
+        switch (n) {
+            case 0:
+                aiSay(carName(curCar) + " 작업을 시작할게요. 이 차는 SSH 가 이미 열려 있어야 해요(이 앱은 SSH 잠금 해제는 하지 않습니다). "
+                        + "차는 정차한 상태에서 시동(ACC)을 켜 주세요. 아래 두 가지에 체크하고 넘어가세요.");
+                setActions(button("다음: 연결 →", ACCENT, e -> goStep(1)));
+                break;
+            case 1:
+                aiSay("연결할 차례예요. 연결 방식(유선 ENET/USB · 무선 Wi-Fi OBD)을 고르고 '연결 / 상태확인'을 누르세요. "
+                        + "IP 는 비워두면 자동으로 찾습니다. 연결되면 '다음: 기능 설치'로 넘어가세요.");
+                setActions(button("← 준비로", BTN, e -> goStep(0)), button("다음: 기능 설치 →", ACCENT, e -> goStep(2)));
+                break;
+            case 2:
+                aiSay("이 차에서 할 수 있는 기능이에요. 위에서 기능을 고르면 설치 화면이 열려요. "
+                        + "'릴리스 불러오기'로 버전을 받고 설치하면 됩니다. 다 끝나면 '다음: 마무리'.");
+                setActions(button("← 연결로", BTN, e -> goStep(1)), button("다음: 마무리 →", ACCENT, e -> goStep(3)));
+                break;
+            case 3:
+                aiSay("끝났어요! 설치한 게 있으면 각 기능 화면의 '재부팅'으로 헤드유닛을 다시 시작하세요. "
+                        + "다른 기능도 설치하려면 '기능 설치'로 돌아가고, 다른 차면 '처음으로'를 누르세요.");
+                setActions(button("← 기능 설치로", BTN, e -> goStep(2)), button("처음으로", BTN, e -> showHome()));
+                break;
+        }
+        restack();
+    }
+
+    /** AI 안내 말풍선 추가. */
+    private void aiSay(String text) { addBubble(text, true); }
+
+    private void addBubble(String text, boolean ai) {
+        if (chatArea == null) return;
+        JPanel line = new JPanel();
+        line.setLayout(new BoxLayout(line, BoxLayout.X_AXIS));
+        line.setOpaque(false);
+        line.setAlignmentX(Component.LEFT_ALIGNMENT);
+        line.setBorder(new EmptyBorder(4, 0, 4, 0));
+
+        final Color fill = ai ? CARDFILL : new Color(0x2E7DFF);
+        JPanel bubble = new JPanel(new BorderLayout()) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.dispose();
+            }
+        };
+        bubble.setOpaque(false);
+        bubble.setBorder(new EmptyBorder(9, 13, 9, 13));
+        bubble.setMaximumSize(new Dimension(600, Integer.MAX_VALUE));
+        JTextArea ta = new JTextArea(text);
+        ta.setLineWrap(true);
+        ta.setWrapStyleWord(true);
+        ta.setEditable(false);
+        ta.setOpaque(false);
+        ta.setForeground(ai ? TEXT : Color.WHITE);
+        ta.setFont(ta.getFont().deriveFont(14f));
+        ta.setColumns(40);
+        bubble.add(ta, BorderLayout.CENTER);
+
+        if (ai) {
+            JLabel av = new JLabel("AI", SwingConstants.CENTER);
+            av.setOpaque(true);
+            av.setBackground(ACCENT);
+            av.setForeground(Color.WHITE);
+            av.setPreferredSize(new Dimension(30, 30));
+            av.setMaximumSize(new Dimension(30, 30));
+            av.setFont(av.getFont().deriveFont(Font.BOLD, 11f));
+            av.setBorder(roundBorder(ACCENT, 15, 0, 0));
+            av.setAlignmentY(Component.TOP_ALIGNMENT);
+            line.add(av);
+            line.add(Box.createHorizontalStrut(8));
+            line.add(bubble);
+            line.add(Box.createHorizontalGlue());
+        } else {
+            line.add(Box.createHorizontalGlue());
+            line.add(bubble);
+        }
+        chatArea.add(line);
+        chatArea.revalidate();
+        chatArea.repaint();
+        SwingUtilities.invokeLater(() -> {
+            JScrollBar v = chatScroll.getVerticalScrollBar();
+            v.setValue(v.getMaximum());
+        });
+    }
+
+    /** 단계 액션 버튼 교체. */
+    private void setActions(JButton... btns) {
+        if (actionRow == null) return;
+        actionRow.removeAll();
+        for (JButton b : btns) { actionRow.add(b); actionRow.add(Box.createHorizontalStrut(8)); }
+        actionRow.add(Box.createHorizontalGlue());
+        actionRow.revalidate();
+        actionRow.repaint();
+    }
+
+    /** 초보/전문가 토글 버튼(선택된 쪽이 파란색). */
+    private JButton modeButton(String label, boolean forExpert) {
+        final int arc = 16;
+        JButton b = new JButton(label) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                boolean on = expertMode == forExpert;
+                Color fill = on ? ACCENT : TAB_UNSEL;
+                if (getModel().isRollover() && !on) fill = brighten(fill);
+                int w = getWidth(), h = getHeight();
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, w, h, arc, arc);
+                g2.setColor(Color.WHITE);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(getText(), (w - fm.stringWidth(getText())) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
+            }
+        };
+        b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false); b.setOpaque(false);
+        b.setFont(b.getFont().deriveFont(Font.BOLD, 13f));
+        b.setBorder(new EmptyBorder(8, 16, 8, 16));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> setMode(forExpert));
+        return b;
+    }
+
+    /** 초보(마법사) ↔ 전문가(한 화면) 전환. 공유 패널(연결·기능)을 두 레이아웃 사이에서 옮긴다. */
+    private void setMode(boolean expert) {
+        if (modeStack == null) return;
+        expertMode = expert;
+        if (expert) {
+            expertView.removeAll();
+            expertView.add(startCardRef); expertView.add(Box.createVerticalStrut(10));
+            expertView.add(connCardRef); expertView.add(Box.createVerticalStrut(12));
+            expertView.add(featureBar); expertView.add(subLabel); expertView.add(Box.createVerticalStrut(6));
+            expertView.add(featPanes);
+            sidebarRef.setVisible(false);
+            modeLayout.show(modeStack, "expert");
+            // CardLayout(stepHolder)에서 빠져나오며 숨김 상태로 딸려오므로 마지막에 다시 보이게 한다
+            startCardRef.setVisible(true);
+            connCardRef.setVisible(true);
+        } else {
+            installStepRef.removeAll();
+            installStepRef.add(featureBar);
+            installStepRef.add(subLabel);
+            installStepRef.add(Box.createVerticalStrut(6));
+            installStepRef.add(featPanes);
+            stepHolder.add(startCardRef, "prep");
+            stepHolder.add(connCardRef, "connect");
+            sidebarRef.setVisible(true);
+            modeLayout.show(modeStack, "beginner");
+            goStep(wizStep < 0 ? 0 : wizStep);
+        }
+        if (tabBeginner != null) tabBeginner.repaint();
+        if (tabExpert != null) tabExpert.repaint();
+        restack();
+    }
+
+    /** 현재 차의 기능 하나를 연다(기능 버튼 다시 그림 + 본문 전환 + 설명/릴리스 갱신). */
+    private void selectFeature(int idx) {
+        featLayout.show(featPanes, String.valueOf(idx));
+        applyTab(idx);          // 설명·연결안내·비밀번호·릴리스 콤보 갱신(curTab=idx)
+        rebuildFeatureBar();
+        restack();
+    }
+
+    /** 현재 차의 기능 버튼을 다시 그린다(선택한 것은 파란색). */
+    private void rebuildFeatureBar() {
+        if (featureBar == null || curCar < 0) return;
+        featureBar.removeAll();
+        int[] fs = carFeatures(curCar);
+        for (int i = 0; i < fs.length; i++) {
+            final int idx = fs[i];
+            JButton b = button(featureName(idx), idx == curTab ? ACCENT : BTN, e -> selectFeature(idx));
+            featureBar.add(b);
+            featureBar.add(Box.createHorizontalStrut(6));
+        }
+        featureBar.add(Box.createHorizontalGlue());
+        featureBar.revalidate();
+        featureBar.repaint();
+    }
+
+    /** 레이아웃 다시 계산(스크롤 높이 맞춤). */
+    private void restack() {
+        if (mainStack == null) return;
+        mainStack.revalidate();
+        Container anc = mainStack.getParent();
+        while (anc != null) { anc.revalidate(); anc.repaint(); anc = anc.getParent(); }
     }
 
     // ------------------------------------------------------------------ 앱 자체 업데이트 (GitHub 공개 릴리스, 로그인 불필요)
