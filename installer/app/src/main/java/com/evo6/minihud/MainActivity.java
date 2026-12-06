@@ -198,7 +198,6 @@ public class MainActivity extends Activity {
 
         // ===== 차 고르기(HOME) =====
         homeView = vbox();
-        homeView.setBackgroundColor(0x22FF0000);   // [진단] 홈뷰 영역=연빨강(작업화면에서 보이면 안 됨)
         homeView.addView(sectionLabel("어떤 차를 작업할까요?"));
         homeView.addView(sub("차에 달린 헤드유닛(내비 화면)에 맞는 것을 고르세요. 고르면 그 차에서 할 수 있는 기능만 보여줍니다."));
         homeView.addView(carCardView(CAR_NBTEVO, "NBT Evo (iDrive 5·6)", "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지"));
@@ -208,14 +207,12 @@ public class MainActivity extends Activity {
 
         // ===== 작업(WORK) — 대화형 마법사 =====
         workView = vbox();
-        workView.setBackgroundColor(0x2200FF00);   // [진단] 작업뷰 영역=연초록
         body.addView(workView);
 
         // 머리말: 내 차 + 처음으로
         LinearLayout workHead = new LinearLayout(this);
         workHead.setOrientation(LinearLayout.HORIZONTAL);
         workHead.setGravity(Gravity.CENTER_VERTICAL);
-        workHead.setBackgroundColor(0x220000FF);   // [진단] 머리말 영역=연파랑
         workHeadLabel = new TextView(this);
         workHeadLabel.setText("내 차");
         workHeadLabel.setTextColor(TEXT);
@@ -789,7 +786,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(10); lp.bottomMargin = dp(2);
         stepChips.setLayoutParams(lp);
-        stepChips.setBackgroundColor(0x22FFFF00);   // [진단] 단계 칩 영역=연노랑
         int n = STEP_NAMES.length;
         chipNums = new TextView[n]; chipTexts = new TextView[n];
         for (int i = 0; i < n; i++) {
