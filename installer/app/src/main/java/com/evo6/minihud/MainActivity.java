@@ -73,9 +73,9 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> releases = new ArrayList<>();
 
     // --- 탭 ---
-    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4;
-    private Button tabHud, tabAa, tabNbt, tabEntry, tabGauge;
-    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane;
+    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5;
+    private Button tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud;
+    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane, cphudPane;
     private TextView subView, connHelp;
     private int curTab = -1;
 
@@ -83,6 +83,11 @@ public class MainActivity extends Activity {
     private Spinner entryReleaseSpinner;
     private Button btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryInstall, btnEntryReboot, btnEntryUninstall, btnEntryStatus;
     private volatile List<Ota.Release> entryReleases = new ArrayList<>();
+
+    // --- EntryNav2 HUD(CarPlay 길안내, cerary) 탭 ---
+    private Spinner cphudReleaseSpinner;
+    private Button btnCpLoad, btnCpPrefetch, btnCpInstallRam, btnCpVerify, btnCpTestDraw, btnCpPersist, btnCpUninstall, btnCpReboot, btnCpStatus;
+    private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
 
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private Spinner gaugeReleaseSpinner;
@@ -223,11 +228,13 @@ public class MainActivity extends Activity {
         nbtPane = vbox();
         entryPane = vbox();
         gaugePane = vbox();
+        cphudPane = vbox();
         body.addView(hudPane);
         body.addView(aaPane);
         body.addView(nbtPane);
         body.addView(entryPane);
         body.addView(gaugePane);
+        body.addView(cphudPane);
 
         // ================= CarPlay HUD 탭 =================
         // --- 설치 버전 ---
@@ -288,6 +295,8 @@ public class MainActivity extends Activity {
 
         // ================= EntryNav2 탭 =================
         buildEntryPane();
+        // ================= EntryNav2 HUD 탭 =================
+        buildCpHudPane();
 
         // ================= iDrive 게이지 탭 =================
         buildGaugePane();
@@ -332,6 +341,7 @@ public class MainActivity extends Activity {
     private static final String SUB_HUD = "CarPlay 길안내를 계기판·HUD에 표시하는 플러그인을 설치합니다. MINI 전용 · iDrive5/6, 아날로그/디지털 계기판 공용.";
     private static final String SUB_NBT = "구형 BMW NBT(2013–2016)에 유선 Android Auto · CarPlay(JayJay3071)를 설치합니다. NBT Evo 미지원.";
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
+    private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
 
     // 탭마다 연결 방법
@@ -583,26 +593,29 @@ public class MainActivity extends Activity {
         tabNbt = button("NBT AA/CP", CARD2, v -> selectTab(TAB_NBT));
         tabEntry = button("EntryNav2", CARD2, v -> selectTab(TAB_ENTRY));
         tabGauge = button("iDrive 게이지", CARD2, v -> selectTab(TAB_GAUGE));
-        Button[] tabs = {tabHud, tabAa, tabNbt, tabEntry, tabGauge};
+        tabCphud = button("EN2 HUD", CARD2, v -> selectTab(TAB_CPHUD));
+        Button[] tabs = {tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud};
         for (int i = 0; i < tabs.length; i++) {
             Button t = tabs[i];
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.topMargin = 0;
             lp.rightMargin = i == tabs.length - 1 ? 0 : dp(2);
             lp.leftMargin = i == 0 ? 0 : dp(2);
-            t.setTextSize(11f);
+            t.setTextSize(10f);
             t.setSingleLine(true);
-            t.setPadding(dp(4), t.getPaddingTop(), dp(4), t.getPaddingBottom());
+            t.setPadding(dp(3), t.getPaddingTop(), dp(3), t.getPaddingBottom());
             t.setLayoutParams(lp);
             bar.addView(t);
         }
         return bar;
     }
 
+    private static boolean isEntryClass(int tab) { return tab == TAB_ENTRY || tab == TAB_CPHUD; }
+
     private void selectTab(int tab) {
-        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE) tab = TAB_HUD;
-        // 비밀번호: EntryNav2 는 따로 기억(기본 Entry0?Evo!1), 나머지 탭은 공통(기본 ts&SK412)
-        boolean wasEntry = curTab == TAB_ENTRY, isEntry = tab == TAB_ENTRY;
+        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD) tab = TAB_HUD;
+        // 비밀번호: EntryNav2·EntryNav2 HUD 는 따로 기억(기본 Entry0?Evo!1), 나머지 탭은 공통(기본 ts&SK412)
+        boolean wasEntry = isEntryClass(curTab), isEntry = isEntryClass(tab);
         android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);
         if (curTab < 0 || wasEntry != isEntry) {
             if (curTab >= 0) sp.edit().putString(wasEntry ? "pass_entry" : "pass", passField.getText().toString()).apply();
@@ -614,14 +627,17 @@ public class MainActivity extends Activity {
         nbtPane.setVisibility(tab == TAB_NBT ? View.VISIBLE : View.GONE);
         entryPane.setVisibility(tab == TAB_ENTRY ? View.VISIBLE : View.GONE);
         gaugePane.setVisibility(tab == TAB_GAUGE ? View.VISIBLE : View.GONE);
+        cphudPane.setVisibility(tab == TAB_CPHUD ? View.VISIBLE : View.GONE);
         tabHud.setBackgroundColor(tab == TAB_HUD ? ACCENT : CARD2);
         tabAa.setBackgroundColor(tab == TAB_AA ? ACCENT : CARD2);
         tabNbt.setBackgroundColor(tab == TAB_NBT ? ACCENT : CARD2);
         tabEntry.setBackgroundColor(tab == TAB_ENTRY ? ACCENT : CARD2);
         tabGauge.setBackgroundColor(tab == TAB_GAUGE ? ACCENT : CARD2);
-        for (Button t : new Button[]{tabHud, tabAa, tabNbt, tabEntry, tabGauge}) t.setTextColor(0xFFFFFFFF);
-        subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY : tab == TAB_GAUGE ? SUB_GAUGE : SUB_HUD);
-        connHelp.setText(tab == TAB_NBT ? CONN_NBT : tab == TAB_ENTRY ? CONN_ENTRY : CONN_EVO);
+        tabCphud.setBackgroundColor(tab == TAB_CPHUD ? ACCENT : CARD2);
+        for (Button t : new Button[]{tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud}) t.setTextColor(0xFFFFFFFF);
+        subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY
+                : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : SUB_HUD);
+        connHelp.setText(tab == TAB_NBT ? CONN_NBT : isEntryClass(tab) ? CONN_ENTRY : CONN_EVO);
         sp.edit().putInt("tab", tab).apply();
         // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
     }
@@ -734,6 +750,134 @@ public class MainActivity extends Activity {
     private void onEntryStatus() {
         entryTask("EntryNav2 상태", false, e -> {
             log("· EntryNav2 상태:");
+            for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    // ------------------------------------------------------------------ EntryNav2 HUD 탭 (CarPlay 길안내, cerary)
+
+    private void buildCpHudPane() {
+        LinearLayout c1 = card();
+        c1.addView(sectionLabel("EntryNav2 CarPlay HUD (cerary)"));
+        c1.addView(sub("CarPlay 길안내(티맵·카카오내비·애플지도 등)의 방향·거리·차선을 EntryNav2 순정 계기판/HUD 에 그려줍니다. "
+                + "'릴리스 불러오기'로 버전을 받고 고르세요. 맨 위가 최신이며 [프리릴리스]로 올라옵니다."));
+        cphudReleaseSpinner = new Spinner(this);
+        setReleaseNames(cphudReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
+        c1.addView(cphudReleaseSpinner);
+        btnCpLoad = button("릴리스 불러오기", CARD2, v -> onCpLoadReleases());
+        btnCpPrefetch = button("미리 받기 (캐시)", CARD2, v -> onCpPrefetch());
+        c1.addView(btnCpLoad);
+        c1.addView(btnCpPrefetch);
+        c1.addView(sub("인터넷 될 때 미리 받아두면 차에서 인터넷 없이도 설치됩니다. zip 은 SHA-256, 실행 파일은 32비트 ARM 인지 다시 확인합니다."));
+        cphudPane.addView(c1);
+
+        LinearLayout c2 = card();
+        c2.addView(sectionLabel("① 먼저 시험 설치 (안전 · 재부팅하면 원복)"));
+        btnCpInstallRam = button("RAM 설치", OK, v -> onCpInstallRam());
+        btnCpVerify = button("검증", CARD2, v -> onCpVerify());
+        btnCpTestDraw = button("화면 테스트 (8초)", CARD2, v -> onCpTestDraw());
+        c2.addView(btnCpInstallRam);
+        c2.addView(btnCpVerify);
+        c2.addView(btnCpTestDraw);
+        c2.addView(sub("'RAM 설치'는 실행 파일을 /tmp, 설정은 /run 에만 써서 플래시를 안 건드립니다 — 잘못돼도 시동만 껐다 켜면 순정으로 돌아옵니다. "
+                + "설치 후 '검증'으로 MOST 연결·HUD 장치·브리지 상태를 확인하고, '화면 테스트'로 폰 없이 8초간 계기판/HUD 에 직접 떠보세요."));
+        cphudPane.addView(c2);
+
+        LinearLayout c3 = card();
+        c3.addView(sectionLabel("② 잘 되면 영구 설치"));
+        btnCpPersist = button("영구 설치", OK, v -> onCpPersist());
+        btnCpUninstall = button("복구 (되돌리기)", WARN, v -> onCpUninstall());
+        btnCpReboot = button("헤드유닛 재부팅", ACCENT, v -> onCpReboot());
+        btnCpStatus = button("상태확인", CARD2, v -> onCpStatus());
+        c3.addView(btnCpPersist);
+        c3.addView(btnCpUninstall);
+        c3.addView(btnCpReboot);
+        c3.addView(btnCpStatus);
+        c3.addView(sub("'영구 설치'는 루트를 잠깐 쓰기 가능으로 바꿔 /opt/hud-port 와 /etc/systemd/system 에 옮겨 재부팅해도 유지합니다(시작 전 확인 두 항목 체크 필요). "
+                + "CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정으로 되돌아가는 안전장치가 들어 있습니다. '복구'는 이 앱이 설치한 파일만 지우고 순정으로 되돌립니다."));
+        cphudPane.addView(c3);
+
+        LinearLayout c4 = card();
+        c4.addView(sectionLabel("알아둘 것"));
+        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용 — CarPlay(/usr/local/bin/CARPLAY)와 OEM 라이브러리(/usr/local/lib/libvmost*)가 있어야 하며, 연결하면 확인 후 없으면 중단합니다. NBT·NBT Evo 미지원."));
+        c4.addView(sub("· 표시 내용은 숫자(거리)와 미터법 km/m, 그리고 폰에서 받은 도로명·목적지뿐이라 한글 내비를 쓰면 그대로 한글로 나옵니다. 헤드유닛에 설정 메뉴를 추가하지 않습니다."));
+        c4.addView(sub("· 중규 내비(apnl6)가 있으면 과속카메라 예고 때 순정 화면에 자리를 양보합니다(읽기 전용 관찰). 없으면 이 기능만 건너뜁니다."));
+        c4.addView(sub("· OEM 라이브러리(libvmost*)는 포함하지 않고 실행 시 헤드유닛 /usr/local/lib 에서 찾습니다. 크레딧: CarPlay→OEM MOST HUD core (c) 2026 cerary · PolyForm Noncommercial 1.0.0 (무료·판매 금지) · github.com/cerary/mini-entrynav2-carplay-hud."));
+        cphudPane.addView(c4);
+    }
+
+    private void onCpLoadReleases() {
+        if (busy) return;
+        bg("EntryNav2 HUD 릴리스", () -> {
+            log("· EntryNav2 HUD 릴리스 (cphud-*)");
+            List<Ota.Release> rs = Ota.listReleases(Ota.Source.CPHUD, this::log);
+            this.cphudReleases = rs;
+            final String[] names = new String[Math.max(1, rs.size())];
+            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
+            runOnUiThread(() -> setReleaseNames(cphudReleaseSpinner, names));
+        });
+    }
+
+    private com.evo6.minihud.core.CpHudPayload ensureCpHudPayload() throws Exception {
+        List<Ota.Release> rs = cphudReleases;
+        int idx = cphudReleaseSpinner != null ? cphudReleaseSpinner.getSelectedItemPosition() : -1;
+        Ota.Release r;
+        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
+        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.CPHUD, this::log); }
+        return com.evo6.minihud.core.CpHudPayload.ensure(r, new File(getFilesDir(), "cache"), this::log);
+    }
+
+    private void onCpPrefetch() {
+        if (busy) return;
+        bg("EntryNav2 HUD 미리받기", () -> {
+            ensureCpHudPayload();
+            log("· 미리 받기 완료 — 이제 인터넷 없이도 설치할 수 있습니다.");
+        });
+    }
+
+    private interface CpJob { void run(com.evo6.minihud.core.CpHudInstallEngine e) throws Exception; }
+
+    private void cpTask(final String what, final boolean needPayloadFirst, final CpJob job) {
+        if (busy) return;
+        final String typed = ipField.getText().toString().trim();
+        final int port = parsePort();
+        final int mode = selectedMode();
+        final String pw = passField.getText().toString();
+        bg(what, () -> {
+            if (needPayloadFirst) ensureCpHudPayload();   // 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음)
+            String ip = resolveIp(typed, mode, port, pw, KIND_ENTRY);
+            connect(ip, port, mode, pw);
+            job.run(new com.evo6.minihud.core.CpHudInstallEngine(hu, this::log));
+        });
+    }
+
+    private void onCpInstallRam() {
+        cpTask("EntryNav2 HUD RAM 설치", true, e -> e.installRam(ensureCpHudPayload()));
+    }
+
+    private void onCpVerify() {
+        cpTask("EntryNav2 HUD 검증", false, e -> {
+            com.evo6.minihud.core.CpHudInstallEngine.Verify v = e.verify();
+            log(v.ok ? "· 검증 통과 — '화면 테스트'로 눈으로도 확인하거나 '영구 설치'하세요."
+                    : "· 검증 미통과 — 위 안내를 확인하세요.");
+        });
+    }
+
+    private void onCpTestDraw() { cpTask("EntryNav2 HUD 화면 테스트", false, e -> e.testDraw()); }
+
+    private void onCpPersist() {
+        if (!ck1.isChecked() || !ck2.isChecked()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
+        cpTask("EntryNav2 HUD 영구 설치", true, e -> e.installPersistent(ensureCpHudPayload()));
+    }
+
+    private void onCpUninstall() { cpTask("EntryNav2 HUD 복구", false, e -> e.uninstall()); }
+
+    private void onCpReboot() { cpTask("EntryNav2 HUD 재부팅", false, e -> e.reboot()); }
+
+    private void onCpStatus() {
+        cpTask("EntryNav2 HUD 상태", false, e -> {
+            log("· EntryNav2 HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
         });
     }
