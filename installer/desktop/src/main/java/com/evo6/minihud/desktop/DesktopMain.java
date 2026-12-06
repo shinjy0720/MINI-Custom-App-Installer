@@ -535,9 +535,8 @@ public class DesktopMain {
         chatArea.setLayout(new BoxLayout(chatArea, BoxLayout.Y_AXIS));
         chatArea.setOpaque(false);
         chatArea.setBorder(new EmptyBorder(14, 14, 14, 14));
-        JPanel chatTop = new JPanel(new BorderLayout());   // chatArea를 위쪽에 고정(세로로 안 늘어나게)
-        chatTop.setOpaque(false);
-        chatTop.add(chatArea, BorderLayout.NORTH);
+        // 채팅처럼 아래에서부터 쌓여 위로 올라감: 내용이 적으면 하단에 붙고, 넘치면 위로 밀리며 스크롤.
+        ChatView chatTop = new ChatView(chatArea);
         chatScroll = new JScrollPane(chatTop, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         chatScroll.setBorder(null);
         chatScroll.setOpaque(false);
@@ -1147,6 +1146,25 @@ public class DesktopMain {
         chatArea.revalidate();
         chatArea.repaint();
         chatScrollToBottom();
+    }
+
+    /** 채팅처럼 아래부터 채우는 뷰: 내용이 짧으면 하단 정렬, 길면 위로 밀리며 스크롤. */
+    private static final class ChatView extends JPanel implements Scrollable {
+        ChatView(Component content) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(content, BorderLayout.SOUTH);   // 아래에 붙여 새 말풍선이 아래에서 올라오게
+        }
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle v, int o, int d) { return 24; }
+        @Override public int getScrollableBlockIncrement(Rectangle v, int o, int d) {
+            return o == SwingConstants.VERTICAL ? v.height : v.width;
+        }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            Container p = getParent();   // 내용이 뷰포트보다 짧으면 뷰포트 높이에 맞춰 하단 정렬이 되게
+            return (p instanceof JViewport) && p.getHeight() > getPreferredSize().height;
+        }
     }
 
     /** 새 말풍선이 쌓이면 레이아웃을 확정한 뒤 맨 아래로 스크롤(한 박자 늦게 두 번 시도). */
