@@ -1,0 +1,117 @@
+name: Build CarPlay HUD (EntryNav2) -> release
+
+# cerary/mini-entrynav2-carplay-hud (CarPlay iAP2 길안내 -> EntryNav2 광학 MOST HUD) 를
+# ARM 크로스컴파일해 "cphud-<짧은sha>" 릴리스로 발행한다.
+# OEM 독점 라이브러리(libvmost*)는 포함하지 않는다 — 링크는 심볼 전용 스텁으로, 실행은
+# 유닛의 /usr/local/lib 실제 라이브러리에서. (PolyForm Noncommercial, 저자 표기 유지)
+#
+#   mini-cphud-payload-<sha>.zip
+#     cphud/bin/{carplay-shim.so, rgd_listen, hud_probe, apnl6-hud-shim.so, hud_bridge}
+#     cphud/systemd/...  cphud/LICENSE  cphud/NOTICE.txt  cphud/VERSION.txt
+#   SHA256SUMS.txt
+#
+# 사용법: Actions -> 이 워크플로 -> Run workflow (cphud_ref 비우면 고정 커밋 사용).
+# 설치는 앱의 "CarPlay HUD" 탭에서: 백업 -> RAM 설치 -> 검증 -> 실패 시 복구.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cphud_ref:
+        description: "cerary/mini-entrynav2-carplay-hud ref (비우면 고정 커밋)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cphud
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: cerary/mini-entrynav2-carplay-hud
+  PINNED: 409bd08b0ccb0eb5fa7f68a33b1d46145b189d7b
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout installer repo (tools/cphud)
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Clone upstream (cerary)
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_REF: ${{ github.event.inputs.cphud_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF="${IN_REF:-$PINNED}"
+          case "$REF" in *[!A-Za-z0-9._/-]*|"") echo "이상한 ref: $REF"; exit 1 ;; esac
+          git clone "https://github.com/$UPSTREAM" src
+          git -C src checkout "$REF"
+          SHA=$(git -C src rev-parse --short HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          # 우리 태그: cphud-<sha>, 이미 있으면 -r2, -r3 …
+          OUT="cphud-$SHA"; n=1
+          while gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OUT" >/dev/null 2>&1; do
+            n=$((n+1)); OUT="cphud-$SHA-r$n"
+          done
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+          echo "zip=mini-cphud-payload-$SHA.zip" >> "$GITHUB_OUTPUT"
+          echo "upstream $UPSTREAM @ $SHA  ->  $OUT"
+
+      - name: Build (stub link + ARM cross)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist && mkdir -p dist
+          bash tools/cphud/build-cphud.sh "$PWD/src" "$PWD/dist"
+
+      - name: Package
+        id: pkg
+        env:
+          SHA: ${{ steps.src.outputs.sha }}
+          OUT: ${{ steps.src.outputs.out }}
+          ZIP: ${{ steps.src.outputs.zip }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$OUT" > dist/cphud/VERSION.txt
+          cat > dist/cphud/NOTICE.txt <<EOF
+          Required Notice: CarPlay->OEM MOST HUD core (c) 2026 cerary
+          Source: https://github.com/$UPSTREAM  @ $SHA
+          Cross-compiled unmodified for the MINI Custom App Installer. OEM libraries NOT included
+          (linked against symbol-only stubs; resolved at runtime from the head unit's /usr/local/lib).
+          Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE). Not for sale.
+          EOF
+          ( cd dist && zip -r -q "$ZIP" cphud && sha256sum "$ZIP" | tee SHA256SUMS.txt )
+          ls -la dist/cphud/bin
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.src.outputs.out }}
+          name: CarPlay HUD (EntryNav2) ${{ steps.src.outputs.out }}
+          prerelease: true
+          make_latest: false
+          body: |
+            cerary/mini-entrynav2-carplay-hud (CarPlay iAP2 길안내 → EntryNav2 광학 MOST HUD) 를
+            ARM(armv7) 로 크로스컴파일했습니다. OEM 독점 라이브러리(libvmost*)는 포함하지 않으며,
+            링크는 심볼 전용 스텁으로, 실행은 유닛의 /usr/local/lib 실제 라이브러리에서 이뤄집니다.
+
+            ⚠️ 저자(cerary)의 2021 MINI F56 JCW 기준으로 튜닝됨 — 다른 유닛은 서비스명·HUD 동작이
+            다를 수 있습니다. 앱의 "CarPlay HUD" 탭에서 **백업 → RAM 설치 → 검증 → 실패 시 복구** 로
+            안전하게 시도하세요. 광학 HUD 하드웨어와 root SSH, 동작하는 CarPlay 가 전제입니다.
+
+            PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+            Required Notice: (c) 2026 cerary — https://github.com/cerary/mini-entrynav2-carplay-hud
+          files: |
+            dist/${{ steps.src.outputs.zip }}
+            dist/SHA256SUMS.txt
