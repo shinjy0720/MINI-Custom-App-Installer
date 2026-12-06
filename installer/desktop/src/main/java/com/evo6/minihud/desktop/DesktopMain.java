@@ -37,6 +37,7 @@ public class DesktopMain {
 
     private javax.swing.JComponent connDot;
     private volatile boolean connected;
+    private volatile String lastHuIp;   // 이번 실행에서 마지막으로 성공한 헤드유닛 IP(재부팅 후 먼저 재시도)
 
     private static final String DEFAULT_PASS = "ts&SK412";   // 헤드유닛 기본 SSH 비밀번호
     private static final String ENTRY_PASS = "Entry0?Evo!1"; // EntryNav2 기본 SSH 비밀번호
@@ -1450,6 +1451,20 @@ public class DesktopMain {
             try (java.net.Socket s = DesktopNet.open(typed, port, 3000)) { return typed; }
             catch (java.io.IOException e) { log("· " + typed + " 응답 없음(" + e.getMessage() + ") → 자동 탐색으로 다시 찾습니다."); }
         }
+        // 재부팅 후: 지난 번 성공한 헤드유닛 IP 를 먼저 다시 시도(부팅/SSH 복구를 최대 ~15초 기다림). 보통 같은 IP 로 돌아온다.
+        if (typed.isEmpty() && lastHuIp != null) {
+            log("· 지난 번 헤드유닛(" + lastHuIp + ") 다시 시도… (최대 ~15초)");
+            for (int i = 0; i < 6; i++) {
+                if (verifyHu(lastHuIp, port, pw, kind)) {
+                    final String ll = lastHuIp;
+                    SwingUtilities.invokeLater(() -> ipField.setText(ll));
+                    log("· 헤드유닛 찾음: " + ll + " (지난 IP)");
+                    return ll;
+                }
+                try { Thread.sleep(2500); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+            }
+            log("·   지난 IP 로 응답 없음 → 전체 탐색으로 넘어갑니다.");
+        }
         log("· 헤드유닛 IP 자동 탐색…");
         String ip = autoFindIp(port, pw, kind);
         SwingUtilities.invokeLater(() -> ipField.setText(ip));
@@ -1515,6 +1530,7 @@ public class DesktopMain {
         log("· 접속: " + ip + ":" + port + (mode() == DesktopNet.MODE_WIRED ? " (유선)" : " (무선)"));
         hu = HuShell.connect(ip, port, "root", pass == null ? "" : pass, DesktopNet.jsch(15000), 20000);
         log("· SSH 연결됨.");
+        lastHuIp = ip;   // 재부팅 후 같은 IP 로 다시 올 때가 많아 기억해 둔다
         connected = true; if (connDot != null) connDot.repaint();
         SwingUtilities.invokeLater(() -> ipField.setText(ip));  // 접속 중에는 지금 차량의 IP 를 보여 준다
         savePrefs(mode(), pass);
