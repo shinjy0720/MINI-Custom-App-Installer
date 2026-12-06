@@ -647,7 +647,7 @@ public class DesktopMain {
         homeCol.add(Box.createVerticalStrut(6));
         homeCol.add(carCard(CAR_NBTEVO, "NBT Evo (iDrive 5·6)",
                 "2016~2019년식 전후 · G30/G11/G01, F바디 LCI 등 · QNX",
-                "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지"));
+                "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지 · CarPlay 안심주행"));
         homeCol.add(Box.createVerticalStrut(10));
         homeCol.add(carCard(CAR_ENTRY, "EntryNav2 (iDrive 5·6 · 리눅스)",
                 "EntryEVO 헤드유닛 · 네비 빠진 보급형 · 임베디드 리눅스",

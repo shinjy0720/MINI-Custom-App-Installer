@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
         homeView = vbox();
         homeView.addView(sectionLabel("어떤 차를 작업할까요?"));
         homeView.addView(sub("차에 달린 헤드유닛(내비 화면)에 맞는 것을 고르세요. 고르면 그 차에서 할 수 있는 기능만 보여줍니다."));
-        homeView.addView(carCardView(CAR_NBTEVO, "NBT Evo (iDrive 5·6)", "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지"));
+        homeView.addView(carCardView(CAR_NBTEVO, "NBT Evo (iDrive 5·6)", "CarPlay HUD 길안내 · Android Auto(NBT-AAD) · iDrive 게이지 · CarPlay 안심주행"));
         homeView.addView(carCardView(CAR_ENTRY, "EntryNav2 (iDrive 5·6 · 리눅스)", "EntryNav2 Android Auto · EntryNav2 CarPlay HUD 길안내"));
         homeView.addView(carCardView(CAR_NBT, "NBT (구형 iDrive)", "Android Auto · CarPlay (NBT AA/CP)"));
         body.addView(homeView);
