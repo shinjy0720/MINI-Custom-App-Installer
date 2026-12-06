@@ -509,7 +509,12 @@ public class DesktopMain {
         sp.setPreferredSize(new Dimension(900, 280));
         sp.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));   // 남는 세로 공간은 로그가 채움
         root.add(sp);
-        root.add(ver);
+        JPanel bottomRow = row();
+        bottomRow.add(ver);
+        bottomRow.add(Box.createHorizontalGlue());
+        JButton btnCheckUpdate = button("업데이트 확인", BTN, e -> { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); });
+        bottomRow.add(btnCheckUpdate);
+        root.add(bottomRow);
 
         JScrollPane appScroll = new JScrollPane(root,
                 JScrollPane.VERTICAL_SCROLLBAR_ALWAYS, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
