@@ -38,6 +38,8 @@ public class DesktopMain {
             BAD = new Color(0xFF6B6B);
 
     private javax.swing.JComponent connDot;
+    private JFrame frame;              // 다이얼로그 부모(시작 시 미리받기 안내 등)
+    private boolean prefetchedOnce;    // 시작 시 미리받기 안내는 한 번만
     private volatile boolean connected;
     private volatile String lastHuIp;   // 이번 실행에서 마지막으로 성공한 헤드유닛 IP(재부팅 후 먼저 재시도)
 
@@ -682,6 +684,7 @@ public class DesktopMain {
         f.setSize(Math.min(Math.max(pref.width + 20, 1340), screen.width - 40),
                 Math.min(Math.max(pref.height + 10, 900), screen.height - 56));
         f.setLocationRelativeTo(null);
+        this.frame = f;
         f.setVisible(true);
 
         loadPrefs();
@@ -690,6 +693,7 @@ public class DesktopMain {
         showHome();   // 처음엔 차 고르기 화면
         log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refresh();
+        maybePrefetchStartup();   // 시작 시: 인터넷 확인 후 모든 최신 빌드 미리 받기
     }
 
     // ------------------------------------------------------------------ 차 고르기 / 기능 화면 전환
@@ -750,6 +754,75 @@ public class DesktopMain {
         if (logSection != null) logSection.setVisible(false);
         mainLayout.show(mainStack, "home");
         restack();
+    }
+
+    /** 프로그램 종료(확인 후). */
+    private void quitApp() {
+        int r = JOptionPane.showConfirmDialog(frame, "프로그램을 종료할까요?", "종료",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (r == JOptionPane.YES_OPTION) { try { closeSession(); } catch (Exception ignored) {} System.exit(0); }
+    }
+
+    // ===================== 시작 시 최신 빌드 미리 받기 =====================
+
+    /** 시작 때 한 번: 인터넷(유선/Wi-Fi)에 연결돼 있으면 모든 기능의 최신 빌드를 미리 받아둔다. */
+    private void maybePrefetchStartup() {
+        if (prefetchedOnce || Boolean.getBoolean("skipPrefetch")) return;
+        prefetchedOnce = true;
+        if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀(승인 후 '전문가용'에서 각자 미리받기 가능)
+        SwingUtilities.invokeLater(() -> {
+            int r = JOptionPane.showConfirmDialog(frame,
+                    "<html><body style='width:400px'>무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.<br><br>"
+                  + "지금 <b>인터넷(유선 또는 Wi-Fi)</b>에 연결돼 있으면, 모든 기능의 <b>최신 빌드</b>를 미리 받아둘게요. "
+                  + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.<br><br>지금 받을까요?</body></html>",
+                    "최신 빌드 미리 받기", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            if (r == JOptionPane.YES_OPTION) prefetchAllLatest();
+        });
+    }
+
+    private void prefetchAllLatest() {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        bg("최신 빌드 미리 받기", () -> {
+            if (!internetOk()) {
+                log("✗ 인터넷에 연결돼 있지 않아요. 유선 또는 Wi-Fi로 연결한 뒤 다시 받아 주세요.");
+                SwingUtilities.invokeLater(this::showPrefetchRetry);
+                return;
+            }
+            log("· 인터넷 연결 확인됨(유선/Wi-Fi). 최신 빌드 미리 받기를 시작합니다…");
+            int ok = 0, fail = 0;
+            if (prefetchOne("CarPlay HUD", () -> ensurePayload(pickRelease()))) ok++; else fail++;
+            if (prefetchOne("Android Auto", () -> ensureAaPayload(aaSource()))) ok++; else fail++;
+            if (prefetchOne("NBT AA/CP", this::ensureNbtPayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
+            if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 HUD", this::ensureCpHudPayload)) ok++; else fail++;
+            log("· 미리 받기 완료 — 성공 " + ok + ", 실패 " + fail + ". 이제 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.");
+            if (fail > 0) log("· 일부는 못 받았어요. 인터넷을 확인하고 각 기능에서 '미리 받기'로 다시 받을 수 있어요.");
+        });
+    }
+
+    private interface PrefetchJob { void run() throws Exception; }
+    private boolean prefetchOne(String name, PrefetchJob job) {
+        try { log("· [" + name + "] 최신 빌드 받는 중…"); job.run(); log("  ✓ " + name + " 준비됨"); return true; }
+        catch (Exception e) { log("  ✗ " + name + " 실패: " + (e.getMessage() == null ? e.toString() : e.getMessage())); return false; }
+    }
+
+    private void showPrefetchRetry() {
+        int r = JOptionPane.showConfirmDialog(frame,
+                "인터넷에 연결돼 있지 않습니다.\n유선 또는 Wi-Fi로 연결한 뒤 다시 시도할까요?",
+                "인터넷 확인", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (r == JOptionPane.YES_OPTION) prefetchAllLatest();
+    }
+
+    /** 유선/Wi-Fi 상관없이 인터넷(GitHub)에 닿는지 빠르게 확인. */
+    private boolean internetOk() {
+        for (String host : new String[]{"api.github.com", "github.com"}) {
+            try (java.net.Socket s = new java.net.Socket()) {
+                s.connect(new java.net.InetSocketAddress(host, 443), 3000);
+                return true;
+            } catch (Exception ignored) {}
+        }
+        return false;
     }
 
     /** 차를 골라 작업 화면으로. 초보=대화 시작, 전문가=컨트롤 화면. */
@@ -1024,10 +1097,10 @@ public class DesktopMain {
                 updateSidebar(3);
                 aiSay("설치가 끝났어요! ✓ (테스트) 이제 어떻게 할까요?");
                 choices(
-                        ch("재부팅", this::convReboot),
-                        ch("복원 (되돌리기)", this::convUninstall),
-                        ch("다른 기능 설치", this::convPickFeature),
-                        ch("처음으로", this::showHome)
+                        ch("완료(재부팅)", this::convReboot),
+                        ch("복구(문제시)", this::convUninstall),
+                        ch("추가 설치", this::convPickFeature),
+                        ch("프로그램 종료", this::quitApp)
                 );
             });
             return;
@@ -1039,10 +1112,10 @@ public class DesktopMain {
                 updateSidebar(3);
                 aiSay("설치가 끝났어요! ✓ 이제 어떻게 할까요?");
                 choices(
-                        ch("재부팅", this::convReboot),
-                        ch("복원 (되돌리기)", this::convUninstall),
-                        ch("다른 기능 설치", this::convPickFeature),
-                        ch("처음으로", this::showHome)
+                        ch("완료(재부팅)", this::convReboot),
+                        ch("복구(문제시)", this::convUninstall),
+                        ch("추가 설치", this::convPickFeature),
+                        ch("프로그램 종료", this::quitApp)
                 );
             } else {
                 aiSay("설치 중 문제가 있었어요: " + lastError + ". 어떻게 할까요?");
