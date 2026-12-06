@@ -659,21 +659,24 @@ public class DesktopMain {
         // (로그 패널은 이제 작업 화면 오른쪽(workCol EAST)에 있음)
         JLabel ver = new JLabel("버전 " + System.getProperty("app.version", "dev") + "  ·  I LOVE MINI");
         ver.setForeground(SUB);
-        ver.setBorder(new EmptyBorder(8, 0, 0, 0));
-        ver.setAlignmentX(Component.LEFT_ALIGNMENT);
+        ver.setAlignmentY(Component.CENTER_ALIGNMENT);
         ver.setToolTipText("눌러서 업데이트 확인");
         ver.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         ver.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mouseClicked(java.awt.event.MouseEvent e) { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); }
         });
-        JPanel bottomRow = row();
-        bottomRow.add(ver);
-        bottomRow.add(Box.createHorizontalGlue());
         JButton btnCheckUpdate = button("업데이트 확인", BTN, e -> { log("· 앱 업데이트 확인 중…"); checkAppUpdate(true); });
         JButton btnInstallUpdate = button("업데이트 설치", OK, e -> onInstallUpdate());
+        btnCheckUpdate.setAlignmentY(Component.CENTER_ALIGNMENT);
+        btnInstallUpdate.setAlignmentY(Component.CENTER_ALIGNMENT);
+        JPanel bottomRow = row();
+        bottomRow.setBorder(new EmptyBorder(10, 2, 2, 0));   // 위아래 여백(상하), 좌우는 카드와 같은 가장자리에 맞춤
+        bottomRow.add(ver);
+        bottomRow.add(Box.createHorizontalGlue());
         bottomRow.add(btnCheckUpdate);
-        bottomRow.add(Box.createHorizontalStrut(6));
+        bottomRow.add(Box.createHorizontalStrut(8));
         bottomRow.add(btnInstallUpdate);
+        root.add(Box.createVerticalStrut(10));
         root.add(bottomRow);
 
         JScrollPane appScroll = new JScrollPane(root,
