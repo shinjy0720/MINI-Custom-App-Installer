@@ -26,6 +26,8 @@ import android.widget.TextView;
 import com.evo6.minihud.core.AaInstallEngine;
 import com.evo6.minihud.core.AaPayload;
 import com.evo6.minihud.core.HuShell;
+import com.evo6.minihud.core.SafetyEngine;
+import com.evo6.minihud.core.SafetyPatch;
 import com.evo6.minihud.core.InstallEngine;
 import com.evo6.minihud.core.Ota;
 
@@ -73,9 +75,11 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> releases = new ArrayList<>();
 
     // --- 탭 ---
-    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5;
+    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5, TAB_SAFETY = 6;
     private Button tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud;
-    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane, cphudPane;
+    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane, cphudPane, safetyPane;
+    private SafetyEngine safety;         // CarPlay 안심주행 패치 엔진
+    private CheckBox safetyUsb;
     private TextView subView, connHelp;
     private int curTab = -1;
 
@@ -303,12 +307,15 @@ public class MainActivity extends Activity {
         entryPane = vbox();
         gaugePane = vbox();
         cphudPane = vbox();
+        safetyPane = vbox();
         installBox.addView(hudPane);
         installBox.addView(aaPane);
         installBox.addView(nbtPane);
         installBox.addView(entryPane);
         installBox.addView(gaugePane);
         installBox.addView(cphudPane);
+        installBox.addView(safetyPane);
+        buildSafetyPane(safetyPane);
         workView.addView(installBox);
 
         // 단계 액션 버튼
@@ -401,7 +408,7 @@ public class MainActivity extends Activity {
         col.addView(c5);
 
         TextView ver = new TextView(this);
-        ver.setText("버전 " + com.evo6.minihud.BuildConfig.VERSION_NAME + "  ·  I LOVE MINI");
+        ver.setText("버전 " + com.evo6.minihud.BuildConfig.VERSION_NAME + "  ·  by. Musthav");
         ver.setTextColor(SUB);
         ver.setTextSize(11f);
         ver.setGravity(Gravity.CENTER);
@@ -709,7 +716,7 @@ public class MainActivity extends Activity {
     private static boolean isEntryClass(int tab) { return tab == TAB_ENTRY || tab == TAB_CPHUD; }
 
     private void selectTab(int tab) {
-        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD) tab = TAB_HUD;
+        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD && tab != TAB_SAFETY) tab = TAB_HUD;
         // 비밀번호: EntryNav2·EntryNav2 HUD 는 따로 기억(기본 Entry0?Evo!1), 나머지 탭은 공통(기본 ts&SK412)
         boolean wasEntry = isEntryClass(curTab), isEntry = isEntryClass(tab);
         android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);
@@ -724,6 +731,7 @@ public class MainActivity extends Activity {
         entryPane.setVisibility(tab == TAB_ENTRY ? View.VISIBLE : View.GONE);
         gaugePane.setVisibility(tab == TAB_GAUGE ? View.VISIBLE : View.GONE);
         cphudPane.setVisibility(tab == TAB_CPHUD ? View.VISIBLE : View.GONE);
+        if (safetyPane != null) safetyPane.setVisibility(tab == TAB_SAFETY ? View.VISIBLE : View.GONE);
         rebuildFeatureButtons();   // 기능 버튼 색(선택=파랑) 갱신
         subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY
                 : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : SUB_HUD);
@@ -737,7 +745,7 @@ public class MainActivity extends Activity {
     private int[] carFeatures(int car) {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
-            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_GAUGE};
+            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_GAUGE, TAB_SAFETY};
             case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD};
             default:         return new int[0];
         }
@@ -757,6 +765,7 @@ public class MainActivity extends Activity {
             case TAB_ENTRY: return "EntryNav2 AA";
             case TAB_GAUGE: return "iDrive 게이지";
             case TAB_CPHUD: return "EntryNav2 HUD";
+            case TAB_SAFETY: return "CarPlay 안심주행";
             default:        return "";
         }
     }
@@ -1121,7 +1130,11 @@ public class MainActivity extends Activity {
         Choice[] cs = new Choice[fs.length + 1];
         for (int i = 0; i < fs.length; i++) {
             final int idx = fs[i];
-            cs[i] = ch(featureName(idx) + " 설치", () -> { selectTab(idx); convLoadRelease(); });
+            if (idx == TAB_SAFETY) {
+                cs[i] = ch("CarPlay 안심주행 패치", () -> { selectTab(idx); convSafetyStart(); });
+            } else {
+                cs[i] = ch(featureName(idx) + " 설치", () -> { selectTab(idx); convLoadRelease(); });
+            }
         }
         cs[fs.length] = ch("처음으로", this::showHome);
         choices(cs);
@@ -1236,6 +1249,141 @@ public class MainActivity extends Activity {
         convRun(this::convUninstallForTab, () -> {
             aiSay(lastError == null ? "순정으로 되돌렸어요 ✓ 더 할까요?" : "되돌리는 중 문제가 있었어요: " + lastError);
             choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    // ===================== CarPlay 안심주행(무목적지 안내음) 패치 =====================
+
+    private SafetyEngine safety() {
+        if (safety == null) {
+            java.io.File dir = new java.io.File(getFilesDir(), "safety-backups");
+            safety = new SafetyEngine(new SafetyEngine.Ui() {
+                public void log(String line) { MainActivity.this.log(line); }
+                public void step(String title) { MainActivity.this.log("── " + title); }
+                public void progress(String label, long done, long total) { }
+                public boolean confirm(String message) {
+                    final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                    final boolean[] r = {false};
+                    runOnUiThread(() -> new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("확인").setMessage(message)
+                            .setPositiveButton("예", (d, w) -> { r[0] = true; latch.countDown(); })
+                            .setNegativeButton("아니요", (d, w) -> { r[0] = false; latch.countDown(); })
+                            .setOnCancelListener(d -> latch.countDown())
+                            .show());
+                    try { latch.await(); } catch (InterruptedException ignored) {}
+                    return r[0];
+                }
+            }, dir);
+        }
+        return safety;
+    }
+
+    /** 전문가용 안심주행 패널. */
+    private void buildSafetyPane(LinearLayout root) {
+        root.addView(sectionLabel("CarPlay 안심주행 (무목적지 안내음)"));
+        root.addView(sub("목적지를 넣지 않아도 길안내 음성이 나오게 Connectivity 를 패치합니다. 원본은 자동 백업되어 언제든 복원할 수 있어요. NBT Evo(EVO ID6) 전용."));
+        safetyUsb = new CheckBox(this);
+        safetyUsb.setText("USB에도 원본 백업 (t_Connectivity.orig)");
+        safetyUsb.setTextColor(TEXT);
+        root.addView(safetyUsb);
+        root.addView(button("진단", CARD2, v -> safetyRun("안심주행 진단", () -> safety().diagnose())));
+        root.addView(button("패치", OK, v -> safetyRun("안심주행 패치", () -> safety().patch(safetyUsb.isChecked()))));
+        root.addView(button("상태 확인", CARD2, v -> safetyRun("안심주행 상태", () -> safety().status())));
+        root.addView(button("재부팅", CARD2, v -> safetyRun("안심주행 재부팅", () -> safety().rebootViaSsh(false))));
+        root.addView(button("원본 복원(.orig)", WARN, v -> safetyRun("안심주행 복원", () -> safety().restoreFromOrig())));
+    }
+
+    private void safetyRun(String what, Task t) {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }
+        safety().attach(hu);
+        bg(what, t);
+    }
+
+    private void convSafetyStart() {
+        updateStepChips(2);
+        if (testMode) {
+            aiSay("CarPlay 안심주행 패치예요. (테스트) 목적지를 넣지 않아도 길안내 음성이 나오게 해드려요. 먼저 상태를 볼게요.");
+            convRun(() -> bg("테스트 진단", () -> { Thread.sleep(600); log("· (테스트) Connectivity 분석…"); log("· (테스트) 원본 상태 확인"); }),
+                    () -> { aiSay("지금은 원본 상태예요(테스트). 패치하면 목적지 없이도 안내음이 나와요. 패치할까요?");
+                            choices(ch("패치할게요", this::convSafetyPatch), ch("취소", this::convPickFeature)); });
+            return;
+        }
+        safety().attach(hu);
+        aiSay("CarPlay 안심주행 패치예요. 목적지를 넣지 않아도 길안내 음성이 나오게 해드려요. 먼저 헤드유닛 상태를 확인할게요…");
+        convRun(() -> bg("안심주행 진단", () -> safety().diagnose()), this::convSafetyAfterDiagnose);
+    }
+
+    private void convSafetyAfterDiagnose() {
+        if (lastError != null) {
+            aiSay("상태를 확인하지 못했어요: " + lastError + ". 연결을 확인하고 다시 해볼까요?");
+            choices(ch("다시 확인", this::convSafetyStart), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+            return;
+        }
+        SafetyPatch.Analysis a = safety().lastDiagnosis();
+        SafetyPatch.State st = a != null ? a.state : null;
+        if (st == SafetyPatch.State.ORIGINAL) {
+            aiSay("원본 상태예요. 패치하면 목적지 없이도 안내음이 나와요. 패치할까요? (원본은 자동 백업돼서 언제든 되돌릴 수 있어요.)");
+            choices(ch("패치할게요", this::convSafetyPatch), ch("취소", this::convPickFeature));
+        } else if (st == SafetyPatch.State.PATCHED) {
+            aiSay("이미 패치돼 있어요. 안내음이 안 나오면 재부팅만 하면 돼요. 어떻게 할까요?");
+            choices(ch("재부팅", this::convSafetyReboot), ch("원래대로 복원", this::convSafetyRestore),
+                    ch("다른 기능", this::convPickFeature), ch("프로그램 종료", this::quitApp));
+        } else if (st == SafetyPatch.State.WRONG_PATCH) {
+            aiSay("이전 버전이 잘못 패치한 파일이에요(안내음이 안 나오는 원인). 먼저 원래대로 복원한 뒤 다시 패치하는 게 좋아요.");
+            choices(ch("복원하기", this::convSafetyRestore), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+        } else {
+            aiSay("이 헤드유닛 펌웨어는 아직 지원하지 않거나 상태를 확정할 수 없어요. 무리하게 건드리지 않을게요.");
+            choices(ch("다시 확인", this::convSafetyStart), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+        }
+    }
+
+    private void convSafetyPatch() {
+        if (testMode) {
+            aiSay("패치할게요. (테스트라 실제로는 아무것도 바뀌지 않아요)");
+            convRun(() -> bg("테스트 패치", () -> { String[] s = {"· (테스트) 백업…","· (테스트) NOP 적용…","· (테스트) 교체…","· (테스트) 확인…"};
+                        for (String x : s) { Thread.sleep(500); log(x); } log("✓ (테스트) 패치 완료"); }),
+                    () -> { aiSay("패치가 끝났어요! ✓ (테스트) 재부팅하면 적용돼요."); convSafetyDone(); });
+            return;
+        }
+        aiSay("패치를 시작할게요. 아래 '진행 로그'를 봐 주세요…");
+        convRun(() -> bg("안심주행 패치", () -> safety().patch(false)), () -> {
+            if (lastError == null) { aiSay("패치가 끝났어요! ✓ 재부팅하면 적용돼요."); convSafetyDone(); }
+            else { aiSay("패치 중 멈췄어요: " + lastError); choices(ch("다시 시도", this::convSafetyStart), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome)); }
+        });
+    }
+
+    private void convSafetyDone() {
+        updateStepChips(3);
+        choices(ch("완료(재부팅)", this::convSafetyReboot), ch("복구(문제시)", this::convSafetyRestore),
+                ch("추가 설치", this::convPickFeature), ch("프로그램 종료", this::quitApp));
+    }
+
+    private void convSafetyReboot() {
+        if (testMode) {
+            aiSay("헤드유닛을 재부팅할게요… (테스트)");
+            convRun(() -> bg("테스트 재부팅", () -> { Thread.sleep(700); log("· (테스트) 앱 리셋 신호 전송"); }),
+                    () -> { aiSay("재부팅을 보냈어요(테스트). 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?"); choices(ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
+        aiSay("헤드유닛을 재부팅할게요…");
+        convRun(() -> bg("안심주행 재부팅", () -> safety().rebootViaSsh(true)), () -> {
+            aiSay(lastError == null ? "재부팅을 보냈어요. 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?" : "재부팅에 문제가 있었어요: " + lastError);
+            choices(ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+        });
+    }
+
+    private void convSafetyRestore() {
+        if (testMode) {
+            aiSay("원래대로 되돌릴게요… (테스트)");
+            convRun(() -> bg("테스트 복원", () -> { Thread.sleep(700); log("· (테스트) 원본(.orig) 복원"); }),
+                    () -> { aiSay("원본으로 되돌렸어요 ✓ (테스트) 더 할까요?"); choices(ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome)); });
+            return;
+        }
+        aiSay("차량 안에 보관된 원본(.orig)으로 되돌릴게요…");
+        convRun(() -> bg("안심주행 복원", () -> safety().restoreFromOrig()), () -> {
+            aiSay(lastError == null ? "원본으로 되돌렸어요 ✓ 재부팅하면 반영돼요. 더 할까요?" : "복원 중 문제가 있었어요: " + lastError);
+            choices(ch("재부팅", this::convSafetyReboot), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
         });
     }
 
