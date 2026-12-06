@@ -420,6 +420,7 @@ public class MainActivity extends Activity {
         initGate();
         log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refreshButtons();
+        maybePrefetchStartup();   // 시작 시: 인터넷 확인 후 모든 최신 빌드 미리 받기
     }
 
     private static final String SUB_HUD = "CarPlay 길안내를 계기판·HUD에 표시하는 플러그인을 설치합니다. MINI 전용 · iDrive5/6, 아날로그/디지털 계기판 공용.";
@@ -867,6 +868,78 @@ public class MainActivity extends Activity {
         if (homeView != null) homeView.setVisibility(View.VISIBLE);
     }
 
+    /** 프로그램 종료(확인 후). */
+    private void quitApp() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("종료").setMessage("프로그램을 종료할까요?")
+                .setPositiveButton("종료", (d, w) -> { try { closeSession(); } catch (Exception ignored) {} finishAffinity(); System.exit(0); })
+                .setNegativeButton("취소", null).show();
+    }
+
+    // ===================== 시작 시 최신 빌드 미리 받기 =====================
+
+    private boolean prefetchedOnce;
+
+    /** 시작 때 한 번: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다. */
+    private void maybePrefetchStartup() {
+        if (prefetchedOnce) return;
+        prefetchedOnce = true;
+        if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("최신 빌드 미리 받기")
+                .setMessage("무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.\n\n"
+                        + "지금 인터넷(유선 또는 Wi-Fi)에 연결돼 있으면, 모든 기능의 최신 빌드를 미리 받아둘게요. "
+                        + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.\n\n지금 받을까요?")
+                .setPositiveButton("지금 받기", (d, w) -> prefetchAllLatest())
+                .setNegativeButton("나중에", null).show();
+    }
+
+    private void prefetchAllLatest() {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        bg("최신 빌드 미리 받기", () -> {
+            if (!internetOk()) {
+                log("✗ 인터넷에 연결돼 있지 않아요. 유선 또는 Wi-Fi로 연결한 뒤 다시 받아 주세요.");
+                runOnUiThread(this::showPrefetchRetry);
+                return;
+            }
+            log("· 인터넷 연결 확인됨(유선/Wi-Fi). 최신 빌드 미리 받기를 시작합니다…");
+            int ok = 0, fail = 0;
+            if (prefetchOne("CarPlay HUD", () -> ensurePayload(pickRelease()))) ok++; else fail++;
+            if (prefetchOne("Android Auto", () -> ensureAaPayload(aaSource()))) ok++; else fail++;
+            if (prefetchOne("NBT AA/CP", this::ensureNbtPayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
+            if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 HUD", this::ensureCpHudPayload)) ok++; else fail++;
+            log("· 미리 받기 완료 — 성공 " + ok + ", 실패 " + fail + ". 이제 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.");
+            if (fail > 0) log("· 일부는 못 받았어요. 인터넷을 확인하고 각 기능에서 '미리 받기'로 다시 받을 수 있어요.");
+        });
+    }
+
+    private interface PrefetchJob { void run() throws Exception; }
+    private boolean prefetchOne(String name, PrefetchJob job) {
+        try { log("· [" + name + "] 최신 빌드 받는 중…"); job.run(); log("  ✓ " + name + " 준비됨"); return true; }
+        catch (Exception e) { log("  ✗ " + name + " 실패: " + (e.getMessage() == null ? e.toString() : e.getMessage())); return false; }
+    }
+
+    private void showPrefetchRetry() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("인터넷 확인")
+                .setMessage("인터넷에 연결돼 있지 않습니다.\n유선 또는 Wi-Fi로 연결한 뒤 다시 시도할까요?")
+                .setPositiveButton("다시 시도", (d, w) -> prefetchAllLatest())
+                .setNegativeButton("취소", null).show();
+    }
+
+    /** 유선/Wi-Fi 상관없이 인터넷(GitHub)에 닿는지 빠르게 확인. */
+    private boolean internetOk() {
+        for (String host : new String[]{"api.github.com", "github.com"}) {
+            try (java.net.Socket s = new java.net.Socket()) {
+                s.connect(new java.net.InetSocketAddress(host, 443), 3000);
+                return true;
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
     /** 차를 골라 작업(마법사) 화면으로. 첫 기능을 준비하고 1단계부터 안내. */
     private void selectCar(int car) {
         curCar = car;
@@ -1117,8 +1190,8 @@ public class MainActivity extends Activity {
             }), () -> {
                 updateStepChips(3);
                 aiSay("설치가 끝났어요! ✓ (테스트) 이제 어떻게 할까요?");
-                choices(ch("재부팅", this::convReboot), ch("복원 (되돌리기)", this::convUninstall),
-                        ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+                choices(ch("완료(재부팅)", this::convReboot), ch("복구(문제시)", this::convUninstall),
+                        ch("추가 설치", this::convPickFeature), ch("프로그램 종료", this::quitApp));
             });
             return;
         }
@@ -1128,8 +1201,8 @@ public class MainActivity extends Activity {
             if (lastError == null) {
                 updateStepChips(3);
                 aiSay("설치가 끝났어요! ✓ 이제 어떻게 할까요?");
-                choices(ch("재부팅", this::convReboot), ch("복원 (되돌리기)", this::convUninstall),
-                        ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
+                choices(ch("완료(재부팅)", this::convReboot), ch("복구(문제시)", this::convUninstall),
+                        ch("추가 설치", this::convPickFeature), ch("프로그램 종료", this::quitApp));
             } else {
                 aiSay("설치 중 문제가 있었어요: " + lastError + ". 어떻게 할까요?");
                 choices(ch("다시 설치", this::convInstall), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
