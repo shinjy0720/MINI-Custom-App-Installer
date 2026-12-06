@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
     private boolean testMode;            // 실제 차량 연결 없이 대화 흐름만 연습(가짜 연결·설치)
     private int wizStep = -1;
     private LinearLayout homeView, workView, c1Ref, c2Ref, installBox, featureBar, chatArea, actionRow, stepChips, choicesRow;
-    private ScrollView chatScroll;
+    private ScrollView rootScroll;
     private TextView workHeadLabel;
     private Button tabBeginner, tabExpert, tabTest;
     private TextView[] chipNums, chipTexts;
@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         ScrollView root = new ScrollView(this);
+        rootScroll = root;
         root.setBackgroundColor(BG);
         root.setVerticalScrollBarEnabled(false);
         LinearLayout col = vbox();
@@ -228,21 +229,17 @@ public class MainActivity extends Activity {
         whlp.topMargin = dp(10);           // 아래 블록과 닿지 않게 간격
         workView.addView(workHead, whlp);
 
-        // 진행 단계 칩 + 대화형 챗(아래에서부터 쌓여 위로 올라감)
+        // 진행 단계 칩 + 대화형 챗(둥근 카드 안에서 위→아래로 늘고, 길어지면 전체 페이지 스크롤)
         workView.addView(buildStepChips());
         chatArea = vbox();
-        LinearLayout chatHolder = vbox();            // 내용이 적으면 하단 정렬(채팅 느낌)
-        chatHolder.setGravity(Gravity.BOTTOM);
-        chatHolder.addView(chatArea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        chatScroll = new ScrollView(this);
-        chatScroll.setFillViewport(true);            // 자식이 짧아도 뷰포트를 채워 하단 정렬이 되게
+        chatArea.setPadding(dp(10), dp(10), dp(10), dp(10));
         android.graphics.drawable.GradientDrawable chatBg = new android.graphics.drawable.GradientDrawable();
-        chatBg.setColor(CARD); chatBg.setCornerRadius(dp(14));
-        chatScroll.setBackground(chatBg);
-        chatScroll.addView(chatHolder);
-        LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(440));
-        cslp.topMargin = dp(8);
-        workView.addView(chatScroll, cslp);
+        chatBg.setColor(CARD); chatBg.setCornerRadius(dp(16));
+        chatArea.setBackground(chatBg);
+        LinearLayout.LayoutParams calp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        calp.topMargin = dp(8);
+        calp.bottomMargin = dp(8);
+        workView.addView(chatArea, calp);
 
         // --- 시작 전 확인 (준비 단계) ---
         LinearLayout c1 = card();
@@ -857,8 +854,8 @@ public class MainActivity extends Activity {
     }
 
     private void updateModeButtons() {
-        if (tabBeginner != null) tabBeginner.setBackgroundColor(expertMode ? CARD2 : ACCENT);
-        if (tabExpert != null) tabExpert.setBackgroundColor(expertMode ? ACCENT : CARD2);
+        if (tabBeginner != null) roundBg(tabBeginner, expertMode ? CARD2 : ACCENT);
+        if (tabExpert != null) roundBg(tabExpert, expertMode ? ACCENT : CARD2);
     }
 
     /** 차 고르기 화면으로. */
@@ -866,6 +863,7 @@ public class MainActivity extends Activity {
         curCar = -1;
         if (workView != null) workView.setVisibility(View.GONE);
         if (homeView != null) homeView.setVisibility(View.VISIBLE);
+        if (subView != null) subView.setVisibility(View.VISIBLE);   // 홈에선 설명 보임
     }
 
     /** 프로그램 종료(확인 후). */
@@ -949,6 +947,7 @@ public class MainActivity extends Activity {
         if (chatArea != null) chatArea.removeAllViews();
         homeView.setVisibility(View.GONE);
         workView.setVisibility(View.VISIBLE);
+        if (subView != null) subView.setVisibility(View.GONE);   // 작업 화면에선 상단 설명 숨김(위쪽 여백 줄이기)
         wizStep = -1;
         setMode(expertMode);   // 초보면 setMode(false)가 빈 채팅을 보고 convStart() 시작
     }
@@ -960,7 +959,7 @@ public class MainActivity extends Activity {
         if (curCar < 0) return;   // 홈에선 모드만 기억(들어갈 때 적용)
         boolean beg = !expert;
         stepChips.setVisibility(beg ? View.VISIBLE : View.GONE);
-        chatScroll.setVisibility(beg ? View.VISIBLE : View.GONE);
+        chatArea.setVisibility(beg ? View.VISIBLE : View.GONE);
         actionRow.setVisibility(View.GONE);                    // 대화형에선 하단 액션바 미사용
         c1Ref.setVisibility(expert ? View.VISIBLE : View.GONE);
         c2Ref.setVisibility(expert ? View.VISIBLE : View.GONE);
@@ -1047,7 +1046,7 @@ public class MainActivity extends Activity {
     }
 
     private void chatScrollToBottom() {
-        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+        if (rootScroll != null) rootScroll.post(() -> rootScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     /** 비동기 작업(trigger)이 끝날 때까지 기다렸다가 onDone 실행(busy 폴링). */
@@ -1304,7 +1303,7 @@ public class MainActivity extends Activity {
     // ---------- 테스트 모드 토글 ----------
 
     private Button testToggleButton() {
-        Button b = button("🧪 테스트", testMode ? WARN : CARD2, v -> toggleTest());
+        Button b = button("테스트", testMode ? WARN : CARD2, v -> toggleTest());
         b.setTextSize(12f);
         b.setPadding(dp(10), dp(6), dp(10), dp(6));
         b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1313,7 +1312,7 @@ public class MainActivity extends Activity {
 
     private void toggleTest() {
         testMode = !testMode;
-        if (tabTest != null) { tabTest.setText(testMode ? "테스트 종료" : "🧪 테스트"); tabTest.setBackgroundColor(testMode ? WARN : CARD2); tabTest.setTextColor(testMode ? 0xFF08121F : 0xFFFFFFFF); }
+        if (tabTest != null) { tabTest.setText(testMode ? "테스트 종료" : "테스트"); roundBg(tabTest, testMode ? WARN : CARD2); tabTest.setTextColor(testMode ? 0xFF08121F : 0xFFFFFFFF); }
         log(testMode ? "· 테스트 모드 켜짐 — 실제 차량 연결 없이 연습만 합니다(아무것도 바뀌지 않음)."
                      : "· 테스트 모드 꺼짐 — 이제부터 실제로 동작합니다.");
         if (curCar >= 0 && !expertMode && chatArea != null) {
@@ -2545,11 +2544,18 @@ public class MainActivity extends Activity {
         b.setText(s); b.setAllCaps(false);
         b.setTextColor(isDark(color) ? 0xFFFFFFFF : 0xFF08121F); b.setTextSize(14f);
         b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        b.setBackgroundColor(color);
+        roundBg(b, color);                 // 둥근 모서리
         b.setOnClickListener(onClick);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(6);
         b.setLayoutParams(lp);
         return b;
+    }
+
+    /** 뷰에 둥근 배경색을 입힌다(버튼 토글 색 바꿀 때도 사용). */
+    private void roundBg(View v, int color) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(color); g.setCornerRadius(dp(12));
+        v.setBackground(g);
     }
 }
