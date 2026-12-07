@@ -2889,8 +2889,8 @@ public class MainActivity extends Activity {
         box.addView(info);
         LinearLayout sizeRow = new LinearLayout(this);
         sizeRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button bMinus = button("글자 작게 −", CARD2, v -> view.bumpSize(-3));
-        Button bPlus = button("글자 크게 +", CARD2, v -> view.bumpSize(+3));
+        Button bMinus = button("작게 −", CARD2, v -> view.bumpSize(-3));
+        Button bPlus = button("크게 +", CARD2, v -> view.bumpSize(+3));
         sizeRow.addView(bMinus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         sizeRow.addView(bPlus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(sizeRow);

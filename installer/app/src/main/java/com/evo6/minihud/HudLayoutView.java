@@ -62,17 +62,26 @@ public final class HudLayoutView extends View {
     }
 
     public String selInfo() {
-        if (sel == ARROW) return "선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + ")";
+        if (sel == ARROW) return "선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + " · 크기 " + model.arrowScale + "%)";
         if (sel == LANE) return "선택: 차선 (top " + model.lane[0] + " left " + model.lane[2] + ")";
         int[] p = place(sel);
         return "선택: " + NAMES[sel] + "  (x=" + p[0] + " y=" + p[1] + " 크기=" + p[2] + ")";
     }
 
     public void bumpSize(int d) {
-        int[] p = place(sel);
-        if (p == null) return;
-        p[2] += d;
-        HudLayout.clampPlace(p);
+        if (sel == ARROW) {
+            model.arrowScale = clamp(model.arrowScale + (d > 0 ? 10 : -10), 40, 250);
+        } else if (sel == LANE) {
+            int g = d > 0 ? 6 : -6;
+            model.lane[1] = clamp(model.lane[1] + g, model.lane[0] + 10, AH);
+            model.lane[3] = clamp(model.lane[3] + g * 2, model.lane[2] + 20, AW);
+            model.lane[4] = Math.max(10, model.lane[4] + (d > 0 ? 3 : -3));
+        } else {
+            int[] p = place(sel);
+            if (p == null) return;
+            p[2] += d;
+            HudLayout.clampPlace(p);
+        }
         invalidate();
         notifyChange();
     }
@@ -98,7 +107,8 @@ public final class HudLayoutView extends View {
     private float[] rectOf(int idx, float sc, int m) {
         if (idx == ARROW) {
             float x = ARROW_X + model.boxDx, y = ARROW_Y + model.boxDy;
-            return new float[]{m + x * sc, m + y * sc, m + x * sc + 13 * sc, m + y * sc + 13 * sc};
+            float sz = Math.max(6f, 13 * model.arrowScale / 100f);
+            return new float[]{m + x * sc, m + y * sc, m + x * sc + sz * sc, m + y * sc + sz * sc};
         }
         if (idx == LANE) {
             float l = model.lane[2], t = model.lane[0], w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
@@ -149,7 +159,7 @@ public final class HudLayoutView extends View {
                 text.setTextSize(Math.max(12f, 12 * sc / 3));
                 cv.drawText("차선", r[0] + 4, r[1] + 16, text);
             } else if (i == ARROW) {
-                text.setTextSize(Math.max(14f, 20 * sc / 3));
+                text.setTextSize(Math.max(12f, 20 * sc / 3 * model.arrowScale / 100f));
                 cv.drawText(SAMPLE[i], r[0], r[3], text);
             } else {
                 float fs = place(i)[2] * sc * 0.6f;

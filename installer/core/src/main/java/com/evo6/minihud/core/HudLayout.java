@@ -19,6 +19,7 @@ public final class HudLayout {
     public final int[] next = {14, 138, 22};  // 다음턴 "← 1.4km"
 
     public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
+    public int arrowScale = 100;  // hud_arrow_scale — 화살표 크기 퍼센트(30~300)
 
     // hud_lanes_geom — 차선 스트립 위치/크기 {top, bottom, left, right, maxW} (그림 박스 좌표)
     public final int[] lane = {72, 119, 70, 170, 36};
@@ -36,6 +37,7 @@ public final class HudLayout {
         System.arraycopy(lane, 0, m.lane, 0, 5);
         m.boxDx = boxDx;
         m.boxDy = boxDy;
+        m.arrowScale = arrowScale;
         return m;
     }
 

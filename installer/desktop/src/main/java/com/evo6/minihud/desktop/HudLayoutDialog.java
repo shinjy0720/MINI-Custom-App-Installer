@@ -86,16 +86,25 @@ public final class HudLayoutDialog extends JDialog {
     }
 
     private void bump(int d) {
-        int[] p = place(sel);
-        if (p == null) return;
-        p[2] += d;
-        HudLayout.clampPlace(p);
+        if (sel == ARROW) {
+            model.arrowScale = clamp(model.arrowScale + (d > 0 ? 10 : -10), 40, 250);
+        } else if (sel == LANE) {
+            int g = d > 0 ? 6 : -6;
+            model.lane[1] = clamp(model.lane[1] + g, model.lane[0] + 10, AH);      // bottom
+            model.lane[3] = clamp(model.lane[3] + g * 2, model.lane[2] + 20, AW);  // right
+            model.lane[4] = Math.max(10, model.lane[4] + (d > 0 ? 3 : -3));        // maxW
+        } else {
+            int[] p = place(sel);
+            if (p == null) return;
+            p[2] += d;
+            HudLayout.clampPlace(p);
+        }
         canvas.repaint();
         updateSelLabel();
     }
 
     private void updateSelLabel() {
-        if (sel == ARROW) selLabel.setText("선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + ")");
+        if (sel == ARROW) selLabel.setText("선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + " · 크기 " + model.arrowScale + "%)");
         else if (sel == LANE) selLabel.setText("선택: 차선 (top " + model.lane[0] + " left " + model.lane[2] + ")");
         else {
             int[] p = place(sel);
@@ -106,7 +115,8 @@ public final class HudLayoutDialog extends JDialog {
     private Rectangle rectOf(int idx) {
         if (idx == ARROW) {
             int x = ARROW_X + model.boxDx, y = ARROW_Y + model.boxDy;
-            return new Rectangle(MARGIN + x * SC, MARGIN + y * SC, 13 * SC, 13 * SC);
+            int sz = Math.max(6, 13 * model.arrowScale / 100);
+            return new Rectangle(MARGIN + x * SC, MARGIN + y * SC, sz * SC, sz * SC);
         }
         if (idx == LANE) {
             int l = model.lane[2], t = model.lane[0], w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
@@ -132,6 +142,7 @@ public final class HudLayoutDialog extends JDialog {
                     System.arraycopy(m.lane, 0, model.lane, 0, 5);
                     model.boxDx = m.boxDx;
                     model.boxDy = m.boxDy;
+                    model.arrowScale = m.arrowScale;
                     updateSelLabel();
                     canvas.repaint();
                     logf.accept("· HUD 레이아웃: 현재값 반영됨");
@@ -242,7 +253,7 @@ public final class HudLayoutDialog extends JDialog {
                     g2.setFont(getFont().deriveFont(12f));
                     g2.drawString("차선", r.x + 4, r.y + 14);
                 } else if (i == ARROW) {
-                    g2.setFont(getFont().deriveFont(20f));
+                    g2.setFont(getFont().deriveFont((float) Math.max(12, 20 * model.arrowScale / 100)));
                     g2.drawString(SAMPLE[i], r.x, r.y + r.height);
                 } else {
                     int fs = place(i)[2] * SC * 2 / 3;
