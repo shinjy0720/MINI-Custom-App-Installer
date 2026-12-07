@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
     private Spinner gaugeReleaseSpinner;
     private RadioGroup gaugeSourceGroup;
     private RadioButton rbGaugeUpstream, rbGaugeKo;
-    private Button btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus;
+    private Button btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
 
@@ -2083,11 +2083,14 @@ public class MainActivity extends Activity {
         btnGaugeRestart = button("HMI 리셋 (앱 로드)", ACCENT, v -> onGaugeRestart());
         btnGaugeUninstall = button("되돌리기 (제거)", WARN, v -> onGaugeUninstall());
         btnGaugeStatus = button("상태확인", CARD2, v -> onGaugeStatus());
+        btnGaugeDiag = button("게이지 진단", CARD2, v -> onGaugeDiagnose());
         g2.addView(btnGaugeInstall);
         g2.addView(btnGaugeRestart);
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
+        g2.addView(btnGaugeDiag);
         g2.addView(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
+        g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 저장합니다. 엔진 켠 상태에서 누르고 로그를 채팅에 올려주세요."));
         gaugePane.addView(g2);
 
         LinearLayout g3 = card();
@@ -2189,6 +2192,16 @@ public class MainActivity extends Activity {
         gaugeTask("게이지 상태", false, e -> {
             log("· 게이지 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    private void onGaugeDiagnose() {
+        gaugeTask("게이지 진단", false, e -> {
+            String diag = e.diagnose();
+            String where = saveToDownloads("gauge-diag-" + System.currentTimeMillis() + ".log", "text/plain",
+                                           diag.getBytes("UTF-8"));
+            log("· 진단 로그 저장됨: " + where);
+            log("· 이 파일을 채팅에 올려주세요 — 어떤 PID 가 값/NRC 로 오는지 보고 미니용으로 맞춥니다.");
         });
     }
 

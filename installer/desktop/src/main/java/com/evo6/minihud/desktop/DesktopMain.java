@@ -77,7 +77,7 @@ public class DesktopMain {
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private JComboBox<String> gaugeReleaseCombo;
     private JRadioButton rbGaugeUpstream, rbGaugeKo;
-    private JButton btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus;
+    private JButton btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
     private JTextField ipField, portField;
@@ -2384,10 +2384,13 @@ public class DesktopMain {
         btnGaugeRestart = button("HMI 리셋", ACCENT, e -> onGaugeRestart());
         btnGaugeUninstall = button("되돌리기", WARN, e -> onGaugeUninstall());
         btnGaugeStatus = button("상태확인", BTN, e -> onGaugeStatus());
+        btnGaugeDiag = button("게이지 진단", BTN, e -> onGaugeDiagnose());
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
+        actions.add(btnGaugeDiag);
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
+        root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
         root.add(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
 
         root.add(section("알아둘 것"));
@@ -2485,6 +2488,18 @@ public class DesktopMain {
         gaugeTask("게이지 상태", false, e -> {
             log("· 게이지 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    private void onGaugeDiagnose() {
+        gaugeTask("게이지 진단", false, e -> {
+            String diag = e.diagnose();
+            File f = new File(downloadsDir(), "gauge-diag-" + System.currentTimeMillis() + ".log");
+            try (java.io.OutputStream os = new java.io.FileOutputStream(f)) {
+                os.write(diag.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            log("· 진단 로그 저장됨: " + f.getAbsolutePath());
+            log("· 이 파일을 채팅에 올려주세요 — 어떤 PID 가 값/NRC 로 오는지 보고 미니용으로 맞춥니다.");
         });
     }
 

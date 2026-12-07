@@ -181,6 +181,36 @@ public final class GaugeInstallEngine {
         return true;
     }
 
+    /**
+     * 게이지 진단: 설치된 컬렉터를 --trace 로 잠깐(각 ~7초) 돌려 미니 DME 가 각 PID 에
+     * 무엇으로 응답하는지(값 / NRC / 통신실패)를 수집해 원문 로그로 돌려준다.
+     * EngineCodes(정상 동작)를 대조군으로 함께 돌려 (A) 통신 자체 불가 vs
+     * (B) 340i 신호맵 불일치 를 가른다. 차량 전원/엔진은 켜 둔 상태에서 실행할 것.
+     * 설치/제거 아님 — 읽기전용. HMI 가 돌리는 컬렉터와 잠깐 공존하므로 짧게만 돈다.
+     */
+    public String diagnose() throws IOException {
+        detectNode();
+        say("게이지 진단 — 컬렉터를 잠깐 실행해 차량 응답을 수집합니다(약 25초, 엔진 켠 상태 권장)…");
+        String s =
+            "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
+          + "GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; "
+          + "[ -z \"$GW\" ] && GW=`cat $PL/EngineCodes/gateway-ip.txt 2>/dev/null`; "
+          + "[ -z \"$GW\" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; "
+          + "[ -z \"$GW\" ] && GW=169.254.21.3; "
+          + "echo \"### gauge-diag node=`uname -n 2>/dev/null` gw=$GW `date 2>/dev/null`\"; "
+          + "runc() { nm=$1; bin=$2; shift 2; echo; echo \"### $nm :: $bin $*\"; "
+          +   "if [ ! -f \"$bin\" ]; then echo \"(collector 파일 없음)\"; return; fi; "
+          +   "\"$bin\" \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep 7; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
+          +   "head -140 /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
+          + "runc EngineCodes $PL/EngineCodes/engine-codes-qnx --host $GW --transport auto --codes --trace; "
+          + "runc BoostDeck $PL/BoostDeck/boostdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; "
+          + "runc WarmDeck $PL/WarmDeck/warmdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; "
+          + "echo; echo \"### done\"";
+        String out = text(sh(s));
+        say(out.contains("### done") ? "진단 수집 완료 — 로그를 저장합니다." : "진단이 중간에 끝났을 수 있습니다(로그 확인).");
+        return out;
+    }
+
     /** 설치 상태: 각 앱 존재 여부 + HmiMain3D 가 로드했는지. */
     public String status() throws IOException {
         checkUnit();
