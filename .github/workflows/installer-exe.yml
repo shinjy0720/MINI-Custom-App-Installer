@@ -130,19 +130,17 @@ jobs:
         run: |
           set -e
           APP="MINI-Carplay-HUD-AndroidAuto"
-          # 7zSD.sfx(RunProgram 지원)는 표준 7-Zip 설치엔 없고 "7-Zip Extra"에만 있다 → 공식 사이트에서 받는다.
-          # 네이티브 7z 에는 상대경로만 넘긴다(MSYS 절대경로 /d/a/... 는 해석 못 함).
-          curl -fsSL -o extra.7z https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z \
-            || curl -fsSL -o extra.7z https://www.7-zip.org/a/7z2301-extra.7z
+          # 7zSD.sfx(RunProgram 지원)는 표준 7-Zip 설치엔 없고 "7-Zip Extra"(23.01 루트)에 있다.
+          # 네이티브 7z 에는 상대경로만 넘긴다(MSYS 절대경로 해석 못 함). 모두 레포 루트에서 작업.
+          curl -fsSL -o extra.7z https://www.7-zip.org/a/7z2301-extra.7z \
+            || curl -fsSL -o extra.7z https://github.com/ip7z/7zip/releases/download/23.01/7z2301-extra.7z
           ls -la extra.7z
-          7z e -y extra.7z 7zSD.sfx -osfxmod
-          ls -la sfxmod
-          test -f sfxmod/7zSD.sfx
-          cd build/out
-          ( cd "$APP" && 7z a -r -mx=5 "../app.7z" "*" >/dev/null )
+          7z x -y extra.7z -osfxmod >/dev/null
+          SFX=$(find sfxmod -iname '7zSD.sfx' | head -1)
+          echo "SFX module: $SFX"; test -n "$SFX"
+          ( cd "build/out/$APP" && 7z a -r -mx=5 "../../../app.7z" "*" >/dev/null )
           printf ';!@Install@!UTF-8!\nTitle="MINI Custom App Installer"\nGUIMode="2"\nRunProgram="%s.exe"\n;!@InstallEnd@!\n' "$APP" > config.txt
-          cat ../../sfxmod/7zSD.sfx config.txt app.7z > "../../${APP}-win64-v${APP_VER}-portable.exe"
-          cd ../..
+          cat "$SFX" config.txt app.7z > "${APP}-win64-v${APP_VER}-portable.exe"
           ls -la "${APP}-win64-v${APP_VER}-portable.exe"
           sha256sum "${APP}-win64-v${APP_VER}-portable.exe" | tee -a SHA256SUMS-win.txt
 
