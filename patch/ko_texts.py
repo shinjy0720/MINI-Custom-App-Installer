@@ -12,7 +12,7 @@ import io, sys, os, zipfile
 # textId -> 한국어
 KO = {
     100000: "한국어",
-    1: "CarPlay 고급 설정",
+    1: "HUD 고급설정",
     2: "전체화면 CarPlay",
     3: "노브 기울임 사용",
     4: "터치패드 사용",
