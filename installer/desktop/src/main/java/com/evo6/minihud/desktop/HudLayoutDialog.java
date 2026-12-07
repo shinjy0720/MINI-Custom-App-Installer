@@ -20,9 +20,9 @@ public final class HudLayoutDialog extends JDialog {
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
 
-    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, NDRAG = 6;
-    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선"};
-    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", ""};
+    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, DIV = 6, DIVR = 7, NDRAG = 8;
+    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선", "구분선", "구분선 끝"};
+    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", "", "", ""};
 
     private final transient ShellExec hu;
     private final transient Consumer<String> logf;
@@ -88,6 +88,8 @@ public final class HudLayoutDialog extends JDialog {
     private void bump(int d) {
         if (sel == ARROW) {
             model.arrowScale = clamp(model.arrowScale + (d > 0 ? 10 : -10), 40, 250);
+        } else if (sel == DIV || sel == DIVR) {
+            model.divider[3] = clamp(model.divider[3] + (d > 0 ? 1 : -1), 1, 20);  // 두께
         } else if (sel == LANE) {
             int g = d > 0 ? 6 : -6;
             model.lane[1] = clamp(model.lane[1] + g, model.lane[0] + 10, AH);      // bottom
@@ -105,6 +107,7 @@ public final class HudLayoutDialog extends JDialog {
 
     private void updateSelLabel() {
         if (sel == ARROW) selLabel.setText("선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + " · 크기 " + model.arrowScale + "%)");
+        else if (sel == DIV || sel == DIVR) selLabel.setText("선택: 구분선 (y=" + model.divider[1] + " · 길이 " + (model.divider[2] - model.divider[0]) + " · 두께 " + model.divider[3] + ")  [+/− 두께, 끝점 드래그=길이]");
         else if (sel == LANE) selLabel.setText("선택: 차선 (top " + model.lane[0] + " left " + model.lane[2] + ")");
         else {
             int[] p = place(sel);
@@ -121,6 +124,15 @@ public final class HudLayoutDialog extends JDialog {
         if (idx == LANE) {
             int l = model.lane[2], t = model.lane[0], w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
             return new Rectangle(MARGIN + l * SC, MARGIN + t * SC, Math.max(20, w * SC), Math.max(10, h * SC));
+        }
+        if (idx == DIV) {
+            int x0 = model.divider[0], y = model.divider[1], x1 = model.divider[2], th = model.divider[3];
+            int h = Math.max(10, th * SC);
+            return new Rectangle(MARGIN + x0 * SC, MARGIN + y * SC - h / 2, Math.max(12, (x1 - x0) * SC), h);
+        }
+        if (idx == DIVR) {
+            int x1 = model.divider[2], y = model.divider[1];
+            return new Rectangle(MARGIN + x1 * SC - 6, MARGIN + y * SC - 6, 12, 12);
         }
         int[] p = place(idx);
         int icon = (idx == ETA || idx == REM) ? p[2] : 0;  // 아이콘 폭 여유
@@ -140,6 +152,7 @@ public final class HudLayoutDialog extends JDialog {
                     System.arraycopy(m.rem, 0, model.rem, 0, 3);
                     System.arraycopy(m.next, 0, model.next, 0, 3);
                     System.arraycopy(m.lane, 0, model.lane, 0, 5);
+                    System.arraycopy(m.divider, 0, model.divider, 0, 4);
                     model.boxDx = m.boxDx;
                     model.boxDy = m.boxDy;
                     model.arrowScale = m.arrowScale;
@@ -204,6 +217,14 @@ public final class HudLayoutDialog extends JDialog {
                     if (sel == ARROW) {
                         model.boxDx = clamp(px - ARROW_X, -80, 80);
                         model.boxDy = clamp(py - ARROW_Y, -80, 80);
+                    } else if (sel == DIV) {
+                        int len = model.divider[2] - model.divider[0];
+                        int x0 = clamp(px, 0, AW - len);
+                        model.divider[0] = x0;
+                        model.divider[2] = x0 + len;
+                        model.divider[1] = clamp(py, 0, AH);
+                    } else if (sel == DIVR) {
+                        model.divider[2] = clamp((e.getX() - MARGIN) / SC, model.divider[0] + 8, AW);
                     } else if (sel == LANE) {
                         int w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
                         int l = clamp(px, 0, AW - w), t = clamp(py, 0, AH - h);
@@ -248,7 +269,15 @@ public final class HudLayoutDialog extends JDialog {
                 Rectangle r = rectOf(i);
                 Color c = i == sel ? new Color(0xF2, 0xB2, 0x3A) : new Color(0xE6, 0xE6, 0xE6);
                 g2.setColor(c);
-                if (i == LANE) {
+                if (i == DIV) {
+                    int yc = MARGIN + model.divider[1] * SC;
+                    int th = Math.max(2, model.divider[3] * SC);
+                    g2.fillRect(MARGIN + model.divider[0] * SC, yc - th / 2, (model.divider[2] - model.divider[0]) * SC, th);
+                    g2.setFont(getFont().deriveFont(11f));
+                    g2.drawString("구분선", MARGIN + model.divider[0] * SC, yc - th / 2 - 3);
+                } else if (i == DIVR) {
+                    g2.fillRect(r.x, r.y, r.width, r.height);  // 우측 끝점 핸들(길이)
+                } else if (i == LANE) {
                     g2.drawRect(r.x, r.y, r.width, r.height);
                     g2.setFont(getFont().deriveFont(12f));
                     g2.drawString("차선", r.x + 4, r.y + 14);

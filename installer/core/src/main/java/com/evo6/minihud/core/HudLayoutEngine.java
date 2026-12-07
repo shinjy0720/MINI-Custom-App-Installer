@@ -45,6 +45,8 @@ public final class HudLayoutEngine {
         put("hud_lanes_geom", m.lane[0] + " " + m.lane[1] + " " + m.lane[2] + " " + m.lane[3] + " " + m.lane[4]);
         if (m.arrowScale == 100) rm("hud_arrow_scale");
         else put("hud_arrow_scale", String.valueOf(m.arrowScale));
+        if (m.divider[3] <= 0 || m.divider[2] <= m.divider[0]) rm("hud_divider");
+        else put("hud_divider", m.divider[0] + " " + m.divider[1] + " " + m.divider[2] + " " + m.divider[3]);
         say("HUD 레이아웃 적용 완료 (플러그인이 2초 안에 반영)");
     }
 
@@ -64,6 +66,8 @@ public final class HudLayoutEngine {
         if (lg != null) System.arraycopy(lg, 0, m.lane, 0, lg.length);
         int[] as = nums(cat("hud_arrow_scale"), 1);
         if (as != null && as[0] >= 30 && as[0] <= 300) m.arrowScale = as[0];
+        int[] dv = nums(cat("hud_divider"), 4);
+        if (dv != null) System.arraycopy(dv, 0, m.divider, 0, 4);
         return m;
     }
 

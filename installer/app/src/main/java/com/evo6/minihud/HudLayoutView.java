@@ -17,9 +17,9 @@ import com.evo6.minihud.core.HudLayout;
 public final class HudLayoutView extends View {
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
-    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, NDRAG = 6;
-    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선"};
-    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", ""};
+    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, DIV = 6, DIVR = 7, NDRAG = 8;
+    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선", "구분선", "구분선 끝"};
+    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", "", "", ""};
 
     private HudLayout model = new HudLayout();
     private int sel = 0;
@@ -63,6 +63,7 @@ public final class HudLayoutView extends View {
 
     public String selInfo() {
         if (sel == ARROW) return "선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + " · 크기 " + model.arrowScale + "%)";
+        if (sel == DIV || sel == DIVR) return "선택: 구분선 (y=" + model.divider[1] + " · 길이 " + (model.divider[2] - model.divider[0]) + " · 두께 " + model.divider[3] + ")  [＋/－ 두께, 끝점 드래그=길이]";
         if (sel == LANE) return "선택: 차선 (top " + model.lane[0] + " left " + model.lane[2] + ")";
         int[] p = place(sel);
         return "선택: " + NAMES[sel] + "  (x=" + p[0] + " y=" + p[1] + " 크기=" + p[2] + ")";
@@ -71,6 +72,8 @@ public final class HudLayoutView extends View {
     public void bumpSize(int d) {
         if (sel == ARROW) {
             model.arrowScale = clamp(model.arrowScale + (d > 0 ? 10 : -10), 40, 250);
+        } else if (sel == DIV || sel == DIVR) {
+            model.divider[3] = clamp(model.divider[3] + (d > 0 ? 1 : -1), 1, 20);  // 두께
         } else if (sel == LANE) {
             int g = d > 0 ? 6 : -6;
             model.lane[1] = clamp(model.lane[1] + g, model.lane[0] + 10, AH);
@@ -114,6 +117,15 @@ public final class HudLayoutView extends View {
             float l = model.lane[2], t = model.lane[0], w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
             return new float[]{m + l * sc, m + t * sc, m + (l + w) * sc, m + (t + h) * sc};
         }
+        if (idx == DIV) {
+            float x0 = model.divider[0], y = model.divider[1], x1 = model.divider[2];
+            float th = Math.max(4f, model.divider[3] * sc);
+            return new float[]{m + x0 * sc, m + y * sc - th / 2, m + x1 * sc, m + y * sc + th / 2};
+        }
+        if (idx == DIVR) {
+            float x1 = model.divider[2], y = model.divider[1];
+            return new float[]{m + x1 * sc - 7, m + y * sc - 7, m + x1 * sc + 7, m + y * sc + 7};
+        }
         int[] p = place(idx);
         float ic = (idx == ETA || idx == REM) ? p[2] * sc * 0.5f : 0;
         float w = Math.max(14f, SAMPLE[idx].length() * p[2] * sc * 0.28f) + ic;
@@ -152,7 +164,17 @@ public final class HudLayoutView extends View {
             float[] r = rectOf(i, sc, m);
             int col = i == sel ? Color.rgb(0xF2, 0xB2, 0x3A) : Color.rgb(0xE6, 0xE6, 0xE6);
             text.setColor(col);
-            if (i == LANE) {
+            if (i == DIV) {
+                float yc = m + model.divider[1] * sc;
+                float th = Math.max(2f, model.divider[3] * sc);
+                text.setStyle(Paint.Style.FILL);
+                cv.drawRect(m + model.divider[0] * sc, yc - th / 2, m + model.divider[2] * sc, yc + th / 2, text);
+                text.setTextSize(Math.max(11f, 11 * sc / 3));
+                cv.drawText("구분선", m + model.divider[0] * sc, yc - th / 2 - 4, text);
+            } else if (i == DIVR) {
+                text.setStyle(Paint.Style.FILL);
+                cv.drawRect(r[0], r[1], r[2], r[3], text);  // 우측 끝점 핸들(길이)
+            } else if (i == LANE) {
                 text.setStyle(Paint.Style.STROKE);
                 cv.drawRect(r[0], r[1], r[2], r[3], text);
                 text.setStyle(Paint.Style.FILL);
@@ -196,6 +218,14 @@ public final class HudLayoutView extends View {
             if (sel == ARROW) {
                 model.boxDx = clamp(px - ARROW_X, -80, 80);
                 model.boxDy = clamp(py - ARROW_Y, -80, 80);
+            } else if (sel == DIV) {
+                int len = model.divider[2] - model.divider[0];
+                int x0 = clamp(px, 0, AW - len);
+                model.divider[0] = x0;
+                model.divider[2] = x0 + len;
+                model.divider[1] = clamp(py, 0, AH);
+            } else if (sel == DIVR) {
+                model.divider[2] = clamp(Math.round((e.getX() - m) / sc), model.divider[0] + 8, AW);
             } else if (sel == LANE) {
                 int w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
                 int l = clamp(px, 0, AW - w), t = clamp(py, 0, AH - h);
