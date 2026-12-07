@@ -42,6 +42,7 @@ public final class HudLayoutEngine {
         place("hud_canvas_next", m.next);
         if (m.boxDx == 0 && m.boxDy == 0) rm("hud_box_nudge");
         else put("hud_box_nudge", m.boxDx + " " + m.boxDy);
+        put("hud_lanes_geom", m.lane[0] + " " + m.lane[1] + " " + m.lane[2] + " " + m.lane[3] + " " + m.lane[4]);
         say("HUD 레이아웃 적용 완료 (플러그인이 2초 안에 반영)");
     }
 
@@ -56,6 +57,9 @@ public final class HudLayoutEngine {
         readPlace("hud_canvas_next", m.next);
         int[] nb = nums(cat("hud_box_nudge"), 2);
         if (nb != null) { m.boxDx = nb[0]; m.boxDy = nb[1]; }
+        int[] lg = nums(cat("hud_lanes_geom"), 5);
+        if (lg == null) lg = nums(cat("hud_lanes_geom"), 4);
+        if (lg != null) System.arraycopy(lg, 0, m.lane, 0, lg.length);
         return m;
     }
 

@@ -10,15 +10,16 @@ import android.view.View;
 import com.evo6.minihud.core.HudLayout;
 
 /**
- * CarPlay HUD 캔버스 숫자 배치를 드래그로 맞추는 커스텀 뷰(안드로이드).
- * 평면(221×158)을 화면 폭에 맞춰 키우고, 거리·도착시간·남은거리·다음턴·화살표(오프셋)를 끌어 옮긴다.
- * 값은 {@link HudLayout} 에 반영되고, 상위 다이얼로그가 {@code HudLayoutEngine} 로 헤드유닛에 적용한다.
+ * CarPlay HUD 레이아웃 드래그 편집기 뷰(안드로이드).
+ * 드래그: 거리·다음턴(둥근 숫자)·화살표(오프셋)·차선 스트립.
+ * 고정 참고(옮길 수 없음, 클러스터 폰트): 도로명·도착시간·남은거리 — 흐리게 표시.
  */
 public final class HudLayoutView extends View {
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
-    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)"};
-    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲"};
+    private static final int DIST = 0, NEXT = 1, ARROW = 2, LANE = 3, NDRAG = 4;
+    private static final String[] NAMES = {"거리", "다음턴", "화살표(오프셋)", "차선"};
+    private static final String[] SAMPLE = {"165m", "← 1.4km", "▲", ""};
 
     private HudLayout model = new HudLayout();
     private int sel = 0;
@@ -28,15 +29,20 @@ public final class HudLayoutView extends View {
     private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ref = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selP = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public HudLayoutView(Context c) {
         super(c);
         model.canvas = true;
+        model.zoned = true;
+        model.eta[2] = 0;
+        model.rem[2] = 0;
         bg.setColor(Color.rgb(0x10, 0x14, 0x18));
         border.setColor(Color.rgb(0x3a, 0x40, 0x48));
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(2f);
+        ref.setColor(Color.rgb(0x6a, 0x72, 0x7a));
         selP.setColor(Color.argb(140, 0xF2, 0xB2, 0x3A));
         selP.setStyle(Paint.Style.STROKE);
         selP.setStrokeWidth(2f);
@@ -48,15 +54,16 @@ public final class HudLayoutView extends View {
 
     public void setModel(HudLayout m) {
         model = m;
+        model.canvas = true;
+        model.zoned = true;
         invalidate();
         notifyChange();
     }
 
-    public int getSel() { return sel; }
-
     public String selInfo() {
+        if (sel == ARROW) return "선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + ")";
+        if (sel == LANE) return "선택: 차선 (top " + model.lane[0] + " left " + model.lane[2] + ")";
         int[] p = place(sel);
-        if (p == null) return "선택: 화살표(오프셋 " + model.boxDx + "," + model.boxDy + ")";
         return "선택: " + NAMES[sel] + "  (x=" + p[0] + " y=" + p[1] + " 크기=" + p[2] + ")";
     }
 
@@ -72,16 +79,11 @@ public final class HudLayoutView extends View {
     private void notifyChange() { if (onChange != null) onChange.run(); }
 
     private int[] place(int idx) {
-        switch (idx) {
-            case 0: return model.dist;
-            case 1: return model.eta;
-            case 2: return model.rem;
-            case 3: return model.next;
-            default: return null;
-        }
+        if (idx == DIST) return model.dist;
+        if (idx == NEXT) return model.next;
+        return null;
     }
 
-    // 평면 1px → 화면 px (폭/높이에 맞춰 균일 스케일)
     private float scale() {
         int m = margin();
         float sx = (getWidth() - 2f * m) / AW;
@@ -90,21 +92,19 @@ public final class HudLayoutView extends View {
     }
     private int margin() { return (int) (10 * getResources().getDisplayMetrics().density); }
 
-    // 요소의 화면 사각형 [l, t, r, b]
     private float[] rectOf(int idx, float sc, int m) {
-        int x, y, size;
-        float w, h;
-        if (idx == 4) {
-            x = ARROW_X + model.boxDx; y = ARROW_Y + model.boxDy; size = 26;
-            w = size * sc * 0.5f; h = size * sc * 0.5f;
-        } else {
-            int[] p = place(idx);
-            x = p[0]; y = p[1]; size = p[2];
-            w = Math.max(14f, SAMPLE[idx].length() * size * sc * 0.28f);
-            h = size * sc * 0.5f;
+        if (idx == ARROW) {
+            float x = ARROW_X + model.boxDx, y = ARROW_Y + model.boxDy;
+            return new float[]{m + x * sc, m + y * sc, m + x * sc + 13 * sc, m + y * sc + 13 * sc};
         }
-        float l = m + x * sc, t = m + y * sc;
-        return new float[]{l, t, l + w, t + h};
+        if (idx == LANE) {
+            float l = model.lane[2], t = model.lane[0], w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
+            return new float[]{m + l * sc, m + t * sc, m + (l + w) * sc, m + (t + h) * sc};
+        }
+        int[] p = place(idx);
+        float w = Math.max(14f, SAMPLE[idx].length() * p[2] * sc * 0.28f);
+        float h = p[2] * sc * 0.5f;
+        return new float[]{m + p[0] * sc, m + p[1] * sc, m + p[0] * sc + w, m + p[1] * sc + h};
     }
 
     @Override protected void onDraw(Canvas cv) {
@@ -112,15 +112,29 @@ public final class HudLayoutView extends View {
         int m = margin();
         cv.drawRect(m, m, m + AW * sc, m + AH * sc, bg);
         cv.drawRect(m, m, m + AW * sc, m + AH * sc, border);
-        boolean on = model.canvas;
-        for (int i = 0; i < 5; i++) {
+
+        // 고정 참고(클러스터 폰트, 옮길 수 없음)
+        ref.setTextSize(Math.max(14f, 16 * sc / 3));
+        cv.drawText("성석삼거리 / 고봉동", m + 150 * sc / 3, m + 150 * sc / 3, ref);
+        cv.drawText("도착시간 16:32", m + 300 * sc / 3, m + 60 * sc / 3, ref);
+        cv.drawText("남은거리 4.3km", m + 300 * sc / 3, m + 90 * sc / 3, ref);
+        ref.setTextSize(Math.max(11f, 11 * sc / 3));
+        cv.drawText("(고정 · 클러스터 폰트)", m + 300 * sc / 3, m + 40 * sc / 3, ref);
+
+        for (int i = 0; i < NDRAG; i++) {
             float[] r = rectOf(i, sc, m);
-            boolean drawn = i == 4 || place(i)[2] > 0;
-            text.setColor(i == sel ? Color.rgb(0xF2, 0xB2, 0x3A)
-                    : drawn && on ? Color.rgb(0xE6, 0xE6, 0xE6) : Color.rgb(0x7a, 0x82, 0x8a));
-            float fs = i == 4 ? 20 * sc / 3 : place(i)[2] * sc * 0.6f;
-            text.setTextSize(Math.max(14f, fs));
-            cv.drawText(SAMPLE[i], r[0], r[3], text);
+            text.setColor(i == sel ? Color.rgb(0xF2, 0xB2, 0x3A) : Color.rgb(0xE6, 0xE6, 0xE6));
+            if (i == LANE) {
+                text.setStyle(Paint.Style.STROKE);
+                cv.drawRect(r[0], r[1], r[2], r[3], text);
+                text.setStyle(Paint.Style.FILL);
+                text.setTextSize(Math.max(12f, 12 * sc / 3));
+                cv.drawText("차선", r[0] + 4, r[1] + 16, text);
+            } else {
+                float fs = i == ARROW ? 20 * sc / 3 : place(i)[2] * sc * 0.6f;
+                text.setTextSize(Math.max(14f, fs));
+                cv.drawText(SAMPLE[i], r[0], r[3], text);
+            }
             if (i == sel) cv.drawRect(r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3, selP);
         }
     }
@@ -129,7 +143,7 @@ public final class HudLayoutView extends View {
         float sc = scale();
         int m = margin();
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
-            for (int i = 4; i >= 0; i--) {
+            for (int i = NDRAG - 1; i >= 0; i--) {
                 float[] r = rectOf(i, sc, m);
                 if (e.getX() >= r[0] - 12 && e.getX() <= r[2] + 12 && e.getY() >= r[1] - 12 && e.getY() <= r[3] + 12) {
                     sel = i;
@@ -145,9 +159,14 @@ public final class HudLayoutView extends View {
         if (e.getAction() == MotionEvent.ACTION_MOVE) {
             int px = Math.round((e.getX() - grabDx - m) / sc);
             int py = Math.round((e.getY() - grabDy - m) / sc);
-            if (sel == 4) {
+            if (sel == ARROW) {
                 model.boxDx = clamp(px - ARROW_X, -80, 80);
                 model.boxDy = clamp(py - ARROW_Y, -80, 80);
+            } else if (sel == LANE) {
+                int w = model.lane[3] - model.lane[2], h = model.lane[1] - model.lane[0];
+                int l = clamp(px, 0, AW - w), t = clamp(py, 0, AH - h);
+                model.lane[2] = l; model.lane[3] = l + w;
+                model.lane[0] = t; model.lane[1] = t + h;
             } else {
                 int[] p = place(sel);
                 p[0] = px; p[1] = py;

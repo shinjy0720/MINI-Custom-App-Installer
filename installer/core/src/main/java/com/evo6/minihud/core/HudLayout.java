@@ -20,6 +20,9 @@ public final class HudLayout {
 
     public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
 
+    // hud_lanes_geom — 차선 스트립 위치/크기 {top, bottom, left, right, maxW} (그림 박스 좌표)
+    public final int[] lane = {72, 119, 70, 170, 36};
+
     public HudLayout() {}
 
     public HudLayout copy() {
@@ -30,6 +33,7 @@ public final class HudLayout {
         System.arraycopy(eta, 0, m.eta, 0, 3);
         System.arraycopy(rem, 0, m.rem, 0, 3);
         System.arraycopy(next, 0, m.next, 0, 3);
+        System.arraycopy(lane, 0, m.lane, 0, 5);
         m.boxDx = boxDx;
         m.boxDy = boxDy;
         return m;

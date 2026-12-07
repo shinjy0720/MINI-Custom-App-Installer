@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "우리 버전 (예: 1.6.13) — 업스트림 번호와 별개"
+        description: "우리 버전 (예: 1.6.14) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.13"
+        default: "1.6.14"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -69,6 +69,10 @@ jobs:
       - name: Apply canvas numbers + box nudge (둥근 숫자 자유배치 hud_canvas, 박스 미세이동 hud_box_nudge)
         shell: bash
         run: python3 patch/hud_canvas.py "$ROOT/src"
+
+      - name: Apply fixed labels + lane position (도착시간/남은거리 고정 라벨, 차선 위치 hud_lanes_geom)
+        shell: bash
+        run: python3 patch/hud_labels.py "$ROOT/src"
 
       - name: Apply debug log cap removal (optional, 캡처용 — 소스를 고치므로 빌드 전에)
         shell: bash
