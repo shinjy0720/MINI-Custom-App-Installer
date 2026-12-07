@@ -1221,20 +1221,18 @@ public class DesktopMain {
         safetyUsb.setForeground(TEXT);
         safetyUsb.setAlignmentX(Component.LEFT_ALIGNMENT);
         root.add(safetyUsb);
-        JPanel r1 = row();
-        r1.add(button("진단", BTN, e -> safetyRun("안심주행 진단", () -> safety().diagnose())));
-        r1.add(Box.createHorizontalStrut(8));
-        r1.add(button("패치", OK, e -> safetyRun("안심주행 패치", () -> safety().patch(safetyUsb.isSelected()))));
-        r1.add(Box.createHorizontalStrut(8));
-        r1.add(button("상태 확인", BTN, e -> safetyRun("안심주행 상태", () -> safety().status())));
-        r1.add(Box.createHorizontalGlue());
-        root.add(r1);
-        JPanel r2 = row();
-        r2.add(button("재부팅", BTN, e -> safetyRun("안심주행 재부팅", () -> safety().rebootViaSsh(false))));
-        r2.add(Box.createHorizontalStrut(8));
-        r2.add(button("원본 복원(.orig)", WARN, e -> safetyRun("안심주행 복원", () -> safety().restoreFromOrig())));
-        r2.add(Box.createHorizontalGlue());
-        root.add(r2);
+        root.add(Box.createVerticalStrut(10));
+        JPanel grid = new JPanel(new GridLayout(2, 3, 10, 10));   // 2행 3열 · 가로세로 균일 간격
+        grid.setOpaque(false);
+        grid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grid.add(button("진단", BTN, e -> safetyRun("안심주행 진단", () -> safety().diagnose())));
+        grid.add(button("패치", OK, e -> safetyRun("안심주행 패치", () -> safety().patch(safetyUsb.isSelected()))));
+        grid.add(button("상태 확인", BTN, e -> safetyRun("안심주행 상태", () -> safety().status())));
+        grid.add(button("재부팅", BTN, e -> safetyRun("안심주행 재부팅", () -> safety().rebootViaSsh(false))));
+        grid.add(button("원본 복원(.orig)", WARN, e -> safetyRun("안심주행 복원", () -> safety().restoreFromOrig())));
+        grid.add(Box.createGlue());   // 빈 칸(6번째) — 정렬 유지
+        grid.setMaximumSize(new Dimension(560, 96));
+        root.add(grid);
     }
 
     /** 전문가용 안심주행 버튼 공통: 연결 확인 후 엔진에 붙여 백그라운드 실행. */
