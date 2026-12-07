@@ -1,0 +1,103 @@
+name: Build Android Auto HUD (EntryNav2) -> release
+
+# "EntryNav2 Android Auto -> 윈드실드 HUD" 브리지 shim(미니 커스텀 자작)을 ARM 크로스컴파일해
+# "aahud-<짧은sha>" 릴리스로 발행한다. 소스는 이 저장소(tools/aahud) 것이라 업스트림 클론이 없다.
+#
+#   mini-aahud-payload-<sha>.zip
+#     aahud/bin/aa-hud-shim.so      (entry-aad 에 LD_PRELOAD)
+#     aahud/entry-aad.wrapper       (/opt/aa/entry-aad 자리에 들어갈 래퍼)
+#     aahud/LICENSE  aahud/NOTICE.txt  aahud/VERSION.txt
+#   SHA256SUMS.txt
+#
+# 설치는 앱의 "EntryNav2 Android Auto HUD" 탭에서: (CarPlay HUD 먼저 설치) -> 설치 -> 검증 -> 복구.
+# 전제: cerary hud_bridge(= "EntryNav2 CarPlay HUD" 탭)가 설치돼 렌더러로 돌고 있어야 한다.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aahud
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout installer repo (tools/aahud)
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Tag/name
+        id: id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse --short HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          OUT="aahud-$SHA"; n=1
+          while gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OUT" >/dev/null 2>&1; do
+            n=$((n+1)); OUT="aahud-$SHA-r$n"
+          done
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+          echo "zip=mini-aahud-payload-$SHA.zip" >> "$GITHUB_OUTPUT"
+          echo "installer $GITHUB_REPOSITORY @ $SHA  ->  $OUT"
+
+      - name: Build (ARM cross)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist && mkdir -p dist
+          bash tools/aahud/build-aahud.sh "$PWD/dist"
+
+      - name: Package
+        id: pkg
+        env:
+          SHA: ${{ steps.id.outputs.sha }}
+          OUT: ${{ steps.id.outputs.out }}
+          ZIP: ${{ steps.id.outputs.zip }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$OUT" > dist/aahud/VERSION.txt
+          cp LICENSE dist/aahud/LICENSE 2>/dev/null || echo "PolyForm Noncommercial 1.0.0" > dist/aahud/LICENSE
+          cat > dist/aahud/NOTICE.txt <<EOF
+          EntryNav2 Android Auto -> 윈드실드 HUD 브리지 shim (미니 커스텀 자작 코드).
+          윈드실드 렌더링은 cerary/mini-entrynav2-carplay-hud (hud_bridge) 를 재사용합니다
+          — 그쪽 Required Notice/라이선스는 "EntryNav2 CarPlay HUD" payload 에 포함됩니다.
+          Android Auto 서비스(entry-aad) 는 Jiraiya43/EntryNav2-Android-Auto 이며 수정하지 않고
+          LD_PRELOAD 로만 붙습니다. 어떤 OEM/상류 바이너리도 포함하지 않습니다.
+          PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+          EOF
+          ( cd dist && zip -r -q "$ZIP" aahud && sha256sum "$ZIP" | tee SHA256SUMS.txt )
+          ls -la dist/aahud/bin
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.id.outputs.out }}
+          name: Android Auto HUD (EntryNav2) ${{ steps.id.outputs.out }}
+          prerelease: true
+          make_latest: false
+          body: |
+            EntryNav2 에서 **Android Auto 턴바이턴 길안내를 윈드실드 HUD** 에 띄우는 브리지(미니 커스텀)입니다.
+            entry-aad(Jiraiya43)가 이미 디코드하는 AA 길안내(SOME/IP 0xB006)를 가로채 cerary HUD 가 읽는
+            iAP2 RGD 로 바꿔 /tmp/carplay_rgd.sock 으로 보냅니다. 윈드실드 렌더링은 **"EntryNav2 CarPlay HUD"
+            (cerary hud_bridge)** 를 재사용하므로, 그 기능을 먼저 설치해야 합니다.
+
+            ⚠️ 시험 단계: 0xB006 그래프 해독은 실차 캡처로 보정이 필요합니다(앱에서 '캡처' 켜고 샘플 수집).
+            설치는 /opt/aa/entry-aad 를 래퍼로 교체(원본은 entry-aad.orig 보관) — '복구'로 완전히 되돌립니다.
+            전제: 광학 HUD 하드웨어, root SSH, 동작하는 Android Auto, CarPlay HUD(렌더러) 설치됨.
+
+            PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+          files: |
+            dist/${{ steps.id.outputs.zip }}
+            dist/SHA256SUMS.txt

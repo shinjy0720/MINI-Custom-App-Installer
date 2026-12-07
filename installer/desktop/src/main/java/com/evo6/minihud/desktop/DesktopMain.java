@@ -764,7 +764,7 @@ public class DesktopMain {
             case TAB_NBT:   return "NBT AA/CP";
             case TAB_ENTRY: return "EntryNav2 AA";
             case TAB_GAUGE: return "iDrive 게이지";
-            case TAB_CPHUD: return "EntryNav2 HUD";
+            case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
             default:        return "";
         }

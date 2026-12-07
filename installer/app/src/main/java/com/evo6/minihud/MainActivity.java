@@ -704,7 +704,7 @@ public class MainActivity extends Activity {
         tabNbt = button("NBT AA/CP", CARD2, v -> selectTab(TAB_NBT));
         tabEntry = button("EntryNav2 AA", CARD2, v -> selectTab(TAB_ENTRY));
         tabGauge = button("iDrive 게이지", CARD2, v -> selectTab(TAB_GAUGE));
-        tabCphud = button("EntryNav2 HUD", CARD2, v -> selectTab(TAB_CPHUD));
+        tabCphud = button("EntryNav2 CarPlay HUD", CARD2, v -> selectTab(TAB_CPHUD));
         // 두 줄 × 3개(풀네임). 윗줄=NBT Evo, 아랫줄=EntryNav2·구형 NBT
         bar.setOrientation(LinearLayout.VERTICAL);
         bar.addView(tabRow(new Button[]{tabHud, tabAa, tabGauge}, dp(0)));
