@@ -49,7 +49,7 @@ jobs:
           gcc -std=gnu99 -O2 test_aa_to_rg.c -o /tmp/t3 && /tmp/t3
         continue-on-error: false
 
-      - name: Bundle CarPlay HUD renderer (self-contained: AA HUD installs without CarPlay HUD)
+      - name: Bundle CarPlay HUD renderer (self-contained AA HUD install)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
