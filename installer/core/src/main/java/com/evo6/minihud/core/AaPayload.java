@@ -86,8 +86,10 @@ public final class AaPayload {
         int ex = 0;
         if (r.assets != null) for (Ota.Asset a : r.assets) {
             if (a.name == null || isExtraSkip(a.name)) continue;
+            byte[] d = Ota.downloadAsset(a, log);
+            if (!isElf(d)) continue;   // /opt/aa 프로그램(ELF)만 — nbtpkg·json·zip 등은 제외
             if (ex == 0 && !extra.mkdirs() && !extra.isDirectory()) throw new IOException("폴더 생성 실패: " + extra);
-            write(new File(extra, a.name), Ota.downloadAsset(a, log));
+            write(new File(extra, a.name), d);
             ex++;
         }
         if (ex > 0) say(log, "  추가 프로그램 " + ex + "개(extra): " + listNames(extra));
@@ -95,11 +97,17 @@ public final class AaPayload {
         write(new File(dir, "VERSION.txt"), ((r.tag == null ? "" : r.tag) + "\n").getBytes("UTF-8"));
     }
 
-    /** extra/ 로 담지 않을(= 특수처리·메타) 자산 이름인가. */
+    /** extra/ 로 담지 않을(= 특수처리·메타·다른 설치방식) 자산 이름인가. */
     private static boolean isExtraSkip(String name) {
         if (name.equals(Ota.AA_DAEMON) || name.equals(Ota.AA_PLUGIN_ZIP) || name.equals(Ota.AA_PF)) return true;
         String l = name.toLowerCase();
-        return l.startsWith("sha256sums") || l.endsWith(".txt") || l.endsWith(".md") || l.endsWith(".sha256");
+        return l.startsWith("sha256sums") || l.endsWith(".txt") || l.endsWith(".md") || l.endsWith(".sha256")
+                || l.endsWith(".nbtpkg") || l.endsWith(".json") || l.endsWith(".zip");
+    }
+
+    /** 32비트 ARM 여부까지는 안 보고 ELF 매직만 — /opt/aa 프로그램만 추린다. */
+    private static boolean isElf(byte[] d) {
+        return d != null && d.length >= 4 && d[0] == 0x7f && d[1] == 'E' && d[2] == 'L' && d[3] == 'F';
     }
 
     private static String listNames(File dir) {

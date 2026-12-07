@@ -122,13 +122,17 @@ jobs:
           rm -rf out && mkdir -p out/androidauto/plugin out/androidauto/extra
           cp in/nbt-aad out/androidauto/nbt-aad && chmod 755 out/androidauto/nbt-aad
           [ -f in/pf_aa ] && { cp in/pf_aa out/androidauto/pf_aa; chmod 755 out/androidauto/pf_aa; } || true
-          # 나머지 모든 자산(kombi-player 등 /opt/aa 보조 프로그램)을 extra/ 로 — 특수처리 대상·메타파일만 제외
+          # 나머지 자산 중 /opt/aa 로 올릴 "실행 프로그램(ELF)"만 extra/ 로(kombi-player 등 · 미래 파일 자동).
+          # NBTApps 패키지(*.nbtpkg)·메타(*.json)·zip·문서는 우리 손설치 대상이 아니라 제외(ELF 매직으로 판별).
           for f in in/*; do
             n=$(basename "$f")
             case "$n" in
-              nbt-aad|pf_aa|Releases.zip|SHA256SUMS*|*.txt|*.md|*.sha256|digests.txt) continue ;;
+              nbt-aad|pf_aa|Releases.zip|SHA256SUMS*|*.txt|*.md|*.sha256|digests.txt|*.nbtpkg|*.json|*.zip) continue ;;
             esac
             [ -f "$f" ] || continue
+            if [ "$(head -c4 "$f" | od -An -tx1 | tr -d ' \n')" != "7f454c46" ]; then
+              echo "extra 제외(ELF 아님): $n"; continue
+            fi
             cp "$f" "out/androidauto/extra/$n" && chmod 755 "out/androidauto/extra/$n"
             echo "extra 포함: $n"
           done
