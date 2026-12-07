@@ -3019,6 +3019,12 @@ public class MainActivity extends Activity {
         sizeRow.addView(bMinus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         sizeRow.addView(bPlus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         box.addView(sizeRow);
+        final android.widget.CheckBox yieldChk = new android.widget.CheckBox(this);
+        yieldChk.setText("차선 뜰 때 겹치는 요소 숨김");
+        yieldChk.setTextColor(0xFFCFD3D8);
+        yieldChk.setChecked(view.getModel().lanesYield);
+        yieldChk.setOnCheckedChangeListener((b, on) -> view.getModel().lanesYield = on);
+        box.addView(yieldChk);
 
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("HUD 레이아웃 편집")
@@ -3043,7 +3049,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
+                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
                 } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
             }).start();
         });
@@ -3051,7 +3057,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); info.setText(view.selInfo()); });
+                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); info.setText(view.selInfo()); });
                 } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
             }).start();
         }

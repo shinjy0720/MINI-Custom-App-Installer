@@ -36,6 +36,7 @@ public final class HudLayoutEngine {
         if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 CarPlay HUD 플러그인을 설치하세요.");
         flag("hud_canvas", m.canvas);
         flag("hud_zoned", m.zoned);
+        flag("hud_lanes_yield", m.lanesYield);
         place("hud_canvas_dist", m.dist);
         place("hud_canvas_eta", m.eta);
         place("hud_canvas_rem", m.rem);
@@ -55,6 +56,7 @@ public final class HudLayoutEngine {
         HudLayout m = new HudLayout();
         m.canvas = exists("hud_canvas");
         m.zoned = exists("hud_zoned");
+        m.lanesYield = exists("hud_lanes_yield");
         readPlace("hud_canvas_dist", m.dist);
         readPlace("hud_canvas_eta", m.eta);
         readPlace("hud_canvas_rem", m.rem);

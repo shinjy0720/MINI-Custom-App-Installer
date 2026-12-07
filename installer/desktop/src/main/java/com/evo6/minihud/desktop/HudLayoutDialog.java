@@ -32,6 +32,7 @@ public final class HudLayoutDialog extends JDialog {
 
     private final Canvas canvas = new Canvas();
     private final JLabel selLabel = new JLabel();
+    private final JCheckBox yieldChk = new JCheckBox("차선 뜰 때 겹치는 요소 숨김");
 
     public HudLayoutDialog(Window owner, ShellExec hu, Consumer<String> logf) {
         super(owner, hu == null ? "HUD 레이아웃 편집 (테스트 미리보기)" : "HUD 레이아웃 편집 (드래그)", ModalityType.MODELESS);
@@ -59,6 +60,9 @@ public final class HudLayoutDialog extends JDialog {
         plus.addActionListener(e -> bump(+3));
         sizeRow.add(minus);
         sizeRow.add(plus);
+        yieldChk.setSelected(model.lanesYield);
+        yieldChk.addActionListener(e -> model.lanesYield = yieldChk.isSelected());
+        sizeRow.add(yieldChk);
         bottom.add(sizeRow, BorderLayout.NORTH);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
@@ -156,6 +160,8 @@ public final class HudLayoutDialog extends JDialog {
                     model.boxDx = m.boxDx;
                     model.boxDy = m.boxDy;
                     model.arrowScale = m.arrowScale;
+                    model.lanesYield = m.lanesYield;
+                    yieldChk.setSelected(model.lanesYield);
                     updateSelLabel();
                     canvas.repaint();
                     logf.accept("· HUD 레이아웃: 현재값 반영됨");
