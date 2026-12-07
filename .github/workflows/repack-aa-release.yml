@@ -153,6 +153,9 @@ jobs:
           else
             MOD="Repackaged without modification."
           fi
+          # Move the Android Auto menu entries to the ConnectedDrive / MINI Connected menu (state 50) — matches the CarPlay HUD plugin.
+          python3 patch/menu_location.py out/androidauto/plugin --aa
+          MOD="$MOD AA menu moved to ConnectedDrive/MINI Connected (state 50)."
           printf '%s\n' "$OUT" > out/androidauto/VERSION.txt
           # PolyForm Noncommercial: 라이선스 사본과 Required Notice 를 함께 배포
           gh api "repos/$UPSTREAM/contents/LICENSE.md?ref=$TAG" -H "Accept: application/vnd.github.raw" > out/androidauto/LICENSE.md
