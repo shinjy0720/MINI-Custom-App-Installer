@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "우리 버전 (예: 1.6.14) — 업스트림 번호와 별개"
+        description: "우리 버전 (예: 1.6.15) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.14"
+        default: "1.6.15"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true

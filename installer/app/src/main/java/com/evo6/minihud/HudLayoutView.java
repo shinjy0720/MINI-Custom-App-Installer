@@ -11,15 +11,15 @@ import com.evo6.minihud.core.HudLayout;
 
 /**
  * CarPlay HUD 레이아웃 드래그 편집기 뷰(안드로이드).
- * 드래그: 거리·다음턴(둥근 숫자)·화살표(오프셋)·차선 스트립.
- * 고정 참고(옮길 수 없음, 클러스터 폰트): 도로명·도착시간·남은거리 — 흐리게 표시.
+ * 드래그: 거리 · 도착시간(시계) · 남은거리(깃발) · 다음턴 · 화살표(오프셋) · 차선.
+ * 고정 참고(옮길 수 없음, 클러스터 폰트): 도로명 — 흐리게.
  */
 public final class HudLayoutView extends View {
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
-    private static final int DIST = 0, NEXT = 1, ARROW = 2, LANE = 3, NDRAG = 4;
-    private static final String[] NAMES = {"거리", "다음턴", "화살표(오프셋)", "차선"};
-    private static final String[] SAMPLE = {"165m", "← 1.4km", "▲", ""};
+    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, NDRAG = 6;
+    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선"};
+    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", ""};
 
     private HudLayout model = new HudLayout();
     private int sel = 0;
@@ -30,19 +30,20 @@ public final class HudLayoutView extends View {
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ref = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selP = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public HudLayoutView(Context c) {
         super(c);
         model.canvas = true;
         model.zoned = true;
-        model.eta[2] = 0;
-        model.rem[2] = 0;
         bg.setColor(Color.rgb(0x10, 0x14, 0x18));
         border.setColor(Color.rgb(0x3a, 0x40, 0x48));
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(2f);
         ref.setColor(Color.rgb(0x6a, 0x72, 0x7a));
+        icon.setStyle(Paint.Style.STROKE);
+        icon.setStrokeWidth(2.5f);
         selP.setColor(Color.argb(140, 0xF2, 0xB2, 0x3A));
         selP.setStyle(Paint.Style.STROKE);
         selP.setStrokeWidth(2f);
@@ -80,6 +81,8 @@ public final class HudLayoutView extends View {
 
     private int[] place(int idx) {
         if (idx == DIST) return model.dist;
+        if (idx == ETA) return model.eta;
+        if (idx == REM) return model.rem;
         if (idx == NEXT) return model.next;
         return null;
     }
@@ -102,9 +105,25 @@ public final class HudLayoutView extends View {
             return new float[]{m + l * sc, m + t * sc, m + (l + w) * sc, m + (t + h) * sc};
         }
         int[] p = place(idx);
-        float w = Math.max(14f, SAMPLE[idx].length() * p[2] * sc * 0.28f);
+        float ic = (idx == ETA || idx == REM) ? p[2] * sc * 0.5f : 0;
+        float w = Math.max(14f, SAMPLE[idx].length() * p[2] * sc * 0.28f) + ic;
         float h = p[2] * sc * 0.5f;
         return new float[]{m + p[0] * sc, m + p[1] * sc, m + p[0] * sc + w, m + p[1] * sc + h};
+    }
+
+    private void drawClock(Canvas cv, float x, float yBase, float s, int col) {
+        icon.setColor(col);
+        float d = s * 0.9f, cx = x + d / 2, cy = yBase - d / 2;
+        cv.drawCircle(cx, cy, d / 2, icon);
+        cv.drawLine(cx, cy, cx, cy - d / 3, icon);
+        cv.drawLine(cx, cy, cx + d / 4, cy, icon);
+    }
+    private void drawFlag(Canvas cv, float x, float yBase, float s, int col) {
+        icon.setColor(col);
+        float pole = x + 1;
+        cv.drawLine(pole, yBase, pole, yBase - s, icon);
+        cv.drawLine(pole, yBase - s, pole + s * 0.75f, yBase - s + s * 0.25f, icon);
+        cv.drawLine(pole + s * 0.75f, yBase - s + s * 0.25f, pole, yBase - s + s * 0.5f, icon);
     }
 
     @Override protected void onDraw(Canvas cv) {
@@ -113,27 +132,32 @@ public final class HudLayoutView extends View {
         cv.drawRect(m, m, m + AW * sc, m + AH * sc, bg);
         cv.drawRect(m, m, m + AW * sc, m + AH * sc, border);
 
-        // 고정 참고(클러스터 폰트, 옮길 수 없음)
         ref.setTextSize(Math.max(14f, 16 * sc / 3));
-        cv.drawText("성석삼거리 / 고봉동", m + 150 * sc / 3, m + 150 * sc / 3, ref);
-        cv.drawText("도착시간 16:32", m + 300 * sc / 3, m + 60 * sc / 3, ref);
-        cv.drawText("남은거리 4.3km", m + 300 * sc / 3, m + 90 * sc / 3, ref);
+        cv.drawText("성석삼거리 / 고봉동", m + 150 * sc / 3, m + 150 * sc / 3, ref);       // 현재 도로명
+        cv.drawText("↳ 성현로138", m + 150 * sc / 3, m + 320 * sc / 3, ref);          // 다음턴 도로명
         ref.setTextSize(Math.max(11f, 11 * sc / 3));
-        cv.drawText("(고정 · 클러스터 폰트)", m + 300 * sc / 3, m + 40 * sc / 3, ref);
+        cv.drawText("(현재·다음 도로명 고정 · 클러스터 폰트)", m + 150 * sc / 3, m + 132 * sc / 3, ref);
 
         for (int i = 0; i < NDRAG; i++) {
             float[] r = rectOf(i, sc, m);
-            text.setColor(i == sel ? Color.rgb(0xF2, 0xB2, 0x3A) : Color.rgb(0xE6, 0xE6, 0xE6));
+            int col = i == sel ? Color.rgb(0xF2, 0xB2, 0x3A) : Color.rgb(0xE6, 0xE6, 0xE6);
+            text.setColor(col);
             if (i == LANE) {
                 text.setStyle(Paint.Style.STROKE);
                 cv.drawRect(r[0], r[1], r[2], r[3], text);
                 text.setStyle(Paint.Style.FILL);
                 text.setTextSize(Math.max(12f, 12 * sc / 3));
                 cv.drawText("차선", r[0] + 4, r[1] + 16, text);
-            } else {
-                float fs = i == ARROW ? 20 * sc / 3 : place(i)[2] * sc * 0.6f;
-                text.setTextSize(Math.max(14f, fs));
+            } else if (i == ARROW) {
+                text.setTextSize(Math.max(14f, 20 * sc / 3));
                 cv.drawText(SAMPLE[i], r[0], r[3], text);
+            } else {
+                float fs = place(i)[2] * sc * 0.6f;
+                float tx = r[0];
+                if (i == ETA) { drawClock(cv, r[0], r[3], fs, col); tx = r[0] + fs + 4; }
+                else if (i == REM) { drawFlag(cv, r[0], r[3], fs, col); tx = r[0] + fs + 4; }
+                text.setTextSize(Math.max(14f, fs));
+                cv.drawText(SAMPLE[i], tx, r[3], text);
             }
             if (i == sel) cv.drawRect(r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3, selP);
         }

@@ -101,7 +101,11 @@ const u8 *glyphOf(char c) {
   static const u8 gQ[] = {2, 48,66, 14,20, 2, 14,20, 34,22, 2, 14,20, 16,42, 0};  // up-left
   static const u8 gE[] = {2, 12,66, 46,20, 2, 46,20, 26,22, 2, 46,20, 44,42, 0};  // up-right
   static const u8 gu[] = {5, 14,18, 14,62, 30,84, 46,62, 46,18, 0};               // U-turn
+  static const u8 gclock[] = {7, 30,10, 11,32, 11,58, 30,80, 49,58, 49,32, 30,10, 2, 30,45, 30,26, 2, 30,45, 42,52, 0};  // 시계(도착시간)
+  static const u8 gflag[] = {2, 14,10, 14,84, 3, 14,16, 46,27, 14,38, 0};         // 깃발(남은거리)
   switch (c) {
+    case 1: return gclock;
+    case 2: return gflag;
     case '0': return g0;  case '1': return g1;  case '2': return g2;  case '3': return g3;
     case '4': return g4;  case '5': return g5;  case '6': return g6;  case '7': return g7;
     case '8': return g8;  case '9': return g9;  case '.': return gdot; case ':': return gcol;
@@ -205,16 +209,26 @@ void drawCanvas(u16 buf, const Guide &g) {
     s[k] = 0;
     drawCanvasStr(buf, item, s, g_cDist[0], g_cDist[1], g_cDist[2]);
   }
-  if (g_cEta[2] > 0 && g.etaS[0])
-    drawCanvasStr(buf, item, g.etaS, g_cEta[0], g_cEta[1], g_cEta[2]);
+  if (g_cEta[2] > 0 && g.etaS[0]) {
+    char s[20];
+    s[0] = 1;  // 시계 아이콘 + 도착시간
+    s[1] = ' ';
+    u32 k = 2;
+    for (const char *p = g.etaS; *p && k < 19; p++)
+      s[k++] = *p;
+    s[k] = 0;
+    drawCanvasStr(buf, item, s, g_cEta[0], g_cEta[1], g_cEta[2]);
+  }
   if (g_cRem[2] > 0 && g.remS[0]) {
-    char r[20];
-    u32 k = 0;
+    char s[20];
+    s[0] = 2;  // 깃발 아이콘 + 남은거리
+    s[1] = ' ';
+    u32 k = 2;
     for (const char *p = g.remS; *p && k < 19; p++)
       if (*p != ' ')
-        r[k++] = *p;
-    r[k] = 0;
-    drawCanvasStr(buf, item, r, g_cRem[0], g_cRem[1], g_cRem[2]);
+        s[k++] = *p;
+    s[k] = 0;
+    drawCanvasStr(buf, item, s, g_cRem[0], g_cRem[1], g_cRem[2]);
   }
   if (g_cNext[2] > 0 && g.hasNext) {
     char nx[20];

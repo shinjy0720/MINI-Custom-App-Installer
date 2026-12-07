@@ -12,19 +12,17 @@ import java.util.function.Consumer;
 
 /**
  * CarPlay HUD 레이아웃 드래그 편집기(PC).
- * 드래그로 옮기는 것: 거리·다음턴(둥근 숫자, 캔버스)·화살표(오프셋)·차선 스트립.
- * 고정 참고(옮길 수 없음, 클러스터 폰트): 도로명·도착시간·남은거리 — 레이아웃 확인용으로 흐리게 표시.
- * "차에 적용"을 누르면 {@link HudLayoutEngine} 가 스위치를 써서 플러그인이 ~2초 안에 반영한다.
+ * 드래그: 거리 · 도착시간(🕐) · 남은거리(⚑) · 다음턴 · 화살표(오프셋) · 차선. (모두 캔버스/폴리곤이라 자유 이동)
+ * 고정 참고(옮길 수 없음, 클러스터 폰트): 도로명 — 흐리게 표시.
  */
 public final class HudLayoutDialog extends JDialog {
     private static final int SC = 3, MARGIN = 16;
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
 
-    // 드래그 요소
-    private static final int DIST = 0, NEXT = 1, ARROW = 2, LANE = 3, NDRAG = 4;
-    private static final String[] NAMES = {"거리", "다음턴", "화살표(오프셋)", "차선"};
-    private static final String[] SAMPLE = {"165m", "← 1.4km", "▲", ""};
+    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, NDRAG = 6;
+    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선"};
+    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", ""};
 
     private final transient ShellExec hu;
     private final transient Consumer<String> logf;
@@ -40,9 +38,7 @@ public final class HudLayoutDialog extends JDialog {
         this.hu = hu;
         this.logf = logf != null ? logf : s -> {};
         model.canvas = true;
-        model.zoned = true;          // 도로명·도착시간·남은거리(라벨)는 클러스터 텍스트로
-        model.eta[2] = 0;            // 그것들은 캔버스로 그리지 않음(클러스터 폰트 고정)
-        model.rem[2] = 0;
+        model.zoned = true;  // 도로명(한글)은 클러스터 텍스트로 상시 표시; ETA/남은거리는 아이콘+숫자 캔버스로
         buildUi();
         setSize(AW * SC + 60, AH * SC + 150);
         setLocationRelativeTo(owner);
@@ -82,6 +78,8 @@ public final class HudLayoutDialog extends JDialog {
 
     private int[] place(int idx) {
         if (idx == DIST) return model.dist;
+        if (idx == ETA) return model.eta;
+        if (idx == REM) return model.rem;
         if (idx == NEXT) return model.next;
         return null;  // 화살표/차선은 특수
     }
@@ -114,7 +112,8 @@ public final class HudLayoutDialog extends JDialog {
             return new Rectangle(MARGIN + l * SC, MARGIN + t * SC, Math.max(20, w * SC), Math.max(10, h * SC));
         }
         int[] p = place(idx);
-        int w = (int) (SAMPLE[idx].length() * p[2] * 0.52);
+        int icon = (idx == ETA || idx == REM) ? p[2] : 0;  // 아이콘 폭 여유
+        int w = (int) ((SAMPLE[idx].length() * p[2] * 0.52) + icon);
         return new Rectangle(MARGIN + p[0] * SC, MARGIN + p[1] * SC, Math.max(10, w * SC / 2), p[2] * SC / 2);
     }
 
@@ -126,6 +125,8 @@ public final class HudLayoutDialog extends JDialog {
                 HudLayout m = new HudLayoutEngine(hu).read();
                 SwingUtilities.invokeLater(() -> {
                     System.arraycopy(m.dist, 0, model.dist, 0, 3);
+                    System.arraycopy(m.eta, 0, model.eta, 0, 3);
+                    System.arraycopy(m.rem, 0, model.rem, 0, 3);
                     System.arraycopy(m.next, 0, model.next, 0, 3);
                     System.arraycopy(m.lane, 0, model.lane, 0, 5);
                     model.boxDx = m.boxDx;
@@ -151,6 +152,21 @@ public final class HudLayoutDialog extends JDialog {
                 logf.accept("· HUD 레이아웃 적용 실패: " + ex.getMessage());
             }
         }, "hud-layout-apply").start();
+    }
+
+    // 작은 시계/깃발 아이콘(편집기 미리보기용) — HUD 폴리곤 아이콘과 같은 개념
+    private void drawClock(Graphics2D g2, int x, int yBase, int s) {
+        int d = s * 9 / 10, cx = x + d / 2, cy = yBase - d / 2;
+        g2.drawOval(x, yBase - d, d, d);
+        g2.drawLine(cx, cy, cx, cy - d / 3);
+        g2.drawLine(cx, cy, cx + d / 4, cy);
+    }
+    private void drawFlag(Graphics2D g2, int x, int yBase, int s) {
+        int h = s, pole = x + 1;
+        g2.drawLine(pole, yBase, pole, yBase - h);
+        int[] xs = {pole, pole + s * 3 / 4, pole};
+        int[] ys = {yBase - h, yBase - h + s / 4, yBase - h + s / 2};
+        g2.drawPolyline(xs, ys, 3);
     }
 
     private final class Canvas extends JPanel {
@@ -207,17 +223,15 @@ public final class HudLayoutDialog extends JDialog {
             g2.setColor(new Color(0x3a, 0x40, 0x48));
             g2.drawRect(MARGIN, MARGIN, AW * SC, AH * SC);
 
-            // 고정 참고(클러스터 폰트, 옮길 수 없음): 흐리게
+            // 고정 참고: 현재 도로명 + 다음 도로명(둘 다 클러스터 폰트, 옮길 수 없음)
             g2.setColor(new Color(0x6a, 0x72, 0x7a));
             g2.setFont(getFont().deriveFont(16f));
-            g2.drawString("성석삼거리 / 고봉동", MARGIN + 150, MARGIN + 150);
-            g2.drawString("도착시간 16:32", MARGIN + 300 * SC / 3, MARGIN + 60);
-            g2.drawString("남은거리 4.3km", MARGIN + 300 * SC / 3, MARGIN + 90);
+            g2.drawString("성석삼거리 / 고봉동", MARGIN + 150, MARGIN + 150);          // 현재 도로명
+            g2.drawString("↳ 성현로138", MARGIN + 150, MARGIN + 320);              // 다음턴 도로명
             g2.setColor(new Color(0x55, 0x5c, 0x63));
             g2.setFont(getFont().deriveFont(11f));
-            g2.drawString("(고정 · 클러스터 폰트)", MARGIN + 300 * SC / 3, MARGIN + 40);
+            g2.drawString("(현재·다음 도로명 고정 · 클러스터 폰트)", MARGIN + 150, MARGIN + 132);
 
-            // 드래그 요소
             for (int i = 0; i < NDRAG; i++) {
                 Rectangle r = rectOf(i);
                 Color c = i == sel ? new Color(0xF2, 0xB2, 0x3A) : new Color(0xE6, 0xE6, 0xE6);
@@ -226,10 +240,16 @@ public final class HudLayoutDialog extends JDialog {
                     g2.drawRect(r.x, r.y, r.width, r.height);
                     g2.setFont(getFont().deriveFont(12f));
                     g2.drawString("차선", r.x + 4, r.y + 14);
-                } else {
-                    int fs = i == ARROW ? 20 : place(i)[2] * SC * 2 / 3;
-                    g2.setFont(getFont().deriveFont((float) Math.max(11, fs)));
+                } else if (i == ARROW) {
+                    g2.setFont(getFont().deriveFont(20f));
                     g2.drawString(SAMPLE[i], r.x, r.y + r.height);
+                } else {
+                    int fs = place(i)[2] * SC * 2 / 3;
+                    int tx = r.x;
+                    if (i == ETA) { drawClock(g2, r.x, r.y + r.height, fs); tx = r.x + fs + 4; }
+                    else if (i == REM) { drawFlag(g2, r.x, r.y + r.height, fs); tx = r.x + fs + 4; }
+                    g2.setFont(getFont().deriveFont((float) Math.max(11, fs)));
+                    g2.drawString(SAMPLE[i], tx, r.y + r.height);
                 }
                 if (i == sel) {
                     g2.setColor(new Color(0xF2, 0xB2, 0x3A, 90));
