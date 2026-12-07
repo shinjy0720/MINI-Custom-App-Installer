@@ -39,8 +39,12 @@ public final class AccessGate {
         public final long exp;   // 0 = 무제한
         Grant(String nick, String type, long exp) { this.nick = nick; this.type = type; this.exp = exp; }
 
-        /** 화면 표시: "무제한 승인 (닉네임)" / "1:23 남음 (닉네임)". */
+        /** 1회성(이번 실행만, 앱 끄면 사라짐) 증서인지. */
+        public boolean once() { return "once".equals(type); }
+
+        /** 화면 표시: "1회성 승인 (닉네임)" / "무제한 승인 (닉네임)" / "1:23 남음 (닉네임)". */
         public String label(long now) {
+            if (once()) return "1회성 승인 · 앱 끄면 해제 (" + nick + ")";
             if (exp == 0) return "무제한 승인 (" + nick + ")";
             long left = Math.max(0, exp - now) / 1000;
             return String.format("%d:%02d 남음 (%s)", left / 3600, (left / 60) % 60, nick);
@@ -48,6 +52,13 @@ public final class AccessGate {
     }
 
     private static final long ROLLBACK_MS = 10 * 60 * 1000L;
+
+    // 1회성(이번 실행만) 증서: 디스크에 저장하지 않고 프로세스 메모리에만 둔다.
+    // static 이라 화면 회전·Activity 재생성·백그라운드 복귀에도 유지되고,
+    // 앱 프로세스가 실제로 끝날 때(완전 종료·최근앱에서 제거·OS 종료)만 사라진다.
+    private static volatile String sMemTok;
+    private static volatile long sMemSeen;
+
     private final Store store;
     private final String app;   // "android" / "pc"
     private final String ver;
@@ -70,9 +81,17 @@ public final class AccessGate {
     /** 저장된 증서가 지금 유효하면 Grant, 아니면 null. 잠금이 꺼져 있으면 무제한으로 본다. */
     public Grant current() {
         if (!enabled()) return new Grant("-", "inf", 0);
+        long now = System.currentTimeMillis();
+        // 1회성(메모리 전용) 증서 우선
+        String mem = sMemTok;
+        if (mem != null) {
+            if (sMemSeen > 0 && now < sMemSeen - ROLLBACK_MS) { sMemTok = null; return null; }
+            Grant g = verify(mem, deviceId(), now);
+            if (g != null) { if (now > sMemSeen) sMemSeen = now; return g; }
+            sMemTok = null;   // 만료/무효
+        }
         String tok = store.get("acc_tok");
         if (tok == null) return null;
-        long now = System.currentTimeMillis();
         long seen = parseLong(store.get("acc_seen"));
         if (seen > 0 && now < seen - ROLLBACK_MS) return null;   // 시계를 뒤로 돌림
         Grant g = verify(tok, deviceId(), now);
@@ -101,10 +120,18 @@ public final class AccessGate {
         if (state == null) throw new IOException(err(r, "상태를 확인하지 못했습니다"));
         if (state.equals("approved")) {
             String tok = Ota.firstString(r, "token");
-            if (tok == null || verify(tok, deviceId(), System.currentTimeMillis()) == null)
-                throw new IOException("승인 증서가 올바르지 않습니다(서버 공개키가 앱과 다름).");
-            store.put("acc_tok", tok);
-            store.put("acc_seen", Long.toString(System.currentTimeMillis()));
+            long now = System.currentTimeMillis();
+            Grant g = tok == null ? null : verify(tok, deviceId(), now);
+            if (g == null) throw new IOException("승인 증서가 올바르지 않습니다(서버 공개키가 앱과 다름).");
+            if (g.once()) {                      // 1회성: 저장하지 않고 메모리에만 — 앱 끄면 사라짐
+                sMemTok = tok; sMemSeen = now;
+                store.put("acc_tok", null);      // 이전에 저장된 영구 증서가 있으면 제거
+                store.put("acc_seen", null);
+            } else {
+                sMemTok = null;
+                store.put("acc_tok", tok);
+                store.put("acc_seen", Long.toString(now));
+            }
             store.put("acc_req", null);
         } else if (state.equals("rejected") || state.equals("expired")) {
             store.put("acc_req", null);
@@ -114,15 +141,16 @@ public final class AccessGate {
 
     /** 인터넷이 될 때: 서버에서 취소됐는지 확인. 취소/만료면 증서를 지우고 false. 연결 실패는 예외(그대로 둠). */
     public boolean revalidate() throws IOException {
-        String tok = store.get("acc_tok");
+        boolean mem = sMemTok != null;
+        String tok = mem ? sMemTok : store.get("acc_tok");
         if (!enabled() || tok == null) return true;
         String r = http("POST", "/check", "{\"device\":" + js(deviceId()) + ",\"token\":" + js(tok) + "}");
         if (r.contains("\"ok\":true")) return true;
-        if (r.contains("\"ok\":false")) { store.put("acc_tok", null); return false; }
+        if (r.contains("\"ok\":false")) { if (mem) sMemTok = null; else store.put("acc_tok", null); return false; }
         throw new IOException(err(r, "확인 실패"));
     }
 
-    public void clear() { store.put("acc_tok", null); }
+    public void clear() { sMemTok = null; sMemSeen = 0; store.put("acc_tok", null); }
 
     // ------------------------------------------------------------------ 증서 확인
 
