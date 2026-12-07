@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "우리 버전 (예: 1.6.5) — 업스트림 번호와 별개"
+        description: "우리 버전 (예: 1.6.11) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.9"
+        default: "1.6.11"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
-        default: "upstream/nbtevo-carplay-advanced-1.6.4.zip"
+        default: "upstream/nbtevo-carplay-advanced-1.6.5.zip"
       mini_menu:
         description: "차량선택 MINI 3종 메뉴 적용(true/false)"
         required: true
@@ -61,6 +61,10 @@ jobs:
       - name: Apply MINI HUD tweaks (lanes, log file, debug restart)
         shell: bash
         run: python3 patch/hud_mini.py "$ROOT/src"
+
+      - name: Apply zoned HUD layout (사진4 기반 구역분리; ETA/남은거리·다음턴 전용 표면)
+        shell: bash
+        run: python3 patch/hud_layout.py "$ROOT/src"
 
       - name: Apply debug log cap removal (optional, 캡처용 — 소스를 고치므로 빌드 전에)
         shell: bash
