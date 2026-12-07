@@ -81,8 +81,11 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf in && mkdir in
-          gh release download "$TAG" -R "$UPSTREAM" -D in -p nbt-aad -p Releases.zip
-          gh release download "$TAG" -R "$UPSTREAM" -D in -p pf_aa || echo "pf_aa 없음(최신 nbt-aad 는 방화벽 규칙을 스스로 설치)"
+          # 원작자 릴리스에 포함된 자산을 전부 받는다(빠짐없이 — kombi-player 등 새 파일도 자동 포함).
+          gh release download "$TAG" -R "$UPSTREAM" -D in
+          echo "받은 자산:"; ls -la in
+          [ -f in/nbt-aad ] || { echo "필수 자산 nbt-aad 가 없습니다"; exit 1; }
+          [ -f in/Releases.zip ] || { echo "필수 자산 Releases.zip 이 없습니다"; exit 1; }
           # GitHub 가 기록한 자산 sha256 과 대조
           gh api "repos/$UPSTREAM/releases/tags/$TAG" -q '.assets[] | select(.digest != null) | "\(.digest|ltrimstr("sha256:"))  \(.name)"' > digests.txt
           cat digests.txt
@@ -116,9 +119,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf out && mkdir -p out/androidauto/plugin
+          rm -rf out && mkdir -p out/androidauto/plugin out/androidauto/extra
           cp in/nbt-aad out/androidauto/nbt-aad && chmod 755 out/androidauto/nbt-aad
           [ -f in/pf_aa ] && { cp in/pf_aa out/androidauto/pf_aa; chmod 755 out/androidauto/pf_aa; } || true
+          # 나머지 모든 자산(kombi-player 등 /opt/aa 보조 프로그램)을 extra/ 로 — 특수처리 대상·메타파일만 제외
+          for f in in/*; do
+            n=$(basename "$f")
+            case "$n" in
+              nbt-aad|pf_aa|Releases.zip|SHA256SUMS*|*.txt|*.md|*.sha256|digests.txt) continue ;;
+            esac
+            [ -f "$f" ] || continue
+            cp "$f" "out/androidauto/extra/$n" && chmod 755 "out/androidauto/extra/$n"
+            echo "extra 포함: $n"
+          done
+          rmdir out/androidauto/extra 2>/dev/null || true   # 빈 폴더면 제거(구버전 릴리스)
           python3 - <<'EOF'
           import zipfile
           need = {"libNbtAad.so", "NbtAad.manifest", "NbtAad.xml", "NbtAad_ALL_Texts.zip", "NbtAad_ALL_Images.zip"}

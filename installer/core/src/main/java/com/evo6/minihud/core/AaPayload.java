@@ -80,7 +80,43 @@ public final class AaPayload {
         byte[] zip = Ota.downloadAsset(plugZip, log);
         int n = extractPlugin(zip, plugin);
         say(log, "  Releases.zip → 플러그인 " + n + "개 파일");
+
+        // 원작자 릴리스의 나머지 자산을 전부 extra/ 로 받는다(kombi-player 등 /opt/aa 보조 프로그램, 미래 파일 포함).
+        File extra = new File(dir, "extra");
+        int ex = 0;
+        if (r.assets != null) for (Ota.Asset a : r.assets) {
+            if (a.name == null || isExtraSkip(a.name)) continue;
+            if (ex == 0 && !extra.mkdirs() && !extra.isDirectory()) throw new IOException("폴더 생성 실패: " + extra);
+            write(new File(extra, a.name), Ota.downloadAsset(a, log));
+            ex++;
+        }
+        if (ex > 0) say(log, "  추가 프로그램 " + ex + "개(extra): " + listNames(extra));
+
         write(new File(dir, "VERSION.txt"), ((r.tag == null ? "" : r.tag) + "\n").getBytes("UTF-8"));
+    }
+
+    /** extra/ 로 담지 않을(= 특수처리·메타) 자산 이름인가. */
+    private static boolean isExtraSkip(String name) {
+        if (name.equals(Ota.AA_DAEMON) || name.equals(Ota.AA_PLUGIN_ZIP) || name.equals(Ota.AA_PF)) return true;
+        String l = name.toLowerCase();
+        return l.startsWith("sha256sums") || l.endsWith(".txt") || l.endsWith(".md") || l.endsWith(".sha256");
+    }
+
+    private static String listNames(File dir) {
+        File[] fs = dir.listFiles();
+        if (fs == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (File f : fs) { if (b.length() > 0) b.append(", "); b.append(f.getName()); }
+        return b.toString();
+    }
+
+    /** androidauto/extra/ 의 추가 /opt/aa 프로그램 목록(없으면 빈 목록). */
+    public static java.util.List<File> extraBins(File aaDir) {
+        File extra = new File(aaDir, "extra");
+        java.util.List<File> out = new java.util.ArrayList<>();
+        File[] fs = extra.listFiles();
+        if (fs != null) for (File f : fs) if (f.isFile()) out.add(f);
+        return out;
     }
 
     /** Releases.zip 에서 PLUGIN_FILES 만 plugin/ 으로 꺼낸다(폴더 구조 무시, 그 외 파일·경로는 버림). */

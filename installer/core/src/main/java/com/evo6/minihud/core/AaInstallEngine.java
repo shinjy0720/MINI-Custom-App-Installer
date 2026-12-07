@@ -101,7 +101,7 @@ public final class AaInstallEngine {
 
     /** 업로드 폴더를 만들고 스크립트를 올린다. PF_ONLY 면 pf_aa 도, FULL 이면 payload 전부. */
     private void stage(Stage what) throws IOException {
-        HuShell.Result mk = omap("/bin/ksh -c 'rm -rf " + STAGE + "; mkdir -p " + STAGE + "/plugin'");
+        HuShell.Result mk = omap("/bin/ksh -c 'rm -rf " + STAGE + "; mkdir -p " + STAGE + "/plugin " + STAGE + "/extra'");
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
         send(SCRIPT.getBytes("UTF-8"), STAGE + "/aa.sh", "aa.sh (설치 스크립트)", false);
         if (what == Stage.SCRIPT_ONLY || aaDir == null) return;
@@ -110,6 +110,9 @@ public final class AaInstallEngine {
             send(read(new File(aaDir, Ota.AA_DAEMON)), STAGE + "/nbt-aad", "nbt-aad", true);
             for (String f : AaPayload.PLUGIN_FILES)
                 send(read(new File(new File(aaDir, "plugin"), f)), STAGE + "/plugin/" + f, f, true);
+            // 추가 /opt/aa 프로그램(kombi-player 등) — payload 에 있으면 전부 올린다
+            for (File ex : AaPayload.extraBins(aaDir))
+                send(read(ex), STAGE + "/extra/" + ex.getName(), ex.getName(), true);
             File ver = new File(aaDir, "VERSION.txt");
             if (ver.isFile()) send(read(ver), STAGE + "/VERSION.txt", "VERSION.txt", false);
         }
@@ -193,6 +196,8 @@ public final class AaInstallEngine {
             "    slay -f nbt-aad >/dev/null 2>&1; sleep 1",
             "    say '실행 중이던 Android Auto 를 멈췄습니다.'",
             "  fi",
+            "  # 계기판 지도 보조 프로그램(kombi-player 등)도 떠 있으면 멈춘다(파일 덮어쓰기 전)",
+            "  if pidin 2>/dev/null | grep kombi-player >/dev/null 2>&1; then slay -f kombi-player >/dev/null 2>&1; sleep 1; fi",
             "}",
             "",
             "do_install() {",
@@ -222,6 +227,18 @@ public final class AaInstallEngine {
             "    diff \"$S/plugin/$f\" \"$PL/$f\" >/dev/null 2>&1 || die \"$f 복사 검증 실패\"",
             "  done",
             "  say \"플러그인 설치: $PL (5개)\"",
+            "  # 추가 /opt/aa 프로그램(kombi-player 등): payload extra/ 에 있으면 전부 설치(이전 것은 .old 로). 목록은 .mini-aa-extra 에 기록",
+            "  rm -f \"$AA/.mini-aa-extra.new\"",
+            "  if [ -d \"$S/extra\" ]; then",
+            "    for f in \"$S\"/extra/*; do",
+            "      [ -f \"$f\" ] || continue; n=$(basename \"$f\")",
+            "      rm -f \"$AA/$n.old\"; [ -f \"$AA/$n\" ] && mv \"$AA/$n\" \"$AA/$n.old\"",
+            "      cp \"$f\" \"$AA/$n\" || die \"$n 복사 실패\"; chmod 755 \"$AA/$n\"",
+            "      diff \"$f\" \"$AA/$n\" >/dev/null 2>&1 || die \"$n 복사 검증 실패\"",
+            "      echo \"$n\" >> \"$AA/.mini-aa-extra.new\"; say \"보조 프로그램 설치: $AA/$n\"",
+            "    done",
+            "  fi",
+            "  if [ -f \"$AA/.mini-aa-extra.new\" ]; then mv \"$AA/.mini-aa-extra.new\" \"$AA/.mini-aa-extra\"; else : > \"$AA/.mini-aa-extra\"; fi",
             "  [ -f \"$S/VERSION.txt\" ] && cp \"$S/VERSION.txt\" \"$AA/VERSION.txt\"",
             "  MOVED_D=0; MOVED_P=0",
             "  [ -f \"$AA/nbt-aad.old\" ] && say '이전 버전은 /opt/aa/nbt-aad.old, /opt/aa/NbtAad.old 로 남겨 두었습니다.'",

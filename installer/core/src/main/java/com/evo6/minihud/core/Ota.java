@@ -110,6 +110,8 @@ public final class Ota {
 
     /** 공식 NBT-AAD(Android Auto) 릴리스 자산 이름. */
     public static final String AA_DAEMON = "nbt-aad", AA_PLUGIN_ZIP = "Releases.zip", AA_PF = "pf_aa";
+    /** v1.9.131+ : 계기판/HUD 에 AA 지도를 그리는 보조 프로그램(선택 — 구버전엔 없음). /opt/aa/kombi-player */
+    public static final String AA_KOMBI = "kombi-player";
 
     /** 어느 제품의 payload 인지. */
     public enum Product { HUD, AA, NBT, ENTRY, APP, GAUGE, CPHUD, AAHUD }
