@@ -69,7 +69,8 @@
     "ShiftDeck": "변속 게이지",
     "Shift light setting": "시프트 라이트 설정",
     "Units: Imperial": "단위: 임페리얼",
-    "Units: Metric": "단위: 미터법"
+    "Units: Metric": "단위: 미터법",
+    "Speed": "속도"
   },
   "EngineCodes": {
     "Engine Fault Codes": "엔진 고장코드",
@@ -89,6 +90,8 @@
     "Coolant": "냉각수",
     "Target 75 C": "목표 75°C",
     "Transmission": "변속기",
-    "Target 40 C": "목표 40°C"
+    "Target 40 C": "목표 40°C",
+    "DCT temperature": "DCT 온도",
+    "Temperature units": "온도 단위"
   }
 }
