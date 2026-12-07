@@ -62,6 +62,36 @@ public final class SafetyEngine {
 
     public File lastBackup() { return lastBackup; }
 
+    /** 저장용 기본 파일명. */
+    public String originalFileName() { return "t_Connectivity.orig"; }
+
+    /**
+     * 원본 Connectivity 파일을 헤드유닛에서 받아 바이트로 돌려준다(저장 위치는 UI 가 고른다).
+     * 차량 내부 백업(.orig)이 있으면 그걸, 없고 현재 파일이 원본 상태면 라이브 파일을 쓴다.
+     * 둘 다 아니면(백업 없음 + 이미 패치/변경됨) 저장하지 않고 중단한다.
+     */
+    public byte[] fetchOriginal() throws Exception {
+        HuShell s = need();
+        long lo = s.size(ORIG);
+        if (lo > 0) {
+            byte[] d = s.download(ORIG, lo, prog("원본 백업(.orig) 받는 중"));
+            Analysis a = SafetyPatch.analyze(d);
+            if (a.state != State.ORIGINAL)
+                throw new Abort("차량의 .orig 가 원본 패턴이 아닙니다(이전 펌웨어 백업일 수 있음). 저장하지 않습니다.");
+            ui.log(String.format("차량 백업 원본(.orig) %,d 바이트 — 저장 준비됨", lo));
+            return d;
+        }
+        long ll = s.size(LIVE);
+        if (ll <= 0) throw new Abort(LIVE + " 이 없습니다. NBT EVO omap 쉘이 맞는지 확인해 주세요.");
+        byte[] d = s.download(LIVE, ll, prog("Connectivity 받는 중"));
+        Analysis a = SafetyPatch.analyze(d);
+        if (a.state != State.ORIGINAL)
+            throw new Abort("차량 내부에 원본 백업(.orig)이 없고 현재 파일은 이미 패치/변경된 상태라 원본을 저장할 수 없습니다. "
+                    + "먼저 '원본 복원(.orig)'으로 되돌릴 수 있는지 확인하세요.");
+        ui.log(String.format("현재 Connectivity 가 원본 상태 — %,d 바이트, 저장 준비됨", ll));
+        return d;
+    }
+
     private HuShell need() throws Abort {
         if (sh == null || !sh.alive()) throw new Abort("헤드유닛에 연결되어 있지 않습니다.");
         return sh;

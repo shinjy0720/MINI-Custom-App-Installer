@@ -1230,9 +1230,27 @@ public class DesktopMain {
         grid.add(button("상태 확인", BTN, e -> safetyRun("안심주행 상태", () -> safety().status())));
         grid.add(button("재부팅", BTN, e -> safetyRun("안심주행 재부팅", () -> safety().rebootViaSsh(false))));
         grid.add(button("원본 복원(.orig)", WARN, e -> safetyRun("안심주행 복원", () -> safety().restoreFromOrig())));
-        grid.add(Box.createGlue());   // 빈 칸(6번째) — 정렬 유지
+        grid.add(button("원본파일 저장", ACCENT, e -> onSafetySaveOrig()));
         grid.setMaximumSize(new Dimension(560, 96));
         root.add(grid);
+        root.add(sub("'원본파일 저장'은 차량의 원본 Connectivity(백업 .orig, 없으면 원본 상태의 라이브 파일)를 원하는 위치에 저장합니다 — 만일을 대비한 개인 백업용."));
+    }
+
+    /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
+    private void onSafetySaveOrig() {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("원본 파일 저장 위치 선택");
+        fc.setSelectedFile(new File(safety().originalFileName()));
+        if (fc.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        final File dest = fc.getSelectedFile();
+        safety().attach(hu);
+        bg("안심주행 원본 저장", () -> {
+            byte[] d = safety().fetchOriginal();
+            java.nio.file.Files.write(dest.toPath(), d);
+            log("· 원본 저장 완료: " + dest.getAbsolutePath() + String.format(" (%,d 바이트)", d.length));
+        });
     }
 
     /** 전문가용 안심주행 버튼 공통: 연결 확인 후 엔진에 붙여 백그라운드 실행. */

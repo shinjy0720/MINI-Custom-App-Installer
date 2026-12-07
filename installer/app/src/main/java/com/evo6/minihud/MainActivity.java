@@ -1325,6 +1325,39 @@ public class MainActivity extends Activity {
         root.addView(button("상태 확인", CARD2, v -> safetyRun("안심주행 상태", () -> safety().status())));
         root.addView(button("재부팅", CARD2, v -> safetyRun("안심주행 재부팅", () -> safety().rebootViaSsh(false))));
         root.addView(button("원본 복원(.orig)", WARN, v -> safetyRun("안심주행 복원", () -> safety().restoreFromOrig())));
+        root.addView(button("원본파일 저장", ACCENT, v -> onSafetySaveOrig()));
+        root.addView(sub("'원본파일 저장'은 차량의 원본 Connectivity(백업 .orig, 없으면 원본 상태의 라이브 파일)를 원하는 위치에 저장합니다 — 개인 백업용."));
+    }
+
+    private static final int REQ_SAVE_ORIG = 4701;
+
+    /** 원본 파일을 원하는 위치에 저장(SAF 문서 생성 → 받은 뒤 그 위치에 기록). */
+    private void onSafetySaveOrig() {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }
+        android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        it.setType("application/octet-stream");
+        it.putExtra(android.content.Intent.EXTRA_TITLE, safety().originalFileName());
+        try { startActivityForResult(it, REQ_SAVE_ORIG); }
+        catch (Exception e) { log("· 저장 위치 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_SAVE_ORIG || res != RESULT_OK || data == null || data.getData() == null) return;
+        final android.net.Uri uri = data.getData();
+        if (hu == null || !hu.alive()) { log("· 연결이 끊겼습니다. 다시 연결 후 시도하세요."); return; }
+        safety().attach(hu);
+        bg("안심주행 원본 저장", () -> {
+            byte[] d = safety().fetchOriginal();
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                if (os == null) throw new java.io.IOException("저장 위치에 쓸 수 없습니다.");
+                os.write(d);
+            }
+            log("· 원본 저장 완료 (" + String.format("%,d", d.length) + " 바이트)");
+        });
     }
 
     private void safetyRun(String what, Task t) {
