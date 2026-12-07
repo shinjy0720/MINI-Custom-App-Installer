@@ -4,13 +4,14 @@ name: Build Android Auto HUD (EntryNav2) -> release
 # "aahud-<짧은sha>" 릴리스로 발행한다. 소스는 이 저장소(tools/aahud) 것이라 업스트림 클론이 없다.
 #
 #   mini-aahud-payload-<sha>.zip
-#     aahud/bin/aa-hud-shim.so      (entry-aad 에 LD_PRELOAD)
-#     aahud/entry-aad.wrapper       (/opt/aa/entry-aad 자리에 들어갈 래퍼)
-#     aahud/LICENSE  aahud/NOTICE.txt  aahud/VERSION.txt
+#     aahud/bin/aa-hud-shim.so      (우리 자작: entry-aad 에 LD_PRELOAD)
+#     aahud/bin/hud_bridge          (cerary 렌더러: iAP2 RGD -> 광학 MOST HUD, 자체완결 설치용 동봉)
+#     aahud/systemd/hud-bridge*.service, aahud/entry-aad.wrapper
+#     aahud/LICENSE  aahud/LICENSE.cerary  aahud/NOTICE.txt  aahud/VERSION.txt
 #   SHA256SUMS.txt
 #
-# 설치는 앱의 "EntryNav2 Android Auto HUD" 탭에서: (CarPlay HUD 먼저 설치) -> 설치 -> 검증 -> 복구.
-# 전제: cerary hud_bridge(= "EntryNav2 CarPlay HUD" 탭)가 설치돼 렌더러로 돌고 있어야 한다.
+# 설치는 앱의 "EntryNav2 Android Auto HUD" 탭에서: 설치 -> 검증 -> 복구. CarPlay HUD 선설치 불필요
+# (렌더러 hud_bridge 를 이 payload 가 함께 설치). cerary 코어는 수정 없이 크로스컴파일만 재포장.
 
 on:
   workflow_dispatch:
@@ -51,12 +52,22 @@ jobs:
           echo "zip=mini-aahud-payload-$SHA.zip" >> "$GITHUB_OUTPUT"
           echo "installer $GITHUB_REPOSITORY @ $SHA  ->  $OUT"
 
+      - name: Clone cerary (렌더러 hud_bridge 소스)
+        id: cerary
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF=409bd08b0ccb0eb5fa7f68a33b1d46145b189d7b
+          git clone https://github.com/cerary/mini-entrynav2-carplay-hud cerary-src
+          git -C cerary-src checkout "$REF"
+          echo "sha=$(git -C cerary-src rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build (ARM cross)
         shell: bash
         run: |
           set -euo pipefail
           rm -rf dist && mkdir -p dist
-          bash tools/aahud/build-aahud.sh "$PWD/dist"
+          bash tools/aahud/build-aahud.sh "$PWD/dist" "$PWD/cerary-src"
 
       - name: Package
         id: pkg
@@ -70,12 +81,13 @@ jobs:
           printf '%s\n' "$OUT" > dist/aahud/VERSION.txt
           cp LICENSE dist/aahud/LICENSE 2>/dev/null || echo "PolyForm Noncommercial 1.0.0" > dist/aahud/LICENSE
           cat > dist/aahud/NOTICE.txt <<EOF
-          EntryNav2 Android Auto -> 윈드실드 HUD 브리지 shim (미니 커스텀 자작 코드).
-          윈드실드 렌더링은 cerary/mini-entrynav2-carplay-hud (hud_bridge) 를 재사용합니다
-          — 그쪽 Required Notice/라이선스는 "EntryNav2 CarPlay HUD" payload 에 포함됩니다.
-          Android Auto 서비스(entry-aad) 는 Jiraiya43/EntryNav2-Android-Auto 이며 수정하지 않고
-          LD_PRELOAD 로만 붙습니다. 어떤 OEM/상류 바이너리도 포함하지 않습니다.
-          PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+          EntryNav2 Android Auto -> 윈드실드 HUD 브리지 (미니 커스텀).
+          · aa-hud-shim.so : 미니 커스텀 자작 코드. entry-aad 에 LD_PRELOAD(수정 없음).
+          · hud_bridge : 윈드실드 렌더러. Required Notice: CarPlay->OEM MOST HUD core (c) 2026 cerary
+            (https://github.com/cerary/mini-entrynav2-carplay-hud @ ${{ steps.cerary.outputs.sha }}).
+            수정 없이 ARM 크로스컴파일만 재포장. OEM 라이브러리(libvmost*)는 미포함(실행 시 /usr/local/lib).
+          · Android Auto 서비스(entry-aad) : Jiraiya43/EntryNav2-Android-Auto. 수정 없이 LD_PRELOAD 로만 연동.
+          모두 PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
           EOF
           ( cd dist && zip -r -q "$ZIP" aahud && sha256sum "$ZIP" | tee SHA256SUMS.txt )
           ls -la dist/aahud/bin
@@ -89,13 +101,13 @@ jobs:
           make_latest: false
           body: |
             EntryNav2 에서 **Android Auto 턴바이턴 길안내를 윈드실드 HUD** 에 띄우는 브리지(미니 커스텀)입니다.
-            entry-aad(Jiraiya43)가 이미 디코드하는 AA 길안내(SOME/IP 0xB006)를 가로채 cerary HUD 가 읽는
-            iAP2 RGD 로 바꿔 /tmp/carplay_rgd.sock 으로 보냅니다. 윈드실드 렌더링은 **"EntryNav2 CarPlay HUD"
-            (cerary hud_bridge)** 를 재사용하므로, 그 기능을 먼저 설치해야 합니다.
+            entry-aad(Jiraiya43)가 이미 디코드하는 AA 길안내(SOME/IP 0xB006)를 가로채 iAP2 RGD 로 바꿔
+            윈드실드 렌더러(cerary hud_bridge)로 보냅니다. **렌더러 hud_bridge 를 함께 설치하므로 CarPlay HUD
+            선설치는 필요 없습니다**(이미 설치돼 있으면 그대로 재사용).
 
             ⚠️ 시험 단계: 0xB006 그래프 해독은 실차 캡처로 보정이 필요합니다(앱에서 '캡처' 켜고 샘플 수집).
             설치는 /opt/aa/entry-aad 를 래퍼로 교체(원본은 entry-aad.orig 보관) — '복구'로 완전히 되돌립니다.
-            전제: 광학 HUD 하드웨어, root SSH, 동작하는 Android Auto, CarPlay HUD(렌더러) 설치됨.
+            전제: 광학 HUD 하드웨어, root SSH, 동작하는 Android Auto.
 
             PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
           files: |

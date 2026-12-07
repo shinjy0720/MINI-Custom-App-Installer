@@ -29,6 +29,13 @@ public final class AahudInstallEngine {
     private static final String MARKER = AA + "/.aahud-installed";
     private static final String VERNOTE = AA + "/.aahud-version";
 
+    private static final String LIB = "/usr/local/lib";
+    private static final String PORT = "/opt/hud-port";                     // 렌더러(hud_bridge) 위치(cphud 와 공용)
+    private static final String BRIDGE = PORT + "/hud_bridge";
+    private static final String BRIDGE_UNIT = "/etc/systemd/system/hud-bridge.service";
+    private static final String CPHUD_MANIFEST = PORT + "/.installed-by-mini";  // CarPlay HUD(cphud)가 설치한 표식
+    private static final String RENDERER_OURS = PORT + "/.aahud-renderer";      // 렌더러를 우리가 설치한 표식
+
     private static final String DATA = "/var/local/data/AA";
     private static final String OFF = DATA + "/aa-hud-off";
     private static final String CAP = DATA + "/aa-hud-capture";
@@ -57,27 +64,26 @@ public final class AahudInstallEngine {
 
     // ------------------------------------------------------------------ 차량 확인
 
-    /** EntryNav2(리눅스) + entry-aad + cerary HUD 렌더러 전제 확인. */
+    /** EntryNav2(리눅스) + entry-aad + OEM 라이브러리(렌더러 실행용) 확인. 렌더러는 이 payload 가 함께 설치하므로 선설치 불필요. */
     public void checkUnit() throws IOException {
         String t = text(run("uname -s; "
                 + "test -x " + ENTRY + " && echo @entry; "
                 + "test -x " + ORIG + " && echo @orig; "
-                + "test -x /opt/hud-port/hud_bridge && echo @hudpersist; "
-                + "test -x /tmp/hud_bridge && echo @hudram; "
+                + "test -e " + LIB + "/libvmostclient.so.1 && echo @vmostclient; "
+                + "test -e " + LIB + "/libvmost.so.1 && echo @vmost; "
+                + "test -x " + BRIDGE + " && echo @bridge; "
                 + "pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; "
                 + "command -v systemctl >/dev/null && echo @systemctl"));
         String[] ln = t.split("\n");
         if (ln.length == 0 || !ln[0].trim().equals("Linux"))
             throw new IOException("EntryNav2(리눅스) 헤드유닛이 아닙니다 (uname: " + (ln.length > 0 ? ln[0].trim() : "?")
                     + "). 이 기능은 EntryNav2 전용입니다.");
+        if (!t.contains("@systemctl")) throw new IOException("systemd(systemctl)가 없습니다 — 지원하지 않는 헤드유닛입니다.");
         if (!t.contains("@entry") && !t.contains("@orig"))
             throw new IOException(ENTRY + " 가 없습니다 — 먼저 'EntryNav2 AA'(Android Auto)를 설치하세요.");
-        boolean renderer = t.contains("@hudpersist") || t.contains("@hudram") || t.contains("@hudrun");
-        if (!renderer)
-            throw new IOException("윈드실드 렌더러(cerary hud_bridge)가 없습니다 — 먼저 'EntryNav2 CarPlay HUD' 탭에서 설치하세요. "
-                    + "AA HUD 는 그 위에 얹혀 같은 HUD 로 그립니다.");
-        say("시스템: Linux · entry-aad 있음 · CarPlay HUD 렌더러 "
-                + (t.contains("@hudrun") ? "동작 중" : t.contains("@hudpersist") ? "영구 설치됨" : "RAM 설치됨"));
+        if (!t.contains("@vmostclient") || !t.contains("@vmost"))
+            throw new IOException("OEM 라이브러리(" + LIB + "/libvmost*.so.1)가 없습니다 — 광학 HUD 렌더러가 실행 시 이 라이브러리를 씁니다. EntryNav2 가 아니거나 구성이 달라 설치할 수 없습니다.");
+        say("시스템: Linux · entry-aad 있음 · 렌더러 " + (t.contains("@hudrun") ? "동작 중" : t.contains("@bridge") ? "설치됨(미동작)" : "없음 → 이 설치가 함께 올립니다"));
     }
 
     private boolean isWrapperInstalled() throws IOException {
@@ -96,11 +102,11 @@ public final class AahudInstallEngine {
 
     // ------------------------------------------------------------------ 설치
 
-    /** 래퍼 설치: /opt/aa 를 잠깐 쓰기 가능으로 → 원본 보관 → shim·래퍼 설치 → 읽기 전용. */
+    /** 자체완결 설치: 렌더러(hud_bridge) + shim 래퍼를 함께 올린다. /opt 를 잠깐 쓰기 가능으로. */
     public boolean install(AahudPayload p) throws IOException {
         checkUnit();
         boolean reinstall = isWrapperInstalled();
-        say(reinstall ? "다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…" : "설치: /opt/aa/entry-aad 를 래퍼로 교체합니다…");
+        say(reinstall ? "다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…" : "설치: 렌더러와 shim 래퍼를 함께 올립니다…");
 
         say("  루트를 잠깐 쓰기 가능으로…");
         if (!ok("mount -o remount,rw / 2>/dev/null || mount -o remount,rw " + AA))
@@ -108,6 +114,19 @@ public final class AahudInstallEngine {
 
         boolean failed = false; String err = "";
         try {
+            // 0) 렌더러(hud_bridge) — 없으면 함께 설치(CarPlay HUD 선설치 불필요). 이미 있으면 재사용.
+            boolean bridgePresent = ok("test -x " + BRIDGE);
+            boolean cphudOwns = ok("test -f " + CPHUD_MANIFEST);
+            if (bridgePresent) {
+                say("  렌더러(hud_bridge)가 이미 있습니다 — 그대로 재사용합니다" + (cphudOwns ? " (CarPlay HUD 설치본)." : "."));
+            } else {
+                say("  렌더러(hud_bridge)를 함께 설치합니다…");
+                if (!ok("mkdir -p " + PORT)) throw new IOException(PORT + " 생성 실패.");
+                putBin(p.hudBridge, BRIDGE);
+                if (!ok("chmod 0755 " + q(BRIDGE))) throw new IOException("렌더러 실행 권한 설정 실패.");
+                putText(p.bridgeUnitPersist, BRIDGE_UNIT);
+                putText("installed by MINI AA HUD\n", RENDERER_OURS);
+            }
             if (!reinstall) {
                 // 현재 entry-aad 가 진짜 바이너리(ELF)인지 확인 후 orig 로 이동(래퍼를 orig 로 덮지 않도록)
                 boolean curIsElf = ok("head -c4 " + q(ENTRY) + " 2>/dev/null | grep -q ELF");
@@ -132,12 +151,14 @@ public final class AahudInstallEngine {
         if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
         if (failed) { say("  설치 중 오류 — 복구를 시도합니다: " + err); try { uninstall(); } catch (IOException ignore) {} throw new IOException("설치 실패(되돌림): " + err); }
 
-        say("  Android Auto 서비스를 재시작합니다(다음 실행부터 래퍼 적용)…");
+        say("  렌더러(hud_bridge)를 켜고 Android Auto 서비스를 재시작합니다…");
+        run("systemctl daemon-reload");
+        run("systemctl enable hud-bridge.service 2>/dev/null; true");
+        run("systemctl restart hud-bridge.service 2>/dev/null; true");
         run("pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
         rm(SHIMLOG);
         say("설치 완료 (버전 " + p.version + "). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.");
-        say("안 보이면: ① CarPlay HUD 가 돌고 있는지 ② 아래 '검증'/'캡처'로 확인하세요.");
-        say("끄기: '복구'(완전 제거) 또는 " + OFF + " 파일 하나로 임시 비활성.");
+        say("안 보이면 '검증'/'캡처'로 확인하세요. 끄기: '복구'(완전 제거) 또는 " + OFF + " 파일 하나로 임시 비활성.");
         return true;
     }
 
@@ -163,12 +184,12 @@ public final class AahudInstallEngine {
         say("검증:");
         say("  래퍼 설치: " + (v.wrapper ? "예" : "아니오"));
         say("  shim 주입(entry-aad): " + (v.shimLoaded ? "확인(active)" : "미확인 — AA 를 한 번 실행했는지 보세요"));
-        say("  CarPlay HUD 렌더러: " + (v.rendererUp ? "동작 중" : "멈춤 — 먼저 그 기능을 켜세요"));
+        say("  렌더러(hud_bridge): " + (v.rendererUp ? "동작 중" : "멈춤"));
         say("  길안내 소켓(" + RGD_SOCK + "): " + (v.rgdSock ? "준비됨" : "없음"));
 
         if (!v.wrapper) v.notes.add("래퍼가 설치되지 않았습니다 — '설치'를 먼저 하세요.");
         if (!v.shimLoaded) v.notes.add("shim 이 아직 안 붙었습니다 — 폰에서 Android Auto 를 한 번 연결하면 entry-aad 가 새로 떠 붙습니다.");
-        if (!v.rendererUp) v.notes.add("CarPlay HUD(hud_bridge)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 켜세요.");
+        if (!v.rendererUp) v.notes.add("렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
         v.ok = v.wrapper && v.shimLoaded && v.rendererUp;
         say(v.ok ? "검증 통과: 경로가 연결됐습니다. 길안내가 HUD 에 안 뜨면 '캡처'로 샘플을 모아 주세요(그래프 해독 보정용)."
                 : "검증 미통과: " + String.join(" / ", v.notes));
@@ -218,6 +239,16 @@ public final class AahudInstallEngine {
                 say("  보관된 원본이 없습니다 — 래퍼만 정리합니다(이미 순정일 수 있음).");
             }
             run("rm -f " + q(SHIM) + " " + q(MARKER) + " " + q(VERNOTE) + " 2>/dev/null; true");
+            // 렌더러: 우리가 설치했고(RENDERER_OURS) CarPlay HUD(cphud)가 쓰지 않을 때만 함께 제거
+            boolean ours = ok("test -f " + RENDERER_OURS);
+            boolean cphudOwns = ok("test -f " + CPHUD_MANIFEST);
+            if (ours && !cphudOwns) {
+                say("  함께 설치했던 렌더러(hud_bridge)도 정리합니다…");
+                run("systemctl stop hud-bridge.service 2>/dev/null; systemctl disable hud-bridge.service 2>/dev/null; true");
+                run("rm -f " + q(BRIDGE_UNIT) + " " + q(BRIDGE) + " " + q(RENDERER_OURS) + " 2>/dev/null; rmdir " + PORT + " 2>/dev/null; true");
+            } else if (cphudOwns) {
+                say("  렌더러는 CarPlay HUD 설치본이라 그대로 둡니다.");
+            }
         } catch (IOException ex) { failed = true; e = ex.getMessage(); }
         HuShell.Result ro = run("sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro " + AA + " || echo '@ro-failed'");
         if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
@@ -242,7 +273,7 @@ public final class AahudInstallEngine {
         b.append("EntryNav2 AA HUD: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
         if (wrap && off) b.append("임시 비활성: 예(" + OFF + " 있음)\n");
         b.append("shim 주입: ").append(ok("grep -q active " + SHIMLOG + " 2>/dev/null") ? "확인" : "미확인(AA 실행 필요)").append('\n');
-        b.append("CarPlay HUD 렌더러: ").append(renderer ? "동작 중" : "멈춤").append('\n');
+        b.append("렌더러(hud_bridge): ").append(renderer ? "동작 중" : "멈춤").append('\n');
         b.append("길안내 소켓: ").append(ok("test -S " + RGD_SOCK) ? "준비됨" : "없음").append('\n');
         b.append("그래프 캡처: ").append(cap ? "켜짐" : "꺼짐");
         return b.toString();

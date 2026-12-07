@@ -463,7 +463,7 @@ public class MainActivity extends Activity {
     private static final String SUB_NBT = "구형 BMW NBT(2013–2016)에 유선 Android Auto · CarPlay(JayJay3071)를 설치합니다. NBT Evo 미지원.";
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
-    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 'EntryNav2 CarPlay HUD'(렌더러)를 먼저 설치해야 합니다. 시험 단계.";
+    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 렌더러를 함께 설치하므로 이 탭만으로 끝납니다(CarPlay HUD 선설치 불필요). 시험 단계.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
 
     // 탭마다 연결 방법
@@ -1768,7 +1768,7 @@ public class MainActivity extends Activity {
         LinearLayout c1 = card();
         c1.addView(sectionLabel("EntryNav2 Android Auto HUD (미니 커스텀)"));
         c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·차선을 EntryNav2 윈드실드 HUD 에 띄웁니다. "
-                + "entry-aad(Jiraiya43)가 이미 뽑아내는 길안내를 가로채, 'EntryNav2 CarPlay HUD'(cerary) 렌더러로 그립니다 — 먼저 CarPlay HUD 를 설치해 두세요."));
+                + "entry-aad(Jiraiya43)가 이미 뽑아내는 길안내를 가로채, 윈드실드 렌더러(cerary hud_bridge)로 그립니다. 렌더러를 함께 설치하므로 CarPlay HUD 선설치는 필요 없습니다."));
         aahudReleaseSpinner = new Spinner(this);
         setReleaseNames(aahudReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(aahudReleaseSpinner);
@@ -1786,7 +1786,7 @@ public class MainActivity extends Activity {
         c2.addView(btnAhInstall);
         c2.addView(btnAhVerify);
         c2.addView(btnAhStatus);
-        c2.addView(sub("'설치'는 /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. "
+        c2.addView(sub("'설치'는 렌더러(hud_bridge)를 올리고, /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. "
                 + "폰에서 Android Auto 를 다시 연결하면 적용됩니다."));
         aahudPane.addView(c2);
 
@@ -1805,7 +1805,7 @@ public class MainActivity extends Activity {
 
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
-        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)와 CarPlay HUD(cerary) 렌더러가 있어야 합니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
+        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)가 있어야 하며 렌더러(hud_bridge)는 이 설치가 함께 올립니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
         c4.addView(sub("· entry-aad 는 수정하지 않고 LD_PRELOAD 로만 붙습니다(상류 read-only). shim 은 미니 커스텀 자작 코드이며 OEM/상류 바이너리를 포함하지 않습니다."));
         c4.addView(sub("· 크레딧: 윈드실드 렌더러 (c) 2026 cerary · Android Auto 서비스 Jiraiya43/EntryNav2-Android-Auto · 모두 PolyForm Noncommercial 1.0.0 (무료·판매 금지)."));
         aahudPane.addView(c4);

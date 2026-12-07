@@ -20,14 +20,20 @@ import java.nio.file.Files;
 public final class AahudPayload {
 
     public static final String SHIM = "aa-hud-shim.so";
+    public static final String HUD_BRIDGE = "hud_bridge";   // cerary 렌더러(동봉, 자체완결 설치용)
 
-    public final String version;     // VERSION.txt (예: aahud-abc1234)
-    public final String notice;      // NOTICE.txt
-    public final byte[] shim;        // aa-hud-shim.so (32비트 ARM)
-    public final String wrapper;     // entry-aad.wrapper (sh 스크립트)
+    public final String version;         // VERSION.txt (예: aahud-abc1234)
+    public final String notice;          // NOTICE.txt
+    public final byte[] shim;            // aa-hud-shim.so (32비트 ARM)
+    public final byte[] hudBridge;       // hud_bridge (32비트 ARM) — 렌더러
+    public final String wrapper;         // entry-aad.wrapper (sh 스크립트)
+    public final String bridgeUnitRam;     // hud-bridge.service (/tmp 실행)
+    public final String bridgeUnitPersist; // hud-bridge-persist.service (/opt/hud-port 실행)
 
-    private AahudPayload(String version, String notice, byte[] shim, String wrapper) {
-        this.version = version; this.notice = notice; this.shim = shim; this.wrapper = wrapper;
+    private AahudPayload(String version, String notice, byte[] shim, byte[] hudBridge, String wrapper,
+                         String bridgeUnitRam, String bridgeUnitPersist) {
+        this.version = version; this.notice = notice; this.shim = shim; this.hudBridge = hudBridge;
+        this.wrapper = wrapper; this.bridgeUnitRam = bridgeUnitRam; this.bridgeUnitPersist = bridgeUnitPersist;
     }
 
     private static File dir(Ota.Release r, File cacheRoot) { return new File(cacheRoot, "AAHUD_" + AaPayload.safe(r.tag)); }
@@ -58,10 +64,21 @@ public final class AahudPayload {
     static AahudPayload load(File unzipRoot, Ota.Log log) throws IOException {
         File aa = findAahudDir(unzipRoot);
         if (aa == null) throw new IOException("payload 에 aahud/ 폴더가 없습니다.");
-        File shimFile = new File(new File(aa, "bin"), SHIM);
+        File binDir = new File(aa, "bin");
+        File shimFile = new File(binDir, SHIM);
         if (!shimFile.isFile()) throw new IOException("설치 파일이 없습니다: bin/" + SHIM);
         byte[] shim = Files.readAllBytes(shimFile.toPath());
         checkArmElf(SHIM, shim);
+
+        File bridgeFile = new File(binDir, HUD_BRIDGE);
+        if (!bridgeFile.isFile()) throw new IOException("렌더러가 없습니다: bin/" + HUD_BRIDGE + " (자체완결 설치 불가 payload).");
+        byte[] hudBridge = Files.readAllBytes(bridgeFile.toPath());
+        checkArmElf(HUD_BRIDGE, hudBridge);
+
+        File sysDir = new File(aa, "systemd");
+        String unitRam = readText(new File(sysDir, "hud-bridge.service"), "");
+        String unitPersist = readText(new File(sysDir, "hud-bridge-persist.service"), "");
+        if (unitRam.isEmpty() || unitPersist.isEmpty()) throw new IOException("systemd 유닛(hud-bridge*.service)이 없습니다.");
 
         File wrapFile = new File(aa, "entry-aad.wrapper");
         if (!wrapFile.isFile()) throw new IOException("래퍼가 없습니다: entry-aad.wrapper");
@@ -70,8 +87,8 @@ public final class AahudPayload {
 
         String ver = readText(new File(aa, "VERSION.txt"), "aahud");
         String notice = readText(new File(aa, "NOTICE.txt"), "");
-        say(log, "EntryNav2 AA HUD " + ver + ": shim(32비트 ARM 확인) + 래퍼 확인");
-        return new AahudPayload(ver, notice, shim, wrapper);
+        say(log, "EntryNav2 AA HUD " + ver + ": shim + 렌더러(hud_bridge) 32비트 ARM 확인 + 유닛 2개 + 래퍼");
+        return new AahudPayload(ver, notice, shim, hudBridge, wrapper, unitRam, unitPersist);
     }
 
     private static File findAahudDir(File root) {

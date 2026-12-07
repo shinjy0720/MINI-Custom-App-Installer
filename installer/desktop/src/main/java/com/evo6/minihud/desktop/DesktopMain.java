@@ -1779,7 +1779,7 @@ public class DesktopMain {
 
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
-    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 'EntryNav2 CarPlay HUD'(렌더러)를 먼저 설치해야 하며, 그 위에 얹힙니다. 시험 단계.";
+    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 렌더러(hud_bridge)를 함께 설치하므로 이 탭만으로 끝납니다(CarPlay HUD 선설치 불필요). 시험 단계.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
     private static final String CONN_EVO = "연결 방법 (NBT Evo · iDrive6): 유선 ENET 케이블(고정 IP 169.254.199.99) 또는 무선 Wi-Fi OBD. "
             + "아이디는 root 로 자동 접속됩니다. IP는 비워두면 자동으로 찾습니다.";
@@ -2072,8 +2072,8 @@ public class DesktopMain {
     private void buildAaHudPane(JPanel root) {
         root.add(section("EntryNav2 Android Auto HUD (미니 커스텀)"));
         root.add(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·차선을 EntryNav2 윈드실드 HUD 에 띄웁니다. "
-                + "entry-aad(Jiraiya43)가 이미 뽑아내는 길안내를 가로채, 'EntryNav2 CarPlay HUD'(cerary) 렌더러로 그립니다. "
-                + "그래서 먼저 CarPlay HUD 를 설치해 두어야 합니다. '릴리스 불러오기'로 버전을 받고 고르세요."));
+                + "entry-aad(Jiraiya43)가 이미 뽑아내는 길안내를 가로채, 윈드실드 렌더러(cerary hud_bridge)로 그립니다. "
+                + "렌더러를 이 설치가 함께 올리므로 CarPlay HUD 선설치는 필요 없습니다(이미 있으면 재사용). '릴리스 불러오기'로 버전을 받고 고르세요."));
         JPanel relRow = row();
         aahudReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         aahudReleaseCombo.setMaximumSize(new Dimension(420, 36));
@@ -2096,8 +2096,8 @@ public class DesktopMain {
         a1.add(btnAhInstall); a1.add(btnAhVerify); a1.add(btnAhStatus);
         a1.add(Box.createHorizontalGlue());
         root.add(a1);
-        root.add(sub("'설치'는 /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. "
-                + "폰에서 Android Auto 를 다시 연결하면 적용됩니다. '복구'로 원본을 되돌리면 완전히 원상복구됩니다."));
+        root.add(sub("'설치'는 렌더러(hud_bridge)를 올리고, /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. "
+                + "폰에서 Android Auto 를 다시 연결하면 적용됩니다. '복구'로 원본을 되돌리면 완전히 원상복구됩니다(렌더러도 우리가 올린 경우 함께 정리)."));
 
         root.add(section("② 그래프 캡처 (실차 보정용)"));
         JPanel a2 = row();
@@ -2109,7 +2109,7 @@ public class DesktopMain {
         a2.add(Box.createHorizontalGlue());
         root.add(a2);
         root.add(sub("아직 시험 단계입니다: HUD 에 길안내가 안 뜨면 '캡처 켜기' 후 길안내를 2~3분 돌리고 '캡처 가져오기'로 샘플을 모아 개발자에게 전달하면 "
-                + "0xB006 그래프 해독을 맞춥니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto · CarPlay HUD(렌더러) 설치됨."));
+                + "0xB006 그래프 해독을 맞춥니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto (렌더러는 이 설치가 함께 올립니다)."));
 
         root.add(section("알아둘 것"));
         root.add(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)와 CarPlay HUD(cerary) 렌더러가 있어야 합니다."));
