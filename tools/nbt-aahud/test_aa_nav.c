@@ -1,0 +1,59 @@
+/* Host unit test for aa_nav.h: hand-encode channel-10 protobuf bodies, parse, assert the fields. */
+#include "aa_nav.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct { uint8_t b[512]; size_t n; } buf;
+static void vput(buf* o, uint64_t v) { do { uint8_t c = v & 0x7f; v >>= 7; if (v) c |= 0x80; o->b[o->n++] = c; } while (v); }
+static void key(buf* o, int field, int wire) { vput(o, ((uint64_t)field << 3) | (uint64_t)wire); }
+static void vfield(buf* o, int field, uint64_t v) { key(o, field, 0); vput(o, v); }
+static void ld(buf* o, int field, const uint8_t* s, size_t n) { key(o, field, 2); vput(o, n); memcpy(o->b + o->n, s, n); o->n += n; }
+static void sfield(buf* o, int field, const char* s) { ld(o, field, (const uint8_t*)s, strlen(s)); }
+
+int main(void) {
+    aa_nav_t o; memset(&o, 0, sizeof o); o.active = -1;
+
+    /* 0x8003 status = 1 (ACTIVE) */
+    { buf m; m.n = 0; vfield(&m, 1, 1); aa_nav_feed(&o, 0x8003, m.b, m.n); }
+
+    /* 0x8006 NavigationState: steps[0] = { maneuver{type=17}, road{name="Hauptstr"}, lane{dir[0]{shape=4,hl=1}} } */
+    {
+        buf mv; mv.n = 0; vfield(&mv, 1, 17);                         /* Maneuver.type */
+        buf rd; rd.n = 0; sfield(&rd, 1, "Hauptstr");                 /* Road.name */
+        buf dir; dir.n = 0; vfield(&dir, 1, 4); vfield(&dir, 2, 1);   /* LaneDirection{shape, is_highlighted} */
+        buf lane; lane.n = 0; ld(&lane, 1, dir.b, dir.n);            /* Lane.direction[0] */
+        buf step; step.n = 0;
+        ld(&step, 1, mv.b, mv.n);                                     /* Step.maneuver */
+        ld(&step, 2, rd.b, rd.n);                                     /* Step.road */
+        ld(&step, 3, lane.b, lane.n);                                 /* Step.lanes[0] */
+        buf st; st.n = 0; ld(&st, 1, step.b, step.n);                 /* NavigationState.steps[0] */
+        aa_nav_feed(&o, 0x8006, st.b, st.n);
+    }
+
+    /* 0x8007 NavigationCurrentPosition: step_distance{distance{meters=300, display_value="0.3", units=2}},
+       current_road{name="A5"} */
+    {
+        buf dist; dist.n = 0; vfield(&dist, 1, 300); sfield(&dist, 2, "0.3"); vfield(&dist, 3, 2);
+        buf sdm; sdm.n = 0; ld(&sdm, 1, dist.b, dist.n);             /* StepDistance.distance */
+        buf cr; cr.n = 0; sfield(&cr, 1, "A5");                      /* Road.name */
+        buf pos; pos.n = 0; ld(&pos, 1, sdm.b, sdm.n); ld(&pos, 3, cr.b, cr.n);
+        aa_nav_feed(&o, 0x8007, pos.b, pos.n);
+    }
+
+    assert(o.active == 1);
+    assert(o.have_maneuver && o.maneuver_type == 17);
+    assert(o.have_road_next && !strcmp(o.road_next, "Hauptstr"));
+    assert(o.have_dist && o.dist_m == 300 && o.dist_unit == 2 && !strcmp(o.dist_text, "0.3"));
+    assert(o.have_road_cur && !strcmp(o.road_cur, "A5"));
+    assert(o.n_lanes == 1 && o.lane[0].n == 1 && o.lane[0].dir[0].shape == 4 && o.lane[0].dir[0].highlighted == 1);
+
+    /* unknown id ignored; malformed body must not crash (truncated varint) */
+    aa_nav_feed(&o, 0x9999, (const uint8_t*)"\x08", 1);
+    { uint8_t bad[2] = { 0x08, 0xff }; aa_nav_t j; memset(&j, 0, sizeof j); aa_nav_feed(&j, 0x8003, bad, 2); }
+
+    printf("AA-NAV PARSER OK (maneuver=%d road_next=%s dist=%dm/%s u%d road_cur=%s lanes=%d shape=%d hl=%d)\n",
+           o.maneuver_type, o.road_next, o.dist_m, o.dist_text, o.dist_unit, o.road_cur,
+           o.n_lanes, o.lane[0].dir[0].shape, o.lane[0].dir[0].highlighted);
+    return 0;
+}

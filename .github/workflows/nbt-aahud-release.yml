@@ -1,0 +1,88 @@
+name: Build nbt-aahud release
+
+# Build libaahud.so (the Android-Auto-HUD shim) from source with clang+lld, freestanding for QNX ARMv7 — no QNX SDP,
+# no NBT-AAD rebuild. Package it with the wrapper + install script as mini-nbt-aahud-payload-*.zip.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "우리 버전 (예: 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nbt-aahud
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain (clang + lld + zip)
+        run: sudo apt-get update && sudo apt-get install -y clang lld zip binutils
+
+      - name: Build libaahud.so
+        shell: bash
+        run: |
+          set -euo pipefail
+          LLD=$(command -v ld.lld) tools/nbt-aahud/build-nbt-aahud.sh tools/nbt-aahud/out
+          file tools/nbt-aahud/out/libaahud.so
+          echo "== aeabi(variable division) check =="
+          if nm -u tools/nbt-aahud/out/libaahud.so | grep -iE 'aeabi.*div|__divsi|__udivsi'; then
+            echo "variable division found"; exit 1; fi
+          echo "== exported interposer =="
+          nm -D tools/nbt-aahud/out/libaahud.so | grep -i SSL_read
+
+      - name: Host self-tests (parser / tap / translator)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd tools/nbt-aahud
+          gcc -std=gnu99 -O2 test_aa_nav.c -o /tmp/t1 && /tmp/t1
+          gcc -std=gnu99 -O2 test_aa_tap.c -o /tmp/t2 && /tmp/t2
+          gcc -std=gnu99 -O2 test_aa_to_rg.c -o /tmp/t3 && /tmp/t3
+        continue-on-error: false
+
+      - name: Assemble payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ github.event.inputs.version }}"
+          rm -rf out && mkdir -p out/nbtaahud
+          cp tools/nbt-aahud/out/libaahud.so out/nbtaahud/
+          cp tools/nbt-aahud/wrapper/nbt-aad out/nbtaahud/nbt-aad
+          cp tools/nbt-aahud/install.sh out/nbtaahud/
+          cp tools/nbt-aahud/README.md out/nbtaahud/
+          printf 'V%s\n' "$VER" > out/nbtaahud/VERSION.txt
+          cat > out/nbtaahud/NOTICE.txt <<NOTICE
+          nbt-aahud $VER — Android Auto HUD shim for the MINI Custom App Installer.
+          libaahud.so is our own code (built freestanding with clang+lld). It attaches to the prebuilt NBT-AAD
+          daemon (nanaisu / Sq00ky, PolyForm Noncommercial) via LD_PRELOAD; NBT-AAD itself is not modified.
+          Not for sale.
+          NOTICE
+          cd out
+          need="libaahud.so nbt-aad install.sh README.md VERSION.txt NOTICE.txt"
+          for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
+          zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
+          sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt
+          ls -la
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER="${{ github.event.inputs.version }}"
+          TAG="nbt-aahud-V${VER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" \
+            "out/mini-nbt-aahud-payload-V${VER}.zip" "out/SHA256SUMS.txt" \
+            --title "nbt-aahud V${VER}" \
+            --notes "Android Auto HUD shim (libaahud.so) built from source with clang+lld. Independent of QNX SDP and of the NBT-AAD author's build. Experimental; needs on-car verification." \
+            --target "$GITHUB_SHA"

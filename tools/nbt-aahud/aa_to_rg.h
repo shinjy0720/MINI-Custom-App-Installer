@@ -1,0 +1,93 @@
+/* aa_to_rg.h - translate parsed AA guidance (aa_nav.h) into the carplay-advanced routeguidance record, so the
+ * existing, car-proven HUD renderer (hud.h, 6WA+6WB) draws Android Auto guidance UNCHANGED.
+ *
+ * The renderer reads a PPS-style "key::value" text record from /dev/shmem/carplaymenu-routeguidance (src/rghook.c
+ * publish(), src/hud.h). Its maneuver_type is an iAP2 RouteGuidanceManeuverType (src/hudshapes.h shapeOf); its
+ * dist units are iAP2 (0 km,1 mi,2 m,3 yd,4 ft). AA sends androidx Maneuver.TYPE_* and its own units, so we map.
+ *
+ * The AA->iAP2 maneuver map mirrors NBT-AAD's own authoritative, car-derived grouping (src/cluster/nav_msg.hpp
+ * kombiDirection) but emits iAP2 codes. Turn directions are exact; roundabouts fold to "enter" and destinations to
+ * "arrived" as a first cut (AA roundabout exit number / dest side are not carried here) -- VERIFY/TUNE ON CAR.
+ */
+#ifndef AA_TO_RG_H
+#define AA_TO_RG_H
+#include "aa_nav.h"
+#include <stddef.h>
+extern int snprintf(char*, size_t, const char*, ...);
+
+/* androidx Maneuver.TYPE_* -> iAP2 RouteGuidanceManeuverType (hudshapes.h). */
+static int aa_man_to_iap2(int t) {
+    switch (t) {
+        case 1:  return 11;   /* DEPART            -> start marker        */
+        case 7:  return 1;    /* TURN_NORMAL_LEFT  -> left                */
+        case 8:  return 2;    /* TURN_NORMAL_RIGHT -> right               */
+        case 5:  return 49;   /* TURN_SLIGHT_LEFT  -> slight left         */
+        case 6:  return 50;   /* TURN_SLIGHT_RIGHT -> slight right        */
+        case 9:  return 47;   /* TURN_SHARP_LEFT   -> sharp left          */
+        case 10: return 48;   /* TURN_SHARP_RIGHT  -> sharp right         */
+        case 11: case 12: return 4;        /* U_TURN_*       -> u-turn (side field) */
+        case 3:  case 25: return 13;       /* KEEP_LEFT / FORK_LEFT  -> fork left   */
+        case 4:  case 26: return 14;       /* KEEP_RIGHT / FORK_RIGHT-> fork right  */
+        case 13: case 15: case 17: case 19: case 27: return 9;   /* ON_RAMP_* / MERGE_LEFT  -> on-ramp/merge */
+        case 14: case 16: case 18: case 20: case 28: return 9;   /* ON_RAMP_* / MERGE_RIGHT -> on-ramp/merge */
+        case 21: case 23: return 22;       /* OFF_RAMP_*_LEFT  -> highway exit left  */
+        case 22: case 24: return 23;       /* OFF_RAMP_*_RIGHT -> highway exit right */
+        case 30: case 31: case 32: case 33: case 34: case 35:
+        case 43: case 44: case 45: case 46: return 6;    /* ROUNDABOUT_* -> roundabout enter (exit # not carried) */
+        case 39: case 41: return 24;       /* DESTINATION_LEFT  -> arrive left  (best-effort) */
+        case 40: case 42: return 25;       /* DESTINATION_RIGHT -> arrive right (best-effort) */
+        default: return 51;                /* NAME_CHANGE, STRAIGHT, FERRY, DESTINATION, unknown -> straight */
+    }
+}
+
+/* AA distance unit (aa display_units: 1 m,2/3 km,4/5 mi,6 ft,7 yd) -> iAP2 units (0 km,1 mi,2 m,3 yd,4 ft). */
+static int aa_unit_to_iap2(int u) {
+    switch (u) { case 1: return 2; case 2: case 3: return 0; case 4: case 5: return 1; case 6: return 4; case 7: return 3; default: return 0; }
+}
+static const char* aa_unit_label(int u) {
+    switch (u) { case 1: return "m"; case 2: case 3: return "km"; case 4: case 5: return "mi"; case 6: return "ft"; case 7: return "yd"; default: return ""; }
+}
+/* AA LaneDirection.Shape -> angle (deg, +right/-left) and the renderer's lane-status helper. */
+static int aa_lane_angle(int shape) {
+    switch (shape) { case 1: return 0; case 2: return -30; case 3: return 30; case 4: return -60; case 5: return 60;
+                     case 6: return -90; case 7: return 90; case 8: return -180; case 9: return 180; default: return 0; }
+}
+
+/* Build the routeguidance record text. Returns the length written (clamped to cap-1). */
+static int aa_to_rg_text(const aa_nav_t* o, char* b, size_t cap) {
+    int rs = (o->active == 1) ? 1 : (o->active == 3) ? 5 : 0;   /* iAP2 route state: 1 set, 5 rerouting */
+    int ms = o->have_maneuver ? 1 : 0;
+    int units = aa_unit_to_iap2(o->dist_unit);
+    char ds[32];
+    if (o->have_dist && o->dist_text[0]) snprintf(ds, sizeof ds, "%s %s", o->dist_text, aa_unit_label(o->dist_unit));
+    else ds[0] = 0;
+    int k = snprintf(b, cap,
+        "@routeguidance\nroute_state:n:%u\nmaneuver_state:n:%u\n"
+        "dist_to_maneuver:n:%u\ndist_to_maneuver_units:n:%u\ndist_to_maneuver_string::%s\n"
+        "distance_remaining:n:0\ndistance_remaining_string::\ncurrent_road::%s\ndestination::\nsource::androidauto\n",
+        (unsigned)rs, (unsigned)ms, (unsigned)(o->have_dist ? o->dist_m : 0), (unsigned)units, ds,
+        o->have_road_cur ? o->road_cur : "");
+    if (k < 0) { if (cap) b[0] = 0; return 0; }
+    if ((size_t)k >= cap) return (int)cap - 1;
+    if (o->have_maneuver) {
+        k += snprintf(b + k, cap - (size_t)k,
+            "maneuver_index:n:0\nmaneuver_type:n:%u\nmaneuver_exit_angle:n:0\nmaneuver_driving_side:n:0\n"
+            "maneuver_road::%s\nmaneuver_description::\nmaneuver_step_length:n:%u\n",
+            (unsigned)aa_man_to_iap2(o->maneuver_type), o->have_road_next ? o->road_next : "",
+            (unsigned)(o->have_dist ? o->dist_m : 0));
+    }
+    if (o->n_lanes > 0 && (size_t)k < cap) {
+        k += snprintf(b + k, cap - (size_t)k, "lane_guidance_index:n:0\nlane_guidance_showing:n:1\nlanes::");
+        for (int i = 0; i < o->n_lanes && (size_t)k + 24 < cap; i++) {
+            int pref = 0, j;
+            for (j = 0; j < o->lane[i].n; j++) if (o->lane[i].dir[j].highlighted) pref = 1;
+            k += snprintf(b + k, cap - (size_t)k, "%s%d/1000/", i ? ";" : "", pref ? 2 : 0);
+            for (j = 0; j < o->lane[i].n && (size_t)k + 8 < cap; j++)
+                k += snprintf(b + k, cap - (size_t)k, j ? ",%d" : "%d", aa_lane_angle(o->lane[i].dir[j].shape));
+        }
+        if ((size_t)k < cap) k += snprintf(b + k, cap - (size_t)k, "\n");
+    }
+    return k;
+}
+
+#endif /* AA_TO_RG_H */
