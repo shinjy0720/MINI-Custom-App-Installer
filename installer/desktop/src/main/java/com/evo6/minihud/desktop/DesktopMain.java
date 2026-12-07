@@ -1246,9 +1246,10 @@ public class DesktopMain {
 
     /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
     private void onEditLayout() {
-        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+        boolean connected = hu != null && hu.alive();
+        if (!connected && !testMode) { log("· 먼저 '상태확인'으로 연결하거나, 테스트 모드로 미리보기하세요."); return; }
         java.awt.Window w = SwingUtilities.getWindowAncestor(featPanes);
-        new HudLayoutDialog(w, hu, this::log).setVisible(true);
+        new HudLayoutDialog(w, connected ? hu : null, this::log).setVisible(true);  // 테스트 모드: 연결 없이 미리보기(null)
     }
 
     private void onSafetySaveOrig() {

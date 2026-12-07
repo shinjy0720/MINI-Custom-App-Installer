@@ -36,7 +36,7 @@ public final class HudLayoutDialog extends JDialog {
     private final JLabel selLabel = new JLabel();
 
     public HudLayoutDialog(Window owner, ShellExec hu, Consumer<String> logf) {
-        super(owner, "HUD 레이아웃 편집 (드래그)", ModalityType.MODELESS);
+        super(owner, hu == null ? "HUD 레이아웃 편집 (테스트 미리보기)" : "HUD 레이아웃 편집 (드래그)", ModalityType.MODELESS);
         this.hu = hu;
         this.logf = logf != null ? logf : s -> {};
         model.canvas = true;
@@ -119,6 +119,7 @@ public final class HudLayoutDialog extends JDialog {
     }
 
     private void doLoad() {
+        if (hu == null) { logf.accept("· (테스트) 미리보기 전용 — 불러오기는 헤드유닛 연결 후 됩니다."); return; }
         logf.accept("· HUD 레이아웃: 현재값 불러오는 중…");
         new Thread(() -> {
             try {
@@ -140,6 +141,7 @@ public final class HudLayoutDialog extends JDialog {
     }
 
     private void doApply() {
+        if (hu == null) { logf.accept("· (테스트) 미리보기 전용 — 적용은 헤드유닛 연결 후 됩니다."); return; }
         logf.accept("· HUD 레이아웃: 차에 적용 중…");
         final HudLayout snap = model.copy();
         new Thread(() -> {

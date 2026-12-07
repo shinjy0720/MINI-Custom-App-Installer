@@ -2872,7 +2872,8 @@ public class MainActivity extends Activity {
     // --- 위젯 팩토리 ---
     private LinearLayout vbox() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private void openHudLayout() {
-        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+        final boolean connected = hu != null && hu.alive();
+        if (!connected && !testMode) { log("· 먼저 '상태확인'으로 연결하거나, 테스트 모드로 미리보기하세요."); return; }
         final HudLayoutView view = new HudLayoutView(this);
         final TextView info = new TextView(this);
         info.setTextColor(0xFFCFD3D8);
@@ -2901,6 +2902,7 @@ public class MainActivity extends Activity {
                 .create();
         dlg.show();
         dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) 미리보기 전용 — 적용은 헤드유닛 연결 후 됩니다."); return; }
             final HudLayout snap = view.getModel().copy();
             log("· HUD 레이아웃: 차에 적용 중…");
             new Thread(() -> {
@@ -2909,6 +2911,7 @@ public class MainActivity extends Activity {
             }).start();
         });
         dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) 미리보기 전용 — 불러오기는 헤드유닛 연결 후 됩니다."); return; }
             log("· HUD 레이아웃: 현재값 불러오는 중…");
             new Thread(() -> {
                 try {
