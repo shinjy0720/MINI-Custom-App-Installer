@@ -10,9 +10,12 @@
 // 바인딩: KV 이름 ACCESS. 비밀값(Secrets): BOT_TOKEN (BotFather), ADMIN_CODE (아무 긴 문자열, 직접 정함)
 //
 // 승인 증서 = base64url(JSON) "." base64url(ECDSA P-256 / SHA-256 서명, r||s 64바이트)
-//   JSON {"d":기기,"n":닉네임,"t":"1h"|"2h"|"12h"|"24h"|"inf","iat":ms,"exp":ms|0,"rid":요청ID}
+//   JSON {"d":기기,"n":닉네임,"t":"1h"|"2h"|"12h"|"24h"|"inf"|"once","iat":ms,"exp":ms|0,"rid":요청ID}
+//   t:"once" = 1회성(앱이 저장 안 하고 메모리에만 — 앱 끄면 해제)
 
-const TYPES = { "1h": ["1시간", 3600e3], "2h": ["2시간", 7200e3], "12h": ["12시간", 43200e3], "24h": ["24시간", 86400e3], "inf": ["무제한", 0] };
+const TYPES = { "1h": ["1시간", 3600e3], "2h": ["2시간", 7200e3], "12h": ["12시간", 43200e3], "24h": ["24시간", 86400e3], "inf": ["무제한", 0], "once": ["1회성", 86400e3] };
+// "once": 1회성(이번 실행만). 토큰에 t:"once" 가 들어가 앱이 저장하지 않고 메모리에만 둔다(앱 끄면 해제).
+// 뒤 숫자는 서버측 만료 상한(24h 안전장치). 세션 시간제한을 없애려면 0 으로.
 const PENDING_TTL = 24 * 3600;      // 요청은 하루 보관
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8" } });
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -91,7 +94,8 @@ async function onRequest(req, env) {
     reply_markup: { inline_keyboard: [
       [{ text: "1시간", callback_data: `a|${id}|1h` }, { text: "2시간", callback_data: `a|${id}|2h` }],
       [{ text: "12시간", callback_data: `a|${id}|12h` }, { text: "24시간", callback_data: `a|${id}|24h` }],
-      [{ text: "무제한", callback_data: `a|${id}|inf` }, { text: "거절", callback_data: `a|${id}|no` }],
+      [{ text: "무제한", callback_data: `a|${id}|inf` }, { text: "1회성", callback_data: `a|${id}|once` }],
+      [{ text: "거절", callback_data: `a|${id}|no` }],
     ] },
   });
   if (!m.ok) return json({ error: "텔레그램으로 보내지 못했습니다." }, 502);
