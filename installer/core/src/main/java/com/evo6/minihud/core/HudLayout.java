@@ -12,11 +12,11 @@ public final class HudLayout {
     public boolean canvas;   // hud_canvas — 둥근 숫자 캔버스 켜기
     public boolean zoned;    // hud_zoned  — 구역분리(클러스터 텍스트) 켜기(선택)
 
-    // {x, y, size}
-    public final int[] dist = {95, 70, 44};   // 현재 거리 "165m"
-    public final int[] eta  = {150, 20, 34};  // 도착시간 "16:32"
-    public final int[] rem  = {150, 50, 30};  // 남은거리 "4.3km"
-    public final int[] next = {40, 135, 26};  // 다음턴 "← 1.4km"
+    // {x, y, size} — 기본 레이아웃(안 겹치게): 거리 상단, ETA/남은거리 우상단, 다음턴 하단
+    public final int[] dist = {70, 4, 36};    // 현재 거리 "165m"
+    public final int[] eta  = {150, 6, 24};   // 도착시간 "🕐 16:32"
+    public final int[] rem  = {150, 34, 22};  // 남은거리 "⚑ 4.3km"
+    public final int[] next = {14, 138, 22};  // 다음턴 "← 1.4km"
 
     public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
 

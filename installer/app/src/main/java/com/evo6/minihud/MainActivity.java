@@ -2920,6 +2920,14 @@ public class MainActivity extends Activity {
                 } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
             }).start();
         });
+        if (connected) {  // 연결돼 있으면 차의 현재값에서 시작(설치 상태 반영)
+            new Thread(() -> {
+                try {
+                    final HudLayout m = new HudLayoutEngine(hu).read();
+                    runOnUiThread(() -> { view.setModel(m); info.setText(view.selInfo()); });
+                } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
+            }).start();
+        }
     }
 
     private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }

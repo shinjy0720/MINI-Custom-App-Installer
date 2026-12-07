@@ -42,6 +42,7 @@ public final class HudLayoutDialog extends JDialog {
         buildUi();
         setSize(AW * SC + 60, AH * SC + 150);
         setLocationRelativeTo(owner);
+        if (hu != null) doLoad();  // 연결돼 있으면 차의 현재값에서 시작(설치 상태 반영)
     }
 
     private void buildUi() {
