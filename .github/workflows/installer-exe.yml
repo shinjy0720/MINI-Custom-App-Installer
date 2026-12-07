@@ -132,9 +132,11 @@ jobs:
           APP="MINI-Carplay-HUD-AndroidAuto"
           # 7zSD.sfx(RunProgram 지원)는 표준 7-Zip 설치엔 없고 "7-Zip Extra"에만 있다 → 공식 사이트에서 받는다.
           # 네이티브 7z 에는 상대경로만 넘긴다(MSYS 절대경로 /d/a/... 는 해석 못 함).
-          curl -fsSL -o extra.7z https://www.7-zip.org/a/7z2301-extra.7z \
-            || curl -fsSL -o extra.7z https://www.7-zip.org/a/7z1900-extra.7z
-          7z e -y extra.7z 7zSD.sfx -osfxmod >/dev/null
+          curl -fsSL -o extra.7z https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z \
+            || curl -fsSL -o extra.7z https://www.7-zip.org/a/7z2301-extra.7z
+          ls -la extra.7z
+          7z e -y extra.7z 7zSD.sfx -osfxmod
+          ls -la sfxmod
           test -f sfxmod/7zSD.sfx
           cd build/out
           ( cd "$APP" && 7z a -r -mx=5 "../app.7z" "*" >/dev/null )
