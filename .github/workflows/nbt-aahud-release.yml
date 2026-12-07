@@ -49,16 +49,36 @@ jobs:
           gcc -std=gnu99 -O2 test_aa_to_rg.c -o /tmp/t3 && /tmp/t3
         continue-on-error: false
 
+      - name: Bundle CarPlay HUD renderer (self-contained: AA HUD installs without CarPlay HUD)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          R="${{ github.repository }}"
+          tag=$(gh api "repos/$R/releases" --paginate \
+                 --jq '[.[]|select(any(.assets[]; .name|test("mini-hud-payload-.*\\.zip")))][0].tag_name')
+          [ -n "$tag" ] || { echo "no mini-hud-payload release found: build CarPlay HUD (build-hud-release) first"; exit 1; }
+          echo "renderer from release: $tag"
+          rm -rf hudrel renderer && mkdir -p hudrel
+          gh release download "$tag" --repo "$R" --pattern 'mini-hud-payload-*.zip' --dir hudrel
+          unzip -q hudrel/mini-hud-payload-*.zip -d hudrel
+          # the payload holds the renderer under carplay/ (carplay-advanced.sh + FILES_HUD incl libCarPlayMenu-hud.so)
+          cp -r hudrel/carplay renderer
+          test -f renderer/carplay-advanced.sh && test -f renderer/libCarPlayMenu-hud.so || { echo "renderer files missing"; exit 1; }
+          echo "RENDERER_TAG=$tag" >> "$GITHUB_ENV"
+
       - name: Assemble payload
         shell: bash
         run: |
           set -euo pipefail
           VER="${{ github.event.inputs.version }}"
-          rm -rf out && mkdir -p out/nbtaahud
+          rm -rf out && mkdir -p out/nbtaahud/renderer
           cp tools/nbt-aahud/out/libaahud.so out/nbtaahud/
           cp tools/nbt-aahud/wrapper/nbt-aad out/nbtaahud/nbt-aad
           cp tools/nbt-aahud/install.sh out/nbtaahud/
           cp tools/nbt-aahud/README.md out/nbtaahud/
+          cp -r renderer/. out/nbtaahud/renderer/
           printf 'V%s\n' "$VER" > out/nbtaahud/VERSION.txt
           cat > out/nbtaahud/NOTICE.txt <<NOTICE
           nbt-aahud $VER — Android Auto HUD shim for the MINI Custom App Installer.
@@ -67,7 +87,7 @@ jobs:
           Not for sale.
           NOTICE
           cd out
-          need="libaahud.so nbt-aad install.sh README.md VERSION.txt NOTICE.txt"
+          need="libaahud.so nbt-aad install.sh README.md VERSION.txt NOTICE.txt renderer/carplay-advanced.sh renderer/libCarPlayMenu-hud.so"
           for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
           zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
           sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt

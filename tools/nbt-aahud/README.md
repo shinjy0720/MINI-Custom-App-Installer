@@ -15,10 +15,13 @@ CarPlayMenu HUD renderer (hud.h, 6WA/6WB)        -> draws it on the HUDTerminal
 - `aa_tap.h` is the stricter recv()+SSL_read correlation path (used if content-matching proves insufficient).
 - Built freestanding with clang+lld (`build-nbt-aahud.sh`), like librghook.
 
-## Install (tester)
-1. Install the **CarPlay HUD renderer** (CarPlayMenu) as usual — it is the renderer.
-2. Stage `libaahud.so` and `wrapper/nbt-aad`, then run `install.sh install` on the HU.
-3. Restart the head unit. Start Android Auto navigation.
+## Install (tester) — self-contained, independent of CarPlay HUD
+The payload bundles the HUD renderer (`renderer/`), so Android Auto HUD installs on its own; you do NOT need to
+install CarPlay HUD first. If CarPlay HUD is already installed, the shared renderer is reused.
+1. Stage the whole payload (`libaahud.so`, `nbt-aad` wrapper, `renderer/`) and run `install.sh install` on the HU.
+2. Restart the head unit. Start Android Auto navigation.
+Uninstall (`install.sh uninstall`) removes only the nbt-aad wrapper + shim; the shared renderer is left in place
+(idle it draws nothing). Add `--purge-renderer` to remove it too.
 
 ## What to check on the car (open items)
 - Does the CarPlay renderer draw from the routeguidance record **without a CarPlay session active**? If it is gated
