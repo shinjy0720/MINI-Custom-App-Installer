@@ -1,0 +1,54 @@
+package com.evo6.minihud.core;
+
+/**
+ * CarPlay HUD(nbtevo-carplay-advanced 플러그인, QNX NBT Evo) 의 캔버스 숫자 배치 모델.
+ * 좌표는 그림 평면 좌표(6WB 0x1F 평면 {@link #PLANE_W}×{@link #PLANE_H}).
+ * 각 요소는 {x, y, size}; size &le; 0 이면 안 그림. 드래그 편집기(PC/Android)가 이 값을 만들고
+ * {@link HudLayoutEngine} 가 헤드유닛 스위치 파일로 쓴다.
+ */
+public final class HudLayout {
+    public static final int PLANE_W = 221, PLANE_H = 158;
+
+    public boolean canvas;   // hud_canvas — 둥근 숫자 캔버스 켜기
+    public boolean zoned;    // hud_zoned  — 구역분리(클러스터 텍스트) 켜기(선택)
+
+    // {x, y, size}
+    public final int[] dist = {95, 70, 44};   // 현재 거리 "165m"
+    public final int[] eta  = {150, 20, 34};  // 도착시간 "16:32"
+    public final int[] rem  = {150, 50, 30};  // 남은거리 "4.3km"
+    public final int[] next = {40, 135, 26};  // 다음턴 "← 1.4km"
+
+    public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
+
+    public HudLayout() {}
+
+    public HudLayout copy() {
+        HudLayout m = new HudLayout();
+        m.canvas = canvas;
+        m.zoned = zoned;
+        System.arraycopy(dist, 0, m.dist, 0, 3);
+        System.arraycopy(eta, 0, m.eta, 0, 3);
+        System.arraycopy(rem, 0, m.rem, 0, 3);
+        System.arraycopy(next, 0, m.next, 0, 3);
+        m.boxDx = boxDx;
+        m.boxDy = boxDy;
+        return m;
+    }
+
+    /** 평면 안으로 좌표를 가둔다(음수/초과 방지). size 는 8..90 로 제한. */
+    public static void clampPlace(int[] p) {
+        if (p[2] != 0 && p[2] < 8) p[2] = 8;
+        if (p[2] > 90) p[2] = 90;
+        if (p[0] < 0) p[0] = 0;
+        if (p[0] > PLANE_W) p[0] = PLANE_W;
+        if (p[1] < 0) p[1] = 0;
+        if (p[1] > PLANE_H) p[1] = PLANE_H;
+    }
+
+    public void clampAll() {
+        clampPlace(dist);
+        clampPlace(eta);
+        clampPlace(rem);
+        clampPlace(next);
+    }
+}

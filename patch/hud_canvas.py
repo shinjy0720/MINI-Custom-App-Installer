@@ -275,6 +275,20 @@ int readSigned2(const char *name, int *a, int *b) {
   }
   return (int)k;
 }
+void reReadCanvas() {  // MINI: 캔버스/nudge/zoned 스위치만 다시 읽음(워커가 주기적으로 호출 → 드래그 적용 즉시 반영)
+  g_zoned = readSwitch("hud_zoned", 0, 0);
+  g_canvas = readSwitch("hud_canvas", 0, 0);
+  readPlace("hud_canvas_dist", g_cDist);
+  readPlace("hud_canvas_eta", g_cEta);
+  readPlace("hud_canvas_rem", g_cRem);
+  readPlace("hud_canvas_next", g_cNext);
+  int dx = 0, dy = 0;
+  g_boxDx = g_boxDy = 0;
+  if (readSigned2("hud_box_nudge", &dx, &dy) == 2) {
+    g_boxDx = (s16)dx;
+    g_boxDy = (s16)dy;
+  }
+}
 void drawPicture(u16 buf, const Guide &g, u32 level, bool high) {"""
 CANVAS_ANCHOR = "void drawPicture(u16 buf, const Guide &g, u32 level, bool high) {"
 
@@ -340,6 +354,40 @@ CLEAR_NEW = """  callHB(kSetVisibility, hStreet, 0);
     clearZone();
   g_lastCanvasHash = ~0u;"""
 
+# ---- 워커: 2초마다 캔버스/nudge 스위치 재읽기 → 드래그 '적용'이 재연결 없이 반영 ----
+RECHECK_OLD = """    runCmds();
+    if (kombi)
+      continue;"""
+RECHECK_NEW = """    runCmds();
+    {  // MINI: 캔버스/구역/nudge 스위치 live 재읽기(2초) — 편집기의 '적용'이 재연결 없이 HUD 에 반영
+      static u32 g_cfgMs;
+      u32 nowc = nowMs();
+      if (nowc - g_cfgMs > 2000) {
+        g_cfgMs = nowc;
+        s16 pd[3], pe[3], pr[3], pn[3];
+        for (int i = 0; i < 3; i++) {
+          pd[i] = g_cDist[i];
+          pe[i] = g_cEta[i];
+          pr[i] = g_cRem[i];
+          pn[i] = g_cNext[i];
+        }
+        s16 pbx = g_boxDx, pby = g_boxDy;
+        bool pc = g_canvas, pz = g_zoned;
+        reReadCanvas();
+        bool chg = pc != g_canvas || pz != g_zoned || pbx != g_boxDx || pby != g_boxDy;
+        for (int i = 0; i < 3; i++)
+          if (pd[i] != g_cDist[i] || pe[i] != g_cEta[i] || pr[i] != g_cRem[i] || pn[i] != g_cNext[i])
+            chg = true;
+        if (chg) {  // 바뀌면 그림 다시(화살표 nudge + 숫자 위치 반영)
+          g_shown = false;
+          g_fresh = true;
+          g_lastCanvasHash = ~0u;
+        }
+      }
+    }
+    if (kombi)
+      continue;"""
+
 
 def patch_hud(p):
     s = open(p, encoding="utf-8").read()
@@ -351,6 +399,7 @@ def patch_hud(p):
     s = repl(s, WANT_OLD, WANT_NEW, "canvas.want")
     s = repl(s, LEVELSET_OLD, LEVELSET_NEW, "canvas.levelSet")
     s = repl(s, CLEAR_OLD, CLEAR_NEW, "canvas.clearReset")
+    s = repl(s, RECHECK_OLD, RECHECK_NEW, "canvas.recheck")
     open(p, "w", encoding="utf-8").write(s)
     print("hud.h 패치 완료 (캔버스 숫자 + 박스 미세 오프셋)")
 

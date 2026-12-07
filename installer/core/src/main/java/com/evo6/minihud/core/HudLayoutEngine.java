@@ -1,0 +1,130 @@
+package com.evo6.minihud.core;
+
+import java.io.IOException;
+import java.util.Arrays;
+
+/**
+ * CarPlay HUD 캔버스/구역 스위치를 헤드유닛(QNX NBT Evo)에 live 로 쓰고 읽는다.
+ * 드래그 편집기의 "차에 적용" / "현재값 불러오기" 가 이걸 쓴다. 플러그인 워커가 ~2초마다 스위치를 다시 읽으므로
+ * 쓰기만 하면 HUD 에 바로 반영된다(재연결·재시작 불필요).
+ *
+ * 스위치 폴더: {@value #DIR}. 값 형식은 플러그인 readNums/readSwitch 와 동일("x y size", "dx dy", 존재=켬).
+ */
+public final class HudLayoutEngine {
+    public static final String DIR = "/var/opt/hmi/data/rw/carplaymenu/";
+
+    public interface Log { void line(String s); }
+
+    private final ShellExec hu;
+    private final Log log;
+
+    public HudLayoutEngine(ShellExec hu) { this(hu, null); }
+    public HudLayoutEngine(ShellExec hu, Log log) { this.hu = hu; this.log = log; }
+
+    private void say(String s) { if (log != null) log.line(s); }
+    private static String q(String s) { return HuShell.q(s); }
+    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 120000); }
+
+    /** 헤드유닛에 carplaymenu 스위치 폴더가 있는지(=플러그인 설치됨) */
+    public boolean available() throws IOException {
+        return run("test -d " + q(DIR)).ok();
+    }
+
+    /** 모델을 스위치 파일로 적용. size≤0 또는 꺼짐은 파일 삭제. */
+    public void apply(HudLayout m) throws IOException {
+        m.clampAll();
+        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 CarPlay HUD 플러그인을 설치하세요.");
+        flag("hud_canvas", m.canvas);
+        flag("hud_zoned", m.zoned);
+        place("hud_canvas_dist", m.dist);
+        place("hud_canvas_eta", m.eta);
+        place("hud_canvas_rem", m.rem);
+        place("hud_canvas_next", m.next);
+        if (m.boxDx == 0 && m.boxDy == 0) rm("hud_box_nudge");
+        else put("hud_box_nudge", m.boxDx + " " + m.boxDy);
+        say("HUD 레이아웃 적용 완료 (플러그인이 2초 안에 반영)");
+    }
+
+    /** 헤드유닛의 현재 스위치 값을 읽어 모델로. 파일이 없으면 기본값 유지. */
+    public HudLayout read() throws IOException {
+        HudLayout m = new HudLayout();
+        m.canvas = exists("hud_canvas");
+        m.zoned = exists("hud_zoned");
+        readPlace("hud_canvas_dist", m.dist);
+        readPlace("hud_canvas_eta", m.eta);
+        readPlace("hud_canvas_rem", m.rem);
+        readPlace("hud_canvas_next", m.next);
+        int[] nb = nums(cat("hud_box_nudge"), 2);
+        if (nb != null) { m.boxDx = nb[0]; m.boxDy = nb[1]; }
+        return m;
+    }
+
+    // ---- helpers ----
+    private void flag(String name, boolean on) throws IOException {
+        if (on) put(name, "1");
+        else rm(name);
+    }
+
+    private void place(String name, int[] p) throws IOException {
+        if (p[2] <= 0) rm(name);
+        else put(name, p[0] + " " + p[1] + " " + p[2]);
+    }
+
+    private void put(String name, String text) throws IOException {
+        String target = DIR + name, tmp = target + ".tmp";
+        byte[] data = text.getBytes();
+        HuShell.Result w = hu.exec("cat > " + q(tmp), data, null, 0, 120000);
+        if (!w.ok()) throw new IOException(name + " 쓰기 실패: " + w.err);
+        HuShell.Result back = hu.exec("cat " + q(tmp), null, null, data.length, 120000);
+        if (!back.ok() || !Arrays.equals(back.out, data)) {
+            run("rm -f " + q(tmp));
+            throw new IOException("다시 읽은 내용이 다릅니다: " + name);
+        }
+        HuShell.Result mv = run("chmod 0644 " + q(tmp) + " && mv " + q(tmp) + " " + q(target));
+        if (!mv.ok()) throw new IOException(name + " 자리 옮기기 실패");
+    }
+
+    private void rm(String name) throws IOException {
+        run("rm -f " + q(DIR + name));
+    }
+
+    private boolean exists(String name) throws IOException {
+        return run("test -f " + q(DIR + name)).ok();
+    }
+
+    private String cat(String name) throws IOException {
+        HuShell.Result r = run("cat " + q(DIR + name) + " 2>/dev/null; true");
+        return r.text();
+    }
+
+    private void readPlace(String name, int[] out) throws IOException {
+        int[] v = nums(cat(name), 3);
+        if (v != null) { out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; }
+    }
+
+    /** "x y z" 또는 "0x1a .." 를 정수 n개로. 부호(-) 지원. 개수가 맞지 않으면 null. */
+    static int[] nums(String s, int n) {
+        if (s == null) return null;
+        int[] out = new int[n];
+        int k = 0, i = 0, len = s.length();
+        while (i < len && k < n) {
+            char c = s.charAt(i);
+            boolean neg = false;
+            if (c == '-' && i + 1 < len && Character.isDigit(s.charAt(i + 1))) { neg = true; i++; c = s.charAt(i); }
+            if (Character.isDigit(c)) {
+                int x = 0;
+                if (c == '0' && i + 1 < len && (s.charAt(i + 1) == 'x' || s.charAt(i + 1) == 'X')) {
+                    i += 2;
+                    while (i < len && isHex(s.charAt(i))) { x = x * 16 + hv(s.charAt(i)); i++; }
+                } else {
+                    while (i < len && Character.isDigit(s.charAt(i))) { x = x * 10 + (s.charAt(i) - '0'); i++; }
+                }
+                out[k++] = neg ? -x : x;
+            } else i++;
+        }
+        return k == n ? out : null;
+    }
+
+    private static boolean isHex(char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); }
+    private static int hv(char c) { return c <= '9' ? c - '0' : (Character.toLowerCase(c) - 'a' + 10); }
+}

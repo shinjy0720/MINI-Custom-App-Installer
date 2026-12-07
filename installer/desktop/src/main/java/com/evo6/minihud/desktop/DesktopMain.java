@@ -489,6 +489,14 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
 
+        root.add(section("레이아웃 편집 (드래그)"));
+        root.add(sub("숫자(거리·도착시간·남은거리·다음턴) 위치와 화살표 오프셋을 끌어서 맞춥니다. '차에 적용'하면 2초 안에 HUD 에 반영됩니다."));
+        JPanel layRow = row();
+        JButton btnEditLayout = button("레이아웃 편집 열기", ACCENT, e -> onEditLayout());
+        layRow.add(btnEditLayout);
+        layRow.add(Box.createHorizontalGlue());
+        root.add(layRow);
+
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
         JPanel logRow = row();
@@ -1237,6 +1245,12 @@ public class DesktopMain {
     }
 
     /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
+    private void onEditLayout() {
+        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+        java.awt.Window w = SwingUtilities.getWindowAncestor(featPanes);
+        new HudLayoutDialog(w, hu, this::log).setVisible(true);
+    }
+
     private void onSafetySaveOrig() {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
         if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }

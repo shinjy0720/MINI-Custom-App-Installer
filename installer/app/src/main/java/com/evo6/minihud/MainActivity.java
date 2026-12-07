@@ -30,6 +30,8 @@ import com.evo6.minihud.core.SafetyEngine;
 import com.evo6.minihud.core.SafetyPatch;
 import com.evo6.minihud.core.InstallEngine;
 import com.evo6.minihud.core.Ota;
+import com.evo6.minihud.core.HudLayout;
+import com.evo6.minihud.core.HudLayoutEngine;
 
 import java.io.File;
 import java.net.Socket;
@@ -377,6 +379,13 @@ public class MainActivity extends Activity {
         c4.addView(btnUninstall);
         c4.addView(btnStatus);
         hudPane.addView(c4);
+
+        // --- 레이아웃 편집 (드래그) ---
+        LinearLayout cLay = card();
+        cLay.addView(sectionLabel("레이아웃 편집 (드래그)"));
+        cLay.addView(sub("숫자(거리·도착시간·남은거리·다음턴) 위치와 화살표 오프셋을 끌어서 맞춥니다. '차에 적용'하면 2초 안에 HUD 에 반영됩니다."));
+        cLay.addView(button("레이아웃 편집 열기", ACCENT, v -> openHudLayout()));
+        hudPane.addView(cLay);
 
         // --- 진단 로그 (풀레이아웃 분석용) ---
         LinearLayout c6 = card();
@@ -2862,6 +2871,54 @@ public class MainActivity extends Activity {
 
     // --- 위젯 팩토리 ---
     private LinearLayout vbox() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    private void openHudLayout() {
+        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+        final HudLayoutView view = new HudLayoutView(this);
+        final TextView info = new TextView(this);
+        info.setTextColor(0xFFCFD3D8);
+        info.setPadding(dp(6), dp(6), dp(6), dp(6));
+        view.setOnChange(() -> info.setText(view.selInfo()));
+        info.setText(view.selInfo());
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundColor(BG);
+        box.setPadding(dp(8), dp(8), dp(8), dp(8));
+        box.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
+        box.addView(info);
+        LinearLayout sizeRow = new LinearLayout(this);
+        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
+        sizeRow.addView(button("글자 작게 −", CARD2, v -> view.bumpSize(-3)));
+        sizeRow.addView(button("글자 크게 +", CARD2, v -> view.bumpSize(+3)));
+        box.addView(sizeRow);
+
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle("HUD 레이아웃 편집")
+                .setView(box)
+                .setPositiveButton("차에 적용", null)
+                .setNeutralButton("불러오기", null)
+                .setNegativeButton("닫기", null)
+                .create();
+        dlg.show();
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            final HudLayout snap = view.getModel().copy();
+            log("· HUD 레이아웃: 차에 적용 중…");
+            new Thread(() -> {
+                try { new HudLayoutEngine(hu, this::log).apply(snap); }
+                catch (Exception ex) { log("· HUD 레이아웃 적용 실패: " + ex.getMessage()); }
+            }).start();
+        });
+        dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            log("· HUD 레이아웃: 현재값 불러오는 중…");
+            new Thread(() -> {
+                try {
+                    final HudLayout m = new HudLayoutEngine(hu).read();
+                    runOnUiThread(() -> { view.setModel(m); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
+                } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
+            }).start();
+        });
+    }
+
     private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
 
     /** 섹션 블록(둥근 카드). */
