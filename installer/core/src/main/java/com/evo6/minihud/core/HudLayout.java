@@ -16,10 +16,10 @@ public final class HudLayout {
 
     // {x, y, size} — 기본 레이아웃(안 겹치게): 거리 상단, ETA/남은거리 우상단, 다음턴 하단
     // 실차 구역분리 배열 기준: 현재거리=현재 턴(위) 옆, 다음거리=다음 턴(아래) 옆, 도착/남은=오른쪽
-    public final int[] dist = {40, 8, 26};    // 현재 거리 "12m" (현재 턴 블록 옆)
-    public final int[] eta  = {150, 10, 22};  // 도착시간 "16:32" (오른쪽 위)
-    public final int[] rem  = {150, 34, 22};  // 남은거리 "4.3km" (오른쪽, 도착 아래)
-    public final int[] next = {40, 78, 24};   // 다음 거리 "1.1km" (다음 턴 블록 옆)
+    public final int[] dist = {30, 8, 16};    // 현재 거리 "12m" (현재 턴 블록 화살표 옆)
+    public final int[] eta  = {150, 8, 15};   // 도착시간 "16:32" (오른쪽 위)
+    public final int[] rem  = {150, 30, 15};  // 남은거리 "4.3km" (오른쪽, 도착 아래)
+    public final int[] next = {30, 76, 16};   // 다음 거리 "1.1km" (다음 턴 블록 화살표 옆)
 
     public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
     public int arrowScale = 100;  // hud_arrow_scale — 화살표 크기 퍼센트(30~300)

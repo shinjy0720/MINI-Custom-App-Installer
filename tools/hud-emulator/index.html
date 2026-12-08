@@ -75,10 +75,10 @@ const plane=document.getElementById('plane');
 plane.style.width=(PW*SC)+'px'; plane.style.height=(PH*SC)+'px';
 
 const M={
-  canvas:1, lanesYield:0, adas:1, arrowScale:100, boxDx:0, boxDy:0,
-  zoned:0, streetRoadOnly:0, etaOff:0, streetMax:0,   // OEM 텍스트: 위치 고정, 내용만 변경
-  dist:[40,8,26], eta:[150,10,22], rem:[150,34,22], next:[40,78,24],
-  divider:[10,92,212,2],
+  canvas:1, lanesYield:0, adas:0, showArrow:0, showLane:0, arrowScale:100, boxDx:0, boxDy:0,
+  zoned:1, streetRoadOnly:0, etaOff:0, streetMax:0,   // OEM 텍스트: 위치 고정, 내용만 변경
+  dist:[30,8,16], eta:[150,8,15], rem:[150,30,15], next:[30,76,16],
+  divider:[10,92,212,0],   // 기본 off(두께 0); 선택 시 두께 올리면 보임
   lane:[72,119,70,170,36],                 // top,bottom,left,right,maxW
   adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
 };
@@ -108,13 +108,13 @@ function render(){
   // 도로명·거리·도착·남은거리·턴화살표 모두 OEM 클러스터 텍스트 → 위치 고정(드래그 불가).
   const Y='#F2D34C', G='#7ED957', Lb='#d9d4a6';  // 숫자/글자 노랑, 턴화살표 초록, 라벨
   const lock='<span style="color:#6a6f76;font-size:8px;align-self:flex-start;margin-top:2px">🔒</span>';
-  const turn=(ar,rd)=>'<div style="display:flex;align-items:center;gap:5px">'
-    +'<span style="color:'+G+';font-size:16px;font-weight:700">'+ar+'</span>'
-    +'<span style="color:'+Y+';font-size:12px;font-weight:600">'+rd+'</span></div>';
-  // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 화살표+도로명. 거리·도착·남은거리는 캔버스(이미지)라 여기 아님.
+  const turn=(ar,rd)=>'<div style="display:flex;flex-direction:column;line-height:1.05">'
+    +'<span style="color:'+G+';font-size:15px;font-weight:700">'+ar+'</span>'
+    +'<span style="color:'+Y+';font-size:11px;font-weight:600">'+rd+'</span></div>';
+  // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 화살표+도로명. 거리는 바로 옆 캔버스(현재거리/다음거리).
   const FIX=[
-    {pos:[4,8,96,24], html:lock+turn('↱','교차로')},      // 현재 턴
-    {pos:[4,76,96,24], html:lock+turn('↰','교차로')},     // 다음 턴
+    {pos:[4,6,100,28], html:lock+turn('↱','교차로')},      // 현재 턴(위)
+    {pos:[4,74,100,28], html:lock+turn('↰','교차로')},     // 다음 턴(아래)
   ];
   for(const f of FIX){
     const a=f.pos; const el=document.createElement('div'); el.className='fixed';
@@ -124,11 +124,17 @@ function render(){
   }
   // divider
   const d=M.divider;
-  const dl=document.createElement('div'); dl.className='divider-line el'; dl.dataset.k='divider';
-  dl.style.left=px(d[0])+'px'; dl.style.top=px(d[1])+'px'; dl.style.width=px(d[2]-d[0])+'px'; dl.style.height=Math.max(2,px(d[3]))+'px';
-  if(sel==='divider') dl.classList.add('sel'); plane.appendChild(dl); dividerDrag(dl);
+  if(d[3]>0){                                 // 두께 0이면 구분선 안 그림
+    const dl=document.createElement('div'); dl.className='divider-line el'; dl.dataset.k='divider';
+    dl.style.left=px(d[0])+'px'; dl.style.top=px(d[1])+'px'; dl.style.width=px(d[2]-d[0])+'px'; dl.style.height=px(d[3])+'px';
+    if(sel==='divider') dl.classList.add('sel'); plane.appendChild(dl); dividerDrag(dl);
+  }
   // elements
   for(const e of ELEMS){
+    if(e.kind==='arrow' && !M.showArrow) continue;
+    if(e.kind==='lane' && !M.showLane) continue;
+    if(e.group==='canvas' && !M.canvas) continue;
+    if(e.group==='adas' && !M.adas) continue;
     const el=document.createElement('div'); el.className='el'; el.dataset.k=e.k;
     if(e.kind==='arrow'){
       const x=ARROW_X+M.boxDx, y=ARROW_Y+M.boxDy, sz=Math.max(18,34*M.arrowScale/100*SC);
@@ -148,8 +154,6 @@ function render(){
       else if(e.k==='adasSec'){ el.style.display='flex'; el.style.alignItems='center'; el.style.gap='3px'; el.style.fontSize=(fs*0.9)+'px';
         el.innerHTML=brkSvg(fs*1.3)+'<span>88/80</span>'; }
       else { el.style.fontSize=fs+'px'; el.textContent=e.label; }
-      if(e.group==='canvas'&&!M.canvas) el.classList.add('off');
-      if(e.group==='adas'&&!M.adas) el.classList.add('off');
     }
     if(sel===e.k) el.classList.add('sel');
     plane.appendChild(el); elDrag(el,e);
@@ -210,10 +214,12 @@ function markSel(){ plane.querySelectorAll('.el,.divider-line').forEach(x=>x.cla
 
 function drawToggles(){
   const t=document.getElementById('toggles'); t.innerHTML='';
-  for(const [k,label] of [['canvas','숫자 캔버스'],['zoned','구역분리'],['lanesYield','차선 겹침 회피'],['adas','ADAS 표지'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']]){
+  for(const [k,label] of [['canvas','숫자 캔버스'],['showArrow','턴 화살표'],['showLane','차선'],['adas','ADAS 표지'],['zoned','구역분리'],['lanesYield','차선 겹침 회피'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']]){
     const c=document.createElement('div'); c.className='chip'+(M[k]?' on':''); c.textContent=label;
     c.onclick=()=>{M[k]=M[k]?0:1; render();}; t.appendChild(c);
   }
+  const dc=document.createElement('div'); dc.className='chip'+(M.divider[3]>0?' on':''); dc.textContent='구분선';
+  dc.onclick=()=>{ M.divider[3]=M.divider[3]>0?0:2; if(M.divider[3]>0) sel='divider'; render(); }; t.appendChild(dc);
 }
 function drawControls(){
   const c=document.getElementById('controls'); c.innerHTML='';
