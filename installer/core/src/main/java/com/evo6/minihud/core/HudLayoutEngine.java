@@ -120,6 +120,14 @@ public final class HudLayoutEngine {
     public boolean adasOn() throws IOException { return exists("hud_adas"); }
     public boolean adasDbPresent() throws IOException { return exists("cameras.bin"); }
 
+    /** ADAS 켜기 + 좌표 미설정 시 데모 좌표(서울 북향) 주입 → 실차에서 그리기 동작을 바로 확인(= "A 해보기"). */
+    public void enableAdasDemo() throws IOException {
+        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        put("hud_adas", "1");
+        if (!exists("hud_adas_gps")) put("hud_adas_gps", "3756650 12697800 0 60");  // 데모(서울 북향) 890m 제한60
+        say("ADAS 켜짐 — 좌표가 없으면 데모(서울)로 표지가 한 번 뜹니다. 실데이터는 신호 캡쳐 후.");
+    }
+
     /** 위치/방위 주입(hud_adas_gps "lat_e5 lon_e5 heading [speed]"). 실차 GPS 피드가 쓰기 전까지 수동/테스트용. */
     public void setAdasGps(int latE5, int lonE5, int headingDeg, int speedKmh) throws IOException {
         put("hud_adas_gps", latE5 + " " + lonE5 + " " + headingDeg + " " + speedKmh);

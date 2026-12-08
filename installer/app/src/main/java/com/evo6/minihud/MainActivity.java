@@ -391,6 +391,19 @@ public class MainActivity extends Activity {
         cLay.addView(button("레이아웃 편집 열기", ACCENT, v -> openHudLayout()));
         hudPane.addView(cLay);
 
+        // --- ADAS 과속카메라/제한속도 (실험) ---
+        LinearLayout cAdas = card();
+        cAdas.addView(sectionLabel("ADAS 과속카메라/제한속도 (실험)"));
+        cAdas.addView(sub("공공데이터 카메라 + (캡쳐 후)GPS/KAFAS 로 전방 과속카메라·제한속도를 HUD 에 그립니다. '켜기'를 누르면 좌표가 없을 때 데모(서울)로 표지가 한 번 떠 동작을 확인할 수 있습니다. 실데이터는 아래 신호 캡쳐 후 연결됩니다."));
+        cAdas.addView(button("ADAS 켜기 (데모 좌표로 확인)", ACCENT, v -> onAdasEnable()));
+        cAdas.addView(button("ADAS 끄기", CARD2, v -> onAdasDisable()));
+        cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
+        cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
+        cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
+        cAdas.addView(button("ADAS 캡쳐 시작 (180초)", CARD2, v -> onAdasCapStart()));
+        cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
+        hudPane.addView(cAdas);
+
         // --- 진단 로그 (풀레이아웃 분석용) ---
         LinearLayout c6 = card();
         c6.addView(sectionLabel("진단 로그 (풀레이아웃 분석용)"));
@@ -2216,6 +2229,72 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
+
+    private boolean adasReady() {
+        if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return false; }
+        return true;
+    }
+
+    private void onAdasEnable() {
+        if (!adasReady()) return;
+        log("· ADAS 켜는 중…");
+        new Thread(() -> {
+            try { new HudLayoutEngine(hu, this::log).enableAdasDemo(); }
+            catch (Exception ex) { log("· ADAS 켜기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAdasDisable() {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try { new HudLayoutEngine(hu, this::log).setAdas(false); log("· ADAS 껐습니다."); }
+            catch (Exception ex) { log("· ADAS 끄기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAdasDbUpdate() {
+        if (!adasReady()) return;
+        log("· 과속카메라 DB: 최신본 받는 중… (인터넷 필요)");
+        new Thread(() -> {
+            try { com.evo6.minihud.core.AdasDb.update(hu, this::log); }
+            catch (Exception ex) { log("· 과속카메라 DB 업데이트 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAdasScan() {
+        if (!adasReady()) return;
+        log("· ADAS 신호 후보 스캔 중…");
+        new Thread(() -> {
+            try {
+                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).scan();
+                for (String ln : s.split("\n")) log("  │ " + ln);
+            } catch (Exception ex) { log("· 신호 스캔 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAdasCapStart() {
+        if (!adasReady()) return;
+        log("· ADAS 캡쳐 시작 — 지금부터 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝).");
+        new Thread(() -> {
+            try { new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).startLog(180); }
+            catch (Exception ex) { log("· 캡쳐 시작 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAdasCapFetch() {
+        if (!adasReady()) return;
+        log("· ADAS 캡쳐 로그 받는 중…");
+        new Thread(() -> {
+            try {
+                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).fetchLog();
+                String where = saveToDownloads("adas-capture-" + System.currentTimeMillis() + ".log", "text/plain", s.getBytes("UTF-8"));
+                log("· 캡쳐 로그 저장: " + where);
+                log("· 이 파일을 채팅에 올려주세요 — 신호를 특정해 adas-feed.sh 에 연결합니다.");
+            } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
     // ------------------------------------------------------------------ NBT AA/CP 탭 (JayJay3071, 구형 NBT)
 
     private void buildNbtPane() {
@@ -3043,59 +3122,7 @@ public class MainActivity extends Activity {
         adasChk.setChecked(view.getModel().adas);
         adasChk.setOnCheckedChangeListener((b, on) -> view.getModel().adas = on);
         box.addView(adasChk);
-
-        final android.widget.Button dbBtn = new android.widget.Button(this);
-        dbBtn.setText("과속카메라 DB 업데이트");
-        dbBtn.setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) DB 업데이트는 헤드유닛 연결 후 됩니다."); return; }
-            log("· 과속카메라 DB: 최신본 받는 중… (인터넷 필요)");
-            new Thread(() -> {
-                try { com.evo6.minihud.core.AdasDb.update(hu, this::log); }
-                catch (Exception ex) { log("· 과속카메라 DB 업데이트 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        box.addView(dbBtn);
-
-        final android.widget.Button capScanBtn = new android.widget.Button(this);
-        capScanBtn.setText("ADAS 신호 스캔");
-        capScanBtn.setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) 신호 스캔은 헤드유닛 연결 후 됩니다."); return; }
-            log("· ADAS 신호 후보 스캔 중…");
-            new Thread(() -> {
-                try {
-                    String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).scan();
-                    for (String ln : s.split("\n")) log("  │ " + ln);
-                } catch (Exception ex) { log("· 신호 스캔 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        box.addView(capScanBtn);
-
-        final android.widget.Button capStartBtn = new android.widget.Button(this);
-        capStartBtn.setText("ADAS 캡쳐 시작(180초)");
-        capStartBtn.setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) 캡쳐는 헤드유닛 연결 후 됩니다."); return; }
-            log("· ADAS 캡쳐 시작 — 지금부터 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝).");
-            new Thread(() -> {
-                try { new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).startLog(180); }
-                catch (Exception ex) { log("· 캡쳐 시작 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        box.addView(capStartBtn);
-
-        final android.widget.Button capFetchBtn = new android.widget.Button(this);
-        capFetchBtn.setText("ADAS 캡쳐 로그 받기");
-        capFetchBtn.setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) 캡쳐 로그 받기는 헤드유닛 연결 후 됩니다."); return; }
-            log("· ADAS 캡쳐 로그 받는 중…");
-            new Thread(() -> {
-                try {
-                    String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).fetchLog();
-                    String where = saveToDownloads("adas-capture-" + System.currentTimeMillis() + ".log", "text/plain", s.getBytes("UTF-8"));
-                    log("· 캡쳐 로그 저장: " + where);
-                } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        box.addView(capFetchBtn);
+        // ADAS 과속카메라/DB/신호 캡쳐 버튼은 메인 화면 "ADAS" 섹션으로 이동함(buildHudPane).
 
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("HUD 레이아웃 편집")
