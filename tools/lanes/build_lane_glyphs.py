@@ -87,13 +87,11 @@ def _arm(code):
     # T맵 스타일: 직진은 수직, 좌/우회전은 올라가다 끝만 부드럽게 휘어 대각 화살촉.
     if code == "S":
         return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
-    if code == "L":                     # 좌회전: 하단 수직, 상단에서 부드럽게 좌상(45°) 곡선
-        c = [(BX, BASE_Y - 2), (BX, 36)] + _bez((BX, 36), (BX, 22), (12, 14), n=12)
-        return _stroke(c, LW, HL, HW)
+    if code == "L":                     # 좌회전: 위로 올라가 90도 좌로 꺾고 화살촉 수평 좌향
+        return _stroke([(BX, BASE_Y - 2), (BX, 18), (8, 18)], LW, HL, HW)
     if code == "R":
-        c = [(BX, BASE_Y - 2), (BX, 36)] + _bez((BX, 36), (BX, 22), (CELL_W - 12, 14), n=12)
-        return _stroke(c, LW, HL, HW)
-    if code == "l":                     # 완만좌: 더 완만(진출각 완만)
+        return _stroke([(BX, BASE_Y - 2), (BX, 18), (CELL_W - 8, 18)], LW, HL, HW)
+    if code == "l":                     # 완만좌(완만한 대각)
         c = [(BX, BASE_Y - 2), (BX, 40)] + _bez((BX, 40), (BX - 4, 26), (12, 16), n=12)
         return _stroke(c, LW, HL, HW)
     if code == "r":
@@ -132,13 +130,11 @@ def _straight():
 
 
 def _branch(code):
-    """조합용: 직진 기둥 '중단부'에서 좌/우로 뻗는 짧은 가지(화살촉 대각)."""
-    end_l = (9, MID_Y - 16)
-    end_r = (CELL_W - 9, MID_Y - 16)
+    """조합용: 직진 기둥 '중단부'에서 좌/우로 90도 꺾어 뻗는 짧은 가지(화살촉 수평)."""
     if code in ("L", "l"):
-        c = [(BX, MID_Y)] + _bez((BX, MID_Y), (BX - 7, MID_Y - 8), end_l, n=10)
+        c = [(BX, MID_Y), (8, MID_Y)]
     else:
-        c = [(BX, MID_Y)] + _bez((BX, MID_Y), (BX + 7, MID_Y - 8), end_r, n=10)
+        c = [(BX, MID_Y), (CELL_W - 8, MID_Y)]
     return _stroke(c, LW, HL, HW)
 
 
@@ -153,8 +149,8 @@ def lane_cell(codes):
         for c in turns:
             polys.append(_branch(c))              # 중단부 좌/우 가지
     elif turns:
-        if len(turns) == 1 and not uts:
-            polys.append(_arm(turns[0]))          # 단독 좌/우회전: 전체 곡선
+        if len(turns) == 1:
+            polys.append(_arm(turns[0]))          # 단독 좌/우회전(+유턴): 전체 90도 꺾임
         else:
             polys.append(_stroke([(BX, BASE_Y - 2), (BX, 28)], LW, 0, 1))  # 짧은 기둥
             for c in turns:
@@ -166,9 +162,14 @@ def lane_cell(codes):
     return polys
 
 
-LANE_TYPES = ["S", "L", "R", "l", "r", "U", "u", "SL", "SR", "LR", "SLR", "SU"]
-LANE_LABEL = {"S": "직진", "L": "좌회전", "R": "우회전", "l": "완만좌", "r": "완만우", "U": "좌유턴", "u": "우유턴",
-              "SL": "직진+좌", "SR": "직진+우", "LR": "좌+우", "SLR": "직+좌+우", "SU": "직진+좌유턴"}
+LANE_TYPES = ["S", "L", "R", "U", "u",
+              "SL", "SR", "LR", "SLR",
+              "LU", "Ru", "SU", "Su", "SLU",
+              "l", "r"]
+LANE_LABEL = {"S": "직진", "L": "좌회전", "R": "우회전", "U": "좌유턴", "u": "우유턴",
+              "SL": "직진+좌회전", "SR": "직진+우회전", "LR": "좌회전+우회전", "SLR": "직진+좌+우",
+              "LU": "좌회전+좌유턴", "Ru": "우회전+우유턴", "SU": "직진+좌유턴", "Su": "직진+우유턴",
+              "SLU": "직진+좌+좌유턴", "l": "완만좌", "r": "완만우"}
 
 
 def strip_svg(lanes, rec, ok, out, cell_px=64):
