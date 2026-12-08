@@ -28,7 +28,6 @@ import com.evo6.minihud.core.SafetyEngine;
 import com.evo6.minihud.core.SafetyPatch;
 import com.evo6.minihud.core.InstallEngine;
 import com.evo6.minihud.core.Ota;
-import com.evo6.minihud.core.HudLayout;
 import com.evo6.minihud.core.HudLayoutEngine;
 
 import java.io.File;
@@ -377,13 +376,6 @@ public class MainActivity extends Activity {
         c4.addView(btnUninstall);
         c4.addView(btnStatus);
         hudPane.addView(c4);
-
-        // --- 레이아웃 편집 (드래그) ---
-        LinearLayout cLay = card();
-        cLay.addView(sectionLabel("레이아웃 편집 (드래그)"));
-        cLay.addView(sub("숫자(거리·도착시간·남은거리·다음턴) 위치와 화살표 오프셋을 끌어서 맞춥니다. '차에 적용'하면 2초 안에 HUD 에 반영됩니다."));
-        cLay.addView(button("레이아웃 편집 열기", ACCENT, v -> openHudLayout()));
-        hudPane.addView(cLay);
 
         // --- ADAS 과속카메라/제한속도 (실험) ---
         LinearLayout cAdas = card();
@@ -2937,80 +2929,6 @@ public class MainActivity extends Activity {
 
     // --- 위젯 팩토리 ---
     private LinearLayout vbox() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private void openHudLayout() {
-        final boolean connected = hu != null && hu.alive();
-        if (!connected && !testMode) { log("· 먼저 '상태확인'으로 연결하거나, 테스트 모드로 미리보기하세요."); return; }
-        final HudLayoutView view = new HudLayoutView(this);
-        final TextView info = new TextView(this);
-        info.setTextColor(0xFFCFD3D8);
-        info.setPadding(dp(6), dp(6), dp(6), dp(6));
-        view.setOnChange(() -> info.setText(view.selInfo()));
-        info.setText(view.selInfo());
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(BG);
-        box.setPadding(dp(8), dp(8), dp(8), dp(8));
-        box.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
-        box.addView(info);
-        LinearLayout sizeRow = new LinearLayout(this);
-        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button bMinus = button("작게 −", CARD2, v -> view.bumpSize(-3));
-        Button bPlus = button("크게 +", CARD2, v -> view.bumpSize(+3));
-        sizeRow.addView(bMinus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        sizeRow.addView(bPlus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(sizeRow);
-        final android.widget.CheckBox yieldChk = new android.widget.CheckBox(this);
-        yieldChk.setText("차선 뜰 때 겹치는 요소 숨김");
-        yieldChk.setTextColor(0xFFCFD3D8);
-        yieldChk.setChecked(view.getModel().lanesYield);
-        yieldChk.setOnCheckedChangeListener((b, on) -> view.getModel().lanesYield = on);
-        box.addView(yieldChk);
-
-        final android.widget.CheckBox adasChk = new android.widget.CheckBox(this);
-        adasChk.setText("과속카메라/제한속도 (실험)");
-        adasChk.setTextColor(0xFFCFD3D8);
-        adasChk.setChecked(view.getModel().adas);
-        adasChk.setOnCheckedChangeListener((b, on) -> view.getModel().adas = on);
-        box.addView(adasChk);
-        // ADAS 과속카메라/DB/신호 캡쳐 버튼은 메인 화면 "ADAS" 섹션으로 이동함(buildHudPane).
-
-        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setTitle("HUD 레이아웃 편집")
-                .setView(box)
-                .setPositiveButton("차에 적용", null)
-                .setNeutralButton("불러오기", null)
-                .setNegativeButton("닫기", null)
-                .create();
-        dlg.show();
-        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) 미리보기 전용 — 적용은 헤드유닛 연결 후 됩니다."); return; }
-            final HudLayout snap = view.getModel().copy();
-            log("· HUD 레이아웃: 차에 적용 중…");
-            new Thread(() -> {
-                try { new HudLayoutEngine(hu, this::log).apply(snap); }
-                catch (Exception ex) { log("· HUD 레이아웃 적용 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            if (!connected) { log("· (테스트) 미리보기 전용 — 불러오기는 헤드유닛 연결 후 됩니다."); return; }
-            log("· HUD 레이아웃: 현재값 불러오는 중…");
-            new Thread(() -> {
-                try {
-                    final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); adasChk.setChecked(m.adas); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
-                } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
-            }).start();
-        });
-        if (connected) {  // 연결돼 있으면 차의 현재값에서 시작(설치 상태 반영)
-            new Thread(() -> {
-                try {
-                    final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); adasChk.setChecked(m.adas); info.setText(view.selInfo()); });
-                } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
-            }).start();
-        }
-    }
 
     private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
 
