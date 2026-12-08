@@ -25,6 +25,53 @@ from pathlib import Path
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
 FACE = 0  # 교 등 한글을 매핑하는 face
 
+HGDB_MAGIC = 0x42444748  # bytes 'H','G','D','B' (little-endian u32)
+HGDB_VERSION = 1
+
+DEMO_NAMES = ["교차로", "사거리", "삼거리", "로터리", "방면", "출구", "입구", "지하차도",
+              "고가도로", "램프", "대로", "강남대로", "올림픽대로", "시청", "분기점", "요금소"]
+
+
+def read_csv_names(path):
+    """도로명 데이터 CSV에서 도로명 문자열을 모은다. 인코딩·컬럼명 관대하게."""
+    import csv
+    raw = open(path, "rb").read()
+    text = None
+    for enc in ("utf-8-sig", "utf-8", "cp949", "euc-kr"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw.decode("utf-8", "ignore")
+    import io
+    rd = csv.reader(io.StringIO(text))
+    rows = list(rd)
+    if not rows:
+        return []
+    header = rows[0]
+    # 도로명 컬럼 찾기(한글/영문 관대)
+    want = ("도로명", "roadname", "road_name", "도로명주소", "rn")
+    col = None
+    for i, h in enumerate(header):
+        hs = h.strip().lower().replace(" ", "")
+        if any(w in hs for w in want):
+            col = i
+            break
+    names = []
+    if col is not None:
+        for r in rows[1:]:
+            if col < len(r) and r[col].strip():
+                names.append(r[col].strip())
+    else:
+        # 헤더를 못 찾으면 모든 셀에서 한글만 긁는다
+        for r in rows:
+            for cell in r:
+                if any("가" <= c <= "힣" for c in cell):
+                    names.append(cell)
+    return names
+
 
 def load_glyphset(font_path, face):
     from fontTools.ttLib import TTFont
@@ -164,17 +211,26 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--names", nargs="*", default=[])
     ap.add_argument("--names-file")
+    ap.add_argument("--csv", help="도로명 데이터 CSV(도로명 컬럼에서 음절 수집)")
+    ap.add_argument("--demo", action="store_true", help="테스트용 소형 세트")
+    ap.add_argument("--out-bin", help="hangul.bin 바이너리 출력(헤드유닛/렌더러용)")
     ap.add_argument("--grid", type=int, default=64, help="음절 셀 격자 크기(점 좌표 범위)")
     ap.add_argument("--tol", type=float, default=18.0, help="단순화 허용오차(폰트 EM 단위, 클수록 점↓)")
     ap.add_argument("--steps", type=int, default=6, help="베지어 분할 수")
     ap.add_argument("--font", default=FONT)
     ap.add_argument("--face", type=int, default=FACE)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help=".json + .h 출력 경로(확장자 제외)")
     a = ap.parse_args()
+    if not a.out and not a.out_bin:
+        ap.error("--out 또는 --out-bin 중 하나는 필요합니다.")
 
     names = list(a.names)
+    if a.demo:
+        names += DEMO_NAMES
     if a.names_file:
         names += [ln.strip() for ln in Path(a.names_file).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if a.csv:
+        names += read_csv_names(a.csv)
     syllables = []
     seen = set()
     for nm in names:
@@ -195,14 +251,17 @@ def main():
         npt = sum(len(c) for c in cs)
         stats.append((ch, len(cs), npt))
 
-    meta = {"grid": a.grid, "tol": a.tol, "font": Path(a.font).name, "upm": upm}
-    out_json = Path(a.out).with_suffix(".json")
-    out_json.write_text(json.dumps({"meta": meta, "table": table}, ensure_ascii=False), encoding="utf-8")
+    if a.out:
+        meta = {"grid": a.grid, "tol": a.tol, "font": Path(a.font).name, "upm": upm}
+        out_json = Path(a.out).with_suffix(".json")
+        out_json.write_text(json.dumps({"meta": meta, "table": table}, ensure_ascii=False), encoding="utf-8")
+        # C 헤더: freestanding 정수 표. 음절은 U+AC00 오프셋 인덱스로.
+        emit_c_header(Path(a.out).with_suffix(".h"), table, a.grid)
+    if a.out_bin:
+        nb = emit_bin(Path(a.out_bin), table, a.grid)
+        print(f"hangul.bin → {a.out_bin} ({nb:,} 바이트)")
 
-    # C 헤더: freestanding 정수 표. 음절은 U+AC00 오프셋 인덱스로.
-    emit_c_header(Path(a.out).with_suffix(".h"), table, a.grid)
-
-    print(f"음절 {len(syllables)}개 → {out_json}")
+    print(f"음절 {len(syllables)}개" + (f" → {a.out}.json" if a.out else ""))
     print("음절 | 컨투어(폴리곤) | 점수")
     for ch, nc, npt in stats:
         print(f"  {ch}  |  {nc}  |  {npt}")
@@ -211,6 +270,38 @@ def main():
         tot = sum(len(table.get(ch, [])) for ch in nm if ch in table)
         pts = sum(sum(len(c) for c in table.get(ch, [])) for ch in nm if ch in table)
         print(f"  {nm}: {tot} 폴리곤, {pts} 점")
+
+
+def emit_bin(path, table, grid):
+    """hangul.bin (little-endian, 정수). freestanding 리더용.
+    헤더(16B): magic 'HGDB'(u32), version(u32), grid(u16), nSyl(u16), nPoint(u32)
+    인덱스:  nSyl × { code(u16), contStart(u16), nCont(u16) }   (code 오름차순 — 이진탐색)
+    컨투어:  nCont_total × { ptStart(u16), nPt(u16) }
+    점:      nPoint × { x(u8), y(u8) }                          (grid ≤ 255)
+    """
+    import struct
+    assert grid <= 255, "grid 는 255 이하(점 좌표 u8)"
+    items = sorted(table.items(), key=lambda kv: ord(kv[0]))
+    pts, conts, syls = [], [], []
+    for ch, cs in items:
+        cstart = len(conts)
+        for c in cs:
+            pstart = len(pts)
+            for (x, y) in c:
+                pts.append((max(0, min(255, x)), max(0, min(255, y))))
+            conts.append((pstart, len(c)))
+        syls.append((ord(ch), cstart, len(cs)))
+    assert len(pts) <= 0xFFFF and len(conts) <= 0xFFFF, "16비트 오프셋 초과 — 포맷 확장 필요"
+    buf = bytearray()
+    buf += struct.pack("<IIHHI", HGDB_MAGIC, HGDB_VERSION, grid, len(syls), len(pts))
+    for code, cs, nc in syls:
+        buf += struct.pack("<HHH", code, cs, nc)
+    for ps, npt in conts:
+        buf += struct.pack("<HH", ps, npt)
+    for x, y in pts:
+        buf += struct.pack("<BB", x, y)
+    Path(path).write_bytes(buf)
+    return len(buf)
 
 
 def emit_c_header(path, table, grid):
