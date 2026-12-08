@@ -13,6 +13,7 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   4. hud_oem_dist_off: 캔버스 거리가 켜져 있으면 BMW 고정 거리 글자를 빈 글자로 보낸다.
   5. hud_adas_cam_follow / hud_adas_cam_bar: 카메라 아이콘이 hud_box_nudge 만큼 움직이고 막대가 하나 더 그려진다.
   6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
+  7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
 
 사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
         (로컬: /home/claude/deps/hudbuild.sh 가 /tmp/hudw/... 에 만든다. CI: build-hud-release.yml 의 $ROOT)
@@ -36,7 +37,7 @@ def harness(root: Path) -> str:
                   "    int miny = 9999, maxy = -9999, minx = 9999, maxx = -9999;\n"
                   "    for (unsigned i = 0; i < k && 42 + 4 * i + 3 < n; i++) { int x = (short)(p[42 + 4 * i] << 8 | p[43 + 4 * i]), y = (short)(p[44 + 4 * i] << 8 | p[45 + 4 * i]);\n"
                   "      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }\n"
-                  "    printf(\"POLY %u %d %d %d %d\\n\", idx, minx, miny, maxx, maxy); }")
+                  "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37])); }")
     h = h.replace("  if (fkt == 0x210) g_texts++;",
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }")
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
@@ -196,6 +197,27 @@ def main():
     a0 = arrow_h(dict(geom))
     a1 = arrow_h(dict(geom, hud_lanes_free='1'))
     check('hud_lanes_free: 차선이 있어도 화살표가 줄지 않음', (a1[1] - a1[0]) > (a0[1] - a0[0]), f'y 범위 {a0} → {a1}')
+
+    # 7. 차선 칸(hud_lanes_strip): 차선 4개 → 9/10 칸에, 그림 칸(5/6)에는 차선 없음
+    def by_handle(sw, cmds):
+        rig.switches(sw)
+        rs = rounds(rig.run(*cmds))
+        return [[q for q in r['polys']] for r in rs]
+    plain = by_handle({}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
+    strip = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'clock 1000', 'round 2 1 4 1', 'clock 9000', 'round 3 2 3 1'])
+    s0 = strip[0]
+    on_strip = [q for q in s0 if q[5] in (9, 10)]
+    pic_plain = [q for q in plain if q[5] in (5, 6)]
+    pic_strip = [q for q in s0 if q[5] in (5, 6)]
+    check('hud_lanes_strip: 차선이 차선 칸(9/10)에 그려짐', len(on_strip) > 0, f'{len(on_strip)}개')
+    check('hud_lanes_strip: 차선 칸 좌표가 184x17 안', all(0 <= q[1] and q[3] <= 184 and 0 <= q[2] and q[4] <= 17 for q in on_strip),
+          str(sorted({(q[1], q[2], q[3], q[4]) for q in on_strip})[:3]))
+    check('hud_lanes_strip: 그림 칸에서 차선이 빠짐', len(pic_strip) < len(pic_plain), f'그림 칸 {len(pic_plain)} → {len(pic_strip)}')
+    h1 = {q[5] for q in strip[0] if q[5] in (9, 10)}
+    h2 = {q[5] for q in strip[1] if q[5] in (9, 10)} if len(strip) > 1 else set()
+    check('hud_lanes_strip: 다음 그림은 차선 칸 반대쪽에', len(h1) == 1 and len(h2) == 1 and h1 != h2, f'{h1} → {h2}')
+    s9 = by_handle({'hud_lanes_strip': '0x0e 0x0f'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
+    check('hud_lanes_strip "<A> <B>": 지정한 칸 쌍', {q[5] for q in s9 if q[5] not in (5, 6)} <= {14, 15} and any(q[5] in (14, 15) for q in s9))
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)
