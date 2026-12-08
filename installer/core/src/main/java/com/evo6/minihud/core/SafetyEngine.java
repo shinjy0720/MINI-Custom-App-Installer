@@ -28,6 +28,7 @@ public final class SafetyEngine {
     }
 
     public static final class Abort extends Exception {
+        private static final long serialVersionUID = 1L;
         public Abort(String m) { super(m); }
     }
 

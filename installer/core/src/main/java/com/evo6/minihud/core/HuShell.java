@@ -35,6 +35,7 @@ public final class HuShell implements ShellExec {
 
     /** 연결이 끊긴 경우. 위험 구간(설치)에서는 상위에서 따로 처리한다. */
     public static final class Disconnected extends IOException {
+        private static final long serialVersionUID = 1L;
         public Disconnected(String m, Throwable c) { super(m, c); }
     }
 

@@ -1222,14 +1222,14 @@ public class MainActivity extends Activity {
             for (int i = 0; i < n; i++) {
                 final int idx = i;
                 final Ota.Release r = rs.get(i);
-                cs[i] = ch(r.label() + (i == 0 ? "  (최신)" : ""), () -> { convSetReleaseIndex(idx); convConfirmInstall(r.label(), r.tag); });
+                cs[i] = ch(r.label() + (i == 0 ? "  (최신)" : ""), () -> { convSetReleaseIndex(idx); convConfirmInstall(r.tag); });
             }
             cs[n] = ch("다른 기능", this::convPickFeature);
             choices(cs);
         });
     }
 
-    private void convConfirmInstall(String label, String tag) {
+    private void convConfirmInstall(String tag) {
         aiSay(featureName(curTab) + " · " + tag + " 을(를) 설치할까요?");
         choices(
                 ch("설치할게요", this::convInstall),
@@ -1648,8 +1648,9 @@ public class MainActivity extends Activity {
     /** 탭 공통 작업 흐름: (필요하면) 설치 파일 먼저 받기 → 차 찾기 → SSH 연결 → 엔진으로 작업. 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음). */
     private interface Prep { void run() throws Exception; }
     private interface EngineJob<E> { void run(E engine) throws Exception; }
+    private interface EngineMake<E> { E make(HuShell h) throws Exception; }
     private <E> void huTask(final String what, final Prep prep, final int kind,
-                            final java.util.function.Function<HuShell, E> make, final EngineJob<E> job) {
+                            final EngineMake<E> make, final EngineJob<E> job) {
         if (busy) return;
         final String typed = ipField.getText().toString().trim();
         final int port = parsePort();
@@ -1659,7 +1660,7 @@ public class MainActivity extends Activity {
             if (prep != null) prep.run();
             String ip = resolveIp(typed, mode, port, pw, kind);
             connect(ip, port, mode, pw);
-            job.run(make.apply(hu));
+            job.run(make.make(hu));
         });
     }
 
@@ -2521,18 +2522,13 @@ public class MainActivity extends Activity {
         if (busy) return;
         if (!ck1.isChecked() || !ck2.isChecked()) { log("· 시작 전 확인 두 항목에 모두 체크하세요."); return; }
         final Ota.Source src = aaSource();
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg("AA 설치", () -> {
-            File aa = ensureAaPayload(src);
-            String ip = resolveIp(typed, mode, port, pw);
-            connect(ip, port, mode, pw);
-            boolean ok = new AaInstallEngine(hu, aa, this::log).install();
-            if (ok) log("· Android Auto 설치 완료. '헤드유닛 재부팅'을 누르면 미디어/라디오 메뉴에 Android Auto 가 나타납니다.");
-            else log("· 설치가 완료되지 않았습니다. 로그를 확인하세요(중간에 실패하면 이전 상태로 되돌려 둡니다).");
-        });
+        // 공통 흐름(huTask): 설치 파일 먼저 받기(인터넷) → 차 찾기 → 연결 → 엔진. KIND_EVO = resolveIp 4인자와 동일.
+        huTask("AA 설치", () -> ensureAaPayload(src), KIND_EVO,
+                h -> new AaInstallEngine(h, ensureAaPayload(src), this::log),
+                e -> {
+                    if (e.install()) log("· Android Auto 설치 완료. '헤드유닛 재부팅'을 누르면 미디어/라디오 메뉴에 Android Auto 가 나타납니다.");
+                    else log("· 설치가 완료되지 않았습니다. 로그를 확인하세요(중간에 실패하면 이전 상태로 되돌려 둡니다).");
+                });
     }
 
     private void onAaUninstall() {
