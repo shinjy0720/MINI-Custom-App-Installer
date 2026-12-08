@@ -89,6 +89,9 @@ public final class NbtAaHudInstallEngine extends HuEngine {
     private static void collect(File d, List<File> out) {
         File[] kids = d.listFiles();
         if (kids == null) return;
+        // File.listFiles() 순서는 OS/파일시스템마다 달라 업로드 순서가 비결정적이 된다.
+        // 이름순으로 정렬해 어느 환경에서나 같은 순서로 올린다(기록 시험 재현성).
+        java.util.Arrays.sort(kids, (a, b) -> a.getName().compareTo(b.getName()));
         for (File k : kids) { if (k.isDirectory()) collect(k, out); else out.add(k); }
     }
 

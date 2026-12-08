@@ -376,24 +376,24 @@
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
   $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
-  $03 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  $04 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
-  $05 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $06 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $07 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $08 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $09 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $10 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $11 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $12 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $03 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $04 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $05 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $06 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $07 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $08 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $09 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $10 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
   · 업로드: libaahud.so (64 바이트)
-  $13 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $14 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $15 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $16 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $17 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $18 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $11 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $12 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $13 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $14 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $15 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $16 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
+  $17 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $18 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 안드로이드 오토 HUD 설치 실행 중…
   $19 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
@@ -405,24 +405,24 @@
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
   $21 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
-  $22 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  $23 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
-  $24 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $25 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $26 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $27 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $28 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $29 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $30 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $31 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $22 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $23 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $24 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $25 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $26 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $27 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $28 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $29 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
   · 업로드: libaahud.so (64 바이트)
-  $32 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $33 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $34 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $35 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $36 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $37 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $30 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $31 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $32 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $33 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $34 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $35 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
+  $36 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $37 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
   $38 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
