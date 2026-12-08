@@ -45,7 +45,7 @@
     <p class="hint" style="margin-top:10px;max-width:560px">
       · 요소 클릭=선택, 드래그=위치, 오른쪽 슬라이더=크기.  화살표는 오프셋, 차선은 스트립 박스.<br/>
       · 값은 런타임 스위치라 재빌드 없이 적용 가능("값 만들기/복사").  "내 값으로 빌드"는 기본값으로 구울 때만.<br/>
-      · 🔒 = OEM 클러스터 텍스트(SetText만, 실제 위치는 차가 고정). 드래그로 <b>내 차 자리에 핀</b>(참고용, 스위치로 안 나감). 도로명(현재·다음)은 항상 여기.<br/>
+      · 🔒 = OEM 클러스터 텍스트(SetText만, 실제 위치는 차가 고정). 정위치에 <b>붙박이</b>로 그려집니다(드래그 불가). 도로명(현재·다음)은 항상 여기.<br/>
       · 숫자(거리·도착·남은거리·다음거리)는 기본/구역분리에선 고정, <b>숫자 캔버스</b>를 켜면 자유배치(고정쪽은 흐려짐).
     </p>
   </div>
@@ -81,7 +81,6 @@ const M={
   divider:[10,92,212,2],
   lane:[72,119,70,170,36],                 // top,bottom,left,right,maxW
   adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
-  fixedCur:[4,132,213], fixedNext:[118,4,99], fixedEta:[118,30,99],   // 🔒 고정 텍스트 참고 위치 [x,y,너비]
 };
 const DEF=JSON.parse(JSON.stringify(M));
 
@@ -99,7 +98,7 @@ const ELEMS=[
 ];
 let sel='adasLimit';
 const px=v=>v*SC;
-const NAMES={dist:'거리',eta:'도착시간',rem:'남은거리',next:'다음턴',divider:'구분선',arrow:'화살표',lane:'차선',adasLimit:'제한속도',adasCam:'카메라',adasSec:'구간단속',fixedCur:'현재 도로명(🔒고정)',fixedNext:'다음 도로명(🔒고정)',fixedEta:'ETA 구역(🔒고정)'};
+const NAMES={dist:'거리',eta:'도착시간',rem:'남은거리',next:'다음턴',divider:'구분선',arrow:'화살표',lane:'차선',adasLimit:'제한속도',adasCam:'카메라',adasSec:'구간단속'};
 
 function render(){
   plane.querySelectorAll('.el,.divider-line,.fixed').forEach(e=>e.remove());
@@ -107,23 +106,21 @@ function render(){
   // 실제 자리는 차/클러스터가 정하므로, 에뮬레이터에선 드래그로 "내 차 위치에 핀" 하는 참고용(스위치로 안 나감).
   const num=(M.canvas?'#6a6f76':'#cfd3d8');  // 숫자 캔버스 켜면 숫자는 자유배치로 빠지므로 고정쪽은 흐리게
   const road=(M.streetRoadOnly?'경부고속도로':'경부고속도로 서울방면');
-  const FIX=[];
-  if(M.zoned){
-    FIX.push({k:'fixedNext', html:'<span style="color:#9aa0aa;font-size:10px">다음</span><span style="color:'+num+';font-size:11px">1.4km</span><span style="color:#cfd3d8;font-size:11px;font-weight:600">↱반포대교</span>'});
-    if(!M.etaOff) FIX.push({k:'fixedEta', html:'<span style="color:#9aa0aa;font-size:10px">도착</span><span style="color:'+num+';font-size:11px">16:32 ⚑4.3km</span>'});
-    FIX.push({k:'fixedCur', html:'<span style="color:#fff;font-weight:600;font-size:12px">'+road+'</span>'});
-  } else {
-    FIX.push({k:'fixedCur', html:'<span style="color:#cfd3d8;font-size:11px">↱</span>'
-      +(M.etaOff?'':'<span style="color:'+num+';font-weight:600;font-size:11px">⚑4.3km</span><span style="color:'+num+';font-size:11px">16:32</span>')
-      +'<span style="color:#fff;font-weight:600;font-size:12px">'+road+'</span>'});
-  }
+  const lab=t=>'<span style="color:#8a8f98;font-size:9px">'+t+'</span>';
+  const eta=M.etaOff?'':'<span style="color:'+num+';font-weight:600;font-size:11px">⚑4.3km</span><span style="color:'+num+';font-size:11px">16:32</span>';
+  // 고정 텍스트 = 현재 턴 / 다음 턴 두 개(도로명은 클러스터 텍스트라 위치 고정).
+  const FIX=[
+    {k:'fixedNext', html:lab('다음')+'<span style="color:#cfd3d8;font-size:12px;font-weight:600">↱ 반포대교</span><span style="color:'+num+';font-size:11px">1.4km</span>'},
+    {k:'fixedCur', html:lab('현재')+'<span style="color:#fff;font-weight:600;font-size:13px">↑ '+road+'</span>'+eta},
+  ];
+  // 정위치에 붙박이로(드래그 불가). 우리 플러그인 레이아웃 기준 고정 위치: 다음 턴 상단, 현재 턴 하단.
+  const POS={fixedNext:[4,6,213], fixedCur:[4,134,213]};
   for(const f of FIX){
-    const a=M[f.k]; const el=document.createElement('div'); el.className='el'; el.dataset.k=f.k;
+    const a=POS[f.k]; const el=document.createElement('div'); el.className='fixed';
     el.style.cssText='position:absolute;left:'+px(a[0])+'px;top:'+px(a[1])+'px;width:'+px(a[2])+'px;height:'+px(20)
-      +'px;border:1px dashed #5a5f66;border-radius:4px;display:flex;align-items:center;gap:4px;padding:0 5px;overflow:hidden;cursor:grab;'
-      +(sel===f.k?'outline:2px solid #6ad;':'');
+      +'px;border:1px dashed #5a5f66;border-radius:4px;display:flex;align-items:center;gap:4px;padding:0 5px;overflow:hidden;pointer-events:none;';
     el.innerHTML='<span style="color:#6a6f76;font-size:9px">🔒</span>'+f.html;
-    plane.appendChild(el); elDrag(el,{k:f.k, kind:'fix', arr:f.k});
+    plane.appendChild(el);
   }
   // divider
   const d=M.divider;
@@ -269,10 +266,6 @@ function lines(){
   if(M.divider[3]>0 && M.divider[2]>M.divider[0]) L.push(`hud_divider ${M.divider.join(' ')}`);
   L.push(`hud_adas ${M.adas?1:0}`);
   if(M.adas){ L.push(`hud_adas_limit ${M.adasLimit.join(' ')}`); L.push(`hud_adas_cam ${M.adasCam.join(' ')}`); L.push(`hud_adas_sec ${M.adasSec.join(' ')}`); L.push(`hud_adas_colour ${+cRing.value} ${+cNum.value} ${+cWarn.value}`); }
-  // 🔒 고정 텍스트 위치는 차/클러스터가 정함 → 스위치 아님. 참고용 주석으로만.
-  let fx=`# 고정텍스트(참고,스위치아님) 현재도로명 ${M.fixedCur[0]},${M.fixedCur[1]}`;
-  if(M.zoned){ fx+=` · 다음도로명 ${M.fixedNext[0]},${M.fixedNext[1]}`; if(!M.etaOff) fx+=` · ETA ${M.fixedEta[0]},${M.fixedEta[1]}`; }
-  L.push(fx);
   return L.join('\n');
 }
 function exportVals(){ const o=document.getElementById('out'); o.value=lines(); o.select(); try{document.execCommand('copy');}catch(e){} }
