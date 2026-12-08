@@ -211,6 +211,18 @@ public final class InstallEngine {
             say("설치 스크립트가 0이 아닌 코드(" + run.exit + ")로 끝났습니다.");
             return false;
         }
+
+        // ADAS 과속카메라 DB(cameras.bin): payload 에 있으면 스위치 폴더로 올린다(렌더러가 거기서 읽음). 없으면 건너뜀.
+        File camdb = new File(payloadCarplayDir, "cameras.bin");
+        if (camdb.isFile()) {
+            try {
+                send(readFile(camdb), SW_DIR + "/cameras.bin", "cameras.bin");
+                say("과속카메라 DB(cameras.bin) 설치 완료 — ADAS 는 hud_adas 스위치로 켭니다.");
+            } catch (Exception e) {
+                say("과속카메라 DB 설치 건너뜀: " + e.getMessage());
+            }
+        }
+
         say("설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.");
         return true;
     }

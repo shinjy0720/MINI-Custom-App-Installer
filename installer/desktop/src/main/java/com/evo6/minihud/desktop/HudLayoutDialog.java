@@ -33,6 +33,7 @@ public final class HudLayoutDialog extends JDialog {
     private final Canvas canvas = new Canvas();
     private final JLabel selLabel = new JLabel();
     private final JCheckBox yieldChk = new JCheckBox("차선 뜰 때 겹치는 요소 숨김");
+    private final JCheckBox adasChk = new JCheckBox("과속카메라/제한속도(실험)");
 
     public HudLayoutDialog(Window owner, ShellExec hu, Consumer<String> logf) {
         super(owner, hu == null ? "HUD 레이아웃 편집 (테스트 미리보기)" : "HUD 레이아웃 편집 (드래그)", ModalityType.MODELESS);
@@ -63,6 +64,10 @@ public final class HudLayoutDialog extends JDialog {
         yieldChk.setSelected(model.lanesYield);
         yieldChk.addActionListener(e -> model.lanesYield = yieldChk.isSelected());
         sizeRow.add(yieldChk);
+        adasChk.setSelected(model.adas);
+        adasChk.setToolTipText("켜면 과속카메라/제한속도 표지를 그립니다. 처음 적용 시 데모 좌표(서울)로 표지가 한 번 떠 그리기 동작을 확인할 수 있습니다.");
+        adasChk.addActionListener(e -> model.adas = adasChk.isSelected());
+        sizeRow.add(adasChk);
         bottom.add(sizeRow, BorderLayout.NORTH);
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
@@ -162,6 +167,8 @@ public final class HudLayoutDialog extends JDialog {
                     model.arrowScale = m.arrowScale;
                     model.lanesYield = m.lanesYield;
                     yieldChk.setSelected(model.lanesYield);
+                    model.adas = m.adas;
+                    adasChk.setSelected(model.adas);
                     updateSelLabel();
                     canvas.repaint();
                     logf.accept("· HUD 레이아웃: 현재값 반영됨");

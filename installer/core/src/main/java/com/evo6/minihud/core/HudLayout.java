@@ -12,6 +12,7 @@ public final class HudLayout {
     public boolean canvas;   // hud_canvas — 둥근 숫자 캔버스 켜기
     public boolean zoned;    // hud_zoned  — 구역분리(클러스터 텍스트) 켜기(선택)
     public boolean lanesYield;  // hud_lanes_yield — 차선 뜰 때 겹치는 요소 잠시 숨김
+    public boolean adas;     // hud_adas — 과속카메라/제한속도 오버레이(cameras.bin + hud_adas_gps 필요)
 
     // {x, y, size} — 기본 레이아웃(안 겹치게): 거리 상단, ETA/남은거리 우상단, 다음턴 하단
     public final int[] dist = {70, 4, 36};    // 현재 거리 "165m"
@@ -35,6 +36,7 @@ public final class HudLayout {
         m.canvas = canvas;
         m.zoned = zoned;
         m.lanesYield = lanesYield;
+        m.adas = adas;
         System.arraycopy(dist, 0, m.dist, 0, 3);
         System.arraycopy(eta, 0, m.eta, 0, 3);
         System.arraycopy(rem, 0, m.rem, 0, 3);

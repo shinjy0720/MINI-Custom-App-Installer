@@ -3037,6 +3037,13 @@ public class MainActivity extends Activity {
         yieldChk.setOnCheckedChangeListener((b, on) -> view.getModel().lanesYield = on);
         box.addView(yieldChk);
 
+        final android.widget.CheckBox adasChk = new android.widget.CheckBox(this);
+        adasChk.setText("과속카메라/제한속도 (실험)");
+        adasChk.setTextColor(0xFFCFD3D8);
+        adasChk.setChecked(view.getModel().adas);
+        adasChk.setOnCheckedChangeListener((b, on) -> view.getModel().adas = on);
+        box.addView(adasChk);
+
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("HUD 레이아웃 편집")
                 .setView(box)
@@ -3060,7 +3067,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
+                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); adasChk.setChecked(m.adas); info.setText(view.selInfo()); log("· HUD 레이아웃: 현재값 반영됨"); });
                 } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
             }).start();
         });
@@ -3068,7 +3075,7 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     final HudLayout m = new HudLayoutEngine(hu).read();
-                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); info.setText(view.selInfo()); });
+                    runOnUiThread(() -> { view.setModel(m); yieldChk.setChecked(m.lanesYield); adasChk.setChecked(m.adas); info.setText(view.selInfo()); });
                 } catch (Exception ex) { log("· HUD 레이아웃 불러오기 실패: " + ex.getMessage()); }
             }).start();
         }

@@ -10,7 +10,7 @@ on:
       version:
         description: "우리 버전 (예: 1.6.17) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.20"
+        default: "1.6.21"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -86,6 +86,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_lanes_yield.py "$ROOT/src"
 
+      - name: Apply ADAS speed-camera/limit overlay (과속카메라/제한속도 hud_adas)
+        shell: bash
+        run: python3 patch/hud_adas.py "$ROOT/src"
+
       - name: Apply debug log cap removal (optional, 캡처용 — 소스를 고치므로 빌드 전에)
         shell: bash
         run: |
@@ -128,6 +132,10 @@ jobs:
           cp "$ROOT"/plugin/* out/carplay/
           [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/carplay/ || true
           [ -f "$ROOT/NOTICE" ] && cp "$ROOT/NOTICE" out/carplay/ || true
+          # ADAS 과속카메라 DB(cameras.bin). 지금은 데모(서울 인근 6개)로 파이프라인 확인용.
+          # 실데이터: data.go.kr 전국무인교통단속카메라표준데이터 CSV 를 받아
+          #   python3 tools/adas/build_camera_db.py --csv <무인단속.csv> --out out/carplay/cameras.bin 로 교체.
+          python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin
           printf 'V%s\n' "$VER" > out/carplay/VERSION.txt
           need="carplay-advanced.sh librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcpprobe.so libcpreboot.so boot.sh CarPlayMenu.manifest CarPlayMenu-hud.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu-hud.so"
           for f in $need; do test -f "out/carplay/$f" || { echo "필수 파일 누락: $f"; exit 1; }; done

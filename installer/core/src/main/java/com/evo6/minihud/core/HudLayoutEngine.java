@@ -37,6 +37,13 @@ public final class HudLayoutEngine {
         flag("hud_canvas", m.canvas);
         flag("hud_zoned", m.zoned);
         flag("hud_lanes_yield", m.lanesYield);
+        // ADAS: 켜면 hud_adas 생성 + (좌표 미설정 시) 데모 좌표를 넣어 실차에서 바로 표지가 뜨는지 확인되게 한다.
+        if (m.adas) {
+            put("hud_adas", "1");
+            if (!exists("hud_adas_gps")) put("hud_adas_gps", "3756650 12697800 0 60");  // 데모(서울 북향) — 890m 제한60 표지
+        } else {
+            rm("hud_adas");
+        }
         place("hud_canvas_dist", m.dist);
         place("hud_canvas_eta", m.eta);
         place("hud_canvas_rem", m.rem);
@@ -57,6 +64,7 @@ public final class HudLayoutEngine {
         m.canvas = exists("hud_canvas");
         m.zoned = exists("hud_zoned");
         m.lanesYield = exists("hud_lanes_yield");
+        m.adas = exists("hud_adas");
         readPlace("hud_canvas_dist", m.dist);
         readPlace("hud_canvas_eta", m.eta);
         readPlace("hud_canvas_rem", m.rem);
@@ -85,17 +93,45 @@ public final class HudLayoutEngine {
     }
 
     private void put(String name, String text) throws IOException {
+        putBytes(name, text.getBytes());
+    }
+
+    /** 임의 바이트를 스위치 폴더의 파일로 업로드(업로드 후 다시 읽어 바이트 일치 검증). cameras.bin 같은 바이너리에도 사용. */
+    private void putBytes(String name, byte[] data) throws IOException {
         String target = DIR + name, tmp = target + ".tmp";
-        byte[] data = text.getBytes();
-        HuShell.Result w = hu.exec("cat > " + q(tmp), data, null, 0, 120000);
+        int to = data.length > 64 * 1024 ? 300000 : 120000;   // 큰 DB 는 넉넉히
+        HuShell.Result w = hu.exec("cat > " + q(tmp), data, null, 0, to);
         if (!w.ok()) throw new IOException(name + " 쓰기 실패: " + w.err);
-        HuShell.Result back = hu.exec("cat " + q(tmp), null, null, data.length, 120000);
+        HuShell.Result back = hu.exec("cat " + q(tmp), null, null, data.length, to);
         if (!back.ok() || !Arrays.equals(back.out, data)) {
             run("rm -f " + q(tmp));
             throw new IOException("다시 읽은 내용이 다릅니다: " + name);
         }
         HuShell.Result mv = run("chmod 0644 " + q(tmp) + " && mv " + q(tmp) + " " + q(target));
         if (!mv.ok()) throw new IOException(name + " 자리 옮기기 실패");
+    }
+
+    // ── ADAS(과속카메라/제한속도, hud_adas) ──────────────────────────────────
+    /** ADAS 오버레이 on/off (hud_adas 스위치 존재 여부). 플러그인이 2초 안에 반영. */
+    public void setAdas(boolean on) throws IOException {
+        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        flag("hud_adas", on);
+    }
+    public boolean adasOn() throws IOException { return exists("hud_adas"); }
+    public boolean adasDbPresent() throws IOException { return exists("cameras.bin"); }
+
+    /** 위치/방위 주입(hud_adas_gps "lat_e5 lon_e5 heading [speed]"). 실차 GPS 피드가 쓰기 전까지 수동/테스트용. */
+    public void setAdasGps(int latE5, int lonE5, int headingDeg, int speedKmh) throws IOException {
+        put("hud_adas_gps", latE5 + " " + lonE5 + " " + headingDeg + " " + speedKmh);
+    }
+    public void clearAdasGps() throws IOException { rm("hud_adas_gps"); }
+
+    /** 카메라 DB(cameras.bin)를 스위치 폴더에 올린다(렌더러가 거기서 읽음). 설치 엔진이 못 올렸을 때 앱에서 직접 쓰는 경로. */
+    public void pushCameraDb(byte[] db) throws IOException {
+        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (db == null || db.length < 64) throw new IOException("cameras.bin 이 비었거나 너무 작습니다.");
+        putBytes("cameras.bin", db);
+        say("과속카메라 DB 적용 완료 (" + db.length + " bytes)");
     }
 
     private void rm(String name) throws IOException {
