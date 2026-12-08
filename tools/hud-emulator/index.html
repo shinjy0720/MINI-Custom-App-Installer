@@ -77,7 +77,7 @@ plane.style.width=(PW*SC)+'px'; plane.style.height=(PH*SC)+'px';
 const M={
   canvas:1, lanesYield:0, adas:0, showArrow:0, showLane:0, arrowScale:100, boxDx:0, boxDy:0,
   zoned:1, streetRoadOnly:0, etaOff:0, streetMax:0,   // OEM 텍스트: 위치 고정, 내용만 변경
-  dist:[30,8,16], eta:[150,8,15], rem:[150,30,15], next:[30,76,16],
+  dist:[30,66,16], eta:[150,8,15], rem:[150,30,15], next:[30,126,16],
   divider:[10,92,212,0],   // 기본 off(두께 0); 선택 시 두께 올리면 보임
   lane:[72,119,70,170,36],                 // top,bottom,left,right,maxW
   adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
@@ -113,8 +113,8 @@ function render(){
     +'<span style="color:'+Y+';font-size:11px;font-weight:600">'+rd+'</span></div>';
   // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 화살표+도로명. 거리는 바로 옆 캔버스(현재거리/다음거리).
   const FIX=[
-    {pos:[4,6,100,28], html:lock+turn('↱','교차로')},      // 현재 턴(위)
-    {pos:[4,74,100,28], html:lock+turn('↰','교차로')},     // 다음 턴(아래)
+    {pos:[4,64,100,28], html:lock+turn('↱','교차로')},     // 현재 턴(가운데)
+    {pos:[4,124,100,28], html:lock+turn('↰','교차로')},    // 다음 턴(바닥)
   ];
   for(const f of FIX){
     const a=f.pos; const el=document.createElement('div'); el.className='fixed';
