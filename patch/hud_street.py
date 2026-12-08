@@ -114,6 +114,7 @@ void drawStreet(u16 buf, const Guide &g) {
   if (g_streetDbLen <= 0) return;                            // 표 없음
   u32 cv[1];
   u32 colour = readNums("hud_street_colour", cv, 1) >= 1 ? cv[0] : 4;  // 기본 흰(4)
+  callHB(kSetFillColor, buf, (u8)colour);     // 글자색 직접 지정(순서 무관, hud_street_colour 반영)
   u32 cp[32];
   u32 k = utf8Dec(g.road, cp, 32);
   u16 item = g_canvasEnd;                    // 캔버스 다음부터; 뒤에 ADAS 가 g_canvasEnd 로 이어 씀

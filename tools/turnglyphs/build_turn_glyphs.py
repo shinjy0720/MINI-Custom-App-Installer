@@ -266,7 +266,7 @@ def emit_header(glyphs, path):
     lines = ["// 자동 생성(build_turn_glyphs.py). 기동 화살표 폴리곤(freestanding, 정수, 격자 0..100).",
              f"#define TG_GRID {G}",
              "typedef struct { const char* name; unsigned char nPoly, evenodd, polyOff; } TgGlyph;",
-             "typedef struct { unsigned char nPt, ptOff; } TgPoly;"]
+             "typedef struct { unsigned char nPt; unsigned short ptOff; } TgPoly;"]
     pts, polys, rows = [], [], []
     for name in ORDER:
         if name not in glyphs:
