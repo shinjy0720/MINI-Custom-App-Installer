@@ -59,46 +59,69 @@ def _stroke(center, width, headlen=14, headw=20):
     return [(int(round(x)), int(round(y))) for x, y in poly]
 
 
-# 한 방향 → 셀 내 중심선(바닥 중앙 기준). 격자 CELL_W×CELL_H.
-def dir_center(code):
-    bx = CELL_W / 2
-    if code == "S":
-        return [(bx, CELL_H - 4), (bx, 8)]
-    if code == "L":
-        return [(bx, CELL_H - 4), (bx, 30), (8, 30)]
+# 공통 축 + 분기 가지 구조로 깔끔하게. 격자 CELL_W×CELL_H, 밑동 중앙 bx, 분기점 BR.
+BX = CELL_W / 2
+BASE_Y = CELL_H - 5
+BR_Y = 30            # 분기점 높이(여기서 좌/우/직진이 갈라짐)
+LW = 9               # 획 굵기
+HL, HW = 12, 17      # 화살촉 길이/폭
+
+
+def _shaft():
+    # 밑동 → 분기점(화살촉 없음). 모든 조합의 공통 기둥.
+    return _stroke([(BX, BASE_Y), (BX, BR_Y)], LW, headlen=0, headw=1)
+
+
+def _arm(code):
+    if code == "S":                     # 직진: 분기점 → 꼭대기
+        return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
+    if code == "L":                     # 좌회전: 올라가 좌로 꺾어 화살촉 좌향
+        return _stroke([(BX, BR_Y + 2), (BX, 20), (9, 20)], LW, HL, HW)
     if code == "R":
-        return [(bx, CELL_H - 4), (bx, 30), (CELL_W - 8, 30)]
-    if code == "l":   # 완만좌
-        return [(bx, CELL_H - 4), (bx, 34), (10, 12)]
-    if code == "r":   # 완만우
-        return [(bx, CELL_H - 4), (bx, 34), (CELL_W - 10, 12)]
-    if code == "U":   # 좌유턴(작은 반원)
-        pts = [(bx + 7, CELL_H - 4), (bx + 7, 28)]
-        cx, cy, r = bx, 28, 7
-        a = 0
-        while a >= -180:
-            pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
-            a -= 30
-        pts.append((bx - 7, CELL_H - 10))
-        return pts
-    if code == "u":   # 우유턴
-        pts = [(bx - 7, CELL_H - 4), (bx - 7, 28)]
-        cx, cy, r = bx, 28, 7
-        a = 180
-        while a <= 360:
-            pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
-            a += 30
-        pts.append((bx + 7, CELL_H - 10))
-        return pts
-    return [(bx, CELL_H - 4), (bx, 8)]
+        return _stroke([(BX, BR_Y + 2), (BX, 20), (CELL_W - 9, 20)], LW, HL, HW)
+    if code == "l":                     # 완만좌: 분기점에서 좌상 대각
+        return _stroke([(BX, BR_Y + 2), (9, 9)], LW, HL, HW)
+    if code == "r":
+        return _stroke([(BX, BR_Y + 2), (CELL_W - 9, 9)], LW, HL, HW)
+    return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
+
+
+def _uturn(left=True):
+    """차로 유턴(독립 글리프): 한쪽 올라와 윗반원 돌아 반대쪽 내려가 화살촉 아래."""
+    r = 8
+    up_x = BX + r if left else BX - r
+    dn_x = BX - r if left else BX + r
+    cy = 22
+    pts = [(up_x, BASE_Y), (up_x, cy)]
+    pts += _arc(BX, cy, r, 0, -180, 20) if left else _arc(BX, cy, r, 180, 360, 20)
+    pts.append((dn_x, BASE_Y - 8))
+    return _stroke(pts, 8, 11, 16)
+
+
+def _arc(cx, cy, r, a0, a1, step):
+    pts, a = [], a0
+    d = step if a1 >= a0 else -step
+    while (a <= a1) if d > 0 else (a >= a1):
+        pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
+        a += d
+    pts.append((cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1))))
+    return pts
 
 
 def lane_cell(codes):
-    """한 차로의 허용 방향 조합 → 폴리곤 목록(셀 좌표)."""
-    polys = []
+    """한 차로의 허용 방향 조합 → 폴리곤 목록(공통 축 + 가지). 유턴은 독립 글리프."""
+    if codes == ["U"]:
+        return [_uturn(left=True)]
+    if codes == ["u"]:
+        return [_uturn(left=False)]
+    polys = [_shaft()]
     for c in codes:
-        w = 9 if len(codes) == 1 else 7
-        polys.append(_stroke(dir_center(c), w))
+        if c == "U":
+            polys.append(_uturn(left=True))
+        elif c == "u":
+            polys.append(_uturn(left=False))
+        else:
+            polys.append(_arm(c))
     return polys
 
 
@@ -157,19 +180,26 @@ def catalog_svg(out, cell_px=96, cols=6):
 
 
 def emit_header(path):
+    # 렌더러: 공통 축(shaft) + 방향별 가지(arm)를 조합해 그린다.
     lines = ["// 자동 생성(build_lane_glyphs.py). 차선 방향 화살표 폴리곤(freestanding, 정수).",
              f"#define LN_W {CELL_W}", f"#define LN_H {CELL_H}",
-             "typedef struct { char code; unsigned char nPt, ptOff; } LnDir;"]
+             "typedef struct { char code; unsigned char nPt, ptOff; } LnArm;"]
     pts, rows = [], []
-    for c in ["S", "L", "R", "l", "r", "U", "u"]:
-        poly = _stroke(dir_center(c), 9)
+
+    def add(code, poly):
         off = len(pts)
         for (x, y) in poly:
-            pts.append((max(0, min(255, x)), max(0, min(255, y))))
-        rows.append((c, len(poly), off))
+            pts.append((max(0, min(255, int(round(x)))), max(0, min(255, int(round(y))))))
+        rows.append((code, len(poly), off))
+
+    add("|", _shaft())   # '|' = 공통 축
+    for c in ["S", "L", "R", "l", "r"]:
+        add(c, _arm(c))
+    add("U", _uturn(left=True))
+    add("u", _uturn(left=False))
     lines.append("static const unsigned char lnPts[][2]={" + ",".join("{%d,%d}" % p for p in pts) + "};")
-    lines.append("static const LnDir lnDir[]={" + ",".join("{'%s',%d,%d}" % r for r in rows) + "};")
-    lines.append(f"#define LN_NDIR {len(rows)}")
+    lines.append("static const LnArm lnArm[]={" + ",".join("{'%s',%d,%d}" % r for r in rows) + "};")
+    lines.append(f"#define LN_NARM {len(rows)}")
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
