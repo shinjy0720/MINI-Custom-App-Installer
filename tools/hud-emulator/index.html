@@ -44,7 +44,8 @@
     <div id="plane"></div>
     <p class="hint" style="margin-top:10px;max-width:560px">
       · 요소 클릭=선택, 드래그=위치, 오른쪽 슬라이더=크기.  화살표는 오프셋, 차선은 스트립 박스.<br/>
-      · 값은 런타임 스위치라 재빌드 없이 적용 가능("값 만들기/복사").  "내 값으로 빌드"는 기본값으로 구울 때만.
+      · 값은 런타임 스위치라 재빌드 없이 적용 가능("값 만들기/복사").  "내 값으로 빌드"는 기본값으로 구울 때만.<br/>
+      · 🔒 도로명/도착 글자줄은 OEM(내비)이 그리는 거라 <b>위치는 고정</b> — 내용·표시만 바뀝니다(도로명만/ETA숨김).
     </p>
   </div>
 
@@ -74,6 +75,7 @@ plane.style.width=(PW*SC)+'px'; plane.style.height=(PH*SC)+'px';
 
 const M={
   canvas:1, lanesYield:0, adas:1, arrowScale:100, boxDx:0, boxDy:0,
+  streetRoadOnly:0, etaOff:0, streetMax:0,   // OEM 글자줄: 위치 고정, 내용만 변경
   dist:[70,4,36], eta:[150,6,24], rem:[150,34,22], next:[14,138,22],
   divider:[10,92,212,2],
   lane:[72,119,70,170,36],                 // top,bottom,left,right,maxW
@@ -98,7 +100,13 @@ const px=v=>v*SC;
 const NAMES={dist:'거리',eta:'도착시간',rem:'남은거리',next:'다음턴',divider:'구분선',arrow:'화살표',lane:'차선',adasLimit:'제한속도',adasCam:'카메라',adasSec:'구간단속'};
 
 function render(){
-  plane.querySelectorAll('.el,.divider-line').forEach(e=>e.remove());
+  plane.querySelectorAll('.el,.divider-line,.fixed').forEach(e=>e.remove());
+  // OEM 도로명/도착 글자줄 — 위치 고정(클러스터 레이아웃). 드래그 불가, 내용만 바뀜.
+  const fb=document.createElement('div'); fb.className='fixed';
+  fb.style.cssText='position:absolute;left:'+px(4)+'px;top:'+px(132)+'px;width:'+px(213)+'px;height:'+px(20)
+    +'px;border:1px dashed #666;border-radius:4px;color:#8a8f98;font-size:11px;display:flex;align-items:center;gap:6px;padding:0 6px;pointer-events:none;';
+  fb.innerHTML='🔒 <span>'+(M.etaOff?'':'⚑4.3km 🕐16:32  ')+(M.streetRoadOnly?'강남대로':'강남대로 방면')+'</span>';
+  plane.appendChild(fb);
   // divider
   const d=M.divider;
   const dl=document.createElement('div'); dl.className='divider-line el'; dl.dataset.k='divider';
@@ -177,7 +185,7 @@ function markSel(){ plane.querySelectorAll('.el,.divider-line').forEach(x=>x.cla
 
 function drawToggles(){
   const t=document.getElementById('toggles'); t.innerHTML='';
-  for(const [k,label] of [['canvas','숫자 캔버스'],['lanesYield','차선 겹침 회피'],['adas','ADAS 표지']]){
+  for(const [k,label] of [['canvas','숫자 캔버스'],['lanesYield','차선 겹침 회피'],['adas','ADAS 표지'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']]){
     const c=document.createElement('div'); c.className='chip'+(M[k]?' on':''); c.textContent=label;
     c.onclick=()=>{M[k]=M[k]?0:1; render();}; t.appendChild(c);
   }
@@ -223,6 +231,9 @@ function lines(){
   L.push(`hud_canvas ${M.canvas?1:0}`);
   if(M.canvas){ L.push(`hud_canvas_dist ${M.dist.join(' ')}`); L.push(`hud_canvas_eta ${M.eta.join(' ')}`); L.push(`hud_canvas_rem ${M.rem.join(' ')}`); L.push(`hud_canvas_next ${M.next.join(' ')}`); }
   L.push(`hud_lanes_yield ${M.lanesYield?1:0}`);
+  if(M.streetRoadOnly) L.push(`hud_street road`);      // OEM 글자줄: 도로명만(위치는 고정)
+  if(M.etaOff) L.push(`hud_eta_off 1`);                 // 남은거리/도착 숨김
+  if(M.streetMax>0) L.push(`hud_street_max ${M.streetMax}`);
   L.push(`hud_lanes_geom ${M.lane.join(' ')}`);
   if(M.boxDx||M.boxDy) L.push(`hud_box_nudge ${M.boxDx} ${M.boxDy}`);
   L.push(`hud_arrow_scale ${M.arrowScale}`);
