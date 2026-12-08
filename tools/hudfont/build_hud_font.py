@@ -165,6 +165,26 @@ def dedupe(p):
     return out
 
 
+def _circle(cx, cy, r, n=24):
+    return [(cx + r * math.cos(math.radians(-90 + k * 360 / n)), cy + r * math.sin(math.radians(-90 + k * 360 / n)))
+            for k in range(n)]
+
+
+def icons():
+    """캔버스 아이콘(격자 같음): 1=시계(도착시간) 꽉 찬 원판 + 바늘을 키홀 구멍으로, 2=깃발(남은거리) 기둥 + 물결 깃발.
+    작은 크기(14px)에서 획/링 모양은 뭉개져 채운 도형으로 바꿨다."""
+    cx, cy, ro, h, tip = 38, 46, 38, 5, 12
+    disc = _circle(cx, cy, ro)
+    top = (cx, cy - ro + tip)
+    hole = [top, (cx - h, cy - ro + tip), (cx - h, cy + h), (cx + ro - tip, cy + h), (cx + ro - tip, cy - h),
+            (cx + h, cy - h), (cx + h, cy - ro + tip)]
+    clock = disc + [disc[0]] + hole + [top]          # 원판 꼭대기 → 바늘 끝으로 폭 0 다리
+    flag = [(4, 6), (13, 6), (13, 9), (28, 4), (44, 10), (60, 14), (76, 8), (76, 44), (60, 50), (44, 46), (28, 40),
+            (13, 45), (13, 86), (4, 86)]
+    q = lambda p: dedupe([(int(round(x)), int(round(y))) for x, y in p])
+    return {"\x01": (84, [q(clock)]), "\x02": (84, [q(flag)])}
+
+
 def build():
     f = instancer.instantiateVariableFont(TTFont(FONT), {"wdth": 75, "wght": 800})
     # 가변 글꼴은 본체·꼬리 윤곽이 겹쳐 있다(6, 9 등) → 겹침을 합쳐 깨끗한 바깥/구멍 윤곽으로(skia-pathops 필요)
@@ -201,12 +221,13 @@ def build():
             polys.append(p)
         adv = int(round(g.width * s * TRACK))
         table[ch] = (adv, polys)
+    table.update(icons())
     return table
 
 
 def emit(table, out):
     data, idx = [], {}
-    for ch in CHARS:
+    for ch in table:
         adv, polys = table[ch]
         idx[ch] = len(data)
         data += [adv, len(polys)]
@@ -224,8 +245,8 @@ def emit(table, out):
     lines.append("};")
     lines.append("inline int hfIndex(char c) {")
     lines.append("  switch (c) {")
-    for ch in CHARS:
-        lines.append(f"    case '{ch}': return {idx[ch]};")
+    for ch in table:
+        lines.append(f"    case {ord(ch)}: return {idx[ch]};  // " + (repr(ch) if ch >= " " else ("clock" if ch == "\x01" else "flag")))
     lines.append("    default: return -1;")
     lines.append("  }")
     lines.append("}")
@@ -235,7 +256,7 @@ def emit(table, out):
 
 def preview(table, out):
     from PIL import Image, ImageDraw
-    S = 4; text = "0123456789 .: km"
+    S = 4; text = "\x01 16:32 \x02 4.3km 0123456789"
     W = sum((table[c][0] if c in table else 30) for c in text) * S + 40
     img = Image.new("RGB", (W, 100 * S), (10, 12, 16)); d = ImageDraw.Draw(img)
     x = 20
@@ -256,7 +277,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     t = build()
     n = emit(t, a.out)
-    for ch in CHARS:
+    for ch in t:
         adv, polys = t[ch]
         print(f"  {ch!r}: 간격 {adv}, 폴리곤 {len(polys)}, 점 {[len(p) for p in polys]}")
     print(f"표 {n} 바이트 → {a.out}")
