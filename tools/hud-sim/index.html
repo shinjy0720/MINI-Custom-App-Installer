@@ -52,8 +52,14 @@ th { color:var(--sub); font-weight:500; }
     <div class="row"><label>카메라 제한</label><input type="text" id="camLim" value="60"></div>
     <div class="row"><label>구간 평균/제한</label><input type="text" id="sec" value="88/80"></div>
     <div class="row"><label>구간 남은 거리</label><input type="text" id="secRem" value="1.2"></div>
+    <h3>차선 칸 정보 줄 (차선 없을 때)</h3>
+    <div class="row"><label>다음 턴</label><select id="nturn"><option value="R">우회전</option><option value="L">좌회전</option><option value="S">직진</option><option value="U">유턴</option><option value="">없음</option></select></div>
+    <div class="row"><label>다음 턴 거리</label><input type="text" id="ndist" value="1.4km"></div>
+    <div class="row"><label>도착시간</label><input type="text" id="eta" value="16:32"></div>
+    <div class="row"><label>남은거리</label><input type="text" id="rem" value="4.3km"></div>
     <h3>차선 (9/10번 칸)</h3>
-    <div class="row"><label>차로 수</label><input type="range" id="nl" min="0" max="7" value="4"><span class="val" id="nlV"></span></div>
+    <div class="row"><label>차로 수</label><input type="range" id="nl" min="0" max="7" value="0"><span class="val" id="nlV"></span></div>
+    <div class="note" style="margin:-2px 0 4px 108px">0 = 차선 정보 없음 → 정보 줄</div>
     <div class="row"><label>권장 차로</label><div class="lanes" id="rec"></div></div>
     <div class="row"><label>차로 모양</label><select id="lshape"><option value="S">직진</option><option value="RS">직진+우회전(오른쪽 끝)</option><option value="LS">좌회전(왼쪽 끝)+직진</option></select></div>
     <h3>보기</h3>
@@ -61,7 +67,8 @@ th { color:var(--sub); font-weight:500; }
     <div class="row"><label>점 확대 보기</label><input type="checkbox" id="pix"></div>
     <div class="row"><label>순정 제한속도</label><input type="checkbox" id="sli" checked></div>
     <div class="row"><label>순정 속도</label><input type="text" id="spd" value="0"></div>
-    <p class="note">· 턴 안내: 2번 = 다음 도로명, 3/4번 = 거리, 막대 = 남은 거리(1km 이내), 그림 = 턴 화살표, 9/10번 = 차선.<br>
+    <p class="note">· 턴 안내: 2번 = 다음 도로명, 3/4번 = 거리, 막대 = 남은 거리(1km 이내), 그림 = 턴 화살표.<br>
+    · 9/10번 차선 칸: 차선 정보가 오면 차선, 없으면(대부분의 시간) 정보 줄 — 다음 턴 + 도착시간 + 남은거리. 렌더러 hud_lanes_strip 과 같은 동작(숫자 모양은 렌더러의 외곽선 글꼴과 조금 다름).<br>
     · 카메라: 순정처럼 2번 = 제한속도, 3/4번 = 카메라까지 거리, 그림 = 카메라 아이콘(경고색).<br>
     · 구간단속: 2번 = "구간 80", 3/4번 = 남은 거리, 그림 = 평균속도(넘으면 경고색).<br>
     · 경고색: 낮에도 주황으로 남는 색 번호를 씁니다(순정 카메라 아이콘이 낮에도 주황 — 번호는 실차에서 colours 시험으로 확정).</p>
@@ -134,7 +141,23 @@ function laneArrow(g,cx,t,col){ // t: S, R, L — 높이 17, 폭 약 12
   if(t==='R'){ poly(g,[[cx-1.5,16.5],[cx+1.5,16.5],[cx+1.5,9],[cx+4,6.5],[cx+4,9.5],[cx+8,5],[cx+4,0.5],[cx+4,3.5],[cx-1.5,8]]); }
   if(t==='L'){ poly(g,[[cx+1.5,16.5],[cx-1.5,16.5],[cx-1.5,9],[cx-4,6.5],[cx-4,9.5],[cx-8,5],[cx-4,0.5],[cx-4,3.5],[cx+1.5,8]]); }
 }
-function drawLanes(){ const n=+$('nl').value, gW=mk(184,17), gR=mk(184,17); if(!n) return [gW,gR];
+function infoLine(g){ // 차선 없을 때: "<다음 턴> 1.4km   ⏰16:32   ⚑4.3km" — 높이 11 숫자, 가운데 맞춤
+  const parts=[]; const nt=$('nturn').value;
+  if(nt) parts.push({ic:'n'+nt,t:$('ndist').value.replace(/ /g,'')});
+  if($('eta').value) parts.push({ic:'clock',t:$('eta').value});
+  if($('rem').value) parts.push({ic:'flag',t:$('rem').value.replace(/ /g,'')});
+  const icW=11, gap=10, fam='G11'; let w=0; parts.forEach((p,i)=>{ w+=icW+2+bw(p.t,fam)+(i?gap:0); });
+  let x=Math.max(0,Math.round((184-w)/2)); const y=3;
+  parts.forEach((p,i)=>{ if(i) x+=gap; const X=x;
+    if(p.ic==='clock'){ g.fillStyle='#fff'; g.beginPath(); g.arc(X+5,y+5.5,5,0,7); g.fill(); g.globalCompositeOperation='destination-out'; g.fillRect(X+4.5,y+2,1.4,4); g.fillRect(X+4.5,y+5,3.2,1.4); g.globalCompositeOperation='source-over'; }
+    else if(p.ic==='flag'){ poly(g,[[X+1,y],[X+2.6,y],[X+2.6,y+11],[X+1,y+11]]); poly(g,[[X+2.6,y],[X+10,y+2.6],[X+2.6,y+5.4]]); }
+    else { const t=p.ic.slice(1), P=(a,b)=>[X+a*11/28,y+b*11/28];
+      const A={R:[[11,28],[5,28],[5,13],[9,9],[18,9],[18,3],[27,11],[18,19],[18,14],[11,14]],L:[[17,28],[23,28],[23,13],[19,9],[10,9],[10,3],[1,11],[10,19],[10,14],[17,14]],
+        S:[[11,28],[17,28],[17,11],[23,11],[14,1],[5,11],[11,11]],U:[[17,28],[23,28],[23,9],[19,4],[9,4],[5,9],[5,17],[1,17],[8,25],[15,17],[11,17],[11,10],[17,10]]}[t];
+      poly(g,A.map(q=>P(...q))); }
+    x=bits(g,p.t,X+icW+2,y,fam); });
+}
+function drawLanes(){ const n=+$('nl').value, gW=mk(184,17), gR=mk(184,17); if(!n){ infoLine(gW); return [gW,gR]; }
   const pitch=18, x0=92-((n-1)*pitch)/2, sh=$('lshape').value;
   for(let i=0;i<n;i++){ const cx=Math.round(x0+i*pitch)+0.5; let t='S';
     if(sh==='RS'&&i===n-1) t='R'; if(sh==='LS'&&i===0) t='L';
@@ -200,7 +223,7 @@ function draw(){
     c.restore(); }
   // 표
   const rows=[['2','250×27',t2||'(비움)','계기판 글꼴'],['3 / 4','69×24 / 33×21',(t3+' '+t4).trim(),'계기판 글꼴'],['막대 0x16','—',MODE==='turn'?(dist<=1000?'턴까지 남은 비율':'(1km 밖: 숨김)'):'남은 비율','순정 막대'],
-    ['5 / 6','120×72',{turn:'턴 화살표',cam:'카메라 아이콘(경고색)',sec:'구간 평균/제한'}[MODE],'우리 다각형'],['9 / 10','184×17',(+$('nl').value?$('nl').value+'차로 (권장 '+REC.slice(0,+$('nl').value).map((r,i)=>r?i+1:0).filter(Boolean).join(',')+')':'(차선 없음)'),'우리 다각형']];
+    ['5 / 6','120×72',{turn:'턴 화살표',cam:'카메라 아이콘(경고색)',sec:'구간 평균/제한'}[MODE],'우리 다각형'],['9 / 10','184×17',(+$('nl').value?$('nl').value+'차로 (권장 '+REC.slice(0,+$('nl').value).map((r,i)=>r?i+1:0).filter(Boolean).join(',')+')':'정보 줄: 다음 턴 · 도착시간 · 남은거리'),'우리 다각형']];
   $('tbl').innerHTML=rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
 }
 document.fonts.load('500 12px NK').then(()=>{ buildRec(); draw(); });

@@ -14,6 +14,7 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   5. hud_adas_cam_follow / hud_adas_cam_bar: 카메라 아이콘이 hud_box_nudge 만큼 움직이고 막대가 하나 더 그려진다.
   6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
   7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
+     차선이 없으면 같은 칸에 정보 줄(다음 턴·도착시간·남은거리), hud_strip_info_off 면 안 그림.
 
 사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
         (로컬: /home/claude/deps/hudbuild.sh 가 /tmp/hudw/... 에 만든다. CI: build-hud-release.yml 의 $ROOT)
@@ -216,6 +217,12 @@ def main():
     h1 = {q[5] for q in strip[0] if q[5] in (9, 10)}
     h2 = {q[5] for q in strip[1] if q[5] in (9, 10)} if len(strip) > 1 else set()
     check('hud_lanes_strip: 다음 그림은 차선 칸 반대쪽에', len(h1) == 1 and len(h2) == 1 and h1 != h2, f'{h1} → {h2}')
+    info = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
+    inf = [q for q in info if q[5] in (9, 10)]
+    check('hud_lanes_strip: 차선 없으면 정보 줄(다음 턴·도착·남은거리)', len(inf) >= 10 and all(0 <= q[1] and q[3] <= 184 and 0 <= q[2] and q[4] <= 17 for q in inf),
+          f'{len(inf)}개, x {min(q[1] for q in inf) if inf else 0}..{max(q[3] for q in inf) if inf else 0}')
+    off = by_handle({'hud_lanes_strip': '1', 'hud_strip_info_off': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
+    check('hud_strip_info_off: 정보 줄 안 그림', not [q for q in off if q[5] in (9, 10)])
     s9 = by_handle({'hud_lanes_strip': '0x0e 0x0f'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
     check('hud_lanes_strip "<A> <B>": 지정한 칸 쌍', {q[5] for q in s9 if q[5] not in (5, 6)} <= {14, 15} and any(q[5] in (14, 15) for q in s9))
 

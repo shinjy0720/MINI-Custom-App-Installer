@@ -13,6 +13,9 @@ MINI: 차선을 순정 내비처럼 그림 칸 아래의 '차선 칸'(F54: 9/10,
 켜면: 그림 칸에는 차선을 넣지 않고(화살표도 줄이지 않음), 그림을 새로 그릴 때마다 차선 칸의 숨은 쪽에 차선을 그리고 바꿔 보인다.
 좌표는 차선 칸 그대로(0..184, 0..17): 그림 칸의 MINI 박스 변환(toMini/hud_box_nudge)을 거치지 않으려고 sendFill 로 보낸다.
 경로 끝(drawClear)에서 두 칸을 비운다. 변수 나눗셈 없음(udiv 는 업스트림 것).
+차선이 없을 때(대부분의 시간)는 같은 칸에 정보 줄 "<다음 턴 화살표> 1.4km  ⏰16:32  ⚑4.3km" 를 그린다(drawCanvasStr: hud_font
+외곽선 숫자 + 시계/깃발 아이콘, 폭에 맞춰 13→9 크기). 정보가 바뀌면(stripHash) 그림을 다시 그린다. 정보 줄을 끄려면
+hud_strip_info_off 파일.
 
 사용법: python3 hud_lanes_strip.py <src_dir>
 """
@@ -46,6 +49,7 @@ READ_NEW = """  lanesFree() = readSwitch("hud_lanes_free", 0, 0);  // MINI: 차�
       if (!g_stripVis || (g_stripVis != g_stripA && g_stripVis != g_stripB))
         g_stripVis = g_stripB;
       lanesFree() = true;  // 차선이 그림 칸에 없으니 화살표를 줄이지 않는다
+      g_stripInfoOff = readSwitch("hud_strip_info_off", 0, 0);
       if (g_log)
         logf1("CarPlayMenu: HUD: lanes on their own strip %u/%u (switch hud_lanes_strip)", (u32)g_stripA, (u32)g_stripB);
     }
@@ -56,6 +60,8 @@ GLOB_OLD = """inline void addLanes(Shape &s, const Lane *lanes, u32 n, bool lht 
 GLOB_NEW = """// MINI: hud_lanes_strip — 차선 칸 쌍과 지금 보이는 쪽, 차선만 담는 모양(hud.h drawStrip)
 bool g_strip;
 unsigned short g_stripA, g_stripB, g_stripVis;
+unsigned g_stripDrawn;  // 마지막으로 그린 정보 줄/차선의 해시
+bool g_stripInfoOff;    // hud_strip_info_off: 차선 없을 때 정보 줄 안 그림
 Shape g_stripShape;
 inline void addLanes(Shape &s, const Lane *lanes, u32 n, bool lht = false) {"""
 
@@ -64,13 +70,56 @@ LANES_OLD = "  addLanes(s, g.lanes, g.nl, g.side == 1);  // the iPhone's lanes u
 LANES_NEW = """  if (!g_strip)  // MINI: hud_lanes_strip 이면 차선은 차선 칸에(drawStrip)
     addLanes(s, g.lanes, g.nl, g.side == 1);  // the iPhone's lanes under the arrow, while it shows them"""
 
-STRIP_FN = """// MINI: hud_lanes_strip — 차선을 차선 칸(184x17)의 숨은 쪽에 그리고 바꿔 보인다. 그림을 새로 그릴 때마다 함께(차선이 바뀌면
+STRIP_FN = """// MINI: hud_lanes_strip — 차선 칸 내용의 해시(차선 수 + 정보 줄 글자). 바뀌면 워커가 그림을 다시 그린다.
+unsigned stripHash(const Guide &g) {
+  u32 h = 2166136261u;
+  for (const char *p = g.nStr; *p; p++) h = (h ^ (u8)*p) * 16777619u;
+  for (const char *p = g.etaS; *p; p++) h = (h ^ (u8)*p) * 16777619u;
+  for (const char *p = g.remS; *p; p++) h = (h ^ (u8)*p) * 16777619u;
+  return h * 131 + (u32)g.nl * 7 + (g.hasNext ? 1u : 0u) + g.nType * 977u;
+}
+// MINI: hud_lanes_strip — 차선을 차선 칸(184x17)의 숨은 쪽에 그리고 바꿔 보인다. 그림을 새로 그릴 때마다 함께(차선이 바뀌면
 // 그림도 다시 그려진다: 업스트림 규칙). 좌표는 차선 칸 그대로라 MINI 박스 변환을 거치지 않게 sendFill 로 보낸다.
 void drawStrip(const Guide &g) {
   if (!g_strip)
     return;
   u16 old = g_stripVis, hid = old == g_stripA ? g_stripB : g_stripA;
   callH(kRemoveAll, hid);
+  g_stripDrawn = stripHash(g);
+  if (!g.nl && !g_stripInfoOff) {  // 차선이 없을 때: 정보 줄(다음 턴 + 도착시간 + 남은거리)
+    char s[64];
+    u32 k = 0;
+    if (g.hasNext) {
+      char a = canvasArrow(g.nType);
+      if (a) { s[k++] = a; s[k++] = ' '; }
+      for (const char *p = g.nStr; *p && k < 18; p++)
+        if (*p != ' ') s[k++] = *p;
+    }
+    if (g.etaS[0]) {
+      if (k) { s[k++] = ' '; s[k++] = ' '; s[k++] = ' '; }
+      s[k++] = 1;
+      for (const char *p = g.etaS; *p && k < 38; p++)
+        if (*p != ' ') s[k++] = *p;
+    }
+    if (g.remS[0]) {
+      if (k) { s[k++] = ' '; s[k++] = ' '; s[k++] = ' '; }
+      s[k++] = 2;
+      for (const char *p = g.remS; *p && k < 60; p++)
+        if (*p != ' ') s[k++] = *p;
+    }
+    s[k] = 0;
+    if (k) {
+      s16 sz = 13;
+      while (sz > 9 && hfStrW(s, sz) > 182)
+        sz--;
+      s16 w = hfStrW(s, sz), x = (s16)((184 - w) >> 1), y = (s16)((17 - sz) >> 1);
+      if (x < 0) x = 0;
+      callHB(kSetLineWidth, hid, 0);
+      callHB(kSetFillColor, hid, kFill);
+      u16 item = 0;
+      drawCanvasStr(hid, item, s, x, y, sz);
+    }
+  }
   if (g.nl) {
     Shape &t = g_stripShape;
     t.n = 0;
@@ -114,6 +163,14 @@ CLEAR_NEW = """void drawClear() {  // the state the BMW navigation leaves the te
   }"""
 
 
+WOLD = """  if (adasHash() != g_adasDrawn)  // MINI: ADAS(제한속도/과속/카메라 거리/구간단속)가 바뀌면 그림 다시
+    want = true;"""
+WNEW = """  if (adasHash() != g_adasDrawn)  // MINI: ADAS(제한속도/과속/카메라 거리/구간단속)가 바뀌면 그림 다시
+    want = true;
+  if (g_strip && stripHash(g) != g_stripDrawn)  // MINI: 차선 칸 정보 줄(다음 턴·도착시간·남은거리)이 바뀌면 그림 다시
+    want = true;"""
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: python3 hud_lanes_strip.py <src_dir>")
@@ -130,6 +187,7 @@ def main():
     s = repl(s, "void drawPicture(u16 buf, const Guide &g, u32 level, bool high) {", STRIP_FN, "strip.fn")
     s = repl(s, DRAWEND_OLD, DRAWEND_NEW, "strip.drawend")
     s = repl(s, CLEAR_OLD, CLEAR_NEW, "strip.clear")
+    s = repl(s, WOLD, WNEW, "strip.worker")
     open(p, "w", encoding="utf-8").write(s)
     print("hud.h 패치 완료 (hud_lanes_strip: 차선 칸 9/10)")
 
