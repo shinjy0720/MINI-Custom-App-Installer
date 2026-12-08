@@ -114,10 +114,7 @@ public final class Ota {
     public static final String AA_KOMBI = "kombi-player";
 
     /** 어느 제품의 payload 인지. */
-    public enum Product { HUD, AA, NBT, ENTRY, APP, GAUGE, CPHUD, AAHUD, NBTAAHUD, HANGUL }
-
-    /** 한글 도로명 표(hangul.bin) 릴리스 태그 접두사(기본 musthav). HUD payload 목록에서는 빠진다(zip 없음). */
-    public static final String MUSTHAV_TAG_PREFIX = "musthav";
+    public enum Product { HUD, AA, NBT, ENTRY, APP, GAUGE, CPHUD, AAHUD, NBTAAHUD }
 
     /** EntryNav2 CarPlay HUD(cerary) 릴리스 태그 접두사(예: cphud-409bd08). HUD 목록에서는 빠진다. */
     public static final String CPHUD_TAG_PREFIX = "cphud-";
@@ -159,9 +156,7 @@ public final class Ota {
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
         AAHUD(Product.AAHUD, OWNER, REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
-        NBTAAHUD(Product.NBTAAHUD, OWNER, REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
-        // 한글 도로명 표: 우리 저장소의 musthav 프리릴리스(data.go.kr 도로명 CSV 로 빌드한 hangul.bin)
-        HANGUL(Product.HANGUL, OWNER, REPO, MUSTHAV_TAG_PREFIX, null, null);
+        NBTAAHUD(Product.NBTAAHUD, OWNER, REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload");
         public final Product product;
         public final String owner, repo, tagPrefix, excludePrefix, zipPrefix;   // excludePrefix: '|' 로 여러 개
         Source(Product p, String o, String r, String tp, String ex, String zp) {
@@ -238,8 +233,8 @@ public final class Ota {
         String name = firstString(json, "name");  // 릴리스 이름(태그 뒤 첫 "name"); 자산 name 보다 앞
         boolean pre = firstBool(json, "prerelease");
         List<Asset> assets = parseAssets(json);
-        if (src != null && (src.product == Product.NBT || src.product == Product.APP || src.product == Product.GAUGE || src.product == Product.HANGUL)) {
-            // 설치는 개발자 설치 프로그램/앱이 한다 — 파일이 하나라도 있으면 목록에 올린다(zip 없이 hangul.bin 등)
+        if (src != null && (src.product == Product.NBT || src.product == Product.APP || src.product == Product.GAUGE)) {
+            // 설치는 개발자 설치 프로그램이 한다 — 파일이 하나라도 있으면 목록에 올린다
             if (assets.isEmpty()) return null;
             String sums = null;
             for (Asset a : assets) if (isSums(a.name)) sums = a.url;

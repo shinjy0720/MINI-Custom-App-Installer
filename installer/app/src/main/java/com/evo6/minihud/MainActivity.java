@@ -32,7 +32,6 @@ import com.evo6.minihud.core.InstallEngine;
 import com.evo6.minihud.core.Ota;
 import com.evo6.minihud.core.HudLayout;
 import com.evo6.minihud.core.HudLayoutEngine;
-import com.evo6.minihud.core.PurgeEngine;
 
 import java.io.File;
 import java.net.Socket;
@@ -78,9 +77,9 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> releases = new ArrayList<>();
 
     // --- 탭 ---
-    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5, TAB_SAFETY = 6, TAB_AAHUD = 7, TAB_NBTAAHUD = 8;
+    private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5, TAB_SAFETY = 6, TAB_AAHUD = 7;
     private Button tabHud, tabAa, tabNbt, tabEntry, tabGauge, tabCphud, tabAahud;
-    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane, cphudPane, safetyPane, aahudPane, nbtaahudPane;
+    private LinearLayout hudPane, aaPane, nbtPane, entryPane, gaugePane, cphudPane, safetyPane, aahudPane;
     private SafetyEngine safety;         // CarPlay 안심주행 패치 엔진
     private CheckBox safetyUsb;
     private TextView subView, connHelp;
@@ -111,14 +110,8 @@ public class MainActivity extends Activity {
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
     private Spinner aahudReleaseSpinner;
-    private Spinner nhReleaseSpinner;
     private Button btnAhLoad, btnAhPrefetch, btnAhInstall, btnAhVerify, btnAhCapOn, btnAhCapPull, btnAhUninstall, btnAhReboot, btnAhStatus;
     private volatile List<Ota.Release> aahudReleases = new ArrayList<>();
-    private volatile List<Ota.Release> nhReleases = new ArrayList<>();
-
-    // --- 한글 도로명 표(musthav) ---
-    private Spinner hangulReleaseSpinner;
-    private volatile List<Ota.Release> hangulReleases = new ArrayList<>();
 
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private Spinner gaugeReleaseSpinner;
@@ -329,7 +322,6 @@ public class MainActivity extends Activity {
         gaugePane = vbox();
         cphudPane = vbox();
         aahudPane = vbox();
-        nbtaahudPane = vbox();
         safetyPane = vbox();
         installBox.addView(hudPane);
         installBox.addView(aaPane);
@@ -338,7 +330,6 @@ public class MainActivity extends Activity {
         installBox.addView(gaugePane);
         installBox.addView(cphudPane);
         installBox.addView(aahudPane);
-        installBox.addView(nbtaahudPane);
         installBox.addView(safetyPane);
         buildSafetyPane(safetyPane);
         workView.addView(installBox);
@@ -409,29 +400,6 @@ public class MainActivity extends Activity {
         cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
         hudPane.addView(cAdas);
 
-        // --- 한글 도로명 표 (hud_street) ---
-        LinearLayout cHangul = card();
-        cHangul.addView(sectionLabel("한글 도로명 표 (hud_street)"));
-        cHangul.addView(sub("도로명을 HUD 에 한글로 그립니다(순정 폰트엔 없는 글자도 우리 폴리곤으로). 표(hangul.bin)는 musthav 릴리스에서 받아 헤드유닛에 올립니다. 표에 없는 음절은 '?' 로 표시됩니다 — 그 글자를 알려주시면 다음 표에 추가합니다."));
-        hangulReleaseSpinner = new Spinner(this);
-        setReleaseNames(hangulReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
-        cHangul.addView(hangulReleaseSpinner);
-        cHangul.addView(button("릴리스 불러오기", CARD2, v -> onHangulLoadReleases()));
-        cHangul.addView(button("선택한 한글 표 업데이트", CARD2, v -> onHangulDbUpdate()));
-        hudPane.addView(cHangul);
-
-        // --- 헤드유닛 정리 (강제 제거) ---
-        LinearLayout cPurge = card();
-        cPurge.addView(sectionLabel("헤드유닛 정리 (강제 제거 · NBT EVO)"));
-        cPurge.addView(sub("각 탭의 '되돌리기'가 실패하거나(예: /opt 읽기전용) 릴리스가 없을 때 쓰는 비상 제거입니다. 설치할 때 남긴 백업·표시가 있을 때만 원복/삭제하고, /opt 는 자동으로 쓰기 가능으로 바꿨다가 되돌립니다. 누르면 확인 후 바로 지웁니다 — 끝나면 재부팅하세요."));
-        cPurge.addView(button("AA HUD 제거 (순정 복원)", WARN, v -> onPurge("AA HUD", PurgeEngine::purgeAaHud)));
-        cPurge.addView(button("CarPlay HUD 제거 (렌더러+스위치)", WARN, v -> onPurge("CarPlay HUD", PurgeEngine::purgeCarplayHud)));
-        cPurge.addView(button("AA/CP (NbtAad) 제거", WARN, v -> onPurge("AA/CP", PurgeEngine::purgeAaCp)));
-        cPurge.addView(button("게이지 제거 (우리 설치분)", WARN, v -> onPurge("게이지", PurgeEngine::purgeGauge)));
-        cPurge.addView(button("안심주행 원복 (.orig)", WARN, v -> onPurge("안심주행", PurgeEngine::purgeSafety)));
-        cPurge.addView(button("⚠ 전체 제거 (모든 카테고리)", WARN, v -> onPurge("전체 제거", PurgeEngine::purgeAll)));
-        hudPane.addView(cPurge);
-
         // --- 진단 로그 (풀레이아웃 분석용) ---
         LinearLayout c6 = card();
         c6.addView(sectionLabel("진단 로그 (풀레이아웃 분석용)"));
@@ -457,7 +425,6 @@ public class MainActivity extends Activity {
 
         // ================= EntryNav2 Android Auto HUD 탭 =================
         buildAaHudPane();
-        buildNbtAaHudPane();
 
         // ================= iDrive 게이지 탭 =================
         buildGaugePane();
@@ -519,7 +486,6 @@ public class MainActivity extends Activity {
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
     private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 렌더러를 함께 설치하므로 이 탭만으로 끝납니다(CarPlay HUD 선설치 불필요). 시험 단계.";
-    private static final String SUB_NBTAAHUD = "NBT Evo 에서 Android Auto 길안내를 계기판/HUD(미니 6WB 포함)에 띄웁니다. nbt-aad 에 LD_PRELOAD 하는 자작 shim + CarPlay HUD 렌더러 재사용. CarPlay HUD 와 독립 설치. 시험 단계(실차 확인 필요).";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
 
     // 탭마다 연결 방법
@@ -803,7 +769,7 @@ public class MainActivity extends Activity {
     private static boolean isEntryClass(int tab) { return tab == TAB_ENTRY || tab == TAB_CPHUD || tab == TAB_AAHUD; }
 
     private void selectTab(int tab) {
-        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD && tab != TAB_SAFETY && tab != TAB_AAHUD && tab != TAB_NBTAAHUD) tab = TAB_HUD;
+        if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD && tab != TAB_SAFETY && tab != TAB_AAHUD) tab = TAB_HUD;
         // 비밀번호: EntryNav2·EntryNav2 HUD 는 따로 기억(기본 Entry0?Evo!1), 나머지 탭은 공통(기본 ts&SK412)
         boolean wasEntry = isEntryClass(curTab), isEntry = isEntryClass(tab);
         android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);
@@ -819,11 +785,10 @@ public class MainActivity extends Activity {
         gaugePane.setVisibility(tab == TAB_GAUGE ? View.VISIBLE : View.GONE);
         cphudPane.setVisibility(tab == TAB_CPHUD ? View.VISIBLE : View.GONE);
         if (aahudPane != null) aahudPane.setVisibility(tab == TAB_AAHUD ? View.VISIBLE : View.GONE);
-        if (nbtaahudPane != null) nbtaahudPane.setVisibility(tab == TAB_NBTAAHUD ? View.VISIBLE : View.GONE);
         if (safetyPane != null) safetyPane.setVisibility(tab == TAB_SAFETY ? View.VISIBLE : View.GONE);
         rebuildFeatureButtons();   // 기능 버튼 색(선택=파랑) 갱신
         subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY
-                : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : tab == TAB_AAHUD ? SUB_AAHUD : tab == TAB_NBTAAHUD ? SUB_NBTAAHUD : SUB_HUD);
+                : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : tab == TAB_AAHUD ? SUB_AAHUD : SUB_HUD);
         connHelp.setText(tab == TAB_NBT ? CONN_NBT : isEntryClass(tab) ? CONN_ENTRY : CONN_EVO);
         sp.edit().putInt("tab", tab).apply();
         // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
@@ -834,7 +799,7 @@ public class MainActivity extends Activity {
     private int[] carFeatures(int car) {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
-            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_NBTAAHUD, TAB_GAUGE, TAB_SAFETY};
+            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_GAUGE, TAB_SAFETY};
             case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_AAHUD};
             default:         return new int[0];
         }
@@ -855,7 +820,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: return "iDrive 게이지";
             case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
             case TAB_AAHUD: return "EntryNav2 Android Auto HUD";
-            case TAB_NBTAAHUD: return "안드로이드 오토 HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
             default:        return "";
         }
@@ -1522,7 +1486,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: onGaugeLoadReleases(); break;
             case TAB_CPHUD: onCpLoadReleases(); break;
             case TAB_AAHUD: onAhLoadReleases(); break;
-            case TAB_NBTAAHUD: onNhLoadReleases(); break;
             default:        onLoadReleases(); break;
         }
     }
@@ -1535,7 +1498,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: return gaugeReleasesKo;
             case TAB_CPHUD: return cphudReleases;
             case TAB_AAHUD: return aahudReleases;
-            case TAB_NBTAAHUD: return nhReleases;
             default:        return releases;
         }
     }
@@ -1543,7 +1505,7 @@ public class MainActivity extends Activity {
     private void convSetReleaseIndex(int i) {
         Spinner s = curTab == TAB_AA ? aaReleaseSpinner : curTab == TAB_NBT ? nbtReleaseSpinner
                 : curTab == TAB_ENTRY ? entryReleaseSpinner : curTab == TAB_GAUGE ? gaugeReleaseSpinner
-                : curTab == TAB_CPHUD ? cphudReleaseSpinner : curTab == TAB_AAHUD ? aahudReleaseSpinner : curTab == TAB_NBTAAHUD ? nhReleaseSpinner : releaseSpinner;
+                : curTab == TAB_CPHUD ? cphudReleaseSpinner : curTab == TAB_AAHUD ? aahudReleaseSpinner : releaseSpinner;
         if (s != null && i >= 0 && i < s.getCount()) s.setSelection(i);
     }
 
@@ -1555,7 +1517,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: onGaugeInstall(); break;
             case TAB_CPHUD: onCpInstallRam(); break;
             case TAB_AAHUD: onAhInstall(); break;
-            case TAB_NBTAAHUD: onNhInstall(); break;
             default:        onInstall(); break;
         }
     }
@@ -1567,7 +1528,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: onGaugeRestart(); break;
             case TAB_CPHUD: onCpReboot(); break;
             case TAB_AAHUD: onAhReboot(); break;
-            case TAB_NBTAAHUD: onNhReboot(); break;
             default:        onReboot(); break;
         }
     }
@@ -1580,7 +1540,6 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: onGaugeUninstall(); break;
             case TAB_CPHUD: onCpUninstall(); break;
             case TAB_AAHUD: onAhUninstall(); break;
-            case TAB_NBTAAHUD: onNhUninstall(); break;
             default:        onUninstall(); break;
         }
     }
@@ -1845,118 +1804,6 @@ public class MainActivity extends Activity {
         cpTask("EntryNav2 HUD 상태", false, e -> {
             log("· EntryNav2 HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
-        });
-    }
-
-    // ------------------------------------------------------------------ EntryNav2 Android Auto HUD 탭 (미니 커스텀 브리지)
-
-    private void buildNbtAaHudPane() {
-        LinearLayout c1 = card();
-        c1.addView(sectionLabel("안드로이드 오토 HUD (NBT Evo · 미니 커스텀)"));
-        c1.addView(sub("Android Auto 길안내를 NBT Evo 계기판/HUD(미니 6WB 포함)에 띄웁니다. nbt-aad 에 LD_PRELOAD 하는 자작 shim + CarPlay HUD 렌더러 재사용. 렌더러를 함께 설치하므로 CarPlay HUD 선설치 불필요. CarPlay HUD 와 독립 설치/제거."));
-        c1.addView(nhReleaseSpinner = new android.widget.Spinner(this));
-        setReleaseNames(nhReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
-        c1.addView(button("릴리스 불러오기", CARD2, v -> onNhLoadReleases()));
-        c1.addView(button("미리 다운로드", CARD2, v -> onNhPrefetch()));
-        c1.addView(sub("인터넷에서 '릴리스 불러오기' → '미리 다운로드'로 받아두면(캐시), 헤드유닛 WiFi 로 바꿔 인터넷 없이 '설치'할 수 있습니다."));
-        nbtaahudPane.addView(c1);
-
-        LinearLayout c2 = card();
-        c2.addView(sectionLabel("설치 / 복구"));
-        c2.addView(button("설치", OK, v -> onNhInstall()));
-        c2.addView(button("복구 (되돌리기)", WARN, v -> onNhUninstall()));
-        c2.addView(button("헤드유닛 재부팅", ACCENT, v -> onNhReboot()));
-        c2.addView(sub("'설치'는 렌더러를 올리고 /opt/aa/nbt-aad 를 래퍼로 교체해(원본은 nbt-aad.real 로 보관) shim 을 LD_PRELOAD 합니다. 재부팅 후 Android Auto 길안내를 시작하세요. '복구'는 원본 nbt-aad 를 되돌립니다."));
-        nbtaahudPane.addView(c2);
-
-        LinearLayout c3 = card();
-        c3.addView(sectionLabel("알아둘 것"));
-        c3.addView(sub("· NBT Evo(QNX) 전용. Android Auto(NBT-AAD)가 먼저 설치돼 있어야 합니다. nbt-aad 는 수정하지 않고 LD_PRELOAD 로만 붙습니다(자작 shim, QNX SDP 불필요). 시험 단계 — 실차 확인이 필요합니다."));
-        nbtaahudPane.addView(c3);
-    }
-
-    private void onNhLoadReleases() {
-        if (busy) return;
-        bg("NBT Evo AA HUD 릴리스", () -> {
-            log("· NBT Evo AA HUD 릴리스 (nbt-aahud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.NBTAAHUD, this::log);
-            this.nhReleases = rs;
-            final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
-            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
-            runOnUiThread(() -> setReleaseNames(nhReleaseSpinner, names));
-        });
-    }
-
-    private java.io.File ensureNbtAaHudDir() throws Exception {
-        List<Ota.Release> rs = nhReleases;
-        int idx = nhReleaseSpinner != null ? nhReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r = (rs != null && idx >= 0 && idx < rs.size()) ? rs.get(idx)
-                                                                    : Ota.fetchLatest(Ota.Source.NBTAAHUD, this::log);
-        log("· 선택한 릴리스: " + r.tag);
-        String tagSafe = (r.tag == null ? "latest" : r.tag).replaceAll("[^A-Za-z0-9._-]", "_");
-        java.io.File base = new java.io.File(new java.io.File(getFilesDir(), "cache"), "NBTAAHUD_" + tagSafe);
-        java.io.File unz = new java.io.File(base, "u"), done = new java.io.File(base, ".done");
-        if (!done.isFile()) {
-            byte[] zip = Ota.download(r, this::log);
-            Ota.unzipTo(zip, unz, this::log);
-            done.getParentFile().mkdirs();
-            done.createNewFile();
-        }
-        java.io.File d = new java.io.File(unz, "nbtaahud");
-        if (!d.isDirectory()) throw new Exception("payload 에 nbtaahud/ 폴더가 없습니다.");
-        return d;
-    }
-
-    private void onNhPrefetch() {
-        if (busy) return;
-        bg("안드로이드 오토 HUD 미리 다운로드", () -> {
-            java.io.File d = ensureNbtAaHudDir();
-            log("· 미리 다운로드 완료(캐시): " + d.getAbsolutePath());
-            log("· 이제 헤드유닛 WiFi 로 바꿔 '설치'를 누르면 인터넷 없이 캐시로 설치됩니다.");
-        });
-    }
-
-    private void onNhInstall() {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg("안드로이드 오토 HUD 설치", () -> {
-            java.io.File d = ensureNbtAaHudDir();
-            String ip = resolveIp(typed, mode, port, pw, KIND_EVO);
-            connect(ip, port, mode, pw);
-            boolean ok = new com.evo6.minihud.core.NbtAaHudInstallEngine(hu, d, this::log).install();
-            log(ok ? "· 안드로이드 오토 HUD 설치 완료. '헤드유닛 재부팅' 후 Android Auto 길안내를 시작하세요."
-                   : "· 설치가 완료되지 않았습니다. 로그를 확인하세요.");
-        });
-    }
-
-    private void onNhUninstall() {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg("안드로이드 오토 HUD 복구", () -> {
-            java.io.File d = ensureNbtAaHudDir();
-            String ip = resolveIp(typed, mode, port, pw, KIND_EVO);
-            connect(ip, port, mode, pw);
-            new com.evo6.minihud.core.NbtAaHudInstallEngine(hu, d, this::log).uninstall();
-        });
-    }
-
-    private void onNhReboot() {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg("헤드유닛 재부팅", () -> {
-            String ip = resolveIp(typed, mode, port, pw, KIND_EVO);
-            connect(ip, port, mode, pw);
-            new com.evo6.minihud.core.NbtAaHudInstallEngine(hu, null, this::log).reboot();
         });
     }
 
@@ -2252,29 +2099,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void onHangulLoadReleases() {
-        if (busy) return;
-        bg("한글 표 릴리스", () -> {
-            log("· 한글 표 릴리스 (musthav)");
-            List<Ota.Release> rs = com.evo6.minihud.core.HangulDb.listReleases(this::log);
-            this.hangulReleases = rs;
-            final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음 — 'musthav 한글 표' 워크플로를 먼저 실행)";
-            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
-            runOnUiThread(() -> setReleaseNames(hangulReleaseSpinner, names));
-        });
-    }
-
-    private void onHangulDbUpdate() {
-        if (!adasReady()) return;
-        log("· 한글 도로명 표: 받는 중… (인터넷 필요)");
-        final int idx = hangulReleaseSpinner != null ? hangulReleaseSpinner.getSelectedItemPosition() : -1;
-        new Thread(() -> {
-            try { com.evo6.minihud.core.HangulDb.update(hu, hangulReleases, idx, this::log); }
-            catch (Exception ex) { log("· 한글 표 업데이트 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
     private void onAdasScan() {
         if (!adasReady()) return;
         log("· ADAS 신호 후보 스캔 중…");
@@ -2306,33 +2130,6 @@ public class MainActivity extends Activity {
                 log("· 이 파일을 채팅에 올려주세요 — 신호를 특정해 adas-feed.sh 에 연결합니다.");
             } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
         }).start();
-    }
-
-    // ------------------------------------------------------------------ 헤드유닛 정리 (강제 제거)
-
-    private interface PurgeFn { String run(PurgeEngine e) throws Exception; }
-
-    private void onPurge(String name, PurgeFn fn) {
-        if (!adasReady()) return;   // 동일: hu 연결 확인
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(name + " 강제 제거")
-                .setMessage("'" + name + "'을(를) 헤드유닛에서 제거합니다.\n\n설치할 때 남긴 백업·표시가 있을 때만 원복/삭제하고, 없으면 건드리지 않습니다. 끝나면 재부팅하세요.\n\n진행할까요?")
-                .setNegativeButton("취소", null)
-                .setPositiveButton("제거", (d, w) -> {
-                    log("· " + name + " 강제 제거 시작…");
-                    new Thread(() -> {
-                        try {
-                            String out = fn.run(new PurgeEngine(hu, this::log));
-                            for (String ln : out.split("\n")) if (!ln.trim().isEmpty()) log("  │ " + ln);
-                            log("· " + name + " 완료 — 재부팅하면 적용됩니다.");
-                        } catch (HuShell.Disconnected dc) {
-                            log("· 연결 끊김: " + dc.getMessage() + " (다시 연결 후 재시도하세요)");
-                        } catch (Exception ex) {
-                            log("· " + name + " 제거 실패: " + ex.getMessage());
-                        }
-                    }).start();
-                })
-                .show();
     }
 
     // ------------------------------------------------------------------ NBT AA/CP 탭 (JayJay3071, 구형 NBT)
