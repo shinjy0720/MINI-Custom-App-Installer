@@ -132,6 +132,20 @@ void adasRect(u16 buf, u16 &item, s16 x0, s16 y0, s16 x1, s16 y1) {
   q[2].x = x1; q[2].y = y1; q[3].x = x0; q[3].y = y1;
   if (item < 255) sendFill(buf, item++, q, 4);
 }
+// 원형 테(제한속도 표지용). 단색 채움 폴리곤만 가능 → 12조각(30°) 볼록 사각형으로 링을 근사.
+// 정수 trig(adas_sin/adas_cos ×10000) + 상수 나눗셈만 → __aeabi 헬퍼 안 씀.
+void adasRing(u16 buf, u16 &item, s16 cx, s16 cy, s16 rO, s16 rI) {
+  for (int k = 0; k < 12; k++) {
+    int a0 = k * 30, a1 = a0 + 30;
+    int c0 = adas_cos(a0), s0 = adas_sin(a0), c1 = adas_cos(a1), s1 = adas_sin(a1);
+    Pt q[4];
+    q[0].x = (s16)(cx + rO * c0 / 10000); q[0].y = (s16)(cy + rO * s0 / 10000);
+    q[1].x = (s16)(cx + rO * c1 / 10000); q[1].y = (s16)(cy + rO * s1 / 10000);
+    q[2].x = (s16)(cx + rI * c1 / 10000); q[2].y = (s16)(cy + rI * s1 / 10000);
+    q[3].x = (s16)(cx + rI * c0 / 10000); q[3].y = (s16)(cy + rI * s0 / 10000);
+    if (item < 255) sendFill(buf, item++, q, 4);
+  }
+}
 // u32 → 10진 문자열(상수 /10 %10 → 컴파일러가 곱셈치환, __aeabi_uidiv 안 씀)
 void adasNum(char *out, u32 v) {
   if (v == 0) { out[0] = '0'; out[1] = 0; return; }
@@ -160,8 +174,10 @@ void adasDistStr(char *out, u32 m) {
 
 // ADAS 오버레이(v2/v3): 실시간 제한속도(SLI 우선) + 과속경고 + 전방 카메라 예고 + 구간단속.
 // 스위치: hud_adas_gps "lat_e5 lon_e5 head [spd]", hud_adas_sli "limit sign_type",
-//         hud_adas_section "active avg remain_m limit", hud_adas_at "x y [size]".
+//         hud_adas_section "active avg remain_m limit", hud_adas_at "x y [size]",
+//         hud_adas_colour "<테두리> <숫자> [<과속테두리>]" (클러스터 팔레트 인덱스, 기본 5/4).
 // sign_type: 0 제한, 1 해제(제한 없음), 2 추월금지 … (표시는 숫자 위주, 해제는 미표시)
+// 제한속도 표지는 원형 테 + 숫자. 과속(현재속도>제한)이면 같은 표지가 테 두껍게 + 과속테두리색(통합 표기).
 void drawAdas(u16 buf) {
   if (!readSwitch("hud_adas", 0, 0)) return;           // 기능 OFF
   if (g_adasDbLen < 0) adasLoadDb();                    // 1회 로드(없어도 SLI/구간은 그림)
@@ -202,32 +218,32 @@ void drawAdas(u16 buf) {
     ax = (s16)at[0]; ay = (s16)at[1];
     if (at[2] >= 16 && at[2] <= 120) sz = (s16)at[2];
   }
-  callHB(kSetFillColor, buf, kFill);
+  // 색 인덱스(클러스터 팔레트): hud_adas_colour "<테두리> <숫자> [<과속테두리>]".
+  // 기본 5(주황)/4(흰). 클러스터 팔레트엔 보통 빨강이 없음 → 차에서 인덱스를 바꿔 확인.
+  u32 col[3];
+  int ncol = readNums("hud_adas_colour", col, 3);
+  u32 cRing = ncol >= 1 ? col[0] : 5;      // 제한 테두리
+  u32 cNum  = ncol >= 2 ? col[1] : 4;      // 숫자
+  u32 cWarn = ncol >= 3 ? col[2] : cRing;  // 과속 시 테두리(차에서 빨강 인덱스 찾으면 지정)
+
   u16 item = 200;
+  s16 rO = (s16)(sz * 3 / 4);
+  s16 cx = (s16)(ax + rO), cy = (s16)(ay + rO);
+  s16 y1 = (s16)(ay + 2 * rO);             // 아래 요소(카메라/구간) 배치 기준
+  int over = (curSpeed > 0 && curLimit > 0 && curSpeed > curLimit);
 
-  s16 w = (s16)(sz * 5 / 3), hh = (s16)(sz + 10);
-  s16 x0 = ax, y0 = ay, x1 = (s16)(ax + w), y1 = (s16)(ay + hh);
-
-  // (A) 현재 제한속도 표지 — SLI(실시간) 우선. 해제(limitOff)면 숫자 없이 테두리만.
+  // (A) 제한속도 표지 = 원형 테 + 숫자. 과속이면 "같은 표지"가 테 두껍게 + 경고색(제한+과속 통합 표기).
   if (curLimit > 0 || limitOff) {
-    s16 t = 3;
-    adasRect(buf, item, x0, y0, x1, (s16)(y0 + t));
-    adasRect(buf, item, x0, (s16)(y1 - t), x1, y1);
-    adasRect(buf, item, x0, y0, (s16)(x0 + t), y1);
-    adasRect(buf, item, (s16)(x1 - t), y0, x1, y1);
+    s16 rI = (s16)(rO - (over ? 11 : 7));
+    callHB(kSetFillColor, buf, over ? cWarn : cRing);
+    adasRing(buf, item, cx, cy, rO, rI);
     if (curLimit > 0) {
+      callHB(kSetFillColor, buf, cNum);
       char num[8]; adasNum(num, (u32)curLimit);
-      adasStr(buf, item, num, (s16)(x0 + 8), (s16)(y0 + 5), sz);
-    }
-    // 과속경고(v2): 현재속도 > 현재제한 → 안쪽 테두리 한 겹 더(강조).
-    if (curSpeed > 0 && curLimit > 0 && curSpeed > curLimit) {
-      s16 g = 3;
-      adasRect(buf, item, (s16)(x0 + g), (s16)(y0 + g), (s16)(x1 - g), (s16)(y0 + g + t));
-      adasRect(buf, item, (s16)(x0 + g), (s16)(y1 - g - t), (s16)(x1 - g), (s16)(y1 - g));
-      adasRect(buf, item, (s16)(x0 + g), (s16)(y0 + g), (s16)(x0 + g + t), (s16)(y1 - g));
-      adasRect(buf, item, (s16)(x1 - g - t), (s16)(y0 + g), (s16)(x1 - g), (s16)(y1 - g));
+      adasStr(buf, item, num, (s16)(cx - sz * 46 / 90), (s16)(cy - sz / 2), sz);
     }
   }
+  callHB(kSetFillColor, buf, cNum);        // 이후 카메라/구간은 숫자색으로 그림
 
   // (B) 전방 카메라 예고 — 아이콘 + 거리. mismatch 면 카메라 DB 제한도 작게 병기.
   if (h.found && h.type != 0) {
