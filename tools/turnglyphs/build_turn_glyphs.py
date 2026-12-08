@@ -45,23 +45,45 @@ def centerlines():
     # 유턴 우/좌 (반원 + 복귀)
     S["uturn_left"] = (_arc_uturn(left=True), None)
     S["uturn_right"] = (_arc_uturn(left=False), None)
-    # 합류 우/좌 (완만히 합쳐짐)
-    S["merge_right"] = ([(40, 92), (40, 60), (66, 40), (66, 14)], None)
-    S["merge_left"] = ([(60, 92), (60, 60), (34, 40), (34, 14)], None)
+    # 합류는 본선 up-arrow + 옆 가지로 build()에서 조립
     # 목적지(깃발은 head 없이 별도 처리) → 아래서 특수
     return S
 
 
+def merge_glyph(right=True):
+    """합류: 본선(직진 화살표) + 옆에서 합쳐져 들어오는 가지(가는 리본, 화살촉 없음)."""
+    main = stroke_ribbon([(50, 92), (50, 14)], 16)
+    if right:
+        feeder = stroke_ribbon([(86, 90), (74, 66), (56, 50)], 9, headlen=0, headw=1)
+    else:
+        feeder = stroke_ribbon([(14, 90), (26, 66), (44, 50)], 9, headlen=0, headw=1)
+    return {"fill": [feeder, main]}
+
+
+def _arc(cx, cy, r, a0, a1, step=15):
+    """화면각(도, y 아래로) a0→a1 호. 점 목록."""
+    pts = []
+    a = a0
+    d = step if a1 >= a0 else -step
+    while (a <= a1) if d > 0 else (a >= a1):
+        pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
+        a += d
+    pts.append((cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1))))
+    return pts
+
+
 def _arc_uturn(left=True):
-    # 아래→위로 올라와 반원 돌아 다시 아래로. 끝에서 화살촉 아래로.
-    pts = [(62, 92), (62, 46)]
-    cx, cy, r = 50, 46, 12
-    for a in range(0, 181, 20):
-        rad = math.radians(a)
-        x = cx + r * math.cos(rad) * (1 if left else -1)
-        y = cy - r * math.sin(rad)
-        pts.append((x, y))
-    pts.append((38 if left else 62, 92))
+    """깔끔한 U턴: 한쪽에서 올라와 윗반원 돌아 반대쪽으로 내려가 아래로 화살촉.
+    left=True: 우측에서 올라와 좌측으로 내려감(좌유턴). False: 그 반대(우유턴)."""
+    cx, cy, r = 50, 42, 12
+    up_x = cx + r if left else cx - r       # 올라오는 쪽
+    dn_x = cx - r if left else cx + r       # 내려가는 쪽
+    pts = [(up_x, 90), (up_x, cy)]
+    if left:
+        pts += _arc(cx, cy, r, 0, -180)     # 우→위→좌
+    else:
+        pts += _arc(cx, cy, r, 180, 360)    # 좌→위→우
+    pts.append((dn_x, 90))
     return pts
 
 
@@ -139,37 +161,38 @@ def fork_other_branch(name):
     return stroke_ribbon(c, 8, headlen=0, headw=1)
 
 
-def overpass_glyph(up=True):
-    """고가도로(위로)/지하차도(아래로): 진행 화살표 + 경사 램프 표현.
-    고가=위로 솟는 사선 화살표 + 아래 수평 도로선, 지하=아래로 꺼졌다 올라오는 사선 + 위 덮개선."""
-    if up:
-        arrow = stroke_ribbon([(34, 88), (34, 58), (76, 20)], 15)   # 올라가는 램프
-        road = [(8, 92), (92, 92), (92, 86), (8, 86)]               # 하부 도로선
-        return {"fill": [road, arrow]}
-    else:
-        arrow = stroke_ribbon([(24, 24), (50, 58), (50, 88)], 15)   # 내려갔다 진행
-        cover = [(8, 20), (92, 20), (92, 14), (8, 14)]              # 상부 덮개(터널 입구)
-        return {"fill": [cover, arrow]}
+def overpass_glyph():
+    """고가도로: 위로 올라가는 램프 화살표 + 아래 하부 도로선(건너는 도로)."""
+    arrow = stroke_ribbon([(30, 90), (30, 56), (78, 18)], 15)
+    road = [(6, 92), (94, 92), (94, 85), (6, 85)]
+    return {"fill": [road, arrow]}
+
+
+def underpass_glyph():
+    """지하차도: 직진 화살표가 위 구조물(고가) '아래로 통과'. 화살촉 위, 그 위에 수평 구조물 바."""
+    arrow = stroke_ribbon([(50, 92), (50, 30)], 15)
+    over = [(6, 10), (94, 10), (94, 22), (6, 22)]          # 머리 위 구조물
+    leg_l = [(10, 22), (18, 22), (18, 34), (10, 34)]       # 교각
+    leg_r = [(82, 22), (90, 22), (90, 34), (82, 34)]
+    return {"fill": [over, leg_l, leg_r, arrow]}
 
 
 def tollgate_glyph():
-    """톨게이트(요금소): 차단바(수평 막대) 사이로 직진 화살표."""
-    arrow = stroke_ribbon([(50, 90), (50, 16)], 14)
-    bar_l = [(6, 44), (34, 44), (34, 54), (6, 54)]
-    bar_r = [(66, 44), (94, 44), (94, 54), (66, 54)]
-    booth_l = [(10, 54), (22, 54), (22, 78), (10, 78)]
-    booth_r = [(78, 54), (90, 54), (90, 78), (78, 78)]
-    return {"fill": [bar_l, bar_r, booth_l, booth_r, arrow]}
+    """톨게이트: 좌우 차단바 사이 가운데 틈으로 직진 화살표가 통과."""
+    arrow = stroke_ribbon([(50, 92), (50, 14)], 14)
+    bar_l = [(6, 40), (40, 40), (40, 50), (6, 50)]         # 왼 차단바
+    bar_r = [(60, 40), (94, 40), (94, 50), (60, 50)]       # 오른 차단바(가운데 틈)
+    post_l = [(8, 50), (16, 50), (16, 78), (8, 78)]        # 지주
+    post_r = [(84, 50), (92, 50), (92, 78), (84, 78)]
+    return {"fill": [bar_l, bar_r, post_l, post_r, arrow]}
 
 
 def ploop_glyph():
-    """P턴(좌회전 대신 우측 루프 후 직진 횡단): 우측으로 돌아 되돌아오는 루프 화살표."""
-    pts = [(46, 92), (46, 60)]
-    cx, cy, r = 62, 48, 16
-    for a in range(200, -140, -25):   # 시계방향 큰 루프
-        rad = math.radians(a)
-        pts.append((cx + r * math.cos(rad), cy + r * math.sin(rad)))
-    pts.append((34, 44))
+    """P턴: 직진으로 지나 큰 루프를 돌아 반대로 되돌아오는 기동. 올라가 시계방향 한 바퀴 → 좌측으로 진출."""
+    cx, cy, r = 56, 40, 15
+    pts = [(46, 92), (46, cy)]            # 올라옴
+    pts += _arc(cx, cy, r, 180, 180 + 300, step=20)   # 좌측에서 시계방향 큰 루프(약 300도)
+    pts.append((26, 56))                  # 좌측 아래로 진출
     return {"fill": [stroke_ribbon(pts, 11, headlen=15, headw=24)]}
 
 
@@ -190,8 +213,10 @@ def build():
     glyphs["roundabout_ex1"] = roundabout_glyph(340)   # 1출구(우측 앞 위)
     glyphs["roundabout_ex2"] = roundabout_glyph(285)   # 2출구(거의 직진)
     glyphs["roundabout_ex3"] = roundabout_glyph(225)   # 3출구(좌측 앞 위)
-    glyphs["overpass"] = overpass_glyph(up=True)
-    glyphs["underpass"] = overpass_glyph(up=False)
+    glyphs["merge_left"] = merge_glyph(right=False)
+    glyphs["merge_right"] = merge_glyph(right=True)
+    glyphs["overpass"] = overpass_glyph()
+    glyphs["underpass"] = underpass_glyph()
     glyphs["tollgate"] = tollgate_glyph()
     glyphs["ploop"] = ploop_glyph()
     return glyphs
