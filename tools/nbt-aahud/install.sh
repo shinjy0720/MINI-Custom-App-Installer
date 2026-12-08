@@ -15,7 +15,7 @@ SW=/var/opt/hmi/data/rw/carplaymenu     # switch dir (survives); owner markers l
 PLUGIN=/var/opt/hmi/data/rw/Plugins/CarPlayMenu
 say(){ echo "aa-hud: $*"; }
 die(){ echo "aa-hud: ERROR: $*" >&2; exit 1; }
-stop(){ if pidin 2>/dev/null | grep nbt-aad >/dev/null 2>&1; then slay -f nbt-aad >/dev/null 2>&1; sleep 1; fi; }
+stop_aad(){ if pidin 2>/dev/null | grep nbt-aad >/dev/null 2>&1; then slay -f nbt-aad >/dev/null 2>&1; sleep 1; fi; }
 
 ensure_renderer(){
   mkdir -p "$SW" 2>/dev/null
@@ -35,7 +35,7 @@ do_install(){
   [ -f "$S/nbt-aad" ]     || die "staged wrapper nbt-aad missing"
   [ -f "$AA/nbt-aad" ]    || die "$AA/nbt-aad not found (install NBT-AAD / Android Auto first)"
   ensure_renderer
-  stop
+  stop_aad
   if [ ! -f "$AA/nbt-aad.real" ]; then
     mv "$AA/nbt-aad" "$AA/nbt-aad.real" || die "could not back up stock nbt-aad"
   fi
@@ -47,7 +47,7 @@ do_install(){
 }
 
 do_uninstall(){
-  stop
+  stop_aad
   if [ -f "$AA/nbt-aad.real" ]; then
     rm -f "$AA/nbt-aad"; mv "$AA/nbt-aad.real" "$AA/nbt-aad" || die "could not restore stock nbt-aad"
     rm -f "$AA/libaahud.so" "$AA/aa-hud-off"
