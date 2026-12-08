@@ -101,15 +101,20 @@ const NAMES={dist:'거리',eta:'도착시간',rem:'남은거리',next:'다음턴
 
 function render(){
   plane.querySelectorAll('.el,.divider-line,.fixed').forEach(e=>e.remove());
-  // OEM 도로명/도착 글자줄 — 위치 고정(클러스터 레이아웃). 드래그 불가, 내용만 바뀜.
-  const fb=document.createElement('div'); fb.className='fixed';
-  fb.style.cssText='position:absolute;left:'+px(4)+'px;top:'+px(130)+'px;width:'+px(213)+'px;height:'+px(24)
-    +'px;border:1px dashed #5a5f66;border-radius:4px;display:flex;align-items:center;gap:5px;padding:0 6px;pointer-events:none;';
-  const street=(M.streetMax>0 && 'N1 경부고속도로'.length>M.streetMax)?'N1 경부고속도…':(M.streetRoadOnly?'경부고속도로':'경부고속도로 서울방면');
-  fb.innerHTML='<span style="color:#6a6f76;font-size:9px">🔒</span>'
-    +(M.etaOff?'':'<span style="color:#EF9F27;font-weight:600;font-size:12px">⚑4.3km</span><span style="color:#cfd3d8;font-size:12px">16:32</span>')
-    +'<span style="color:#ffffff;font-weight:600;font-size:13px">'+street+'</span>';
-  plane.appendChild(fb);
+  // OEM 도로명 글자줄 2개 — 현재 턴 / 다음 턴 도로명. 위치 고정(클러스터 레이아웃), 드래그 불가, 내용만 바뀜.
+  function fixedBar(top, html){
+    const fb=document.createElement('div'); fb.className='fixed';
+    fb.style.cssText='position:absolute;left:'+px(4)+'px;top:'+px(top)+'px;width:'+px(213)+'px;height:'+px(22)
+      +'px;border:1px dashed #5a5f66;border-radius:4px;display:flex;align-items:center;gap:5px;padding:0 6px;pointer-events:none;';
+    fb.innerHTML='<span style="color:#6a6f76;font-size:9px">🔒</span>'+html; plane.appendChild(fb);
+  }
+  const street=(M.streetRoadOnly?'경부고속도로':'경부고속도로 서울방면');
+  // 다음 턴 도로명(고정, 상단)
+  fixedBar(4, '<span style="color:#9aa0aa;font-size:11px">다음</span>'
+    +'<span style="color:#cfd3d8;font-size:12px;font-weight:600">↱ 반포대교</span>');
+  // 현재 턴 도로명 + 남은거리/도착(고정, 하단)
+  fixedBar(132, (M.etaOff?'':'<span style="color:#EF9F27;font-weight:600;font-size:12px">⚑4.3km</span><span style="color:#cfd3d8;font-size:12px">16:32</span>')
+    +'<span style="color:#ffffff;font-weight:600;font-size:13px">'+street+'</span>');
   // divider
   const d=M.divider;
   const dl=document.createElement('div'); dl.className='divider-line el'; dl.dataset.k='divider';
