@@ -74,14 +74,23 @@ public final class HudLayoutDialog extends JDialog {
         JButton load = new JButton("현재값 불러오기");
         JButton apply = new JButton("차에 적용");
         JButton dbUpd = new JButton("과속카메라 DB 업데이트");
+        JButton capScan = new JButton("신호 스캔");
+        JButton capStart = new JButton("캡쳐 시작");
+        JButton capFetch = new JButton("캡쳐 로그 받기");
         JButton close = new JButton("닫기");
         load.addActionListener(e -> doLoad());
         apply.addActionListener(e -> doApply());
         dbUpd.addActionListener(e -> doUpdateDb());
+        capScan.addActionListener(e -> doCapScan());
+        capStart.addActionListener(e -> doCapStart());
+        capFetch.addActionListener(e -> doCapFetch());
         close.addActionListener(e -> dispose());
         btns.add(load);
         btns.add(apply);
         btns.add(dbUpd);
+        btns.add(capScan);
+        btns.add(capStart);
+        btns.add(capFetch);
         btns.add(close);
         bottom.add(btns, BorderLayout.SOUTH);
         root.add(bottom, BorderLayout.SOUTH);
@@ -205,6 +214,45 @@ public final class HudLayoutDialog extends JDialog {
                 logf.accept("· 과속카메라 DB 업데이트 실패: " + ex.getMessage());
             }
         }, "adas-db-update").start();
+    }
+
+    private void doCapScan() {
+        if (hu == null) { logf.accept("· (테스트) 신호 스캔은 헤드유닛 연결 후 됩니다."); return; }
+        logf.accept("· ADAS 신호 후보 스캔 중…");
+        new Thread(() -> {
+            try {
+                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, logf::accept).scan();
+                for (String ln : s.split("\n")) logf.accept("  │ " + ln);
+            } catch (Exception ex) { logf.accept("· 신호 스캔 실패: " + ex.getMessage()); }
+        }, "adas-cap-scan").start();
+    }
+
+    private void doCapStart() {
+        if (hu == null) { logf.accept("· (테스트) 캡쳐는 헤드유닛 연결 후 됩니다."); return; }
+        logf.accept("· ADAS 캡쳐 시작(180초) — 지금부터 주행하세요.");
+        new Thread(() -> {
+            try { new com.evo6.minihud.core.AdasCaptureEngine(hu, logf::accept).startLog(180); }
+            catch (Exception ex) { logf.accept("· 캡쳐 시작 실패: " + ex.getMessage()); }
+        }, "adas-cap-start").start();
+    }
+
+    private void doCapFetch() {
+        if (hu == null) { logf.accept("· (테스트) 캡쳐 로그 받기는 헤드유닛 연결 후 됩니다."); return; }
+        logf.accept("· ADAS 캡쳐 로그 받는 중…");
+        new Thread(() -> {
+            try {
+                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, logf::accept).fetchLog();
+                SwingUtilities.invokeLater(() -> {
+                    JFileChooser fc = new JFileChooser();
+                    fc.setSelectedFile(new java.io.File("adas-capture-" + System.currentTimeMillis() + ".log"));
+                    if (fc.showSaveDialog(HudLayoutDialog.this) != JFileChooser.APPROVE_OPTION) return;
+                    try {
+                        java.nio.file.Files.write(fc.getSelectedFile().toPath(), s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        logf.accept("· 캡쳐 로그 저장: " + fc.getSelectedFile().getAbsolutePath());
+                    } catch (Exception w) { logf.accept("· 저장 실패: " + w.getMessage()); }
+                });
+            } catch (Exception ex) { logf.accept("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
+        }, "adas-cap-fetch").start();
     }
 
     // 작은 시계/깃발 아이콘(편집기 미리보기용) — HUD 폴리곤 아이콘과 같은 개념

@@ -3056,6 +3056,47 @@ public class MainActivity extends Activity {
         });
         box.addView(dbBtn);
 
+        final android.widget.Button capScanBtn = new android.widget.Button(this);
+        capScanBtn.setText("ADAS 신호 스캔");
+        capScanBtn.setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) 신호 스캔은 헤드유닛 연결 후 됩니다."); return; }
+            log("· ADAS 신호 후보 스캔 중…");
+            new Thread(() -> {
+                try {
+                    String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).scan();
+                    for (String ln : s.split("\n")) log("  │ " + ln);
+                } catch (Exception ex) { log("· 신호 스캔 실패: " + ex.getMessage()); }
+            }).start();
+        });
+        box.addView(capScanBtn);
+
+        final android.widget.Button capStartBtn = new android.widget.Button(this);
+        capStartBtn.setText("ADAS 캡쳐 시작(180초)");
+        capStartBtn.setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) 캡쳐는 헤드유닛 연결 후 됩니다."); return; }
+            log("· ADAS 캡쳐 시작 — 지금부터 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝).");
+            new Thread(() -> {
+                try { new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).startLog(180); }
+                catch (Exception ex) { log("· 캡쳐 시작 실패: " + ex.getMessage()); }
+            }).start();
+        });
+        box.addView(capStartBtn);
+
+        final android.widget.Button capFetchBtn = new android.widget.Button(this);
+        capFetchBtn.setText("ADAS 캡쳐 로그 받기");
+        capFetchBtn.setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) 캡쳐 로그 받기는 헤드유닛 연결 후 됩니다."); return; }
+            log("· ADAS 캡쳐 로그 받는 중…");
+            new Thread(() -> {
+                try {
+                    String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).fetchLog();
+                    String where = saveToDownloads("adas-capture-" + System.currentTimeMillis() + ".log", "text/plain", s.getBytes("UTF-8"));
+                    log("· 캡쳐 로그 저장: " + where);
+                } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
+            }).start();
+        });
+        box.addView(capFetchBtn);
+
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("HUD 레이아웃 편집")
                 .setView(box)
