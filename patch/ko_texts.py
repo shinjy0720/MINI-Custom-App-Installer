@@ -60,11 +60,11 @@ def main():
         data = {n: z.read(n) for n in names}
     ko = body().encode("utf-8")
     add = ["ko-KR.txt", "ko.txt"]
-    out_names = names + [n for n in add if n not in names]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
-            z.writestr(zipfile.ZipInfo(n, (2026, 11, 11, 0, 0, 0)), data[n], zipfile.ZIP_DEFLATED)
+            # 이미 ko 파일이 있으면(업스트림이 넣었거나 두 번 실행) 우리 문구로 바꾼다 — 예전에는 옛 내용이 그대로 남았음
+            z.writestr(zipfile.ZipInfo(n, (2026, 11, 11, 0, 0, 0)), ko if n in add else data[n], zipfile.ZIP_DEFLATED)
         for n in add:
             if n not in names:
                 z.writestr(zipfile.ZipInfo(n, (2026, 11, 11, 0, 0, 0)), ko, zipfile.ZIP_DEFLATED)

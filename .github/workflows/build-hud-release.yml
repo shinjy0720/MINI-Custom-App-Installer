@@ -38,6 +38,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
+      IN_DEBUG_CAPS: ${{ github.event.inputs.debug_caps }}
+      IN_KOREAN: ${{ github.event.inputs.korean }}
+      IN_LAYOUT_VALUES: ${{ github.event.inputs.layout_values }}
+      IN_MINI_MENU: ${{ github.event.inputs.mini_menu }}
+      IN_UPSTREAM_ZIP: ${{ github.event.inputs.upstream_zip }}
+      IN_VERSION: ${{ github.event.inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -48,9 +56,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f "${{ github.event.inputs.upstream_zip }}" || { echo "zip 없음"; exit 1; }
+          test -f "${IN_UPSTREAM_ZIP}" || { echo "zip 없음"; exit 1; }
           rm -rf work && mkdir -p work
-          unzip -q "${{ github.event.inputs.upstream_zip }}" -d work
+          unzip -q "${IN_UPSTREAM_ZIP}" -d work
           ROOT=$(dirname "$(find work -name build.sh | head -1)")
           test -n "$ROOT" || { echo "build.sh 없음(소스 zip 아님)"; exit 1; }
           echo "ROOT=$ROOT" >> "$GITHUB_ENV"
@@ -90,14 +98,22 @@ jobs:
         shell: bash
         run: python3 patch/hud_lanes_yield.py "$ROOT/src"
 
+      - name: Apply target-layout helpers (차선 자유 배치 hud_lanes_free, OEM 거리 숨김 hud_oem_dist_off)
+        shell: bash
+        run: python3 patch/hud_target.py "$ROOT/src"
+
       - name: Apply ADAS speed-camera/limit overlay (과속카메라/제한속도 hud_adas)
         shell: bash
         run: python3 patch/hud_adas.py "$ROOT/src"
 
+      - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
+        shell: bash
+        run: python3 tools/qa/hud-target-test.py "$ROOT"
+
       - name: Apply debug log cap removal (optional, 캡처용 — 소스를 고치므로 빌드 전에)
         shell: bash
         run: |
-          if [ "${{ github.event.inputs.debug_caps }}" = "true" ]; then
+          if [ "${IN_DEBUG_CAPS}" = "true" ]; then
             python3 patch/hud_debug_caps.py "$ROOT"
           fi
 
@@ -111,14 +127,14 @@ jobs:
       - name: Apply MINI menu patch (optional)
         shell: bash
         run: |
-          if [ "${{ github.event.inputs.mini_menu }}" = "true" ]; then
+          if [ "${IN_MINI_MENU}" = "true" ]; then
             python3 patch/mini_menu.py "$ROOT/plugin"
           fi
 
       - name: Apply Korean texts (optional)
         shell: bash
         run: |
-          if [ "${{ github.event.inputs.korean }}" = "true" ]; then
+          if [ "${IN_KOREAN}" = "true" ]; then
             python3 patch/ko_texts.py "$ROOT/plugin"
           fi
 
@@ -130,7 +146,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER="${{ github.event.inputs.version }}"
+          VER="${IN_VERSION}"
           rm -rf out && mkdir -p out/carplay
           cp "$ROOT/carplay-advanced.sh" out/carplay/
           cp "$ROOT"/plugin/* out/carplay/
@@ -141,8 +157,8 @@ jobs:
           #   python3 tools/adas/build_camera_db.py --csv <무인단속.csv> --out out/carplay/cameras.bin 로 교체.
           python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin
           # HUD 에뮬레이터 값(layout_values)이 있으면 설치 기본값으로 굽는다(설치 시 InstallEngine 이 각 줄을 스위치로 적용).
-          if [ -n "${{ github.event.inputs.layout_values }}" ]; then
-            printf '%s\n' "${{ github.event.inputs.layout_values }}" > out/carplay/carplaymenu-defaults
+          if [ -n "${IN_LAYOUT_VALUES}" ]; then
+            printf '%s\n' "${IN_LAYOUT_VALUES}" > out/carplay/carplaymenu-defaults
             echo "레이아웃 기본값 구움:"; cat out/carplay/carplaymenu-defaults
           fi
           printf 'V%s\n' "$VER" > out/carplay/VERSION.txt
@@ -156,7 +172,7 @@ jobs:
       - name: Prepare notes
         shell: bash
         run: |
-          f="release-notes/v${{ github.event.inputs.version }}.md"
+          f="release-notes/v${IN_VERSION}.md"
           if [ -f "$f" ]; then cp "$f" out/NOTES.md; else
             printf '업스트림 nbtevo-carplay-advanced **%s** 소스에서 직접 빌드한 MINI용 커스텀 버전입니다.\n\n플러그인 라이선스: PolyForm Noncommercial 1.0.0.\n' "$UPVER" > out/NOTES.md
           fi

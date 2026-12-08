@@ -16,9 +16,7 @@ import java.util.List;
  *     md5sum -c 로 다시 읽어 확인
  *  재시작: reboot (안내 3단계 끝과 같음).  제거: 안내의 "Uninstalling" 그대로(두 폴더 + /var/local/data/AA).
  */
-public final class EntryInstallEngine {
-
-    public interface Log { void line(String s); }
+public final class EntryInstallEngine extends HuEngine {
 
     private static final String L = "/usr/local/lib:/opt/hmi/lib:/usr/lib:/lib";
     private static final String AA = EntryPayload.AA_DIR, PLUGIN = EntryPayload.PLUGIN_DIR, DATA = "/var/local/data/AA";
@@ -27,27 +25,7 @@ public final class EntryInstallEngine {
     private static final String MADE_PLUGINS = DATA + "/.plugins-dir-made-by-installer";
     private static final String VERSION_NOTE = DATA + "/.installed-version-by-mini-installer";
 
-    private final ShellExec hu;
-    private final Log log;
-
-    public EntryInstallEngine(ShellExec hu, Log log) {
-        this.hu = hu;
-        this.log = log == null ? s -> {} : log;
-    }
-
-    private void say(String s) { log.line(s); }
-
-    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 180000); }
-
-    private boolean ok(String cmd) throws IOException { return run(cmd).ok(); }
-
-    private static String text(HuShell.Result r) {
-        String o = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);
-        String e = r.err == null ? "" : r.err;
-        return (o + (e.isEmpty() ? "" : "\n" + e)).trim();
-    }
-
-    private static String q(String s) { return HuShell.q(s); }
+    public EntryInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
     /** 리눅스 EntryNav2 인지 확인(QNX 인 NBT / NBT Evo 에는 실행하지 않음). 첫 줄 /etc/version 을 돌려준다. */
     public String checkUnit() throws IOException {
@@ -193,13 +171,7 @@ public final class EntryInstallEngine {
     /** 재시작: 안내 3단계 끝과 같은 reboot. 연결이 끊기면 재시작 중으로 본다. */
     public boolean reboot() throws IOException {
         checkUnit();
-        say("헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…");
-        try {
-            hu.exec("sync; (sleep 1; reboot) >/dev/null 2>&1 &", null, null, 0, 15000);
-        } catch (IOException e) {
-            say("연결이 끊겼습니다: 재시작 중입니다.");
-        }
-        return true;
+        return rebootLinux();
     }
 
     /** 제거: 안내의 "Uninstalling" 그대로. Android Auto 를 먼저 멈춰야 한다. */

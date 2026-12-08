@@ -1787,8 +1787,11 @@ public class DesktopMain {
     }
 
     /** 지금 프로그램이 끝나기를 기다렸다가 새 파일로 덮어쓰고 다시 실행하는 배치 파일. */
+    static String batPath(File f) { return f.getAbsolutePath().replace("%", "%%"); }
+
     static String updaterScript(long pid, File newDir, File appDir, File tmpRoot) {
-        String src = newDir.getAbsolutePath(), dst = appDir.getAbsolutePath(), tmp = tmpRoot.getAbsolutePath();
+        // 배치 파일 안에서는 큰따옴표 속 % 도 변수로 풀린다 → 경로의 % 는 %% 로(예: 사용자 폴더 이름에 % 가 있을 때 복사 실패)
+        String src = batPath(newDir), dst = batPath(appDir), tmp = batPath(tmpRoot);
         return String.join("\r\n",
                 "@echo off",
                 "chcp 65001 >nul",
@@ -1929,12 +1932,8 @@ public class DesktopMain {
     }
 
     private EntryPayload ensureEntryPayload() throws Exception {
-        List<Ota.Release> rs = entryReleases;
-        int idx = entryReleaseCombo != null ? entryReleaseCombo.getSelectedIndex() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.ENTRY_J43, this::log); }
-        return EntryPayload.ensure(r, new File(System.getProperty("user.home"), ".minihud/cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseCombo != null ? entryReleaseCombo.getSelectedIndex() : -1, Ota.Source.ENTRY_J43, this::log);
+        return EntryPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onEntryPrefetch() {
@@ -1947,17 +1946,25 @@ public class DesktopMain {
 
     private interface EntryJob { void run(EntryInstallEngine e) throws Exception; }
 
-    private void entryTask(String what, boolean needPayloadFirst, EntryJob job) {
+    /** 탭 공통 작업 흐름: (필요하면) 설치 파일 먼저 받기 → 차 찾기 → SSH 연결 → 엔진으로 작업. 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음). */
+    private interface Prep { void run() throws Exception; }
+    private interface EngineJob<E> { void run(E engine) throws Exception; }
+    private <E> void huTask(String what, Prep prep, int kind,
+                            java.util.function.Function<HuShell, E> make, EngineJob<E> job) {
         if (busy) return;
         String typed = ipField.getText().trim();
         String pw = new String(passField.getPassword());
         int port = port();
         bg(what, () -> {
-            if (needPayloadFirst) ensureEntryPayload();
-            String ip = resolveIp(typed, port, pw, KIND_ENTRY);
+            if (prep != null) prep.run();
+            String ip = resolveIp(typed, port, pw, kind);
             connect(ip, port, pw);
-            job.run(new EntryInstallEngine(hu, this::log));
+            job.run(make.apply(hu));
         });
+    }
+
+    private void entryTask(String what, boolean needPayloadFirst, EntryJob job) {
+        huTask(what, needPayloadFirst ? this::ensureEntryPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.EntryInstallEngine(h, this::log), job::run);
     }
 
     private void onEntryCheck() {
@@ -2049,12 +2056,8 @@ public class DesktopMain {
     }
 
     private CpHudPayload ensureCpHudPayload() throws Exception {
-        List<Ota.Release> rs = cphudReleases;
-        int idx = cphudReleaseCombo != null ? cphudReleaseCombo.getSelectedIndex() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.CPHUD, this::log); }
-        return CpHudPayload.ensure(r, new File(System.getProperty("user.home"), ".minihud/cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(cphudReleases, cphudReleaseCombo != null ? cphudReleaseCombo.getSelectedIndex() : -1, Ota.Source.CPHUD, this::log);
+        return CpHudPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onCpPrefetch() {
@@ -2068,16 +2071,7 @@ public class DesktopMain {
     private interface CpJob { void run(CpHudInstallEngine e) throws Exception; }
 
     private void cpTask(String what, boolean needPayloadFirst, CpJob job) {
-        if (busy) return;
-        String typed = ipField.getText().trim();
-        String pw = new String(passField.getPassword());
-        int port = port();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureCpHudPayload();   // 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음)
-            String ip = resolveIp(typed, port, pw, KIND_ENTRY);
-            connect(ip, port, pw);
-            job.run(new CpHudInstallEngine(hu, this::log));
-        });
+        huTask(what, needPayloadFirst ? this::ensureCpHudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), job::run);
     }
 
     private void onCpInstallRam() {
@@ -2175,7 +2169,7 @@ public class DesktopMain {
         Ota.Release r = (rs != null && idx >= 0 && idx < rs.size()) ? rs.get(idx) : Ota.fetchLatest(Ota.Source.NBTAAHUD, this::log);
         log("· 선택한 릴리스: " + r.tag);
         String tagSafe = (r.tag == null ? "latest" : r.tag).replaceAll("[^A-Za-z0-9._-]", "_");
-        File base = new File(new File(System.getProperty("user.home"), ".minihud/cache"), "NBTAAHUD_" + tagSafe);
+        File base = new File(cacheDir(), "NBTAAHUD_" + tagSafe);
         File unz = new File(base, "u"), done = new File(base, ".done");
         if (!done.isFile()) {
             byte[] zip = Ota.download(r, this::log);
@@ -2288,12 +2282,8 @@ public class DesktopMain {
     }
 
     private AahudPayload ensureAahudPayload() throws Exception {
-        List<Ota.Release> rs = aahudReleases;
-        int idx = aahudReleaseCombo != null ? aahudReleaseCombo.getSelectedIndex() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.AAHUD, this::log); }
-        return AahudPayload.ensure(r, new File(System.getProperty("user.home"), ".minihud/cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(aahudReleases, aahudReleaseCombo != null ? aahudReleaseCombo.getSelectedIndex() : -1, Ota.Source.AAHUD, this::log);
+        return AahudPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onAhPrefetch() {
@@ -2307,16 +2297,7 @@ public class DesktopMain {
     private interface AhJob { void run(AahudInstallEngine e) throws Exception; }
 
     private void ahTask(String what, boolean needPayloadFirst, AhJob job) {
-        if (busy) return;
-        String typed = ipField.getText().trim();
-        String pw = new String(passField.getPassword());
-        int port = port();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureAahudPayload();
-            String ip = resolveIp(typed, port, pw, KIND_ENTRY);
-            connect(ip, port, pw);
-            job.run(new AahudInstallEngine(hu, this::log));
-        });
+        huTask(what, needPayloadFirst ? this::ensureAahudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.AahudInstallEngine(h, this::log), job::run);
     }
 
     private void onAhInstall() { ahTask("EntryNav2 AA HUD 설치", true, e -> e.install(ensureAahudPayload())); }
@@ -2451,12 +2432,8 @@ public class DesktopMain {
 
     private com.evo6.minihud.core.GaugePayload ensureGaugePayload() throws Exception {
         Ota.Source src = gaugeSource();
-        List<Ota.Release> rs = gaugeCache(src);
-        int idx = gaugeReleaseCombo != null ? gaugeReleaseCombo.getSelectedIndex() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(src, this::log); }
-        java.io.File cache = new File(System.getProperty("user.home"), ".minihud/cache");
+        Ota.Release r = Ota.pickOrLatest(gaugeCache(src), gaugeReleaseCombo != null ? gaugeReleaseCombo.getSelectedIndex() : -1, src, this::log);
+        java.io.File cache = cacheDir();
         if (src == Ota.Source.GAUGE_UP) {
             log("· 패키지: 원작자 전체(영문)");
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
@@ -2475,16 +2452,7 @@ public class DesktopMain {
     private interface GaugeJob { void run(com.evo6.minihud.core.GaugeInstallEngine e) throws Exception; }
 
     private void gaugeTask(String what, boolean needPayloadFirst, GaugeJob job) {
-        if (busy) return;
-        String typed = ipField.getText().trim();
-        String pw = new String(passField.getPassword());
-        int port = port();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureGaugePayload();
-            String ip = resolveIp(typed, port, pw, KIND_EVO);
-            connect(ip, port, pw);
-            job.run(new com.evo6.minihud.core.GaugeInstallEngine(hu, this::log));
-        });
+        huTask(what, needPayloadFirst ? this::ensureGaugePayload : null, KIND_EVO, h -> new com.evo6.minihud.core.GaugeInstallEngine(h, this::log), job::run);
     }
 
     private void onGaugeInstall() {
@@ -2581,12 +2549,8 @@ public class DesktopMain {
     }
 
     private NbtPayload ensureNbtPayload() throws Exception {
-        List<Ota.Release> rs = nbtReleases;
-        int idx = nbtReleaseCombo != null ? nbtReleaseCombo.getSelectedIndex() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.NBT_JJ, this::log); }
-        return NbtPayload.ensure(r, new File(System.getProperty("user.home"), ".minihud/cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(nbtReleases, nbtReleaseCombo != null ? nbtReleaseCombo.getSelectedIndex() : -1, Ota.Source.NBT_JJ, this::log);
+        return NbtPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onNbtPrefetch() {
@@ -2737,16 +2701,11 @@ public class DesktopMain {
     private Ota.Release pickAaRelease(Ota.Source src) throws Exception {
         List<Ota.Release> rs = aaReleases;
         int idx = aaReleaseCombo != null ? aaReleaseCombo.getSelectedIndex() : -1;
-        if (rs != null && idx >= 0 && idx < rs.size()) {
-            log("· 선택한 릴리스: " + rs.get(idx).tag);
-            return rs.get(idx);
-        }
-        log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다.");
-        return Ota.fetchLatest(src, this::log);
+        return Ota.pickOrLatest(rs, idx, src, this::log);
     }
 
     private File ensureAaPayload(Ota.Source src) throws Exception {
-        return AaPayload.ensure(pickAaRelease(src), src, new File(System.getProperty("user.home"), ".minihud/cache"), this::log);
+        return AaPayload.ensure(pickAaRelease(src), src, cacheDir(), this::log);
     }
 
     private void onAaDownload() {
@@ -2882,7 +2841,7 @@ public class DesktopMain {
 
     /** 선택 버전의 payload(carplay 폴더). 캐시에 있으면 그대로, 없으면 받아서 캐시에 저장. */
     private File ensurePayload(Ota.Release r) throws Exception {
-        File base = new File(new File(System.getProperty("user.home"), ".minihud/cache"),
+        File base = new File(cacheDir(),
                 selectedSource().name() + "_" + safeTag(r.tag));
         File done = new File(base, ".done");
         if (!done.isFile()) {
@@ -2911,13 +2870,7 @@ public class DesktopMain {
     private Ota.Release pickRelease() throws Exception {
         List<Ota.Release> rs = releases;
         int idx = releaseCombo != null ? releaseCombo.getSelectedIndex() : -1;
-        if (rs != null && idx >= 0 && idx < rs.size()) {
-            Ota.Release r = rs.get(idx);
-            log("· 선택한 릴리스: " + r.tag);
-            return r;
-        }
-        log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다.");
-        return Ota.fetchLatest(selectedSource(), this::log);
+        return Ota.pickOrLatest(rs, idx, selectedSource(), this::log);
     }
 
     private void onReboot() {
@@ -2977,7 +2930,7 @@ public class DesktopMain {
         }
         if (!typed.isEmpty()) {
             // 저장된 IP 가 이번엔 응답 없으면(어댑터가 IP 를 새로 배정 등) 자동 탐색으로 넘어간다.
-            try (java.net.Socket s = DesktopNet.open(typed, port, 3000)) { return typed; }
+            try { DesktopNet.open(typed, port, 3000).close(); return typed; }   // 열리기만 확인하고 바로 닫음
             catch (java.io.IOException e) { log("· " + typed + " 응답 없음(" + e.getMessage() + ") → 자동 탐색으로 다시 찾습니다."); }
         }
         // 재부팅 후: 지난 번 성공한 헤드유닛 IP 를 먼저 다시 시도(부팅/SSH 복구를 최대 ~15초 기다림). 보통 같은 IP 로 돌아온다.
@@ -3085,6 +3038,9 @@ public class DesktopMain {
     private void closeSession() { HuShell h = hu; hu = null; if (h != null) h.close(); connected = false; if (connDot != null) connDot.repaint(); }
 
     private interface Task { void run() throws Exception; }
+
+    /** 받은 설치 파일 보관 폴더(모든 탭 공용). */
+    private static File cacheDir() { return new File(System.getProperty("user.home"), ".minihud/cache"); }
 
     private void bg(String what, Task task) {
         if (!"앱 업데이트".equals(what) && gate != null && gate.current() == null) {   // 승인이 끝났으면 새 작업은 막는다

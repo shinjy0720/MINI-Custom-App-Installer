@@ -24,6 +24,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
+      IN_UPSTREAM_TAG: ${{ github.event.inputs.upstream_tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +33,7 @@ jobs:
       - name: Download upstream ID6 apps
         run: |
           set -e
-          UP="${{ github.event.inputs.upstream_tag }}"
+          UP="${IN_UPSTREAM_TAG}"
           if [ -z "$UP" ]; then
             UP=$(gh api repos/inotbarnacle/ID6_apps_prerelease/releases --jq '.[0].tag_name')
           fi

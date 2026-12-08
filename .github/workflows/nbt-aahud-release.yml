@@ -21,6 +21,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
+      IN_VERSION: ${{ github.event.inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -72,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER="${{ github.event.inputs.version }}"
+          VER="${IN_VERSION}"
           rm -rf out && mkdir -p out/nbtaahud/renderer
           cp tools/nbt-aahud/out/libaahud.so out/nbtaahud/
           cp tools/nbt-aahud/wrapper/nbt-aad out/nbtaahud/nbt-aad
@@ -99,7 +102,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VER="${{ github.event.inputs.version }}"
+          VER="${IN_VERSION}"
           TAG="nbt-aahud-V${VER}-${GITHUB_SHA::7}"
           gh release create "$TAG" \
             "out/mini-nbt-aahud-payload-V${VER}.zip" "out/SHA256SUMS.txt" \

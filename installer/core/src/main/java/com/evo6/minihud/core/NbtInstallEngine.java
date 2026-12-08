@@ -7,7 +7,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,9 +26,7 @@ import java.util.regex.Pattern;
  * 건드리는 곳은 개발자 설치 프로그램과 같은 두 폴더뿐: NbtPayload.RT_DIR, NbtPayload.PLUGIN_DIR.
  * NBT Evo(hu-jacinto / hu-omap)에서는 실행하지 않는다.
  */
-public final class NbtInstallEngine {
-
-    public interface Log { void line(String s); }
+public final class NbtInstallEngine extends HuEngine {
 
     /** UDP 소켓을 특정 네트워크에 묶는 훅(안드로이드: Network.bindSocket — USB 이더넷과 Wi-Fi/LTE 가 같이 있을 때). */
     public interface SocketBinder { void bind(DatagramSocket s) throws IOException; }
@@ -37,33 +34,18 @@ public final class NbtInstallEngine {
     private static final String RT = NbtPayload.RT_DIR, PLUGIN = NbtPayload.PLUGIN_DIR;
     private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
 
-    private final ShellExec hu;
     private final String host;      // 연결한 NBT 주소(게이트웨이 검색에 씀)
-    private final Log log;
     private SocketBinder binder;
 
     /** 게이트웨이 검색 소켓을 묶을 네트워크(없으면 기본 경로). */
     public NbtInstallEngine withBinder(SocketBinder b) { this.binder = b; return this; }
 
     public NbtInstallEngine(ShellExec hu, String host, Log log) {
-        this.hu = hu;
+        super(hu, log, 120000);
         this.host = host;
-        this.log = log == null ? s -> {} : log;
     }
-
-    private void say(String s) { log.line(s); }
 
     // ------------------------------------------------------------------ 공통
-
-    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 120000); }
-
-    private boolean ok(String cmd) throws IOException { return run(cmd).ok(); }
-
-    private static String utf8(HuShell.Result r) {
-        return r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8).trim();
-    }
-
-    private static String q(String s) { return HuShell.q(s); }
 
     /** QNX 인지, NBT Evo 가 아닌지 확인. */
     private void checkUnit() throws IOException {
@@ -163,16 +145,7 @@ public final class NbtInstallEngine {
 
     /** 쓰기: target.tmp → 다시 읽어 비교 → chmod → mv (개발자 설치 프로그램과 같음). */
     private void put(byte[] data, String target, String mode) throws IOException {
-        String tmp = target + ".tmp";
-        HuShell.Result w = hu.exec("cat > " + q(tmp), data, null, 0, 300000);
-        if (!w.ok()) throw new IOException(target + " 쓰기 실패: " + w.err);
-        HuShell.Result back = hu.exec("cat " + q(tmp), null, null, data.length, 120000);
-        if (!back.ok() || !Arrays.equals(back.out, data)) {
-            run("rm -f " + q(tmp));
-            throw new IOException("다시 읽은 내용이 다릅니다: " + target);
-        }
-        HuShell.Result mv = run("chmod " + mode + " " + q(tmp) + " && mv " + q(tmp) + " " + q(target));
-        if (!mv.ok()) throw new IOException(target + " 자리 옮기기 실패: " + utf8(mv));
+        putAtomic(data, target, mode, 300000);
     }
 
     // ------------------------------------------------------------------ 제거
@@ -218,8 +191,7 @@ public final class NbtInstallEngine {
         say("게이트웨이 " + gateway + " 로 재시작 명령을 보냅니다…");
         HuShell.Result r;
         try {
-            r = hu.exec("LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib:/boot/lib:/opt/hmi/lib " + q(tool) + " " + gateway,
-                    null, null, 0, 30000);
+            r = exec("LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib:/boot/lib:/opt/hmi/lib " + q(tool) + " " + gateway, 30000);
         } catch (IOException e) {
             say("보내는 중 연결이 끊겼습니다: NBT 가 재시작하는 중일 가능성이 큽니다.");
             return true;

@@ -3,7 +3,6 @@ package com.evo6.minihud.core;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.Arrays;
 
 /**
  * HUD 설치 엔진 — MINI 전용, HUD 모드(HMI 패치 없음)로 고정.
@@ -17,7 +16,7 @@ import java.util.Arrays;
  *    클러스터 구분 없이 동작하고, 되돌리기는 uninstall 로 한다.
  *
  * 흐름(= carplay-advanced.sh 컴퓨터측):
- *   1) uname -n 으로 노드 확인 → sshd 가 hu-jacinto 면 "on -f hu-omap " 접두사 사용
+ *   1) uname 으로 노드 확인 → sshd 가 hu-jacinto 면 "on -f hu-omap " 접두사 사용
  *   2) rm -rf STAGE; mkdir -p STAGE/CarPlayMenu
  *   3) carplay-advanced.sh → STAGE/carplay-advanced.sh (업로드 후 바이트 재검증)
  *   4) FILES_HUD 각 파일 → STAGE/CarPlayMenu/<name> (업로드 후 바이트 재검증)
@@ -27,7 +26,7 @@ import java.util.Arrays;
  * 주의: 이 엔진은 실차 없이는 검증이 불가능하다. 반드시 정차·시동 상태에서,
  * 되돌리기(uninstall)가 가능함을 확인한 뒤 사용한다.
  */
-public final class InstallEngine {
+public final class InstallEngine extends HuEngine {
 
     /** hu-omap 의 업로드 폴더(스크립트와 동일). 설치 후 삭제된다. */
     public static final String STAGE = "/fs/sda1/opt/carplay-advanced-upload";
@@ -40,50 +39,31 @@ public final class InstallEngine {
             "CarPlayMenu.manifest", "CarPlayMenu-hud.xml", "CarPlayMenu_ALL_Texts.zip", "libCarPlayMenu-hud.so"
     };
 
-    /** 헤드유닛 재부팅 명령 후보(안심주행 패처에서 검증됨). */
-    private static final String[] REBOOT_CMDS = {
-            "on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset",
-            "/opt/car/bin/OnOffDSICommander appreset",
-            "/opt/core/bin/OnOffDSICommander appreset",
-            "on -f hu-omap /opt/core/bin/OnOffDSICommander appreset"
-    };
-
-    public interface Log { void line(String s); }
-
-    private final HuShell hu;
     private final File payloadCarplayDir;   // OTA 로 받은 payload 안의 carplay/ 폴더
-    private final Log log;
-    private String on = "";                 // "" (hu-omap) 또는 "on -f hu-omap "
 
-    public InstallEngine(HuShell hu, File payloadCarplayDir, Log log) {
-        this.hu = hu;
+    public InstallEngine(ShellExec hu, File payloadCarplayDir, Log log) {
+        super(hu, log, 180000);
         this.payloadCarplayDir = payloadCarplayDir;
-        this.log = log == null ? s -> {} : log;
     }
 
-    // ------------------------------------------------------------------ 공통
+    /** 노드를 확인하고 on 접두사를 정한다(NBT Evo 가 아니면 막음). */
+    public void detectNode() throws IOException { detectEvoNode(false, true); }
 
-    private void say(String s) { log.line(s); }
-
-    /** uname -n 으로 노드를 확인하고 on 접두사를 정한다. */
-    public void detectNode() throws IOException {
-        HuShell.Result r = hu.exec("uname -n");
-        if (!r.ok()) throw new IOException("헤드유닛이 SSH 연결에 응답하지 않습니다.");
-        String node = r.text();
-        if (node.startsWith("hu-omap")) { on = ""; say("노드: hu-omap (직접)"); }
-        else if (node.startsWith("hu-jacinto")) { on = "on -f hu-omap "; say("노드: hu-jacinto → on -f hu-omap 로 진입"); }
-        else throw new IOException("예상치 못한 노드 '" + node + "' — NBT Evo(hu-jacinto/hu-omap)가 아닙니다.");
-    }
-
-    /** hu-omap 에서 명령 실행(필요하면 on -f 접두사). 합쳐진 출력 + 종료코드. */
-    private HuShell.Result omap(String cmd) throws IOException {
-        return hu.exec(on + cmd + " 2>&1", null, null, 0, 180000);
-    }
+    private HuShell.Result omap(String inner) throws IOException { return omap(inner, 180000); }
 
     // ------------------------------------------------------------------ 디버그 로그
 
     /** 플러그인 스위치 폴더(HMI). */
     private static final String SW_DIR = "/var/opt/hmi/data/rw/carplaymenu";
+    /**
+     * 렌더러가 "파일 존재 = 켬"으로 읽는 스위치(readSwitch). 레이아웃 기본값에서 이들의 값이 "0" 이면 파일을 지운다.
+     * 예전에는 에뮬레이터가 낸 "hud_adas 0", "hud_canvas 0" 을 그대로 써서 끄려던 기능이 오히려 켜졌다.
+     */
+    static final java.util.Set<String> FLAG_SWITCHES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "hud_canvas", "hud_zoned", "hud_lanes_yield", "hud_lanes_free", "hud_lanes_large", "hud_lane_pref_off",
+            "hud_oem_dist_off", "hud_glyph_lite", "hud_eta_off", "hud_next", "hud_street_ruler", "hud_comma",
+            "hud_convex", "hud_blink",
+            "hud_adas", "hud_adas_cam_follow", "hud_adas_over_fill"));
     /** 플러그인 HUD 그리기 로그(헤드유닛 RAM). 시동 끄면 지워짐. */
     private static final String LOG_PATH = "/dev/shmem/carplaymenu.log";
     /** 카플레이 길안내 데이터 로그(mm-ipod/librghook). 턴·차로·ETA·카메라 등 들어오는 데이터. */
@@ -92,8 +72,8 @@ public final class InstallEngine {
     /** 디버그 로그 켜기: debug_log + hud_debug 스위치 파일 생성 + 기존 로그 초기화(새 캡처 깨끗하게). */
     public boolean enableDebugLog() throws IOException {
         detectNode();
-        HuShell.Result r = omap("/bin/ksh -c 'mkdir -p " + SW_DIR + "; : > " + SW_DIR + "/debug_log; echo " + (System.currentTimeMillis() % 1000000000L)
-                + " > " + SW_DIR + "/hud_debug; echo DONE'");
+        HuShell.Result r = omap("mkdir -p " + SW_DIR + "; : > " + SW_DIR + "/debug_log; echo " + (System.currentTimeMillis() % 1000000000L)
+                + " > " + SW_DIR + "/hud_debug; echo DONE");
         // hud_debug 에 매번 새 값: 이미 켜져 있어도 HUD 가 바뀐 값을 보고 600줄 한도를 다시 연다(두 번째 캡처에도 HUD 줄이 남음)
         boolean ok = r.text().contains("DONE");
         if (ok) {
@@ -105,14 +85,13 @@ public final class InstallEngine {
 
     /** 두 로그 파일 비우기(실패 무시). 캡처를 깨끗하게 시작하기 위함. */
     public void clearLogs() {
-        try { hu.exec(on + "/bin/ksh -c ': > " + LOG_PATH + " 2>/dev/null; : > " + RGLOG_PATH + " 2>/dev/null; echo OK'",
-                null, null, 0, 60000); } catch (Exception ignored) {}
+        try { omap(": > " + LOG_PATH + " 2>/dev/null; : > " + RGLOG_PATH + " 2>/dev/null; echo OK", 60000); } catch (Exception ignored) {}
     }
 
     /** 디버그 로그 끄기(스위치 파일 삭제). */
     public boolean disableDebugLog() throws IOException {
         detectNode();
-        HuShell.Result r = omap("/bin/ksh -c 'rm -f " + SW_DIR + "/debug_log " + SW_DIR + "/hud_debug; echo DONE'");
+        HuShell.Result r = omap("rm -f " + SW_DIR + "/debug_log " + SW_DIR + "/hud_debug; echo DONE");
         boolean ok = r.text().contains("DONE");
         if (ok) say("디버그 로그 OFF.");
         return ok;
@@ -150,7 +129,7 @@ public final class InstallEngine {
     /** 로그 파일 하나를 헤더와 함께 bos 에 덧붙인다. 성공 1, 없거나 비면 0. */
     private int appendLog(java.io.ByteArrayOutputStream bos, String path, String title) {
         try {
-            HuShell.Result r = hu.exec(on + "/bin/cat " + HuShell.q(path), null, null, 0, 120000);
+            HuShell.Result r = hu.exec(omapCmd("cat " + q(path)), null, null, 0, 120000);
             if (!r.ok() || r.out == null || r.out.length == 0) { say("· " + title + ": 없음/비어 있음"); return 0; }
             String hdr = "\n==================== " + title + " : " + path
                     + " (" + String.format("%,d", r.out.length) + " 바이트) ====================\n";
@@ -168,13 +147,7 @@ public final class InstallEngine {
     /** 파일 업로드 후 바이트 단위 재검증(cmp 대응). */
     private void send(byte[] data, String remotePath, String label) throws IOException {
         say("업로드: " + label + " (" + String.format("%,d", data.length) + " 바이트)");
-        HuShell.Result w = hu.exec(on + "/bin/ksh -c 'cat > " + shq(remotePath) + "'", data, null, 0, 180000);
-        if (!w.ok()) throw new IOException(label + " 업로드 실패: " + w.err);
-        // 바이트 재검증(cmp 대응): stderr 병합 없이 raw 로 다시 읽어 비교한다.
-        HuShell.Result rb = hu.exec(on + "/bin/cat " + HuShell.q(remotePath), null, null, data.length, 60000);
-        if (!rb.ok()) throw new IOException(label + " 검증 읽기 실패: " + rb.err);
-        if (!Arrays.equals(rb.out, data))
-            throw new IOException(label + " 업로드 검증 실패(원본과 다름). 설치를 중단합니다.");
+        sendVerified(data, remotePath, label, 180000);
     }
 
     // ------------------------------------------------------------------ 설치
@@ -191,7 +164,7 @@ public final class InstallEngine {
         detectNode();
 
         say("업로드 폴더 준비…");
-        HuShell.Result mk = omap("/bin/ksh -c 'rm -rf " + STAGE + "; mkdir -p " + STAGE + "/CarPlayMenu'");
+        HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE + "/CarPlayMenu");
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
 
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
@@ -205,7 +178,7 @@ public final class InstallEngine {
         for (String ln : run.text().split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
 
         say("업로드 폴더 정리…");
-        try { omap("/bin/ksh -c 'rm -rf " + STAGE + "'"); } catch (Exception ignored) {}
+        try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}
 
         if (!run.ok()) {
             say("설치 스크립트가 0이 아닌 코드(" + run.exit + ")로 끝났습니다.");
@@ -235,7 +208,12 @@ public final class InstallEngine {
                     String name = sp < 0 ? ln : ln.substring(0, sp);
                     String val = sp < 0 ? "1" : ln.substring(sp + 1).trim();
                     if (!name.matches("[a-zA-Z0-9_]+")) continue;      // 안전한 스위치 이름만
-                    send(val.getBytes(java.nio.charset.StandardCharsets.UTF_8), SW_DIR + "/" + name, name);
+                    if ("0".equals(val) && FLAG_SWITCHES.contains(name)) {
+                        // 켜고 끄는 스위치는 파일이 "있으면 켬"(렌더러 readSwitch). "0" 을 써 두면 오히려 켜지므로 지운다.
+                        omap("rm -f " + q(SW_DIR + "/" + name));
+                    } else {
+                        send(val.getBytes(java.nio.charset.StandardCharsets.UTF_8), SW_DIR + "/" + name, name);
+                    }
                     n++;
                 }
                 say("레이아웃 기본값 적용 완료 (" + n + "개 스위치).");
@@ -253,13 +231,13 @@ public final class InstallEngine {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다.");
         detectNode();
-        HuShell.Result mk = omap("/bin/ksh -c 'rm -rf " + STAGE + "; mkdir -p " + STAGE + "'");
+        HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
         say("헤드유닛에서 되돌리기 실행 중…");
         HuShell.Result run = omap("/bin/sh " + STAGE + "/carplay-advanced.sh uninstall --yes");
         for (String ln : run.text().split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
-        try { omap("/bin/ksh -c 'rm -rf " + STAGE + "'"); } catch (Exception ignored) {}
+        try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}
         if (run.ok()) say("되돌리기 완료.");
         return run.ok();
     }
@@ -268,33 +246,21 @@ public final class InstallEngine {
     public String status() throws IOException {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         detectNode();
-        omap("/bin/ksh -c 'rm -rf " + STAGE + "; mkdir -p " + STAGE + "'");
+        omap("rm -rf " + STAGE + "; mkdir -p " + STAGE);
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
         HuShell.Result run = omap("/bin/sh " + STAGE + "/carplay-advanced.sh status");
-        try { omap("/bin/ksh -c 'rm -rf " + STAGE + "'"); } catch (Exception ignored) {}
+        try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}
         return run.text();
     }
 
     /** 헤드유닛 재부팅(HUD 메뉴 반영). 성공 시 true. 안심주행 패처와 동일한 방식. */
     public boolean reboot() throws IOException {
         say("재부팅 명령 전송…");
-        for (String cmd : REBOOT_CMDS) {
-            try {
-                HuShell.Result r = hu.exec(cmd, 20000);
-                if (r.ok()) { say("재부팅 요청됨: " + cmd); return true; }
-            } catch (HuShell.Disconnected d) {
-                say("연결이 끊겼습니다 — 재부팅이 시작된 것으로 봅니다.");
-                return true;
-            } catch (IOException ignored) {}
-        }
-        say("SSH 재부팅 명령이 모두 실패했습니다.");
-        return false;
+        return appReset("재부팅 요청됨: %s", "연결이 끊겼습니다 — 재부팅이 시작된 것으로 봅니다.",
+                "SSH 재부팅 명령이 모두 실패했습니다.", 20000, false);
     }
 
     // ------------------------------------------------------------------ 유틸
 
     private static byte[] readFile(File f) throws IOException { return Files.readAllBytes(f.toPath()); }
-
-    /** 작은따옴표 셸 인용. */
-    private static String shq(String s) { return s.replace("'", "'\\''"); }
 }

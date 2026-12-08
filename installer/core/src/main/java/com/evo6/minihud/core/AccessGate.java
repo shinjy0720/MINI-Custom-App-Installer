@@ -226,15 +226,23 @@ public final class AccessGate {
         return e != null ? e : fallback;
     }
 
-    private static long num(String j, String key) {
+    /** "key": 숫자. 같은 글자가 값으로 먼저 나와도(예: 닉네임이 "exp") 키 자리(뒤에 ':')만 본다 — 예전에는 그 경우 만료로 읽었다. */
+    static long num(String j, String key) {
         String needle = "\"" + key + "\"";
-        int i = j.indexOf(needle);
-        if (i < 0) return -1;
-        int k = i + needle.length();
-        while (k < j.length() && (j.charAt(k) == ':' || j.charAt(k) == ' ')) k++;
-        int e = k;
-        while (e < j.length() && Character.isDigit(j.charAt(e))) e++;
-        return e > k ? Long.parseLong(j.substring(k, e)) : -1;
+        int from = 0, i;
+        while ((i = j.indexOf(needle, from)) >= 0) {
+            int k = i + needle.length();
+            while (k < j.length() && j.charAt(k) == ' ') k++;
+            if (k < j.length() && j.charAt(k) == ':') {
+                k++;
+                while (k < j.length() && j.charAt(k) == ' ') k++;
+                int e = k;
+                while (e < j.length() && Character.isDigit(j.charAt(e))) e++;
+                return e > k ? Long.parseLong(j.substring(k, e)) : -1;
+            }
+            from = i + needle.length();
+        }
+        return -1;
     }
 
     private static long parseLong(String s) { try { return s == null ? 0 : Long.parseLong(s); } catch (NumberFormatException e) { return 0; } }

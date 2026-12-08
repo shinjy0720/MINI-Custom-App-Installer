@@ -1,7 +1,6 @@
 package com.evo6.minihud.core;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /**
  * ADAS 실차 신호 캡쳐 — GPS 위치/속도 + KAFAS/SLI 제한속도·표지가 유닛 어디(PPS/shmem)서 나오는지 특정.
@@ -11,46 +10,23 @@ import java.nio.charset.StandardCharsets;
  *  - startLog(sec): 후보를 0.5s 간격으로 /tmp/adas_cap.log 에 백그라운드로 덤프(주행 중 끊겨도 유닛에 계속 쌓임).
  *  - fetchLog():    쌓인 로그를 받아 반환(주행 후). 로그의 변화 패턴으로 신호를 특정 → adas-feed.sh 에 꽂음.
  */
-public final class AdasCaptureEngine {
+public final class AdasCaptureEngine extends HuEngine {
     public static final String LOG_PATH = "/tmp/adas_cap.log";
     // 위치/속도/제한속도/표지/구간/카파스 이름 패턴
     private static final String PAT =
         "pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera";
 
-    public interface Log { void line(String s); }
+    /** 백그라운드 로거의 프로세스 번호(캡쳐 중지에 씀). */
+    private static final String PID_PATH = "/tmp/adas_cap.pid";
+    /** 로그 상한(RAM /tmp): 넘으면 로거가 스스로 멈춘다. 후보가 많으면 30분에 수십 MB 가 쌓일 수 있었다. */
+    private static final long LOG_MAX_BYTES = 8L * 1024 * 1024;
 
-    private final ShellExec hu;
-    private final Log log;
-    private String on = "";   // "" (hu-omap 직접) 또는 "on -f hu-omap "
+    public AdasCaptureEngine(ShellExec hu, Log log) { super(hu, log, 120000); }
 
-    public AdasCaptureEngine(ShellExec hu, Log log) {
-        this.hu = hu;
-        this.log = log == null ? s -> {} : log;
-    }
+    private HuShell.Result sh(String inner, int timeoutMs) throws IOException { return omap(inner, timeoutMs); }
 
-    private void say(String s) { log.line(s); }
-    private static String q(String s) { return HuShell.q(s); }
-
-    private static String text(HuShell.Result r) {
-        String o = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);
-        String e = r.err == null ? "" : r.err;
-        return (o + (e.isEmpty() ? "" : "\n" + e)).trim();
-    }
-
-    private HuShell.Result sh(String inner, int timeoutMs) throws IOException {
-        String cmd = on.isEmpty() ? inner : "on -f hu-omap /bin/sh -c " + q(inner);
-        return hu.exec(cmd + " 2>&1", null, null, 0, timeoutMs);
-    }
-
-    /** NBT Evo 노드 확인 → on 접두사 결정(게이지/HUD 엔진과 동일). */
-    public void detectNode() throws IOException {
-        HuShell.Result r = hu.exec("uname -s; uname -n", null, null, 0, 60000);
-        String[] ln = text(r).split("\n");
-        String node = ln.length > 1 ? ln[1].trim() : "";
-        if (node.startsWith("hu-omap")) { on = ""; say("노드: hu-omap (직접)"); }
-        else if (node.startsWith("hu-jacinto")) { on = "on -f hu-omap "; say("노드: hu-jacinto → on -f hu-omap"); }
-        else say("노드: '" + node + "' (예상과 다름 — 그대로 시도)");
-    }
+    /** NBT Evo 노드 확인 → on 접두사 결정(다른 노드면 그대로 시도). */
+    public void detectNode() throws IOException { detectEvoNode(false, false); }
 
     // 후보 목록을 만드는 셸 조각(PPS 트리 + shmem, 이름 매칭).
     private String candExpr() {
@@ -81,7 +57,11 @@ public final class AdasCaptureEngine {
           + "( end=$((`date +%s` + " + secs + ")); "
           +   "while [ \"`date +%s`\" -lt \"$end\" ]; do ts=`date +%s`; "
           +     "for f in $cands; do v=`cat \"$f\" 2>/dev/null | tr '\\n' ' ' | cut -c1-200`; echo \"$ts  $f  $v\" >> " + LOG_PATH + "; done; "
-          +     "sleep 0.5; done ) >/dev/null 2>&1 & echo started pid $!";
+          // 상한을 넘으면 멈춤(RAM 보호)
+          +     "[ `wc -c < " + LOG_PATH + " 2>/dev/null || echo 0` -gt " + LOG_MAX_BYTES + " ] && break; "
+          // QNX sleep 이 소수(0.5)를 모르면 바로 실패해 쉬지 않고 돌았다 → 그때는 1초
+          +     "sleep 0.5 2>/dev/null || sleep 1; done; rm -f " + PID_PATH + " ) >/dev/null 2>&1 & "
+          + "echo $! > " + PID_PATH + "; echo started pid $!";
         String out = text(sh(inner, 60000));
         say("캡쳐 시작(" + secs + "초): " + out + " — 지금 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝). 끝나면 '캡쳐 로그 받기'.");
     }
@@ -89,7 +69,8 @@ public final class AdasCaptureEngine {
     /** 캡쳐 중지(백그라운드 로거 종료). */
     public void stopLog() throws IOException {
         detectNode();
-        sh("for p in `ps -A 2>/dev/null | grep adas_cap | grep -v grep | awk '{print $1}'`; do kill $p 2>/dev/null; done; true", 30000);
+        // 로거는 이름 없는 서브셸이라 ps 로 "adas_cap" 을 찾을 수 없었다 → 시작할 때 적어 둔 번호로 끈다
+        sh("p=`cat " + PID_PATH + " 2>/dev/null`; [ -n \"$p\" ] && kill $p 2>/dev/null; rm -f " + PID_PATH + "; true", 30000);
         say("캡쳐 중지 요청(로그는 그대로 남아 있음).");
     }
 

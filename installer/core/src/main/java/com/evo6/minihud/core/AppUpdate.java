@@ -57,9 +57,9 @@ public final class AppUpdate {
         try { return Integer.parseInt(v.substring(i)); } catch (NumberFormatException e) { return -1; }
     }
 
-    /** 받은 파일(GitHub digest 또는 SHA256SUMS 로 검증). */
+    /** 받은 파일(GitHub digest 또는 SHA256SUMS 로 검증). 해시가 없으면 받지 않는다 — 실행 파일을 바꾸는 업데이트라서. */
     public static byte[] download(Info i, Ota.Log log) throws IOException {
-        return Ota.downloadVerified(i.release, i.asset, log);
+        return Ota.downloadVerifiedStrict(i.release, i.asset, log);
     }
 
     private AppUpdate() {}

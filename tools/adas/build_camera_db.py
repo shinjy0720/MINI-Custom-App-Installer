@@ -10,7 +10,7 @@
 
 CSV 최소 필요: 위도/경도. 선택: 제한속도, 단속구분(종류), 단속방향(bearing), 구간ID.
 """
-import sys, struct, argparse, csv, io
+import struct, argparse, csv, io
 
 MAGIC = 0x42444341  # 'ACDB'
 # ADAS_CAM_* (adas_rec.h 와 동일)

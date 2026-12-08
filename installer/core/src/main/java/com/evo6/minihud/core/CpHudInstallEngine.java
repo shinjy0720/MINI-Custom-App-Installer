@@ -21,9 +21,7 @@ import java.util.List;
  * 포함하지 않는 것: 헤드유닛의 OEM 라이브러리(libvmost*). 실행 시 /usr/local/lib 에서 찾는다.
  * 크레딧: CarPlay→OEM MOST HUD core (c) 2026 cerary · PolyForm Noncommercial 1.0.0(무료·판매 금지).
  */
-public final class CpHudInstallEngine {
-
-    public interface Log { void line(String s); }
+public final class CpHudInstallEngine extends HuEngine {
 
     // 헤드유닛 경로
     private static final String RUN = "/run/systemd/system";
@@ -36,27 +34,7 @@ public final class CpHudInstallEngine {
     private static final String MANIFEST = PORT + "/.installed-by-mini";   // 영구 설치 기록(복구 때 이 목록만 지움)
     private static final String VERSION_NOTE = PORT + "/.version";
 
-    private final ShellExec hu;
-    private final Log log;
-
-    public CpHudInstallEngine(ShellExec hu, Log log) {
-        this.hu = hu;
-        this.log = log == null ? s -> {} : log;
-    }
-
-    private void say(String s) { log.line(s); }
-
-    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 180000); }
-
-    private boolean ok(String cmd) throws IOException { return run(cmd).ok(); }
-
-    private static String text(HuShell.Result r) {
-        String o = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);
-        String e = r.err == null ? "" : r.err;
-        return (o + (e.isEmpty() ? "" : "\n" + e)).trim();
-    }
-
-    private static String q(String s) { return HuShell.q(s); }
+    public CpHudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
     // ------------------------------------------------------------------ 차량 확인
 
@@ -88,14 +66,11 @@ public final class CpHudInstallEngine {
     // ------------------------------------------------------------------ 올리기
 
     private void putBin(CpHudPayload p, String name, String dir) throws IOException {
-        byte[] d = p.bin(name);
-        HuShell.Result w = hu.exec("cat > " + q(dir + "/" + name), d, null, 0, 600000);
-        if (!w.ok()) throw new IOException(dir + "/" + name + " 쓰기 실패: " + text(w));
+        sendVerified(p.bin(name), dir + "/" + name, dir + "/" + name, 600000);   // 올리고 다시 읽어 확인
     }
 
     private void putText(String content, String path) throws IOException {
-        HuShell.Result w = hu.exec("cat > " + q(path), content.getBytes(StandardCharsets.UTF_8), null, 0, 60000);
-        if (!w.ok()) throw new IOException(path + " 쓰기 실패: " + text(w));
+        sendVerified(content.getBytes(StandardCharsets.UTF_8), path, path, 60000);
     }
 
     // ------------------------------------------------------------------ RAM 설치(재부팅하면 원복)
@@ -362,12 +337,6 @@ public final class CpHudInstallEngine {
     /** 재시작: 연결이 끊기면 재시작 중으로 본다. */
     public boolean reboot() throws IOException {
         checkUnit();
-        say("헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…");
-        try {
-            hu.exec("sync; (sleep 1; reboot) >/dev/null 2>&1 &", null, null, 0, 15000);
-        } catch (IOException e) {
-            say("연결이 끊겼습니다: 재시작 중입니다.");
-        }
-        return true;
+        return rebootLinux();
     }
 }

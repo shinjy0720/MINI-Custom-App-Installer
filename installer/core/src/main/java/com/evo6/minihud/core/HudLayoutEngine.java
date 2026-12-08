@@ -1,7 +1,6 @@
 package com.evo6.minihud.core;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 /**
  * CarPlay HUD 캔버스/구역 스위치를 헤드유닛(QNX NBT Evo)에 live 로 쓰고 읽는다.
@@ -9,25 +8,24 @@ import java.util.Arrays;
  * 쓰기만 하면 HUD 에 바로 반영된다(재연결·재시작 불필요).
  *
  * 스위치 폴더: {@value #DIR}. 값 형식은 플러그인 readNums/readSwitch 와 동일("x y size", "dx dy", 존재=켬).
+ * 스위치 폴더는 hu-omap 쪽이다. SSH 가 hu-jacinto 에 붙는 차에서는 설치 엔진처럼 "on -f hu-omap" 으로 들어가야 한다
+ * (예전에는 그대로 실행해 jacinto 에서 폴더를 찾지 못하고 "먼저 플러그인을 설치하세요"로 막혔다).
  */
-public final class HudLayoutEngine {
+public final class HudLayoutEngine extends HuEngine {
     public static final String DIR = "/var/opt/hmi/data/rw/carplaymenu/";
 
-    public interface Log { void line(String s); }
-
-    private final ShellExec hu;
-    private final Log log;
-
     public HudLayoutEngine(ShellExec hu) { this(hu, null); }
-    public HudLayoutEngine(ShellExec hu, Log log) { this.hu = hu; this.log = log; }
+    public HudLayoutEngine(ShellExec hu, Log log) { super(hu, log, 120000); }
 
-    private void say(String s) { if (log != null) log.line(s); }
-    private static String q(String s) { return HuShell.q(s); }
-    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 120000); }
+    /** 스위치 폴더 쪽(hu-omap)에서 실행. 노드는 처음 한 번만 확인. */
+    private HuShell.Result sw(String inner) throws IOException {
+        ensureEvoNode();
+        return exec(omapCmd(inner), 120000);
+    }
 
     /** 헤드유닛에 carplaymenu 스위치 폴더가 있는지(=플러그인 설치됨) */
     public boolean available() throws IOException {
-        return run("test -d " + q(DIR)).ok();
+        return sw("test -d " + q(DIR)).ok();
     }
 
     /** 모델을 스위치 파일로 적용. size≤0 또는 꺼짐은 파일 삭제. */
@@ -104,17 +102,8 @@ public final class HudLayoutEngine {
 
     /** 임의 바이트를 스위치 폴더의 파일로 업로드(업로드 후 다시 읽어 바이트 일치 검증). cameras.bin 같은 바이너리에도 사용. */
     private void putBytes(String name, byte[] data) throws IOException {
-        String target = DIR + name, tmp = target + ".tmp";
-        int to = data.length > 64 * 1024 ? 300000 : 120000;   // 큰 DB 는 넉넉히
-        HuShell.Result w = hu.exec("cat > " + q(tmp), data, null, 0, to);
-        if (!w.ok()) throw new IOException(name + " 쓰기 실패: " + w.err);
-        HuShell.Result back = hu.exec("cat " + q(tmp), null, null, data.length, to);
-        if (!back.ok() || !Arrays.equals(back.out, data)) {
-            run("rm -f " + q(tmp));
-            throw new IOException("다시 읽은 내용이 다릅니다: " + name);
-        }
-        HuShell.Result mv = run("chmod 0644 " + q(tmp) + " && mv " + q(tmp) + " " + q(target));
-        if (!mv.ok()) throw new IOException(name + " 자리 옮기기 실패");
+        ensureEvoNode();
+        putAtomic(data, DIR + name, "0644", data.length > 64 * 1024 ? 300000 : 120000);   // 큰 DB 는 넉넉히
     }
 
     // ── ADAS(과속카메라/제한속도, hud_adas) ──────────────────────────────────
@@ -149,15 +138,15 @@ public final class HudLayoutEngine {
     }
 
     private void rm(String name) throws IOException {
-        run("rm -f " + q(DIR + name));
+        sw("rm -f " + q(DIR + name));
     }
 
     private boolean exists(String name) throws IOException {
-        return run("test -f " + q(DIR + name)).ok();
+        return sw("test -f " + q(DIR + name)).ok();
     }
 
     private String cat(String name) throws IOException {
-        HuShell.Result r = run("cat " + q(DIR + name) + " 2>/dev/null; true");
+        HuShell.Result r = sw("cat " + q(DIR + name) + " 2>/dev/null; true");
         return r.text();
     }
 

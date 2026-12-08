@@ -12,84 +12,28 @@ import java.util.List;
  * 분할노드(hu-jacinto↔hu-omap)면 'on -f hu-omap' 로 OMAP 에서 실행한다(HUD 엔진과 동일).
  * 재시작은 OnOffDSICommander appreset(HMI 앱 리셋)으로만 — 절대 shutdown/reboot 하지 않는다.
  *
- * 흐름(안내): 연결 확인 → Plugins 쓰기 가능 확인 → 앱별 파일 업로드(cat&gt;) → 크기 검증 → chmod →
+ * 흐름(안내): 연결 확인 → Plugins 쓰기 가능 확인 → 앱별 파일 업로드(cat&gt;) → 다시 읽어 내용 검증 → chmod →
  *            설치 표시 파일 → 'HMI 리셋' 눌러 로드. 로드 여부는 상태에서 HmiMain3D /proc 맵으로 확인.
  */
-public final class GaugeInstallEngine {
-
-    public interface Log { void line(String s); }
+public final class GaugeInstallEngine extends HuEngine {
 
     private static final String ROOT = GaugePayload.ID5_ROOT;       // /var/opt/hmi/data/ID5
     private static final String PLUGINS = GaugePayload.PLUGINS;      // …/Plugins
     private static final String MARKER = ".installed-by-mini-installer";
 
-    /** HMI 앱 리셋 명령 후보(안심주행 패처·HUD 엔진에서 검증). shutdown 아님. */
-    private static final String[] APPRESET_CMDS = {
-            "on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset",
-            "/opt/car/bin/OnOffDSICommander appreset",
-            "/opt/core/bin/OnOffDSICommander appreset",
-            "on -f hu-omap /opt/core/bin/OnOffDSICommander appreset"
-    };
+    public GaugeInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
-    private final HuShell hu;
-    private final Log log;
-    private String on = "";   // "" (hu-omap 직접) 또는 "on -f hu-omap "
-
-    public GaugeInstallEngine(HuShell hu, Log log) {
-        this.hu = hu;
-        this.log = log == null ? s -> {} : log;
-    }
-
-    private void say(String s) { log.line(s); }
-    private static String q(String s) { return HuShell.q(s); }
-
-    private static String text(HuShell.Result r) {
-        String o = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);
-        String e = r.err == null ? "" : r.err;
-        return (o + (e.isEmpty() ? "" : "\n" + e)).trim();
-    }
-
-    /** OMAP 에서 셸 명령 실행(필요하면 on -f 로 진입). stdin 없음. */
-    private HuShell.Result sh(String inner) throws IOException {
-        String cmd = on.isEmpty() ? inner : "on -f hu-omap /bin/sh -c " + q(inner);
-        return hu.exec(cmd + " 2>&1", null, null, 0, 180000);
-    }
+    private HuShell.Result sh(String inner) throws IOException { return omap(inner, 180000); }
 
     private boolean okSh(String inner) throws IOException { return sh(inner).ok(); }
 
-    /** OMAP 에 파일 쓰기(cat &gt;). 분할노드면 on -f 안의 sh 로 리다이렉트가 OMAP 에서 일어나게 한다. */
+    /** 올리고 다시 읽어 바이트 비교(예전에는 크기만 봤음 — ls 출력에서 날짜를 크기로 읽는 경우도 있었다). */
     private void put(String path, byte[] data) throws IOException {
-        String inner = "umask 022; cat > " + q(path);
-        String cmd = on.isEmpty() ? inner : "on -f hu-omap /bin/sh -c " + q(inner);
-        HuShell.Result r = hu.exec(cmd, data, null, 0, 600000);
-        if (!r.ok()) throw new IOException("파일 쓰기 실패: " + path + " (" + text(r) + ")");
+        sendVerified(data, path, path, 600000);
     }
 
-    /** ls -l 로 파일 크기 조회(없으면 -1). OMAP 기준. */
-    private long size(String path) throws IOException {
-        HuShell.Result r = sh("ls -l " + q(path) + " 2>/dev/null");
-        if (!r.ok()) return -1;
-        for (String tok : text(r).split("\\s+")) if (tok.matches("\\d{2,}")) {
-            try { return Long.parseLong(tok); } catch (NumberFormatException ignored) {}
-        }
-        return -1;
-    }
+    public void detectNode() throws IOException { detectEvoNode(true, true); }
 
-    /** QNX·노드 확인 → on 접두사 결정. NBT Evo(hu-omap/hu-jacinto)가 아니면 예외. */
-    public void detectNode() throws IOException {
-        HuShell.Result r = hu.exec("uname -s; uname -n", null, null, 0, 60000);
-        if (!r.ok()) throw new IOException("헤드유닛이 SSH 에 응답하지 않습니다.");
-        String[] ln = r.text().split("\n");
-        String os = ln.length > 0 ? ln[0].trim() : "";
-        String node = ln.length > 1 ? ln[1].trim() : "";
-        if (!os.equals("QNX"))
-            throw new IOException("QNX(NBT Evo) 헤드유닛이 아닙니다 (uname: " + os + "). EntryNav2 는 리눅스라 다른 탭을 쓰세요.");
-        if (node.startsWith("hu-omap")) { on = ""; say("노드: hu-omap (직접)"); }
-        else if (node.startsWith("hu-jacinto")) { on = "on -f hu-omap "; say("노드: hu-jacinto → on -f hu-omap 로 진입"); }
-        else throw new IOException("예상치 못한 노드 '" + node + "' — NBT Evo(hu-jacinto/hu-omap)가 아닙니다.");
-    }
-
-    /** Plugins 폴더가 쓰기 가능하고 심링크가 아님을 확인(원작 설치기와 동일한 검사). */
     public void checkUnit() throws IOException {
         detectNode();
         String chk = "test -d " + ROOT + " && test ! -L " + ROOT + " && test -w " + ROOT
@@ -131,14 +75,11 @@ public final class GaugeInstallEngine {
                         throw new IOException(a.name + ": 하위 폴더 생성 실패 " + rel);
                 }
                 put(path, data);
-                long got = size(path);
-                if (got != data.length)
-                    throw new IOException(a.name + "/" + rel + " 크기 불일치: 올린 " + data.length + " / 확인 " + got + " — 다시 설치하세요.");
                 sh("chmod " + (isExec(rel) ? "755 " : "644 ") + q(path));
             }
             // 설치 표시(제거 때 우리 설치분만 지우도록)
             put(dir + "/" + MARKER, (p.variant + " " + nowTag() + "\n").getBytes(StandardCharsets.UTF_8));
-            say("  " + a.name + " · 파일 " + a.files.size() + "개 설치·크기 검증 완료");
+            say("  " + a.name + " · 파일 " + a.files.size() + "개 설치·내용 검증 완료");
         }
         say("설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).");
         say("크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT"
@@ -150,17 +91,8 @@ public final class GaugeInstallEngine {
     public boolean restartHmi() throws IOException {
         detectNode();
         say("HMI 를 리셋합니다(앱 리셋 — 차량 전원은 그대로)…");
-        for (String cmd : APPRESET_CMDS) {
-            try {
-                HuShell.Result r = hu.exec(cmd + " 2>&1", null, null, 0, 15000);
-                if (r.ok()) { say("  appreset 전송: " + cmd); return true; }
-            } catch (HuShell.Disconnected d) {
-                say("  연결이 끊겼습니다 — HMI 리셋 중입니다.");
-                return true;
-            } catch (IOException ignored) { /* 다음 후보 */ }
-        }
-        say("  자동 리셋에 실패했습니다. iDrive 볼륨 노브를 길게 눌러 수동으로 리셋하세요.");
-        return false;
+        return appReset("  appreset 전송: %s", "  연결이 끊겼습니다 — HMI 리셋 중입니다.",
+                "  자동 리셋에 실패했습니다. iDrive 볼륨 노브를 길게 눌러 수동으로 리셋하세요.", 15000, true);
     }
 
     /** 우리 설치 표시가 있는 앱만 제거. only=null 이면 표시된 전부. */

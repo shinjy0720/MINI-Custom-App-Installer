@@ -101,7 +101,7 @@ compiles with the upstream `build.sh`:
 
 ```
 hud_eta → hud_mini → hud_layout → hud_canvas → hud_labels → hud_arrow → hud_divider →
-hud_lanes_yield → hud_adas
+hud_lanes_yield → hud_target → hud_adas        (then CI runs tools/qa/hud-target-test.py on the patched tree)
 ```
 
 Each patch injects C into `src/hud.h` via unique-anchor string replacement (they fail loudly if an
@@ -113,9 +113,14 @@ anchor is missing). Highlights:
   polygons at **free positions** (`hud_canvas_dist/eta/rem/next "x y size"`). **Korean road names are
   excluded** (stay as cluster text) — see §8 open item. Glyph set = digits, `.`, `:`, `k`, `m`, arrows.
 - `hud_divider` — horizontal split line (`hud_divider "x0 y x1 thickness"`), reserved item 192.
-- `hud_lanes_yield` — hide overlapping elements while lanes are shown (`hud_lanes_yield`).
-- `hud_adas` — the ADAS overlay (§6). Injects `tools/adas/adas_query.h` + a 190+ item glyph drawer +
-  `adasRing` (circular speed-limit sign) + `drawAdas`. Runs **last** so it can reuse canvas primitives.
+- `hud_lanes_yield` — hide overlapping elements while lanes are shown (`hud_lanes_yield`). Rectangle test (x and y,
+  with `hud_box_nudge`), not just the y band.
+- `hud_target` — target-layout helpers (§12): `hud_lanes_free` (lanes elsewhere → arrow not shrunk),
+  `hud_oem_dist_off` (hide the fixed OEM distance text when the canvas draws it), `hud_glyph_lite` (no stroke-end
+  diamonds, ~35 % fewer polygons), `g_canvasEnd` (ADAS continues numbering after the canvas).
+- `hud_adas` — the ADAS overlay (§6). Injects `tools/adas/adas_query.h` + a glyph drawer + `adasRing` (circular
+  speed-limit sign) + `drawAdas`. Runs **last** so it can reuse canvas primitives. Items: from `g_canvasEnd`, skipping
+  190..199, up to 254 (was 200..254 only = 55, overflowed silently). Redraws when the ADAS state changes (`adasHash`).
 
 **Golden rule for any renderer patch:** keep it integer-only and re-run the freestanding compile +
 `nm` scan for `__aeabi_*`/`__div*`/`fmod`/float helpers. The ADAS build steps show the exact check.
@@ -244,3 +249,66 @@ the Android SDK / JDK Swing respectively (built in CI via `installer-apk.yml` / 
 - **HSFZ/UDS** — diagnostic transport used by the gauge collectors (ECU 0x12 = DME).
 - **PPS** — QNX Persistent Publish/Subscribe (`/pps`), a likely source for GPS/position on the unit.
 - **Switch files** — `hud_*` files in `/var/opt/hmi/data/rw/carplaymenu/` that drive the renderer.
+
+---
+
+## 11. Cleanup pass (2026-12-08)
+
+Engine code:
+- New `core/HuEngine.java`: one base for all install engines (log, run/ok, quoting, UTF-8 output, NBT Evo node
+  detection, running a whole command on hu-omap with `on -f hu-omap /bin/sh -c '…'`, verified upload, atomic put,
+  HMI app reset, EntryNav2 reboot). Each engine had its own copy of these before.
+- `tools/qa/engine-transcript.sh` + `core/src/test/java/.../EngineTranscript.java`: runs every engine against a fake
+  head unit and compares the exact command/byte/log transcript with `core/src/test/resources/engine-transcript.golden.txt`.
+  CI (`installer-apk.yml`) runs it before building. After an intended change: `--update`.
+
+Bugs fixed:
+- `patch/hud_adas.py`: `(s32)` cast — type does not exist in the renderer → the HUD release build failed to compile.
+- `HudLayoutEngine` (layout editor, ADAS buttons): switches were read/written on the SSH node; on cars where SSH lands
+  on hu-jacinto the switch folder (hu-omap) was "missing". Now routed through hu-omap like the install engine.
+- `GaugeInstallEngine`: size check parsed the first 2+ digit number of `ls -l` (could be the day "08"); now every
+  upload is read back and compared byte for byte. EntryNav2 HUD engines (cphud/aahud) now verify uploads too.
+- `AdasCaptureEngine`: `sleep 0.5` fails on QNX → the logger spun without pause; stop could not find the logger
+  (`ps | grep adas_cap` never matched). Now `sleep 0.5 || sleep 1`, PID file, 8 MB log cap.
+- `tools/adas/adas-feed.sh`: section average lost up to 7 % (metres truncated every 0.5 s → showed 93 at 100 km/h);
+  `date +%N` unsupported fallback missing; stale GPS/SLI switches kept after signal loss.
+- `AppUpdate`: self-update now refuses a file without SHA-256 (was: warn and install). `Ota.download` falls back to
+  the GitHub asset digest when SHA256SUMS has no entry.
+- `AccessGate.num`: a nickname equal to a key name ("exp") was read as the key → approval treated as expired.
+- Workflows: `${{ github.event.inputs.* }}` moved out of `run:` scripts into `env:` (quotes/newlines in
+  `layout_values` broke the script; script injection).
+- `patch/ko_texts.py`: an existing ko-KR.txt was kept unchanged (Korean texts not applied).
+- PC updater batch: `%` in folder names was expanded by cmd.
+
+UI: `Ota.pickOrLatest` replaces 14 copies of "selected release or latest"; one `huTask` runner replaces the
+Entry/CarPlay-HUD/AA-HUD/Gauge task wrappers in both apps; `cacheDir()` in both apps. Remaining duplication: the chat
+flow (`conv*`) and pane builders exist twice (Swing/Android) — next step is moving the flow logic into core.
+
+---
+
+## 12. Target layout (reference photo) — 2026-12-08
+
+Goal: the owner's reference HUD photo — lanes top right, arrow in the middle with the turn distance and the camera
+warning (distance + shrinking bar) under it, speed-limit / section signs bottom right, overspeed highlighted.
+Full write-up in Korean for the original author: `HANDOFF_TARGET_LAYOUT.md`.
+
+Why it "did not work" before (all reproduced on the host harness or in the emulator):
+1. **Off switches turned features on.** The emulator exported `hud_adas 0`, `hud_canvas 0`, `hud_lanes_yield 0`;
+   `InstallEngine` wrote them as files and the renderer's `readSwitch` means "file exists = on". Fixed in
+   `InstallEngine` (`FLAG_SWITCHES`: value `0` → `rm -f`).
+2. **ADAS items overflowed.** ADAS had items 200..254 (55); limit sign + camera alone need ~60, with section ~145
+   → camera distance / section silently cut. Now ADAS continues after the canvas, and `hud_glyph_lite` saves ~35 %.
+3. **ADAS never refreshed without a new maneuver** (only when the canvas numbers changed). Now `adasHash()` (distances
+   rounded to 50 m / 0.1 km) triggers a redraw.
+4. **Lanes moved away still shrank the arrow** to half (upstream `shrinkPicture`). `hud_lanes_free`.
+5. **OEM distance text stayed** next to the canvas distance (shown twice). `hud_oem_dist_off`.
+6. **Emulator geometry was wrong**: canvas text drawn at ~40 % of real size, lanes drawn in box coordinates as if
+   plane, arrow position/scale guessed, ring diameter off. The emulator now uses the renderer's glyph table, widths,
+   `wideOne` mapping and nudge, and checks overlaps (incl. 🔒 OEM blocks) and the polygon budget.
+
+New switches: `hud_lanes_free`, `hud_oem_dist_off`, `hud_glyph_lite`, `hud_adas_cam_follow`,
+`hud_adas_cam_bar "<width> [range_m]"`, `hud_adas_over_fill`. Emulator button "목표 사진 배치" = the preset.
+
+Verification: freestanding build clean (no `__aeabi_*`, 0 warnings); `tools/qa/hud-target-test.py` (11 checks, CI);
+upstream `tests/` unchanged result; emulator in headless Chromium (no JS errors, preset: no overlaps, ~190 polygons);
+engine transcript updated (`hud_adas 0` → `rm -f`). **Not tested on a car.**

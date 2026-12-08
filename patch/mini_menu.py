@@ -77,7 +77,6 @@ def patch_xml(path):
 def patch_texts(zip_path):
     with zipfile.ZipFile(zip_path, "r") as z:
         names = z.namelist()
-        infos = {i.filename: i for i in z.infolist()}
         data = {n: z.read(n) for n in names}
 
     changed = 0

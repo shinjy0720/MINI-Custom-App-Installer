@@ -183,6 +183,17 @@ public final class Ota {
 
     public static List<Release> listReleases(Log log) throws IOException { return listReleases(Source.OURS, log); }
 
+    /** 화면에서 고른 릴리스(목록·번호가 맞을 때), 아니면 그 소스의 최신 릴리스. 두 앱의 탭마다 같은 코드가 있던 것을 모음. */
+    public static Release pickOrLatest(List<Release> rs, int idx, Source src, Log log) throws IOException {
+        if (rs != null && idx >= 0 && idx < rs.size()) {
+            Release r = rs.get(idx);
+            if (log != null) log.line("· 선택한 릴리스: " + r.tag);
+            return r;
+        }
+        if (log != null) log.line("· 선택된 릴리스가 없어 최신 릴리스를 받습니다.");
+        return fetchLatest(src, log);
+    }
+
     /**
      * 소스의 릴리스를 최신순으로 돌려준다. payload(.zip) 자산이 있는 릴리스만,
      * tagPrefix 가 있으면 그 접두사 태그만.
@@ -323,6 +334,21 @@ public final class Ota {
         return downloadAsset(new Asset(a.name, a.url, want), log);
     }
 
+    /**
+     * downloadVerified 와 같지만 해시가 하나도 없으면 받지 않는다. 앱 자체 업데이트처럼 실행 파일을 바꾸는 곳에 쓴다
+     * (예전에는 해시가 없어도 경고만 하고 그대로 설치했다).
+     */
+    public static byte[] downloadVerifiedStrict(Release r, Asset a, Log log) throws IOException {
+        Asset withHash = a;
+        if (a.sha256 == null && r.sumsUrl != null) {
+            String want = hashFor(new String(get(r.sumsUrl, log), "UTF-8"), a.name);
+            if (want != null && want.matches("[0-9a-fA-F]{64}")) withHash = new Asset(a.name, a.url, want.toLowerCase());
+        }
+        if (withHash.sha256 == null)
+            throw new IOException(a.name + " 의 SHA-256(GitHub 해시 또는 SHA256SUMS)을 찾지 못해 받지 않습니다 — 손상·변조를 확인할 수 없습니다.");
+        return downloadAsset(withHash, log);
+    }
+
     /** 자산 1개를 받아 GitHub digest(있으면)로 검증한다. 없으면 경고만. */
     public static byte[] downloadAsset(Asset a, Log log) throws IOException {
         if (log != null) log.line("다운로드: " + a.name);
@@ -344,10 +370,15 @@ public final class Ota {
     /** payload zip을 받아 SHA-256으로 검증한 바이트를 돌려준다. sums가 없으면 검증은 건너뛴다(로그로 알림). */
     public static byte[] download(Release r, Log log) throws IOException {
         String expected = null;
+        String fname = r.payloadUrl.substring(r.payloadUrl.lastIndexOf('/') + 1);
         if (r.sumsUrl != null) {
             String sums = new String(get(r.sumsUrl, log), "UTF-8");
-            String fname = r.payloadUrl.substring(r.payloadUrl.lastIndexOf('/') + 1);
             expected = hashFor(sums, fname);
+            if (expected == null && log != null) log.line("참고: SHA256SUMS 에 " + fname + " 항목이 없습니다 — GitHub 해시로 확인합니다.");
+        }
+        // SHA256SUMS 가 없거나 항목이 없으면 GitHub 가 계산해 둔 자산 해시(digest)로 확인한다(예전에는 검증 없이 받았다)
+        if (expected == null) {
+            for (Asset a : r.assets) if (a.url.equals(r.payloadUrl) && a.sha256 != null) expected = a.sha256;
         }
         if (log != null) log.line("payload 다운로드 중…");
         byte[] zip = get(r.payloadUrl, log);
@@ -358,7 +389,7 @@ public final class Ota {
                         + "… — 손상/변조 가능성이 있어 설치를 중단합니다.");
             if (log != null) log.line("SHA-256 검증 완료: " + got.substring(0, 16) + "…");
         } else if (log != null) {
-            log.line("경고: SHA256SUMS 자산이 없어 검증을 건너뜁니다 (" + got.substring(0, 16) + "…).");
+            log.line("경고: SHA256SUMS·GitHub 해시가 모두 없어 검증을 건너뜁니다 (" + got.substring(0, 16) + "…).");
         }
         return zip;
     }

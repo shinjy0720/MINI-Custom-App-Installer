@@ -1658,12 +1658,8 @@ public class MainActivity extends Activity {
     }
 
     private com.evo6.minihud.core.EntryPayload ensureEntryPayload() throws Exception {
-        List<Ota.Release> rs = entryReleases;
-        int idx = entryReleaseSpinner != null ? entryReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.ENTRY_J43, this::log); }
-        return com.evo6.minihud.core.EntryPayload.ensure(r, new File(getFilesDir(), "cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseSpinner != null ? entryReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.ENTRY_J43, this::log);
+        return com.evo6.minihud.core.EntryPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onEntryPrefetch() {
@@ -1677,18 +1673,26 @@ public class MainActivity extends Activity {
     /** EntryNav2 에 연결된 세션으로 일을 한다(IP 자동 탐색은 EntryNav2 만 고름). */
     private interface EntryJob { void run(com.evo6.minihud.core.EntryInstallEngine e) throws Exception; }
 
-    private void entryTask(final String what, final boolean needPayloadFirst, final EntryJob job) {
+    /** 탭 공통 작업 흐름: (필요하면) 설치 파일 먼저 받기 → 차 찾기 → SSH 연결 → 엔진으로 작업. 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음). */
+    private interface Prep { void run() throws Exception; }
+    private interface EngineJob<E> { void run(E engine) throws Exception; }
+    private <E> void huTask(final String what, final Prep prep, final int kind,
+                            final java.util.function.Function<HuShell, E> make, final EngineJob<E> job) {
         if (busy) return;
         final String typed = ipField.getText().toString().trim();
         final int port = parsePort();
         final int mode = selectedMode();
         final String pw = passField.getText().toString();
         bg(what, () -> {
-            if (needPayloadFirst) ensureEntryPayload();   // 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음)
-            String ip = resolveIp(typed, mode, port, pw, KIND_ENTRY);
+            if (prep != null) prep.run();
+            String ip = resolveIp(typed, mode, port, pw, kind);
             connect(ip, port, mode, pw);
-            job.run(new com.evo6.minihud.core.EntryInstallEngine(hu, this::log));
+            job.run(make.apply(hu));
         });
+    }
+
+    private void entryTask(String what, boolean needPayloadFirst, EntryJob job) {
+        huTask(what, needPayloadFirst ? this::ensureEntryPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.EntryInstallEngine(h, this::log), job::run);
     }
 
     private void onEntryCheck() {
@@ -1781,12 +1785,8 @@ public class MainActivity extends Activity {
     }
 
     private com.evo6.minihud.core.CpHudPayload ensureCpHudPayload() throws Exception {
-        List<Ota.Release> rs = cphudReleases;
-        int idx = cphudReleaseSpinner != null ? cphudReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.CPHUD, this::log); }
-        return com.evo6.minihud.core.CpHudPayload.ensure(r, new File(getFilesDir(), "cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(cphudReleases, cphudReleaseSpinner != null ? cphudReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.CPHUD, this::log);
+        return com.evo6.minihud.core.CpHudPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onCpPrefetch() {
@@ -1799,18 +1799,8 @@ public class MainActivity extends Activity {
 
     private interface CpJob { void run(com.evo6.minihud.core.CpHudInstallEngine e) throws Exception; }
 
-    private void cpTask(final String what, final boolean needPayloadFirst, final CpJob job) {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureCpHudPayload();   // 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음)
-            String ip = resolveIp(typed, mode, port, pw, KIND_ENTRY);
-            connect(ip, port, mode, pw);
-            job.run(new com.evo6.minihud.core.CpHudInstallEngine(hu, this::log));
-        });
+    private void cpTask(String what, boolean needPayloadFirst, CpJob job) {
+        huTask(what, needPayloadFirst ? this::ensureCpHudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), job::run);
     }
 
     private void onCpInstallRam() {
@@ -2016,12 +2006,8 @@ public class MainActivity extends Activity {
     }
 
     private com.evo6.minihud.core.AahudPayload ensureAahudPayload() throws Exception {
-        List<Ota.Release> rs = aahudReleases;
-        int idx = aahudReleaseSpinner != null ? aahudReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.AAHUD, this::log); }
-        return com.evo6.minihud.core.AahudPayload.ensure(r, new File(getFilesDir(), "cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(aahudReleases, aahudReleaseSpinner != null ? aahudReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.AAHUD, this::log);
+        return com.evo6.minihud.core.AahudPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onAhPrefetch() {
@@ -2034,18 +2020,8 @@ public class MainActivity extends Activity {
 
     private interface AhJob { void run(com.evo6.minihud.core.AahudInstallEngine e) throws Exception; }
 
-    private void ahTask(final String what, final boolean needPayloadFirst, final AhJob job) {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureAahudPayload();
-            String ip = resolveIp(typed, mode, port, pw, KIND_ENTRY);
-            connect(ip, port, mode, pw);
-            job.run(new com.evo6.minihud.core.AahudInstallEngine(hu, this::log));
-        });
+    private void ahTask(String what, boolean needPayloadFirst, AhJob job) {
+        huTask(what, needPayloadFirst ? this::ensureAahudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.AahudInstallEngine(h, this::log), job::run);
     }
 
     private void onAhInstall() { ahTask("EntryNav2 AA HUD 설치", true, e -> e.install(ensureAahudPayload())); }
@@ -2179,12 +2155,8 @@ public class MainActivity extends Activity {
 
     private com.evo6.minihud.core.GaugePayload ensureGaugePayload() throws Exception {
         Ota.Source src = gaugeSource();
-        List<Ota.Release> rs = gaugeCache(src);
-        int idx = gaugeReleaseSpinner != null ? gaugeReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(src, this::log); }
-        java.io.File cache = new File(getFilesDir(), "cache");
+        Ota.Release r = Ota.pickOrLatest(gaugeCache(src), gaugeReleaseSpinner != null ? gaugeReleaseSpinner.getSelectedItemPosition() : -1, src, this::log);
+        java.io.File cache = cacheDir();
         if (src == Ota.Source.GAUGE_UP) {
             log("· 패키지: 원작자 전체(영문)");
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
@@ -2202,18 +2174,8 @@ public class MainActivity extends Activity {
 
     private interface GaugeJob { void run(com.evo6.minihud.core.GaugeInstallEngine e) throws Exception; }
 
-    private void gaugeTask(final String what, final boolean needPayloadFirst, final GaugeJob job) {
-        if (busy) return;
-        final String typed = ipField.getText().toString().trim();
-        final int port = parsePort();
-        final int mode = selectedMode();
-        final String pw = passField.getText().toString();
-        bg(what, () -> {
-            if (needPayloadFirst) ensureGaugePayload();   // 인터넷이 차보다 먼저(무선 OBD 는 인터넷이 없음)
-            String ip = resolveIp(typed, mode, port, pw, KIND_EVO);
-            connect(ip, port, mode, pw);
-            job.run(new com.evo6.minihud.core.GaugeInstallEngine(hu, this::log));
-        });
+    private void gaugeTask(String what, boolean needPayloadFirst, GaugeJob job) {
+        huTask(what, needPayloadFirst ? this::ensureGaugePayload : null, KIND_EVO, h -> new com.evo6.minihud.core.GaugeInstallEngine(h, this::log), job::run);
     }
 
     private void onGaugeInstall() {
@@ -2404,12 +2366,8 @@ public class MainActivity extends Activity {
 
     /** 선택 릴리스(없으면 최신)의 NBT payload — 캐시에 없으면 받아 둔다. */
     private com.evo6.minihud.core.NbtPayload ensureNbtPayload() throws Exception {
-        List<Ota.Release> rs = nbtReleases;
-        int idx = nbtReleaseSpinner != null ? nbtReleaseSpinner.getSelectedItemPosition() : -1;
-        Ota.Release r;
-        if (rs != null && idx >= 0 && idx < rs.size()) { r = rs.get(idx); log("· 선택한 릴리스: " + r.tag); }
-        else { log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다."); r = Ota.fetchLatest(Ota.Source.NBT_JJ, this::log); }
-        return com.evo6.minihud.core.NbtPayload.ensure(r, new File(getFilesDir(), "cache"), this::log);
+        Ota.Release r = Ota.pickOrLatest(nbtReleases, nbtReleaseSpinner != null ? nbtReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.NBT_JJ, this::log);
+        return com.evo6.minihud.core.NbtPayload.ensure(r, cacheDir(), this::log);
     }
 
     private void onNbtPrefetch() {
@@ -2669,13 +2627,7 @@ public class MainActivity extends Activity {
     private Ota.Release pickRelease() throws Exception {
         List<Ota.Release> rs = releases;
         int idx = releaseSpinner != null ? releaseSpinner.getSelectedItemPosition() : -1;
-        if (rs != null && idx >= 0 && idx < rs.size()) {
-            Ota.Release r = rs.get(idx);
-            log("· 선택한 릴리스: " + r.tag);
-            return r;
-        }
-        log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다.");
-        return Ota.fetchLatest(selectedSource(), this::log);
+        return Ota.pickOrLatest(rs, idx, selectedSource(), this::log);
     }
 
     private void setReleaseNames(String[] names) { setReleaseNames(releaseSpinner, names); }
@@ -2715,17 +2667,12 @@ public class MainActivity extends Activity {
     private Ota.Release pickAaRelease(Ota.Source src) throws Exception {
         List<Ota.Release> rs = aaReleases;
         int idx = aaReleaseSpinner != null ? aaReleaseSpinner.getSelectedItemPosition() : -1;
-        if (rs != null && idx >= 0 && idx < rs.size()) {
-            log("· 선택한 릴리스: " + rs.get(idx).tag);
-            return rs.get(idx);
-        }
-        log("· 선택된 릴리스가 없어 최신 릴리스를 받습니다.");
-        return Ota.fetchLatest(src, this::log);
+        return Ota.pickOrLatest(rs, idx, src, this::log);
     }
 
     /** 선택한 AA 릴리스의 androidauto/ 폴더(캐시에 없으면 받아서 저장). */
     private File ensureAaPayload(Ota.Source src) throws Exception {
-        return AaPayload.ensure(pickAaRelease(src), src, new File(getFilesDir(), "cache"), this::log);
+        return AaPayload.ensure(pickAaRelease(src), src, cacheDir(), this::log);
     }
 
     private void onAaDownload() {
@@ -2944,7 +2891,7 @@ public class MainActivity extends Activity {
         if (!typed.isEmpty()) {
             // 저장된 IP 가 이번엔 응답 없으면(OBD 어댑터가 IP 를 새로 배정 등) 자동 탐색으로 넘어간다.
             Network net = NetTools.find(this, mode);
-            try (java.net.Socket s = NetTools.open(net, typed, port, 3000)) { return typed; }
+            try { NetTools.open(net, typed, port, 3000).close(); return typed; }   // 열리기만 확인하고 바로 닫음
             catch (java.io.IOException e) { log("· " + typed + " 응답 없음(" + e.getMessage() + ") → 자동 탐색으로 다시 찾습니다."); }
         }
         log("· 헤드유닛 IP 자동 탐색…");
@@ -3065,6 +3012,9 @@ public class MainActivity extends Activity {
     }
 
     private interface Task { void run() throws Exception; }
+
+    /** 받은 설치 파일 보관 폴더(모든 탭 공용). */
+    private File cacheDir() { return new File(getFilesDir(), "cache"); }
 
     private void bg(final String what, final Task task) {
         if (!"앱 업데이트".equals(what) && gate != null && gate.current() == null) {   // 승인이 끝났으면 새 작업은 막는다

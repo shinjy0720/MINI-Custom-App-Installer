@@ -20,7 +20,7 @@
 
 DIR=/var/opt/hmi/data/rw/carplaymenu
 HZ=2                     # 초당 갱신 횟수
-SECTION_MARGIN=2         # 구간 평균 과속 판정 여유(km/h)
+# (구간 평균 과속 판정 여유는 렌더러 쪽에서 한다 — 여기서는 평균만 계산)
 
 # ── 스위치 원자적 쓰기/삭제 ────────────────────────────────────────────────
 put() {  # put <name> <value...>
@@ -53,22 +53,31 @@ SEC_END_CODE=11     # 구간단속 끝 표지
 # ── 구간 평균속도 상태머신(v3) ────────────────────────────────────────────
 # KAFAS 로 구간 시작/끝을 알 수 있으면, 그 사이를 셸이 타이밍해 평균속도를 낸다.
 # 평균 = 적분(속도×dt)거리 / 경과시간. DB 없이도 속도 샘플만으로 참 평균을 계산.
-sec_active=0; sec_t0=0; sec_dist_m=0; sec_elapsed_ms=0; sec_limit=0; sec_last_ms=0
-now_ms() { echo $(($(date +%s%N 2>/dev/null)/1000000)); }   # ns 미지원이면 아래서 보정
+# 거리는 cm 로 쌓는다: m 로 쌓으면 0.5초마다 소수점 아래가 버려져 평균이 최대 7% 낮게 나왔음(과속인데 아님으로 보임).
+#   km/h × ms ÷ 36 = cm,  평균 km/h = cm × 36 ÷ ms.  100 km 구간도 32비트 셸 정수(약 21억) 안에 들어감.
+sec_active=0; sec_dist_cm=0; sec_elapsed_ms=0; sec_limit=0; sec_last_ms=0
+# 밀리초 시계. QNX date 는 %N(나노초)을 모를 수 있어(글자 그대로 나오거나 비어 옴) 그때는 초×1000 으로 쓴다.
+now_ms() {
+  n=$(date +%s%N 2>/dev/null)
+  case "$n" in
+    *[!0-9]*|'') echo $(( $(date +%s) * 1000 )) ;;
+    *) if [ ${#n} -ge 16 ]; then echo $(( n / 1000000 )); else echo $(( $(date +%s) * 1000 )); fi ;;
+  esac
+}
 
 section_update() {  # section_update <sign_type> <limit> <speed_kmh>
   st=$1; lim=$2; spd=$3
   tnow=$(now_ms)
   if [ "$sec_active" = 0 ] && [ "$st" = "$SEC_START_CODE" ]; then
-    sec_active=1; sec_dist_m=0; sec_elapsed_ms=0; sec_limit=$lim; sec_last_ms=$tnow
+    sec_active=1; sec_dist_cm=0; sec_elapsed_ms=0; sec_limit=$lim; sec_last_ms=$tnow
   elif [ "$sec_active" = 1 ]; then
     dt=$((tnow - sec_last_ms)); [ "$dt" -lt 0 ] && dt=0; [ "$dt" -gt 2000 ] && dt=500
     sec_last_ms=$tnow
-    # 거리(m) += spd(km/h)*dt(ms) / 3600   → *1000/3600000 = /3600
-    sec_dist_m=$((sec_dist_m + spd*dt/3600))
+    # 거리(cm) += spd(km/h) × dt(ms) ÷ 36
+    sec_dist_cm=$((sec_dist_cm + spd*dt/36))
     sec_elapsed_ms=$((sec_elapsed_ms + dt))
     avg=0
-    [ "$sec_elapsed_ms" -gt 0 ] && avg=$((sec_dist_m*3600/sec_elapsed_ms))   # m/ms→km/h
+    [ "$sec_elapsed_ms" -gt 0 ] && avg=$(( (sec_dist_cm*36 + sec_elapsed_ms/2) / sec_elapsed_ms ))   # cm/ms → km/h, 반올림
     put hud_adas_section "1 $avg 0 $sec_limit"
     if [ "$st" = "$SEC_END_CODE" ]; then
       sec_active=0; del hud_adas_section
@@ -77,7 +86,7 @@ section_update() {  # section_update <sign_type> <limit> <speed_kmh>
 }
 
 # ── 메인 루프 ─────────────────────────────────────────────────────────────
-sleep_frac() { s=$((1000/HZ)); sleep $(printf '0.%03d' "$s" 2>/dev/null) 2>/dev/null || sleep 1; }
+sleep_frac() { s=$((1000/HZ)); sleep "$(printf '0.%03d' "$s" 2>/dev/null)" 2>/dev/null || sleep 1; }
 
 trap 'del hud_adas_gps; del hud_adas_sli; del hud_adas_section; exit 0' INT TERM
 
@@ -87,6 +96,8 @@ while :; do
   if [ -n "$g" ]; then
     put hud_adas_gps "$g"
     spd=$(echo "$g" | awk '{print $4+0}')
+  else
+    del hud_adas_gps            # 위치를 잃으면 지난 위치로 카메라를 계속 보여 주지 않게
   fi
   s=$(read_sli)
   if [ -n "$s" ]; then
@@ -94,6 +105,9 @@ while :; do
     st=$(echo "$s" | awk '{print $2+0}')
     if [ "$lim" -gt 0 ] 2>/dev/null; then put hud_adas_sli "$lim $st"; else del hud_adas_sli; fi
     section_update "$st" "$lim" "$spd"
+  else
+    del hud_adas_sli            # 표지 신호가 없으면 지난 제한속도를 남기지 않음
+    section_update "" 0 "$spd"  # 구간 안이면 표지가 없는 동안에도 평균을 계속 쌓는다
   fi
   sleep_frac
 done

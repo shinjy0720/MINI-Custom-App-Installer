@@ -28,6 +28,11 @@ permissions:
 jobs:
   repack:
     runs-on: ubuntu-latest
+    env:
+      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
+      IN_APPLY_MINI_MENU: ${{ github.event.inputs.apply_mini_menu }}
+      IN_UPSTREAM_ZIP: ${{ github.event.inputs.upstream_zip }}
+      IN_VERSION: ${{ github.event.inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,8 +40,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VER="${{ github.event.inputs.version }}"
-          ZIP="${{ github.event.inputs.upstream_zip }}"
+          VER="${IN_VERSION}"
+          ZIP="${IN_UPSTREAM_ZIP}"
           test -f "$ZIP" || { echo "업스트림 zip 이 없습니다: $ZIP"; exit 1; }
 
           rm -rf work out && mkdir -p work out/carplay
@@ -48,7 +53,7 @@ jobs:
           test -d "$ROOT/plugin" || { echo "plugin/ 폴더가 없습니다"; exit 1; }
 
           # (선택) MINI 전용 차량선택 메뉴 패치 — 재컴파일 없이 XML/텍스트만 수정
-          if [ "${{ github.event.inputs.apply_mini_menu }}" = "true" ]; then
+          if [ "${IN_APPLY_MINI_MENU}" = "true" ]; then
             echo "MINI 메뉴 패치 적용…"
             python3 patch/mini_menu.py "$ROOT/plugin"
           fi

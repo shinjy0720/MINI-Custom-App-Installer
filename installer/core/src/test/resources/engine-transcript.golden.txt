@@ -1,0 +1,1245 @@
+== InstallEngine hu-jacinto
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 업로드 폴더 준비…
+  $02 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu' 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $03 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $04 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  · 업로드: librghook.so (17 바이트)
+  $05 [t=180000 e=0 in=17:d3671d040b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
+  $06 [t=90000 e=17] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
+  · 업로드: librghook-kombi.so (23 바이트)
+  $07 [t=180000 e=0 in=23:185324f2bd] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
+  $08 [t=90000 e=23] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
+  · 업로드: librghook-most.so (22 바이트)
+  $09 [t=180000 e=0 in=22:54c31509a5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
+  $10 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
+  · 업로드: librghook-both.so (22 바이트)
+  $11 [t=180000 e=0 in=22:c33c990018] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
+  $12 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
+  · 업로드: libcpprobe.so (18 바이트)
+  $13 [t=180000 e=0 in=18:42da826c3e] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
+  $14 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
+  · 업로드: libcpreboot.so (19 바이트)
+  $15 [t=180000 e=0 in=19:178a7737e5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
+  $16 [t=90000 e=19] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
+  · 업로드: boot.sh (12 바이트)
+  $17 [t=180000 e=0 in=12:16863391f0] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
+  $18 [t=90000 e=12] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
+  · 업로드: restart.sh (15 바이트)
+  $19 [t=180000 e=0 in=15:0c339fe9d4] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
+  $20 [t=90000 e=15] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
+  · 업로드: CarPlayMenu.manifest (25 바이트)
+  $21 [t=180000 e=0 in=25:89515e4448] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
+  $22 [t=90000 e=25] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
+  · 업로드: CarPlayMenu-hud.xml (24 바이트)
+  $23 [t=180000 e=0 in=24:309edbca46] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
+  $24 [t=90000 e=24] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
+  · 업로드: CarPlayMenu_ALL_Texts.zip (30 바이트)
+  $25 [t=180000 e=0 in=30:f2408c1732] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
+  $26 [t=90000 e=30] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
+  · 업로드: libCarPlayMenu-hud.so (26 바이트)
+  $27 [t=180000 e=0 in=26:4c11088bba] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
+  $28 [t=90000 e=26] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 설치 실행 중…
+  $29 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes' 2>&1
+  · 업로드 폴더 정리…
+  $30 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  · 업로드: cameras.bin (8 바이트)
+  $31 [t=180000 e=0 in=8:18ae08cad4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
+  $32 [t=90000 e=8] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
+  · 과속카메라 DB(cameras.bin) 설치 완료 — ADAS 는 hud_adas 스위치로 켭니다.
+  · 업로드: hud_canvas (1 바이트)
+  $33 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  $34 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  · 업로드: hud_divider (11 바이트)
+  $35 [t=180000 e=0 in=11:81247466c8] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
+  $36 [t=90000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
+  · 업로드: hud_only (1 바이트)
+  $37 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
+  $38 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
+  $39 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
+  · 업로드: hud_adas_cam_bar (1 바이트)
+  $40 [t=180000 e=0 in=1:5feceb66ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
+  $41 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
+  · 레이아웃 기본값 적용 완료 (5개 스위치).
+  · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
+  => true
+- status
+  $42 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $44 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $45 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $46 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status' 2>&1
+  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  => 
+- enableDebugLog
+  $48 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $49 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $50 [t=60000 e=0] on -f hu-omap /bin/sh -c ': > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK' 2>&1
+  · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
+  => true
+- fetchLog
+  $51 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $52 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu.log'\'''
+  · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
+  $53 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/iap/rghook.log'\'''
+  · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
+  !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
+- disableDebugLog
+  $54 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $55 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  · 디버그 로그 OFF.
+  => true
+- uninstall
+  $56 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $57 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $58 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $59 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  · 헤드유닛에서 되돌리기 실행 중…
+  $60 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
+  $61 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  · 되돌리기 완료.
+  => true
+- reboot
+  · 재부팅 명령 전송…
+  $62 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+== InstallEngine hu-omap
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 업로드 폴더 준비…
+  $02 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $03 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $04 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  · 업로드: librghook.so (17 바이트)
+  $05 [t=180000 e=0 in=17:d3671d040b] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
+  $06 [t=90000 e=17] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
+  · 업로드: librghook-kombi.so (23 바이트)
+  $07 [t=180000 e=0 in=23:185324f2bd] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
+  $08 [t=90000 e=23] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
+  · 업로드: librghook-most.so (22 바이트)
+  $09 [t=180000 e=0 in=22:54c31509a5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
+  $10 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
+  · 업로드: librghook-both.so (22 바이트)
+  $11 [t=180000 e=0 in=22:c33c990018] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
+  $12 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
+  · 업로드: libcpprobe.so (18 바이트)
+  $13 [t=180000 e=0 in=18:42da826c3e] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
+  $14 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
+  · 업로드: libcpreboot.so (19 바이트)
+  $15 [t=180000 e=0 in=19:178a7737e5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
+  $16 [t=90000 e=19] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
+  · 업로드: boot.sh (12 바이트)
+  $17 [t=180000 e=0 in=12:16863391f0] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
+  $18 [t=90000 e=12] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
+  · 업로드: restart.sh (15 바이트)
+  $19 [t=180000 e=0 in=15:0c339fe9d4] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
+  $20 [t=90000 e=15] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
+  · 업로드: CarPlayMenu.manifest (25 바이트)
+  $21 [t=180000 e=0 in=25:89515e4448] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
+  $22 [t=90000 e=25] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
+  · 업로드: CarPlayMenu-hud.xml (24 바이트)
+  $23 [t=180000 e=0 in=24:309edbca46] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
+  $24 [t=90000 e=24] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
+  · 업로드: CarPlayMenu_ALL_Texts.zip (30 바이트)
+  $25 [t=180000 e=0 in=30:f2408c1732] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
+  $26 [t=90000 e=30] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
+  · 업로드: libCarPlayMenu-hud.so (26 바이트)
+  $27 [t=180000 e=0 in=26:4c11088bba] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
+  $28 [t=90000 e=26] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 설치 실행 중…
+  $29 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes 2>&1
+  · 업로드 폴더 정리…
+  $30 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  · 업로드: cameras.bin (8 바이트)
+  $31 [t=180000 e=0 in=8:18ae08cad4] cat > '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
+  $32 [t=90000 e=8] cat '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
+  · 과속카메라 DB(cameras.bin) 설치 완료 — ADAS 는 hud_adas 스위치로 켭니다.
+  · 업로드: hud_canvas (1 바이트)
+  $33 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
+  $34 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
+  · 업로드: hud_divider (11 바이트)
+  $35 [t=180000 e=0 in=11:81247466c8] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
+  $36 [t=90000 e=11] cat '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
+  · 업로드: hud_only (1 바이트)
+  $37 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_only'
+  $38 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_only'
+  $39 [t=180000 e=0] rm -f '/var/opt/hmi/data/rw/carplaymenu/hud_adas' 2>&1
+  · 업로드: hud_adas_cam_bar (1 바이트)
+  $40 [t=180000 e=0 in=1:5feceb66ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
+  $41 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
+  · 레이아웃 기본값 적용 완료 (5개 스위치).
+  · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
+  => true
+- status
+  $42 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $43 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $44 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $45 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $46 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status 2>&1
+  $47 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  => 
+- enableDebugLog
+  $48 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $49 [t=180000 e=0] mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $50 [t=60000 e=0] : > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK 2>&1
+  · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
+  => true
+- fetchLog
+  $51 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $52 [t=120000 e=0] cat '/dev/shmem/carplaymenu.log'
+  · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
+  $53 [t=120000 e=0] cat '/var/iap/rghook.log'
+  · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
+  !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
+- disableDebugLog
+  $54 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $55 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  · 디버그 로그 OFF.
+  => true
+- uninstall
+  $56 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $57 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  · 업로드: carplay-advanced.sh (18 바이트)
+  $58 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $59 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  · 헤드유닛에서 되돌리기 실행 중…
+  $60 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
+  $61 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  · 되돌리기 완료.
+  => true
+- reboot
+  · 재부팅 명령 전송…
+  $62 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+== InstallEngine wrong node
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  !! IOException: 예상치 못한 노드 'nbt' — NBT Evo(hu-jacinto/hu-omap)가 아닙니다.
+== AaInstallEngine hu-jacinto
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
+  $03 [t=300000 e=0 in=7531:18ba8a4ba6] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $04 [t=150000 e=7531] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  · 업로드: nbt-aad (64 바이트)
+  $05 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/nbt-aad'\'''
+  $06 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/nbt-aad'\'''
+  · 업로드: libNbtAad.so (14 바이트)
+  $07 [t=300000 e=0 in=14:954b7a2901] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/plugin/libNbtAad.so'\'''
+  $08 [t=150000 e=14] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/plugin/libNbtAad.so'\'''
+  · 업로드: NbtAad.manifest (17 바이트)
+  $09 [t=300000 e=0 in=17:39007462d0] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.manifest'\'''
+  $10 [t=150000 e=17] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.manifest'\'''
+  · 업로드: NbtAad.xml (12 바이트)
+  $11 [t=300000 e=0 in=12:650a290e10] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.xml'\'''
+  $12 [t=150000 e=12] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.xml'\'''
+  · 업로드: NbtAad_ALL_Texts.zip (22 바이트)
+  $13 [t=300000 e=0 in=22:e572669a8d] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Texts.zip'\'''
+  $14 [t=150000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Texts.zip'\'''
+  · 업로드: NbtAad_ALL_Images.zip (23 바이트)
+  $15 [t=300000 e=0 in=23:df5f5e911a] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Images.zip'\'''
+  $16 [t=150000 e=23] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Images.zip'\'''
+  $17 [t=300000 e=0 in=9:fb46791347] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/VERSION.txt'\'''
+  $18 [t=150000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/VERSION.txt'\'''
+  · 업로드: pf_aa (64 바이트)
+  $19 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
+  $20 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 Android Auto 설치 실행 중…
+  $21 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh install /fs/sda1/opt/mini-aa-upload' 2>&1
+  ·   │ step 1
+  $22 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
+  => true
+- status
+  $23 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $24 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
+  $25 [t=300000 e=0 in=7531:18ba8a4ba6] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $26 [t=150000 e=7531] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $27 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh status /fs/sda1/opt/mini-aa-upload' 2>&1
+  $28 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
+  => step 1
+- uninstall
+  $29 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $30 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
+  $31 [t=300000 e=0 in=7531:18ba8a4ba6] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $32 [t=150000 e=7531] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  · 업로드: pf_aa (64 바이트)
+  $33 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
+  $34 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 Android Auto 제거 실행 중…
+  $35 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload' 2>&1
+  ·   │ step 1
+  $36 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
+  => true
+- reboot
+  · 재부팅 명령 전송…
+  $37 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+== AaInstallEngine hu-omap
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $02 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
+  $03 [t=300000 e=0 in=7531:18ba8a4ba6] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $04 [t=150000 e=7531] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  · 업로드: nbt-aad (64 바이트)
+  $05 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-aa-upload/nbt-aad'
+  $06 [t=150000 e=64] cat '/fs/sda1/opt/mini-aa-upload/nbt-aad'
+  · 업로드: libNbtAad.so (14 바이트)
+  $07 [t=300000 e=0 in=14:954b7a2901] cat > '/fs/sda1/opt/mini-aa-upload/plugin/libNbtAad.so'
+  $08 [t=150000 e=14] cat '/fs/sda1/opt/mini-aa-upload/plugin/libNbtAad.so'
+  · 업로드: NbtAad.manifest (17 바이트)
+  $09 [t=300000 e=0 in=17:39007462d0] cat > '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.manifest'
+  $10 [t=150000 e=17] cat '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.manifest'
+  · 업로드: NbtAad.xml (12 바이트)
+  $11 [t=300000 e=0 in=12:650a290e10] cat > '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.xml'
+  $12 [t=150000 e=12] cat '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad.xml'
+  · 업로드: NbtAad_ALL_Texts.zip (22 바이트)
+  $13 [t=300000 e=0 in=22:e572669a8d] cat > '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Texts.zip'
+  $14 [t=150000 e=22] cat '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Texts.zip'
+  · 업로드: NbtAad_ALL_Images.zip (23 바이트)
+  $15 [t=300000 e=0 in=23:df5f5e911a] cat > '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Images.zip'
+  $16 [t=150000 e=23] cat '/fs/sda1/opt/mini-aa-upload/plugin/NbtAad_ALL_Images.zip'
+  $17 [t=300000 e=0 in=9:fb46791347] cat > '/fs/sda1/opt/mini-aa-upload/VERSION.txt'
+  $18 [t=150000 e=9] cat '/fs/sda1/opt/mini-aa-upload/VERSION.txt'
+  · 업로드: pf_aa (64 바이트)
+  $19 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-aa-upload/pf_aa'
+  $20 [t=150000 e=64] cat '/fs/sda1/opt/mini-aa-upload/pf_aa'
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 Android Auto 설치 실행 중…
+  $21 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh install /fs/sda1/opt/mini-aa-upload 2>&1
+  ·   │ step 1
+  $22 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
+  => true
+- status
+  $23 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $24 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
+  $25 [t=300000 e=0 in=7531:18ba8a4ba6] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $26 [t=150000 e=7531] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $27 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh status /fs/sda1/opt/mini-aa-upload 2>&1
+  $28 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
+  => step 1
+- uninstall
+  $29 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $30 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
+  $31 [t=300000 e=0 in=7531:18ba8a4ba6] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $32 [t=150000 e=7531] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  · 업로드: pf_aa (64 바이트)
+  $33 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-aa-upload/pf_aa'
+  $34 [t=150000 e=64] cat '/fs/sda1/opt/mini-aa-upload/pf_aa'
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 Android Auto 제거 실행 중…
+  $35 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload 2>&1
+  ·   │ step 1
+  $36 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
+  => true
+- reboot
+  · 재부팅 명령 전송…
+  $37 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+== NbtAaHudInstallEngine hu-jacinto
+- validate
+  => ok
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
+  $03 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $04 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
+  $05 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $06 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $07 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $08 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $09 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $10 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $11 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $12 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  · 업로드: libaahud.so (64 바이트)
+  $13 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $14 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $15 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $16 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $17 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $18 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 설치 실행 중…
+  $19 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  => true
+- uninstall
+  $20 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $21 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
+  $22 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $23 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
+  $24 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $25 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $26 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $27 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
+  $28 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $29 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $30 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $31 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  · 업로드: libaahud.so (64 바이트)
+  $32 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $33 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $34 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $35 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $36 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $37 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
+  $38 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  => true
+- reboot
+  · 재부팅 명령 전송…
+  $39 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+== GaugeInstallEngine hu-jacinto
+- load+install
+  · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 2개 앱, 약 266 바이트
+  · · BoostGauge 설치 중…
+  $03 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge'\''' 2>&1
+  $04 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
+  $05 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
+  $06 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\''' 2>&1
+  $07 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
+  $08 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
+  $09 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\''' 2>&1
+  $10 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
+  $11 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
+  $12 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\''' 2>&1
+  $13 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin'\''' 2>&1
+  $14 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
+  $15 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
+  $16 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\''' 2>&1
+  $17 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
+  $18 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
+  ·   BoostGauge · 파일 4개 설치·내용 검증 완료
+  · · WarmUp 설치 중…
+  $19 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
+  $20 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $21 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $22 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
+  $23 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $24 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $25 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
+  $26 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $27 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $28 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
+  $29 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
+  $30 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $31 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $32 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
+  $33 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $34 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  ·   WarmUp · 파일 4개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- install only WarmUp
+  · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
+  $35 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $36 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 1개 앱, 약 133 바이트
+  · · WarmUp 설치 중…
+  $37 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
+  $38 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $39 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $40 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
+  $41 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $42 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
+  $44 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $45 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $46 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
+  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
+  $48 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $49 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $50 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
+  $51 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $52 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  ·   WarmUp · 파일 4개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- restartHmi
+  $53 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · HMI 를 리셋합니다(앱 리셋 — 차량 전원은 그대로)…
+  $54 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
+  ·   appreset 전송: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+- diagnose
+  $55 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 게이지 진단 — 컬렉터를 잠깐 실행해 차량 응답을 수집합니다(약 25초, 엔진 켠 상태 권장)…
+  $56 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=`cat $PL/EngineCodes/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=169.254.21.3; echo "### gauge-diag node=`uname -n 2>/dev/null` gw=$GW `date 2>/dev/null`"; runc() { nm=$1; bin=$2; shift 2; echo; echo "### $nm :: $bin $*"; if [ ! -f "$bin" ]; then echo "(collector 파일 없음)"; return; fi; "$bin" "$@" > /tmp/gd.$$ 2>&1 & p=$!; sleep 7; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; head -140 /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; runc EngineCodes $PL/EngineCodes/engine-codes-qnx --host $GW --transport auto --codes --trace; runc BoostDeck $PL/BoostDeck/boostdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; runc WarmDeck $PL/WarmDeck/warmdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; echo; echo "### done"' 2>&1
+  · 진단이 중간에 끝났을 수 있습니다(로그 확인).
+  => QNX hu-jacinto
+- status
+  $57 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $58 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  $59 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  $60 [t=180000 e=0] on -f hu-omap /bin/sh -c 'p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true' 2>&1
+  => 설치된 게이지 앱이 없습니다.
+- uninstall
+  $61 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $62 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  $63 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
+  => true
+== GaugeInstallEngine hu-omap
+- load+install
+  · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $02 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 2개 앱, 약 266 바이트
+  · · BoostGauge 설치 중…
+  $03 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge' 2>&1
+  $04 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
+  $05 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
+  $06 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest' 2>&1
+  $07 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
+  $08 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
+  $09 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml' 2>&1
+  $10 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
+  $11 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
+  $12 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so' 2>&1
+  $13 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin' 2>&1
+  $14 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
+  $15 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
+  $16 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector' 2>&1
+  $17 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
+  $18 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
+  ·   BoostGauge · 파일 4개 설치·내용 검증 완료
+  · · WarmUp 설치 중…
+  $19 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
+  $20 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $21 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $22 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
+  $23 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $24 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $25 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
+  $26 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $27 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $28 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
+  $29 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
+  $30 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $31 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $32 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
+  $33 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $34 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  ·   WarmUp · 파일 4개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- install only WarmUp
+  · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
+  $35 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $36 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 1개 앱, 약 133 바이트
+  · · WarmUp 설치 중…
+  $37 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
+  $38 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $39 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $40 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
+  $41 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $42 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $43 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
+  $44 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $45 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $46 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
+  $47 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
+  $48 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $49 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $50 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
+  $51 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $52 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  ·   WarmUp · 파일 4개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- restartHmi
+  $53 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · HMI 를 리셋합니다(앱 리셋 — 차량 전원은 그대로)…
+  $54 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
+  ·   appreset 전송: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  => true
+- diagnose
+  $55 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 게이지 진단 — 컬렉터를 잠깐 실행해 차량 응답을 수집합니다(약 25초, 엔진 켠 상태 권장)…
+  $56 [t=180000 e=0] ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=`cat $PL/EngineCodes/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; [ -z "$GW" ] && GW=169.254.21.3; echo "### gauge-diag node=`uname -n 2>/dev/null` gw=$GW `date 2>/dev/null`"; runc() { nm=$1; bin=$2; shift 2; echo; echo "### $nm :: $bin $*"; if [ ! -f "$bin" ]; then echo "(collector 파일 없음)"; return; fi; "$bin" "$@" > /tmp/gd.$$ 2>&1 & p=$!; sleep 7; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; head -140 /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; runc EngineCodes $PL/EngineCodes/engine-codes-qnx --host $GW --transport auto --codes --trace; runc BoostDeck $PL/BoostDeck/boostdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; runc WarmDeck $PL/WarmDeck/warmdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; echo; echo "### done" 2>&1
+  · 진단이 중간에 끝났을 수 있습니다(로그 확인).
+  => QNX hu-omap
+- status
+  $57 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $58 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  $59 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  $60 [t=180000 e=0] p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true 2>&1
+  => 설치된 게이지 앱이 없습니다.
+- uninstall
+  $61 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $62 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  $63 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
+  => true
+== GaugeInstallEngine linux
+- install
+  · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
+  $01 [t=60000 e=0] uname -s; uname -n
+  !! IOException: QNX(NBT Evo) 헤드유닛이 아닙니다 (uname: Linux). EntryNav2 는 리눅스라 다른 탭을 쓰세요.
+== AdasCaptureEngine hu-jacinto
+- scan
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · ADAS 후보 스캔 중…
+  $02 [t=120000 e=0] on -f hu-omap /bin/sh -c 'echo '\''== PPS roots =='\''; for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && { echo "[$d]"; ls -1 "$d" 2>/dev/null | sed -n 1,40p; }; done; echo; echo '\''== name-matched candidates =='\''; cands=`for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && find "$d" -type f 2>/dev/null; done | grep -iE '\''pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'\''; ls -1 /dev/shmem 2>/dev/null | grep -iE '\''pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'\'' | sed '\''s|^|/dev/shmem/|'\''`; echo "$cands" | sort -u; echo; echo '\''== /dev/shmem =='\''; ls -1 /dev/shmem 2>/dev/null | sed -n 1,60p' 2>&1
+  · 스캔 완료.
+  => 
+- startLog
+  $03 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $04 [t=60000 e=0] on -f hu-omap /bin/sh -c 'cands=`for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && find "$d" -type f 2>/dev/null; done | grep -iE '\''pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'\''; ls -1 /dev/shmem 2>/dev/null | grep -iE '\''pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'\'' | sed '\''s|^|/dev/shmem/|'\''`; : > /tmp/adas_cap.log; ( end=$((`date +%s` + 30)); while [ "`date +%s`" -lt "$end" ]; do ts=`date +%s`; for f in $cands; do v=`cat "$f" 2>/dev/null | tr '\''\n'\'' '\'' '\'' | cut -c1-200`; echo "$ts  $f  $v" >> /tmp/adas_cap.log; done; [ `wc -c < /tmp/adas_cap.log 2>/dev/null || echo 0` -gt 8388608 ] && break; sleep 0.5 2>/dev/null || sleep 1; done; rm -f /tmp/adas_cap.pid ) >/dev/null 2>&1 & echo $! > /tmp/adas_cap.pid; echo started pid $!' 2>&1
+  · 캡쳐 시작(30초):  — 지금 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝). 끝나면 '캡쳐 로그 받기'.
+  => ok
+- stopLog
+  $05 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $06 [t=30000 e=0] on -f hu-omap /bin/sh -c 'p=`cat /tmp/adas_cap.pid 2>/dev/null`; [ -n "$p" ] && kill $p 2>/dev/null; rm -f /tmp/adas_cap.pid; true' 2>&1
+  · 캡쳐 중지 요청(로그는 그대로 남아 있음).
+  => ok
+- fetchLog
+  $07 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $08 [t=120000 e=0] on -f hu-omap /bin/sh -c 'wc -l /tmp/adas_cap.log 2>/dev/null; echo '\''----'\''; cat /tmp/adas_cap.log 2>/dev/null' 2>&1
+  · 로그가 비었습니다 — 먼저 '캡쳐 시작' 후 주행하세요.
+  => 
+== AdasCaptureEngine hu-omap
+- scan
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · ADAS 후보 스캔 중…
+  $02 [t=120000 e=0] echo '== PPS roots =='; for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && { echo "[$d]"; ls -1 "$d" 2>/dev/null | sed -n 1,40p; }; done; echo; echo '== name-matched candidates =='; cands=`for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && find "$d" -type f 2>/dev/null; done | grep -iE 'pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'; ls -1 /dev/shmem 2>/dev/null | grep -iE 'pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera' | sed 's|^|/dev/shmem/|'`; echo "$cands" | sort -u; echo; echo '== /dev/shmem =='; ls -1 /dev/shmem 2>/dev/null | sed -n 1,60p 2>&1
+  · 스캔 완료.
+  => 
+- startLog
+  $03 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $04 [t=60000 e=0] cands=`for d in /pps /var/iap/pps /var/pps; do [ -d "$d" ] && find "$d" -type f 2>/dev/null; done | grep -iE 'pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera'; ls -1 /dev/shmem 2>/dev/null | grep -iE 'pos|posi|gps|gnss|nav|loc|coord|lat|lon|head|course|speed|veloc|limit|sli|sign|kafas|rsd|traffic|section|camera' | sed 's|^|/dev/shmem/|'`; : > /tmp/adas_cap.log; ( end=$((`date +%s` + 30)); while [ "`date +%s`" -lt "$end" ]; do ts=`date +%s`; for f in $cands; do v=`cat "$f" 2>/dev/null | tr '\n' ' ' | cut -c1-200`; echo "$ts  $f  $v" >> /tmp/adas_cap.log; done; [ `wc -c < /tmp/adas_cap.log 2>/dev/null || echo 0` -gt 8388608 ] && break; sleep 0.5 2>/dev/null || sleep 1; done; rm -f /tmp/adas_cap.pid ) >/dev/null 2>&1 & echo $! > /tmp/adas_cap.pid; echo started pid $! 2>&1
+  · 캡쳐 시작(30초):  — 지금 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝). 끝나면 '캡쳐 로그 받기'.
+  => ok
+- stopLog
+  $05 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $06 [t=30000 e=0] p=`cat /tmp/adas_cap.pid 2>/dev/null`; [ -n "$p" ] && kill $p 2>/dev/null; rm -f /tmp/adas_cap.pid; true 2>&1
+  · 캡쳐 중지 요청(로그는 그대로 남아 있음).
+  => ok
+- fetchLog
+  $07 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $08 [t=120000 e=0] wc -l /tmp/adas_cap.log 2>/dev/null; echo '----'; cat /tmp/adas_cap.log 2>/dev/null 2>&1
+  · 로그가 비었습니다 — 먼저 '캡쳐 시작' 후 주행하세요.
+  => 
+== HudLayoutEngine
+- available
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -d '\''/var/opt/hmi/data/rw/carplaymenu/'\'''
+  => true
+- read
+  $03 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  $04 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned'\'''
+  $05 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield'\'''
+  $06 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\'''
+  $07 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit'\'' 2>/dev/null; true'
+  $08 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam'\'' 2>/dev/null; true'
+  $09 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec'\'' 2>/dev/null; true'
+  $10 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist'\'' 2>/dev/null; true'
+  $11 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta'\'' 2>/dev/null; true'
+  $12 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem'\'' 2>/dev/null; true'
+  $13 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next'\'' 2>/dev/null; true'
+  $14 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_box_nudge'\'' 2>/dev/null; true'
+  $15 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom'\'' 2>/dev/null; true'
+  $16 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom'\'' 2>/dev/null; true'
+  $17 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_arrow_scale'\'' 2>/dev/null; true'
+  $18 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'' 2>/dev/null; true'
+  => HudLayout{PLANE_W=221 PLANE_H=158 canvas=true zoned=true lanesYield=true adas=true dist=[30, 66, 16] eta=[150, 8, 15] rem=[150, 30, 15] next=[30, 126, 16] boxDx=0 boxDy=0 arrowScale=100 divider=[10, 92, 212, 2] lane=[72, 119, 70, 170, 36] adasLimit=[150, 20, 42] adasCam=[150, 82, 21] adasSec=[150, 113, 21] }
+- apply
+  $19 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  $20 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned'\'''
+  $21 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield'\'''
+  $22 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\'''
+  $23 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit'\'' 2>/dev/null; true'
+  $24 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam'\'' 2>/dev/null; true'
+  $25 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec'\'' 2>/dev/null; true'
+  $26 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist'\'' 2>/dev/null; true'
+  $27 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta'\'' 2>/dev/null; true'
+  $28 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem'\'' 2>/dev/null; true'
+  $29 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next'\'' 2>/dev/null; true'
+  $30 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_box_nudge'\'' 2>/dev/null; true'
+  $31 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom'\'' 2>/dev/null; true'
+  $32 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom'\'' 2>/dev/null; true'
+  $33 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_arrow_scale'\'' 2>/dev/null; true'
+  $34 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'' 2>/dev/null; true'
+  $35 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -d '\''/var/opt/hmi/data/rw/carplaymenu/'\'''
+  $36 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas.tmp'\'''
+  $37 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas.tmp'\'''
+  $38 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\''' 2>&1
+  $39 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned.tmp'\'''
+  $40 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned.tmp'\'''
+  $41 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_zoned'\''' 2>&1
+  $42 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield.tmp'\'''
+  $43 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield.tmp'\'''
+  $44 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_yield'\''' 2>&1
+  $45 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $46 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $47 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
+  $48 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps'\'''
+  $49 [t=120000 e=0 in=9:6a515fe638] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit.tmp'\'''
+  $50 [t=60000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit.tmp'\'''
+  $51 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_limit'\''' 2>&1
+  $52 [t=120000 e=0 in=9:294e1c69d9] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam.tmp'\'''
+  $53 [t=60000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam.tmp'\'''
+  $54 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam'\''' 2>&1
+  $55 [t=120000 e=0 in=10:ef084d32e3] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec.tmp'\'''
+  $56 [t=60000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec.tmp'\'''
+  $57 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_sec'\''' 2>&1
+  $58 [t=120000 e=0 in=8:4385bf50a8] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist.tmp'\'''
+  $59 [t=60000 e=8] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist.tmp'\'''
+  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_dist'\''' 2>&1
+  $61 [t=120000 e=0 in=8:2852486c40] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta.tmp'\'''
+  $62 [t=60000 e=8] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta.tmp'\'''
+  $63 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_eta'\''' 2>&1
+  $64 [t=120000 e=0 in=9:7d2ef6a4a1] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem.tmp'\'''
+  $65 [t=60000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem.tmp'\'''
+  $66 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_rem'\''' 2>&1
+  $67 [t=120000 e=0 in=9:9fe0913aa2] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next.tmp'\'''
+  $68 [t=60000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next.tmp'\'''
+  $69 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas_next'\''' 2>&1
+  $70 [t=120000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_box_nudge'\'''
+  $71 [t=120000 e=0 in=16:2938233026] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom.tmp'\'''
+  $72 [t=60000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom.tmp'\'''
+  $73 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_lanes_geom'\''' 2>&1
+  $74 [t=120000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_arrow_scale'\'''
+  $75 [t=120000 e=0 in=11:97d16cd111] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider.tmp'\'''
+  $76 [t=60000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider.tmp'\'''
+  $77 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\''' 2>&1
+  · HUD 레이아웃 적용 완료 (플러그인이 2초 안에 반영)
+  => ok
+- setAdas
+  $78 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -d '\''/var/opt/hmi/data/rw/carplaymenu/'\'''
+  $79 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $80 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $81 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
+  => ok
+- enableAdasDemo
+  $82 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -d '\''/var/opt/hmi/data/rw/carplaymenu/'\'''
+  $83 [t=120000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $84 [t=60000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'''
+  $85 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
+  $86 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps'\'''
+  · ADAS 켜짐 — 좌표가 없으면 데모(서울)로 표지가 한 번 뜹니다. 실데이터는 신호 캡쳐 후.
+  => ok
+- setAdasGps
+  $87 [t=120000 e=0 in=22:b3b189474c] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps.tmp'\'''
+  $88 [t=60000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps.tmp'\'''
+  $89 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0644 '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps.tmp'\'' && mv '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps.tmp'\'' '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps'\''' 2>&1
+  => ok
+- clearAdasGps
+  $90 [t=120000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_gps'\'''
+  => ok
+- pushCameraDb
+  $91 [t=120000 e=0] on -f hu-omap /bin/sh -c 'test -d '\''/var/opt/hmi/data/rw/carplaymenu/'\'''
+  !! IOException: cameras.bin 이 비었거나 너무 작습니다.
+== NbtInstallEngine nbt
+- install
+  · 패키지 2026.12.05.06-KO, 5개 파일 — 모두 SHA-256 검증 완료
+  · 패키지 2026.12.05.06-KO, 5개 파일
+  $01 [t=120000 e=0] uname -s; uname -n; uname -r
+  · 시스템: QNX nbt-hu 6.5.0
+  $02 [t=120000 e=0] test -d /var/opt/hmi/data/rw
+  ·   확인   HMI 데이터 폴더 /var/opt/hmi/data/rw
+  $03 [t=120000 e=0] test -x /opt/mm/bin/NmeCmdLine
+  ·   확인   Cinemo NmeCmdLine (영상 디코더)
+  $04 [t=120000 e=0] test -f /opt/mm/lib/cinemo/cinemo_classes.xml
+  ·   확인   Cinemo 설정
+  $05 [t=120000 e=0] test -f /opt/sys/lib/libsys_dsi_colibry.so.3
+  ·   확인   DSI 라이브러리 (iDrive 컨트롤러)
+  $06 [t=120000 e=0] test -e /dev/DisplayManager:0
+  ·   경고   DisplayManager
+  $07 [t=120000 e=0] test -d /opt/hmi/ID5/data/ro/Plugins/NbtAad -o -d /var/opt/hmi/data/rw/Plugins/NbtAad
+  ·   경고   다른 Android Auto(NbtAad)가 설치돼 있습니다 — 둘을 동시에 쓰지 마세요.
+  $08 [t=120000 e=0] mkdir -p '/var/opt/hmi/data/rw/NbtAndroidAutoRT' '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+  $09 [t=120000 e=0] touch '/var/opt/hmi/data/rw/NbtAndroidAutoRT/.write-test' && rm -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/.write-test'
+  $10 [t=120000 e=0] echo "@date `date`"; echo "@year `date +%Y`"; sloginfo 2>/dev/null | grep 'Application Version' | sed 3q; echo '@hmi'; cat /opt/hmi/data/ro/version.txt 2>/dev/null | sed 3q
+  · NBT 버전: 알 수 없음(시스템 로그에서 지워짐 — NBT 재시작 후 다시 나옴)
+  · HMI 버전: ?
+  · NBT 시계: ?
+  $11 [t=120000 e=0] chmod 700 '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
+  $12 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder'
+  ·   쓰기 native_service                                   64 바이트
+  $13 [t=300000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service.tmp'
+  $14 [t=150000 e=64] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service.tmp'
+  $15 [t=60000 e=0] chmod 700 '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service.tmp' && mv '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service.tmp' '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service' 2>&1
+  ·   쓰기 nbt_decoder                                      64 바이트
+  $16 [t=300000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder.tmp'
+  $17 [t=150000 e=64] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder.tmp'
+  $18 [t=60000 e=0] chmod 700 '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder.tmp' && mv '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder.tmp' '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_decoder' 2>&1
+  ·   쓰기 nbt_reset                                        64 바이트
+  $19 [t=300000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset.tmp'
+  $20 [t=150000 e=64] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset.tmp'
+  $21 [t=60000 e=0] chmod 700 '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset.tmp' && mv '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset.tmp' '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset' 2>&1
+  ·   쓰기 libNbtAndroidAuto.so                             64 바이트
+  $22 [t=300000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/libNbtAndroidAuto.so.tmp'
+  $23 [t=150000 e=64] cat '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/libNbtAndroidAuto.so.tmp'
+  $24 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/libNbtAndroidAuto.so.tmp' && mv '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/libNbtAndroidAuto.so.tmp' '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/libNbtAndroidAuto.so' 2>&1
+  ·   쓰기 NbtAndroidAuto.manifest                           1 바이트
+  $25 [t=300000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest.tmp'
+  $26 [t=150000 e=1] cat '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest.tmp'
+  $27 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest.tmp' && mv '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest.tmp' '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest' 2>&1
+  $28 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/vid.dpi' || echo 100 > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/vid.dpi'
+  $29 [t=120000 e=0] rm -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/disabled'
+  · 화면: 1280 폭, 차량 하드웨어 디코더. 소프트웨어로 바꾸려면 화면의 "Decoder" 버튼(NBT 재시작 후 적용).
+  $30 [t=300000 e=0 in=13:8dd88f838d] cat > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway.tmp'
+  $31 [t=150000 e=13] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway.tmp'
+  $32 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway.tmp' && mv '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway.tmp' '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway' 2>&1
+  · 게이트웨이 저장(NBT 재시작용): 192.168.0.10
+  $33 [t=120000 e=0] echo '2026.12.05.06-KO' > '/var/opt/hmi/data/rw/NbtAndroidAutoRT/VERSION'
+  $34 [t=120000 e=0] ls -l '/var/opt/hmi/data/rw/NbtAndroidAutoRT' '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+  · 
+  · 완료. 이제 'NBT 재시작'을 누르세요. 그다음 Multimedia → Android Auto / CarPlay.
+  => true
+- status
+  $35 [t=120000 e=0] uname -s; uname -n; uname -r
+  · 시스템: QNX nbt-hu 6.5.0
+  $36 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/native_service'
+  $37 [t=120000 e=0] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/VERSION' 2>/dev/null
+  $38 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto/NbtAndroidAuto.manifest'
+  $39 [t=120000 e=0] pidin 2>/dev/null | grep -e native_service -e nbt_cluster -e nbt_carplay
+  $40 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/disabled'
+  $41 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/iap.off'
+  $42 [t=120000 e=0] test -f '/var/opt/hmi/data/rw/NbtAndroidAutoRT/decoder.hw'
+  $43 [t=120000 e=0] cat '/var/opt/hmi/data/rw/NbtAndroidAutoRT/gateway' 2>/dev/null
+  $44 [t=120000 e=0] test -d /opt/hmi/ID5/data/ro/Plugins/NbtAad -o -d /var/opt/hmi/data/rw/Plugins/NbtAad
+  $45 [t=120000 e=0] echo "@date `date`"; echo "@year `date +%Y`"; sloginfo 2>/dev/null | grep 'Application Version' | sed 3q; echo '@hmi'; cat /opt/hmi/data/ro/version.txt 2>/dev/null | sed 3q
+  · NBT 버전: 알 수 없음(시스템 로그에서 지워짐 — NBT 재시작 후 다시 나옴)
+  · HMI 버전: ?
+  · NBT 시계: ?
+  => NBT AA/CP: 설치됨 | iDrive 메뉴 플러그인: 있음 | 실행 중: 아니오 | 꺼짐 표시(disabled) 있음 — 다시 설치하면 켜집니다 | 소리(iPod over Bluetooth): 꺼짐(iap.off) | 디코더: 하드웨어 | 게이트웨이(재시작용): 없음 | 참고: 다른 Android Auto(NbtAad)도 설치돼 있습니다 | NBT 버전: 알 수 없음(시스템 로그에서 지워짐 — NBT 재시작 후 다시 나옴) | HMI 버전: ? | NBT 시계: ?
+- restart
+  $46 [t=120000 e=0] uname -s; uname -n; uname -r
+  · 시스템: QNX nbt-hu 6.5.0
+  $47 [t=120000 e=0] test -x '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset'
+  · 게이트웨이 10.0.0.20 로 재시작 명령을 보냅니다…
+  $48 [t=30000 e=0] LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib:/boot/lib:/opt/hmi/lib '/var/opt/hmi/data/rw/NbtAndroidAutoRT/nbt_reset' 10.0.0.20
+  · NBT 가 재시작합니다(화면이 잠깐 꺼지고 라디오·내비가 1분쯤 멈춤). 그다음 Multimedia → Android Auto / CarPlay.
+  => true
+- uninstall
+  $49 [t=120000 e=0] uname -s; uname -n; uname -r
+  · 시스템: QNX nbt-hu 6.5.0
+  $50 [t=120000 e=0] test -d /var/opt/hmi/data/rw
+  $51 [t=120000 e=0] test -d '/var/opt/hmi/data/rw/NbtAndroidAutoRT' && touch '/var/opt/hmi/data/rw/NbtAndroidAutoRT/disabled'
+  ·   Android Auto 서비스 종료
+  $52 [t=120000 e=0] slay -f -Q -s TERM native_service
+  $53 [t=120000 e=0] slay -f -Q -s TERM nbt_cluster
+  $54 [t=120000 e=0] slay -f -Q -s KILL nbt_aa_ipod
+  $55 [t=120000 e=0] slay -f -Q -s KILL nbt_ipod_tap
+  $56 [t=120000 e=0] slay -f -Q -s KILL nbt_a2i_play
+  $57 [t=120000 e=0] rm -r '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+  $58 [t=120000 e=0] test -e '/var/opt/hmi/data/rw/Plugins/NbtAndroidAuto'
+  ·   삭제 /var/opt/hmi/data/rw/Plugins/NbtAndroidAuto
+  $59 [t=120000 e=0] rm -r '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
+  $60 [t=120000 e=0] test -e '/var/opt/hmi/data/rw/NbtAndroidAutoRT'
+  ·   삭제 /var/opt/hmi/data/rw/NbtAndroidAutoRT
+  · 제거했습니다. 다음 iDrive 재시작(또는 'NBT 재시작') 후 메뉴에서 사라집니다.
+  => true
+- bad gateway
+  !! IOException: 게이트웨이 주소가 이상합니다: 300.1.1.1
+== NbtInstallEngine evo
+- install
+  · 패키지 2026.12.05.06-KO, 5개 파일 — 모두 SHA-256 검증 완료
+  · 패키지 2026.12.05.06-KO, 5개 파일
+  $01 [t=120000 e=0] uname -s; uname -n; uname -r
+  · 시스템: QNX hu-jacinto 6.5.0
+  !! IOException: 이 헤드유닛은 NBT Evo(hu-jacinto) 입니다. NBT AA/CP 는 구형 NBT 전용이라 설치하지 않습니다 — MINI 는 Android Auto 탭을 쓰세요.
+== EntryInstallEngine
+- checkUnit
+  $01 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  => 24-03-540
+- check
+  · EntryNav2 0.13.0: 4개 파일, MD5SUMS 3개 검증 완료
+  $02 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  · 아카이브 올리는 중: entrynav2-android-auto-0.13.0-armhf.tar (5,120 바이트) → /tmp
+  $03 [t=600000 e=0 in=5120:12c47ce315] cat > '/tmp/entrynav2-android-auto-0.13.0-armhf.tar'
+  $04 [t=180000 e=0] md5sum '/tmp/entrynav2-android-auto-0.13.0-armhf.tar'
+  ·   올림 확인 (md5 895511a7336d…)
+  · 차량 확인 (아무것도 바꾸지 않음)…
+  $05 [t=180000 e=0] cd /tmp && rm -rf 'entrynav2-android-auto-0.13.0' && tar -xf 'entrynav2-android-auto-0.13.0-armhf.tar' && cd 'entrynav2-android-auto-0.13.0' && md5sum -c MD5SUMS
+  ·   파일 0개 OK (md5sum -c)
+  $06 [t=180000 e=0] df -k / | tail -n 1
+  ·   남은 공간: 
+  $07 [t=180000 e=0] cd '/tmp/entrynav2-android-auto-0.13.0' && L=/usr/local/lib:/opt/hmi/lib:/usr/lib:/lib; for f in opt/aa/entry-aad opt/aa/aa-supervisor opt/hmi/data/ro/Plugins/EntryAad/libEntryAad.so; do LD_TRACE_LOADED_OBJECTS=1 LD_WARN=yes LD_BIND_NOW=yes LD_LIBRARY_PATH=$L /lib/ld-linux-armhf.so.3 ./$f 2>&1 | grep -E 'not found|undefined symbol|not defined in file'; done; true
+  ·   로더 확인: 모든 라이브러리·함수 있음
+  $08 [t=180000 e=0] cd '/tmp/entrynav2-android-auto-0.13.0' && LD_LIBRARY_PATH=/usr/local/lib:/opt/hmi/lib:/usr/lib:/lib XDG_RUNTIME_DIR=/run/system/0 WAYLAND_DISPLAY=wayland-0 HOME=/tmp busybox timeout -t 60 ./opt/aa/aa-supervisor --compat; true
+  ·   aa-supervisor --compat:
+  · 차량 확인: 설치하면 안 됩니다 — aa-supervisor --compat 가 결과를 내지 않았습니다
+  => Check{ok=false wirelessOnlyBlock=false problems=[aa-supervisor --compat 가 결과를 내지 않았습니다] }
+- install
+  · EntryNav2 0.13.0: 4개 파일, MD5SUMS 3개 검증 완료
+  $09 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  · 아카이브 올리는 중: entrynav2-android-auto-0.13.0-armhf.tar (5,120 바이트) → /tmp
+  $10 [t=600000 e=0 in=5120:12c47ce315] cat > '/tmp/entrynav2-android-auto-0.13.0-armhf.tar'
+  $11 [t=180000 e=0] md5sum '/tmp/entrynav2-android-auto-0.13.0-armhf.tar'
+  ·   올림 확인 (md5 895511a7336d…)
+  · 차량 확인 (아무것도 바꾸지 않음)…
+  $12 [t=180000 e=0] cd /tmp && rm -rf 'entrynav2-android-auto-0.13.0' && tar -xf 'entrynav2-android-auto-0.13.0-armhf.tar' && cd 'entrynav2-android-auto-0.13.0' && md5sum -c MD5SUMS
+  ·   파일 0개 OK (md5sum -c)
+  $13 [t=180000 e=0] df -k / | tail -n 1
+  ·   남은 공간: 
+  $14 [t=180000 e=0] cd '/tmp/entrynav2-android-auto-0.13.0' && L=/usr/local/lib:/opt/hmi/lib:/usr/lib:/lib; for f in opt/aa/entry-aad opt/aa/aa-supervisor opt/hmi/data/ro/Plugins/EntryAad/libEntryAad.so; do LD_TRACE_LOADED_OBJECTS=1 LD_WARN=yes LD_BIND_NOW=yes LD_LIBRARY_PATH=$L /lib/ld-linux-armhf.so.3 ./$f 2>&1 | grep -E 'not found|undefined symbol|not defined in file'; done; true
+  ·   로더 확인: 모든 라이브러리·함수 있음
+  $15 [t=180000 e=0] cd '/tmp/entrynav2-android-auto-0.13.0' && LD_LIBRARY_PATH=/usr/local/lib:/opt/hmi/lib:/usr/lib:/lib XDG_RUNTIME_DIR=/run/system/0 WAYLAND_DISPLAY=wayland-0 HOME=/tmp busybox timeout -t 60 ./opt/aa/aa-supervisor --compat; true
+  ·   aa-supervisor --compat:
+  · 차량 확인: 설치하면 안 됩니다 — aa-supervisor --compat 가 결과를 내지 않았습니다
+  $16 [t=180000 e=0] rm -rf '/tmp/entrynav2-android-auto-0.13.0' '/tmp/entrynav2-android-auto-0.13.0-armhf.tar'
+  !! IOException: 차량 확인에서 막혀 설치하지 않았습니다(아무것도 바뀌지 않음).
+- status
+  $17 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  $18 [t=180000 e=0] test -x /opt/aa/entry-aad
+  $19 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/EntryAad/libEntryAad.so
+  $20 [t=180000 e=0] cat /var/local/data/AA/.installed-version-by-mini-installer 2>/dev/null; true
+  $21 [t=180000 e=0] test -f /opt/aa/.installed-by-entryaad
+  $22 [t=180000 e=0] pidof aa-supervisor entry-aad; true
+  $23 [t=180000 e=0] p=$(pidof HmiMain3D); [ -n "$p" ] && grep -c libEntryAad /proc/$p/maps; true
+  $24 [t=180000 e=0] test -f /var/local/data/AA/app.disable
+  $25 [t=180000 e=0] test -f /var/local/data/AA/update-pending
+  => EntryNav2 Android Auto: 설치됨 | 표시(.installed-by-entryaad): 있음 | 실행 중: 아니오 | iDrive 가 앱을 읽음: 아니오(설치 후 재부팅 필요) | app.disable 있음: 앱이 꺼져 있습니다 | USB 업데이트가 중간에 끊긴 기록(update-pending)이 있습니다 | iDrive 소프트웨어: 24-03-540
+- uninstall
+  $26 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  $27 [t=180000 e=0] pidof aa-supervisor entry-aad; true
+  $28 [t=180000 e=0] test -e /opt/aa -o -e /opt/hmi/data/ro/Plugins/EntryAad
+  · 설치돼 있지 않습니다.
+  => true
+- reboot
+  $29 [t=180000 e=0] uname -s; uname -n; head -n 1 /etc/version 2>/dev/null; test -d /opt/hmi && echo @hmi
+  · 시스템: Linux idc23 · iDrive 소프트웨어 24-03-540
+  · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
+  $30 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
+  => true
+== AahudInstallEngine
+- checkUnit
+  $01 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  => ok
+- install
+  · EntryNav2 AA HUD aahud-1: shim + 렌더러(hud_bridge) 32비트 ARM 확인 + 유닛 2개 + 래퍼
+  $02 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $03 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $04 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
+  · 다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…
+  ·   루트를 잠깐 쓰기 가능으로…
+  $05 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
+  $06 [t=180000 e=0] test -x /opt/hud-port/hud_bridge
+  $07 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  ·   렌더러(hud_bridge)가 이미 있습니다 — 그대로 재사용합니다 (CarPlay HUD 설치본).
+  $08 [t=600000 e=0 in=64:ed72416088] cat > '/opt/aa/aa-hud-shim.so'
+  $09 [t=300000 e=64] cat '/opt/aa/aa-hud-shim.so'
+  $10 [t=60000 e=0 in=17:54a444d5a9] cat > '/opt/aa/entry-aad'
+  $11 [t=60000 e=17] cat '/opt/aa/entry-aad'
+  $12 [t=180000 e=0] chmod 0755 '/opt/aa/aa-hud-shim.so' '/opt/aa/entry-aad'
+  $13 [t=60000 e=0 in=8:8d6a238de8] cat > '/opt/aa/.aahud-version'
+  $14 [t=60000 e=8] cat '/opt/aa/.aahud-version'
+  $15 [t=60000 e=0 in=39:321f7851a9] cat > '/opt/aa/.aahud-installed'
+  $16 [t=60000 e=39] cat '/opt/aa/.aahud-installed'
+  ·   flash 동기화하고 읽기 전용으로…
+  $17 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
+  ·   렌더러(hud_bridge)를 켜고 Android Auto 서비스를 재시작합니다…
+  $18 [t=180000 e=0] systemctl daemon-reload
+  $19 [t=180000 e=0] systemctl enable hud-bridge.service 2>/dev/null; true
+  $20 [t=180000 e=0] systemctl restart hud-bridge.service 2>/dev/null; true
+  $21 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
+  $22 [t=180000 e=0] rm -f /tmp/aa-hud-shim.log 2>/dev/null; true
+  · 설치 완료 (버전 aahud-1). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.
+  · 안 보이면 '검증'/'캡처'로 확인하세요. 끄기: '복구'(완전 제거) 또는 /var/local/data/AA/aa-hud-off 파일 하나로 임시 비활성.
+  => true
+- verify
+  $23 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $24 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $25 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
+  $26 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
+  $27 [t=180000 e=0] pidof hud_bridge; true
+  $28 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  · 검증:
+  ·   래퍼 설치: 예
+  ·   shim 주입(entry-aad): 확인(active)
+  ·   렌더러(hud_bridge): 멈춤
+  ·   길안내 소켓(/tmp/carplay_rgd.sock): 준비됨
+  · 검증 미통과: 렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).
+  => Verify{ok=false wrapper=true shimLoaded=true rendererUp=false rgdSock=true notes=[렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).] }
+- setCapture
+  $29 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $30 [t=180000 e=0] mkdir -p /var/local/data/AA
+  $31 [t=60000 e=0 in=0:e3b0c44298] cat > '/var/local/data/AA/aa-hud-capture'
+  $32 [t=60000 e=0] cat '/var/local/data/AA/aa-hud-capture'
+  · 캡처 켬: 폰에서 Android Auto 길안내를 켜고 2~3분 주행/경로안내하면 샘플이 쌓입니다. 끝나면 '캡처 가져오기'.
+  => true
+- pullCapture
+  $33 [t=180000 e=0] test -s /var/local/data/AA/aa-hud-capture.log
+  $34 [t=180000 e=0] cat /var/local/data/AA/aa-hud-capture.log 2>/dev/null; true
+  · 캡처 0줄을 가져왔습니다. 이 내용을 개발자에게 전달하면 그래프 해독을 맞춥니다.
+  => 
+- status
+  $35 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $36 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $37 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
+  $38 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
+  $39 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-capture
+  $40 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
+  $41 [t=180000 e=0] pidof hud_bridge; true
+  $42 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
+  $43 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  => EntryNav2 AA HUD: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(hud_bridge): 멈춤 | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐
+- uninstall
+  $44 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  · 복구: 순정 entry-aad 로 되돌리고 HUD 연동을 제거합니다…
+  $45 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
+  $46 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $47 [t=180000 e=0] mv -f '/opt/aa/entry-aad.orig' '/opt/aa/entry-aad'
+  ·   원본 entry-aad 를 되돌렸습니다.
+  $48 [t=180000 e=0] rm -f '/opt/aa/aa-hud-shim.so' '/opt/aa/.aahud-installed' '/opt/aa/.aahud-version' 2>/dev/null; true
+  $49 [t=180000 e=0] test -f /opt/hud-port/.aahud-renderer
+  $50 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  ·   렌더러는 CarPlay HUD 설치본이라 그대로 둡니다.
+  $51 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
+  $52 [t=180000 e=0] rm -f /var/local/data/AA/aa-hud-off 2>/dev/null; true
+  $53 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
+  · 복구 완료. 순정 Android Auto 로 돌아갔습니다. 폰을 다시 연결하면 반영됩니다.
+  => true
+- reboot
+  $54 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
+  $55 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
+  => true
+== CpHudInstallEngine
+- checkUnit
+  $01 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  => 24-03-540
+- installRam
+  · EntryNav2 HUD cphud-1: 실행 파일 5개(32비트 ARM 확인) + 설치 템플릿 6개
+  $02 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  $03 [t=180000 e=0] pidof hud_bridge; true
+  · RAM 설치 (플래시 안 건드림 · 재부팅하면 원복)…
+  ·   실행 파일을 /tmp 로 올리는 중…
+  $04 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_bridge'
+  $05 [t=300000 e=64] cat '/tmp/hud_bridge'
+  $06 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/carplay-shim.so'
+  $07 [t=300000 e=64] cat '/tmp/carplay-shim.so'
+  $08 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/apnl6-hud-shim.so'
+  $09 [t=300000 e=64] cat '/tmp/apnl6-hud-shim.so'
+  $10 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/rgd_listen'
+  $11 [t=300000 e=64] cat '/tmp/rgd_listen'
+  $12 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_probe'
+  $13 [t=300000 e=64] cat '/tmp/hud_probe'
+  $14 [t=180000 e=0] chmod 0755 /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe
+  ·   systemd drop-in 을 /run 에 쓰는 중…
+  $15 [t=180000 e=0] mkdir -p /run/systemd/system /run/systemd/system/CARPLAY.service.d
+  $16 [t=60000 e=0 in=27:f4b5257bd7] cat > '/run/systemd/system/hud-bridge.service'
+  $17 [t=60000 e=27] cat '/run/systemd/system/hud-bridge.service'
+  $18 [t=60000 e=0 in=40:551d32fc79] cat > '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $19 [t=60000 e=40] cat '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $20 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $21 [t=180000 e=0] mkdir -p /run/systemd/system/apnl6.service.d
+  $22 [t=60000 e=0 in=41:bffdc02c8d] cat > '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $23 [t=60000 e=41] cat '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  ·   systemd 다시 읽고 브리지 시작, CarPlay 재시작…
+  $24 [t=180000 e=0] systemctl daemon-reload
+  $25 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries 2>/dev/null; true
+  $26 [t=180000 e=0] systemctl start hud-bridge.service
+  $27 [t=180000 e=0] systemctl restart CARPLAY.service
+  $28 [t=180000 e=0] systemctl try-restart apnl6.service
+  · RAM 설치 완료. 이제 '검증'을 눌러 확인하세요. 폰에서 CarPlay 길안내를 켜면 계기판/HUD 에 떠야 합니다.
+  · 되돌리려면: 그냥 재부팅하거나 '복구'를 누르세요.
+  => true
+- verify
+  $29 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  $30 [t=180000 e=0] test -x /opt/hud-port/hud_probe
+  · 검증: hud_probe --status (MOST 연결·주소 확인)…
+  $31 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --status 2>&1; true
+  · 검증: hud_probe --probe-read (HUD 장치 0x82/0x00 조회)…
+  $32 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --probe-read 2>&1; true
+  $33 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  $34 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  ·   hud-bridge.service: 멈춤 · 길안내 소켓: 준비됨 · MOST own_addr: ? · HUD 장치(0x82/0x00): 미확인
+  · 검증 미통과: MOST(vmostd) 연결이 안 됩니다 — 시동이 완전히 켜진 상태에서 다시 해 보세요. / hud-bridge 가 멈춰 있습니다 — 다시 설치하거나 로그를 확인하세요. / HUD 장치(0x82/0x00)를 레지스트리에서 못 봤습니다 — 아날로그 계기판이거나 아직 준비 전일 수 있습니다. '화면 테스트'로 눈으로 확인해 보세요.
+  => Verify{ok=false vmost=false bridgeActive=false sockReady=true hudDevice=false ownAddr=? notes=[MOST(vmostd) 연결이 안 됩니다 — 시동이 완전히 켜진 상태에서 다시 해 보세요., hud-bridge 가 멈춰 있습니다 — 다시 설치하거나 로그를 확인하세요., HUD 장치(0x82/0x00)를 레지스트리에서 못 봤습니다 — 아날로그 계기판이거나 아직 준비 전일 수 있습니다. '화면 테스트'로 눈으로 확인해 보세요.] }
+- testDraw
+  $35 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  $36 [t=180000 e=0] test -x /opt/hud-port/hud_probe
+  $37 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  · 화면 테스트: 8초 동안 계기판/HUD 에 테스트 그림을 그립니다 (끝나면 자동으로 지웁니다)…
+  $38 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --test-draw 2>&1; true
+  · 화면 테스트 끝. 계기판/HUD 에 화살표와 글자가 잠깐 떴다면 전체 경로가 정상입니다.
+  => true
+- installPersistent
+  · EntryNav2 HUD cphud-1: 실행 파일 5개(32비트 ARM 확인) + 설치 템플릿 6개
+  $39 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  $40 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  · 영구 설치 전 현재 상태를 기록합니다(복구용)…
+  $41 [t=180000 e=0] test -e '/etc/systemd/system/hud-bridge.service'
+  ·     /etc/systemd/system/hud-bridge.service : 새로 만듦
+  $42 [t=180000 e=0] test -e '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  ·     /etc/systemd/system/CARPLAY.service.d/hud-shim.conf : 새로 만듦
+  $43 [t=180000 e=0] test -e '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  ·     /etc/systemd/system/apnl6.service.d/hud-oem-obs.conf : 새로 만듦
+  $44 [t=180000 e=0] test -d /opt/hud-port
+  ·     /opt/hud-port : 이미 있음(이전 설치)
+  · 루트를 잠깐 쓰기 가능으로 바꾸고 /opt/hud-port 로 복사합니다 (시동 끄지 마세요)…
+  $45 [t=180000 e=0] mount -o remount,rw / && mkdir -p /opt/hud-port /etc/systemd/system/CARPLAY.service.d /etc/systemd/system/apnl6.service.d
+  $46 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_bridge'
+  $47 [t=300000 e=64] cat '/opt/hud-port/hud_bridge'
+  $48 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/carplay-shim.so'
+  $49 [t=300000 e=64] cat '/opt/hud-port/carplay-shim.so'
+  $50 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/apnl6-hud-shim.so'
+  $51 [t=300000 e=64] cat '/opt/hud-port/apnl6-hud-shim.so'
+  $52 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/rgd_listen'
+  $53 [t=300000 e=64] cat '/opt/hud-port/rgd_listen'
+  $54 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_probe'
+  $55 [t=300000 e=64] cat '/opt/hud-port/hud_probe'
+  $56 [t=180000 e=0] chmod 0755 /opt/hud-port/hud_bridge /opt/hud-port/carplay-shim.so /opt/hud-port/apnl6-hud-shim.so /opt/hud-port/rgd_listen /opt/hud-port/hud_probe
+  $57 [t=60000 e=0 in=35:5cee49bd8f] cat > '/etc/systemd/system/hud-bridge.service'
+  $58 [t=60000 e=35] cat '/etc/systemd/system/hud-bridge.service'
+  $59 [t=60000 e=0 in=48:ab8306d4de] cat > '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $60 [t=60000 e=48] cat '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $61 [t=60000 e=0 in=49:63c7cfeb9c] cat > '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $62 [t=60000 e=49] cat '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $63 [t=60000 e=0 in=144] cat > '/opt/hud-port/.installed-by-mini'
+  $64 [t=60000 e=144] cat '/opt/hud-port/.installed-by-mini'
+  $65 [t=60000 e=0 in=8:3577fcaf75] cat > '/opt/hud-port/.version'
+  $66 [t=60000 e=8] cat '/opt/hud-port/.version'
+  ·   flash 동기화하고 루트를 다시 읽기 전용으로…
+  $67 [t=180000 e=0] sync; mount -o remount,ro / || echo '@ro-failed'
+  ·   RAM drop-in 정리하고 영구 유닛 적용…
+  $68 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
+  $69 [t=180000 e=0] systemctl daemon-reload
+  $70 [t=180000 e=0] systemctl enable hud-bridge.service 2>/dev/null; true
+  $71 [t=180000 e=0] systemctl restart hud-bridge.service
+  $72 [t=180000 e=0] systemctl restart CARPLAY.service
+  $73 [t=180000 e=0] systemctl try-restart apnl6.service
+  · 영구 설치 완료 (버전 cphud-1). 재부팅해도 유지됩니다.
+  · 안전장치: CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정 CARPLAY 로 되돌아갑니다.
+  · 크레딧: CarPlay→OEM MOST HUD core (c) 2026 cerary · PolyForm Noncommercial 1.0.0(무료·판매 금지) · https://github.com/cerary/mini-entrynav2-carplay-hud
+  => true
+- status
+  $74 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  $75 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  $76 [t=180000 e=0] test -x /tmp/hud_bridge
+  $77 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  $78 [t=180000 e=0] pidof hud_bridge; true
+  $79 [t=180000 e=0] cat /opt/hud-port/.version 2>/dev/null; true
+  $80 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  $81 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  => EntryNav2 HUD: 영구 설치됨 (cphud-1) | 브리지 동작: 아니오 | 길안내 소켓: 준비됨 | 중규 내비(apnl6): 있음(과속카메라 양보 연동) | iDrive 소프트웨어: 24-03-540
+- uninstall
+  $82 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  · 복구: 이 앱이 설치한 HUD 파일만 지우고 순정 CarPlay 로 되돌립니다…
+  $83 [t=180000 e=0] systemctl stop hud-bridge.service 2>/dev/null; true
+  $84 [t=180000 e=0] systemctl disable hud-bridge.service 2>/dev/null; true
+  $85 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
+  $86 [t=180000 e=0] rmdir /run/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /run/systemd/system/apnl6.service.d 2>/dev/null; true
+  $87 [t=180000 e=0] rm -f /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe 2>/dev/null; true
+  $88 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries /tmp/carplay_rgd.sock /tmp/hud_log.sock /tmp/hud_log_ingest.sock /tmp/hud_oem_obs.sock 2>/dev/null; true
+  $89 [t=180000 e=0] systemctl daemon-reload
+  $90 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  ·   영구 설치 흔적을 지웁니다(루트 쓰기 모드)…
+  $91 [t=180000 e=0] mount -o remount,rw / || exit 1; rm -f /etc/systemd/system/hud-bridge.service /etc/systemd/system/CARPLAY.service.d/hud-shim.conf /etc/systemd/system/apnl6.service.d/hud-oem-obs.conf; rmdir /etc/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /etc/systemd/system/apnl6.service.d 2>/dev/null; rm -rf /opt/hud-port; e=$?; sync; mount -o remount,ro / || echo '@ro-failed'; exit $e
+  $92 [t=180000 e=0] systemctl daemon-reload
+  $93 [t=180000 e=0] systemctl restart CARPLAY.service
+  $94 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $95 [t=180000 e=0] systemctl try-restart apnl6.service
+  · 복구 완료. 순정 CarPlay 로 돌아갔습니다 (영구 설치 제거됨).
+  => true
+- reboot
+  $96 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
+  · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
+  $97 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
+  => true

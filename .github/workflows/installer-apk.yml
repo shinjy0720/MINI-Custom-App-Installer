@@ -27,6 +27,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # 설치 엔진 회귀 시험(실차 없이): 가짜 헤드유닛에 보낸 명령이 기준 파일과 같아야 빌드한다
+      - name: Engine transcript test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/libs
+          curl -L --fail -o build/libs/jsch-0.2.16.jar \
+            https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar
+          tools/qa/engine-transcript.sh build/libs/jsch-0.2.16.jar
+
       # 선택: 저장소 Secrets 에 서명 키를 넣어 두면 매번 같은 키로 서명되어 업데이트 설치가 됩니다.
       - name: Decode signing key
         if: ${{ env.KEYSTORE_B64 != '' }}

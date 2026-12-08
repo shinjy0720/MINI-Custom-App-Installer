@@ -18,9 +18,7 @@ import java.nio.charset.StandardCharsets;
  * 안전: shim 은 send/sendto 를 원본 그대로 통과시키고 0xB006(client 0x7E01)만 들여다본다. 끄려면
  *   /var/local/data/AA/aa-hud-off 파일 하나면 되고(래퍼가 확인), '복구'로 완전히 제거한다.
  */
-public final class AahudInstallEngine {
-
-    public interface Log { void line(String s); }
+public final class AahudInstallEngine extends HuEngine {
 
     private static final String AA = "/opt/aa";
     private static final String ENTRY = AA + "/entry-aad";
@@ -43,24 +41,7 @@ public final class AahudInstallEngine {
     private static final String SHIMLOG = "/tmp/aa-hud-shim.log";
     private static final String RGD_SOCK = "/tmp/carplay_rgd.sock";
 
-    private final ShellExec hu;
-    private final Log log;
-
-    public AahudInstallEngine(ShellExec hu, Log log) {
-        this.hu = hu;
-        this.log = log == null ? s -> {} : log;
-    }
-
-    private void say(String s) { log.line(s); }
-    private HuShell.Result run(String cmd) throws IOException { return hu.exec(cmd, null, null, 0, 180000); }
-    private boolean ok(String cmd) throws IOException { return run(cmd).ok(); }
-    private static String q(String s) { return HuShell.q(s); }
-
-    private static String text(HuShell.Result r) {
-        String o = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);
-        String e = r.err == null ? "" : r.err;
-        return (o + (e.isEmpty() ? "" : "\n" + e)).trim();
-    }
+    public AahudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
     // ------------------------------------------------------------------ 차량 확인
 
@@ -91,13 +72,12 @@ public final class AahudInstallEngine {
         return ok("test -f " + ORIG) && ok("grep -q aa-hud-shim " + q(ENTRY) + " 2>/dev/null");
     }
 
+    /** 올리고 다시 읽어 확인(예전에는 쓰기만 하고 확인하지 않았다 — 잘린 실행 파일이 그대로 남을 수 있었음). */
     private void putText(String content, String path) throws IOException {
-        HuShell.Result w = hu.exec("cat > " + q(path), content.getBytes(StandardCharsets.UTF_8), null, 0, 60000);
-        if (!w.ok()) throw new IOException(path + " 쓰기 실패: " + text(w));
+        sendVerified(content.getBytes(StandardCharsets.UTF_8), path, path, 60000);
     }
     private void putBin(byte[] d, String path) throws IOException {
-        HuShell.Result w = hu.exec("cat > " + q(path), d, null, 0, 600000);
-        if (!w.ok()) throw new IOException(path + " 쓰기 실패: " + text(w));
+        sendVerified(d, path, path, 600000);
     }
 
     // ------------------------------------------------------------------ 설치
@@ -281,10 +261,7 @@ public final class AahudInstallEngine {
 
     public boolean reboot() throws IOException {
         checkUnit();
-        say("헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…");
-        try { hu.exec("sync; (sleep 1; reboot) >/dev/null 2>&1 &", null, null, 0, 15000); }
-        catch (IOException ex) { say("연결이 끊겼습니다: 재시작 중입니다."); }
-        return true;
+        return rebootLinux();
     }
 
     private void rm(String path) throws IOException { run("rm -f " + path + " 2>/dev/null; true"); }

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas)의 호스트 시험.
+
+패치를 모두 적용한 업스트림 소스 트리(src/hud.h)를 PC용으로 컴파일한다. 업스트림 tests/test_hud_issue46.py 의 가짜 클러스터
+하네스를 그대로 가져와(DSI 스트림만 흉내) AddPolygon/SetText 를 기록하고 다음을 확인한다.
+
+  1. ADAS 아이템: 캔버스 4줄 + 제한속도 + 카메라 + 구간단속을 켜도 잘리는 폴리곤이 없다(예전 200..254 한도),
+     190..199(split/구분선 예약)와 255 이상을 쓰지 않고, 한 그림 안에서 아이템 번호가 겹치지 않는다.
+  2. hud_glyph_lite: 같은 그림의 폴리곤 수가 줄어든다.
+  3. 다시 그리기: 길안내가 그대로여도 ADAS 값(제한속도)이 바뀌면 그림을 다시 그리고, 안 바뀌면 다시 그리지 않는다.
+  4. hud_oem_dist_off: 캔버스 거리가 켜져 있으면 BMW 고정 거리 글자를 빈 글자로 보낸다.
+  5. hud_adas_cam_follow / hud_adas_cam_bar: 카메라 아이콘이 hud_box_nudge 만큼 움직이고 막대가 하나 더 그려진다.
+  6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
+
+사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
+        (로컬: /home/claude/deps/hudbuild.sh 가 /tmp/hudw/... 에 만든다. CI: build-hud-release.yml 의 $ROOT)
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def harness(root: Path) -> str:
+    src = (root / 'tests' / 'test_hud_issue46.py').read_text(encoding='utf-8')
+    h = re.search(r"HARNESS = r'''(.*?)'''", src, re.S).group(1)
+    # AddPolygon / SetText 기록(payload 는 send() 요청의 36바이트 헤더 뒤: [핸들 be16][아이템 be16][종류][점 수][x,y be16]...)
+    h = h.replace("  if (fkt == kAddPolygon) t_adds++;",
+                  "  if (fkt == kAddPolygon) { t_adds++; unsigned idx = p[38] << 8 | p[39], k = p[41];\n"
+                  "    int miny = 9999, maxy = -9999, minx = 9999, maxx = -9999;\n"
+                  "    for (unsigned i = 0; i < k && 42 + 4 * i + 3 < n; i++) { int x = (short)(p[42 + 4 * i] << 8 | p[43 + 4 * i]), y = (short)(p[44 + 4 * i] << 8 | p[45 + 4 * i]);\n"
+                  "      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }\n"
+                  "    printf(\"POLY %u %d %d %d %d\\n\", idx, minx, miny, maxx, maxy); }")
+    h = h.replace("  if (fkt == 0x210) g_texts++;",
+                  "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }")
+    # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
+    h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
+                  '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
+                  '    else if (!strcmp(cmd, "sw")) { char nm[64] = "", v[64] = "", path[200]; sscanf(line, "%*s %63s %63[^\\n]", nm, v);\n'
+                  '      snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\\n", v); fclose(f); } }\n'
+                  '    else if (!strcmp(cmd, "pacing")) g_pacing = a;')
+    h = h.replace('      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;',
+                  '      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;\n'
+                  '      strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km"); strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1;\n'
+                  '      printf("BEGIN\\n");')
+    return h
+
+
+class Rig:
+    def __init__(self, root: Path):
+        self.tmp = tempfile.TemporaryDirectory(prefix='hud-target-')
+        self.dir = Path(self.tmp.name)
+        (self.dir / 'h.cpp').write_text(harness(root), encoding='utf-8')
+        self.exe = self.dir / 'h'
+        subprocess.run(['clang++', '-std=c++11', '-w', '-DHUD_FAKE_CLOCK', '-DHUD_SWITCHES="%s/sw/"' % self.dir,
+                        '-DHUD_PPS="%s/rg"' % self.dir, '-I', str(root), '-I', str(root / 'src'), '-o', str(self.exe),
+                        str(self.dir / 'h.cpp')], check=True)
+
+    def switches(self, sw: dict):
+        d = self.dir / 'sw'
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir()
+        for k, v in sw.items():
+            (d / k).write_text(v + '\n')
+        subprocess.run([sys.executable, '-I', str(REPO / 'tools' / 'adas' / 'build_camera_db.py'), '--demo',
+                        '--out', str(d / 'cameras.bin')], check=True, capture_output=True)
+
+    def run(self, *cmds):
+        r = subprocess.run([str(self.exe)], input='\n'.join(cmds) + '\n', capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            raise SystemExit('harness failed: ' + r.stderr)
+        return r.stdout.splitlines()
+
+
+def rounds(out):
+    """round 별 (polys[(idx,minx,miny,maxx,maxy)], texts[(handle,len)])"""
+    res, cur = [], None
+    for l in out:
+        if l == 'BEGIN':
+            cur = {'polys': [], 'texts': []}
+            res.append(cur)
+        elif cur is not None and l.startswith('POLY '):
+            cur['polys'].append(tuple(int(x) for x in l.split()[1:]))
+        elif cur is not None and l.startswith('TEXT '):
+            cur['texts'].append(tuple(int(x) for x in l.split()[1:]))
+    return res
+
+
+BASE = {
+    'hud_canvas': '1', 'hud_canvas_dist': '110 104 15', 'hud_canvas_eta': '6 6 14', 'hud_canvas_rem': '6 24 14',
+    'hud_canvas_next': '6 106 14',
+    'hud_adas': '1', 'hud_adas_gps': '3756650 12697800 0 90', 'hud_adas_sli': '60 0', 'hud_adas_section': '1 88 1200 80',
+    'hud_adas_limit': '172 110 34', 'hud_adas_cam': '94 132 14', 'hud_adas_sec': '158 72 13',
+}
+ROUND = ['mode 0', 'reread', 'round 2 1 0 0']        # type 2(우회전), index 1, 차선 0
+FAIL = []
+
+
+def check(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (('  — ' + detail) if detail else ''))
+    if not ok:
+        FAIL.append(name)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    root = Path(sys.argv[1])
+    rig = Rig(root)
+
+    # 1. 아이템 배정(목표 배치 = hud_glyph_lite 켬)
+    LITE = dict(BASE, hud_glyph_lite='1')
+    rig.switches(LITE)
+    r = rounds(rig.run(*ROUND))[0]
+    idx = [p[0] for p in r['polys']]
+    check('아이템 255 미만', all(i < 255 for i in idx), str(max(idx)))
+    check('아이템 번호 중복 없음', len(idx) == len(set(idx)), f'{len(idx)}개')
+    check('190..199 안 씀(구분선 없음)', not any(190 <= i < 200 for i in idx))
+    full = len(r['polys'])
+    no_adas = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({k: v for k, v in LITE.items() if k != 'hud_adas'}) is None else 0
+    adas_only = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({k: v for k, v in LITE.items() if k != 'hud_canvas'}) is None else 0
+    arrow = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({'hud_glyph_lite': '1'}) is None else 0
+    check('ADAS 폴리곤이 잘리지 않음(예전 한도 55 를 넘는 양도 모두 그림)', full - no_adas == adas_only - arrow and full - no_adas > 55,
+          f'캔버스와 함께 {full - no_adas}개 = ADAS만 {adas_only - arrow}개')
+
+    # 2. glyph lite: 끄면 같은 배치가 아이템 상한(254)에 걸린다
+    rig.switches(BASE)
+    heavy = rounds(rig.run(*ROUND))[0]['polys']
+    check('hud_glyph_lite 로 폴리곤 감소', full < len(heavy) * 0.8, f'{len(heavy)}(상한 {max(q[0] for q in heavy)}) → {full}')
+
+    # 3. 다시 그리기
+    rig.switches(BASE)
+    out = rig.run('mode 0', 'reread', 'round 2 1 0 0', 'idle 3000', 'round 2 1 0 0', 'idle 3000')
+    (rig.dir / 'sw' / 'hud_adas_sli').write_text('80 0\n')
+    out += rig.run('mode 0', 'reread', 'round 2 1 0 0', 'idle 3000', 'round 2 1 0 0', 'idle 3000', 'round 2 1 0 0')
+    rs = rounds(out)
+    check('ADAS 같으면 다시 안 그림', len(rs[1]['polys']) == 0, str(len(rs[1]['polys'])))
+    rig.switches(BASE)
+    rs = rounds(rig.run('mode 0', 'reread', 'round 2 1 0 0', 'idle 3000', 'round 2 1 0 0', 'idle 3000',
+                        'sw hud_adas_sli 80 0', 'round 2 1 0 0'))
+    check('ADAS 제한속도가 바뀌면 다시 그림', len(rs) == 3 and len(rs[1]['polys']) == 0 and len(rs[2]['polys']) > 0,
+          str([len(x['polys']) for x in rs]))
+
+    # 4. OEM 거리 숨김
+    def dist_texts(sw):
+        rig.switches(sw)
+        out = rig.run(*ROUND)
+        hd = int([l for l in out if l.startswith('HDIST')][0].split()[1])
+        return [t for t in rounds(out)[0]['texts'] if t[0] == hd]
+    on = dist_texts(dict(BASE, hud_oem_dist_off='1'))
+    off = dist_texts(BASE)
+    check('hud_oem_dist_off: 고정 거리 글자 빈 글자', bool(on) and bool(off) and max(t[1] for t in on) < max(t[1] for t in off),
+          f'on {on} / off {off}')
+
+    # 5. 카메라 따라가기 + 막대
+    def cam_polys(sw):
+        rig.switches(sw)
+        return rounds(rig.run(*ROUND))[0]['polys']
+    base_c = [q for q in cam_polys(dict(BASE, hud_box_nudge='0 0')) if (q[1], q[2], q[3], q[4]) == (94, 132, 104, 140)]
+    fol = [q for q in cam_polys(dict(BASE, hud_box_nudge='14 -10', hud_adas_cam_follow='1')) if (q[1], q[2], q[3], q[4]) == (108, 122, 118, 130)]
+    check('카메라 아이콘이 화살표 오프셋만큼 이동', len(base_c) == 1 and len(fol) == 1)
+    nb = len(cam_polys(LITE))
+    wb = len(cam_polys(dict(LITE, hud_adas_cam_bar='44 1000')))
+    check('카메라 막대 1개 추가', wb == nb + 1, f'{nb} → {wb}')
+
+    # 6. 차선 자유 배치: 차선 4개가 있는 그림의 화살표 높이(차선 줄 위쪽 폴리곤의 y 범위)
+    def arrow_h(sw):
+        rig.switches(sw)
+        r = rounds(rig.run('mode 0', 'reread', 'round 2 1 4 1'))[0]['polys']
+        ys = [q for q in r if q[0] < 100]                   # 화살표+차선(캔버스 없음)
+        return min(q[2] for q in ys), max(q[4] for q in ys)
+    geom = {'hud_lanes_geom': '17 42 140 206 22'}
+    a0 = arrow_h(dict(geom))
+    a1 = arrow_h(dict(geom, hud_lanes_free='1'))
+    check('hud_lanes_free: 차선이 있어도 화살표가 줄지 않음', (a1[1] - a1[0]) > (a0[1] - a0[0]), f'y 범위 {a0} → {a1}')
+
+    print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
+    sys.exit(1 if FAIL else 0)
+
+
+if __name__ == '__main__':
+    main()

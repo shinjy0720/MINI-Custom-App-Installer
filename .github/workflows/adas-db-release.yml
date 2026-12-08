@@ -32,6 +32,10 @@ permissions:
 jobs:
   build-db:
     runs-on: ubuntu-latest
+    env:
+      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
+      IN_CELL_OR_DEFAULT: ${{ github.event.inputs.cell || '0.02' }}
+      IN_CSV_URL: ${{ github.event.inputs.csv_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work
-          URL="${{ github.event.inputs.csv_url }}"
+          URL="${IN_CSV_URL}"
           if [ -n "$URL" ]; then
             echo "CSV 다운로드: $URL"
             curl -fsSL "$URL" -o work/cameras.csv
@@ -57,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/adas/build_camera_db.py --csv work/cameras.csv --out work/cameras.bin --cell "${{ github.event.inputs.cell || '0.02' }}"
+          python3 tools/adas/build_camera_db.py --csv work/cameras.csv --out work/cameras.bin --cell "${IN_CELL_OR_DEFAULT}"
           python3 - <<'PY'
           import struct
           b=open("work/cameras.bin","rb").read()

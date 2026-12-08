@@ -6,9 +6,10 @@ MINI용 HUD 차선 겹침 회피 (hud_canvas → hud_divider 다음에 적용).
 차선 안내가 떠 있는 동안(그 틱에 g.nl>0), 차선 스트립과 세로로 겹치는 캔버스 요소(거리/ETA/남은거리/다음거리/구분선)를
 잠시 숨기고, 차선이 사라지면 자동으로 되살린다. 매 틱 다시 그리므로 전환이 자연스럽다.
 
-스위치: hud_lanes_yield "1" (켜면 동작). 없음=끔. 판정은 Y 밴드 교차(차선은 보통 가로 전체를 쓰므로 x 무시).
-차선 스트립은 박스 좌표(hud_lanes_geom), 캔버스는 평면 좌표 → 차선 top/bottom 을 wideOne 과 같은 식(18+(y-20)*5/4)으로
-평면 Y 로 바꿔 비교. 6WB 평면에서만 동작.
+스위치: hud_lanes_yield "1" (켜면 동작). 없음=끔. 판정은 차선 스트립과 요소의 사각형 교차(x·y 모두).
+예전에는 Y 밴드만 봤는데, 차선을 오른쪽 위로 옮기면(hud_lanes_free) 같은 높이의 왼쪽 ETA 까지 숨겨져서 x 도 본다.
+차선 스트립은 박스 좌표(hud_lanes_geom), 캔버스는 평면 좌표 → wideOne 과 같은 식(x-4, 18+(y-20)*5/4)에 hud_box_nudge 를 더해
+평면으로 바꿔 비교. 요소 너비는 글자 크기×3(약 6글자)으로 어림. 6WB 평면에서만 동작.
 
 사용법: python3 hud_lanes_yield.py <src_dir>
 """
@@ -34,12 +35,14 @@ int planeYbox(int by) {
   int y = 18 + (((by) - 20) * 5 >> 2);
   return y < 0 ? 0 : y > kWideH ? kWideH : y;
 }
-// 이번 틱에 차선이 떠 있고(hud_lanes_yield 켜짐·6WB), [y, y+h] 평면 밴드가 차선 스트립 평면 밴드와 겹치면 true → 그 요소는 숨긴다.
-bool laneHidesY(s16 y, s16 h) {
+// 이번 틱에 차선이 떠 있고(hud_lanes_yield 켜짐·6WB), 평면 사각형 [x, x+w]×[y, y+h] 가 차선 스트립(평면, hud_box_nudge 포함)과
+// 겹치면 true → 그 요소는 숨긴다.
+bool laneHides(s16 x, s16 w, s16 y, s16 h) {
   if (!g_lanesYield || g_laneN == 0 || !g_6wb)
     return false;
-  int lt = planeYbox(laneGeom().top), lb = planeYbox(laneGeom().bottom);
-  return (int)y < lb && (int)(y + h) > lt;
+  int lt = planeYbox(laneGeom().top) + g_boxDy, lb = planeYbox(laneGeom().bottom) + g_boxDy;
+  int ll = laneGeom().left - 4 + g_boxDx, lr = laneGeom().right - 4 + g_boxDx;
+  return (int)y < lb && (int)(y + h) > lt && (int)x < lr && (int)(x + w) > ll;
 }
 void drawCanvas(u16 buf, const Guide &g) {"""
 
@@ -49,20 +52,20 @@ SETN_NEW = "  g_laneN = (u32)g.nl;  // MINI: 차선 겹침 회피용(hud_lanes_y
 
 # 캔버스 4요소 게이팅
 DIST_OLD = "  if (g_cDist[2] > 0) {"
-DIST_NEW = "  if (g_cDist[2] > 0 && !laneHidesY(g_cDist[1], g_cDist[2])) {"
+DIST_NEW = "  if (g_cDist[2] > 0 && !laneHides(g_cDist[0], (s16)(g_cDist[2] * 3), g_cDist[1], g_cDist[2])) {"
 ETA_OLD = "  if (g_cEta[2] > 0 && g.etaS[0]) {"
-ETA_NEW = "  if (g_cEta[2] > 0 && g.etaS[0] && !laneHidesY(g_cEta[1], g_cEta[2])) {"
+ETA_NEW = "  if (g_cEta[2] > 0 && g.etaS[0] && !laneHides(g_cEta[0], (s16)(g_cEta[2] * 3), g_cEta[1], g_cEta[2])) {"
 REM_OLD = "  if (g_cRem[2] > 0 && g.remS[0]) {"
-REM_NEW = "  if (g_cRem[2] > 0 && g.remS[0] && !laneHidesY(g_cRem[1], g_cRem[2])) {"
+REM_NEW = "  if (g_cRem[2] > 0 && g.remS[0] && !laneHides(g_cRem[0], (s16)(g_cRem[2] * 3), g_cRem[1], g_cRem[2])) {"
 NEXT_OLD = "  if (g_cNext[2] > 0 && g.hasNext) {"
-NEXT_NEW = "  if (g_cNext[2] > 0 && g.hasNext && !laneHidesY(g_cNext[1], g_cNext[2])) {"
+NEXT_NEW = "  if (g_cNext[2] > 0 && g.hasNext && !laneHides(g_cNext[0], (s16)(g_cNext[2] * 4), g_cNext[1], g_cNext[2])) {"
 
 # 구분선 게이팅(두께 가드 뒤)
 DIV_OLD = """  if (th <= 0 || x1 <= x0 || x1 > 1000 || y > 1000)
     return;"""
 DIV_NEW = """  if (th <= 0 || x1 <= x0 || x1 > 1000 || y > 1000)
     return;
-  if (laneHidesY(y, th))  // MINI: 차선 겹침 회피(hud_lanes_yield)
+  if (laneHides((s16)x0, (s16)(x1 - x0), y, th))  // MINI: 차선 겹침 회피(hud_lanes_yield)
     return;"""
 
 # 스위치 읽기(g_canvas 읽는 두 곳 뒤에 모두)

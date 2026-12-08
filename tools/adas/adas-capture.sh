@@ -27,7 +27,7 @@ list_candidates() {
   done
   # shmem: 이름 매칭
   if [ -d "$SHM" ]; then
-    ls -1 "$SHM" 2>/dev/null | grep -iE "$PAT" | sed "s|^|$SHM/|"
+    for f in "$SHM"/*; do [ -e "$f" ] && printf "%s\n" "$f"; done | grep -iE "/[^/]*($PAT)[^/]*$"
   fi
 }
 
