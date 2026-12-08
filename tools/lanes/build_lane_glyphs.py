@@ -63,8 +63,8 @@ def _stroke(center, width, headlen=14, headw=20):
 BX = CELL_W / 2
 BASE_Y = CELL_H - 5
 BR_Y = 30            # 분기점 높이(여기서 좌/우/직진이 갈라짐)
-LW = 9               # 획 굵기
-HL, HW = 12, 17      # 화살촉 길이/폭
+LW = 6               # 획 굵기(가늘게 — T맵 스타일)
+HL, HW = 12, 15      # 화살촉 길이/폭(축보다 넓은 깔끔한 삼각형)
 
 
 def _shaft():
@@ -89,16 +89,16 @@ def _arm(code):
         return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
     if code == "L":                     # 좌회전: 수직 상승 후 좌상으로 곡선
         c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (10, 12))
-        return _stroke(c, LW, 11, 16)
+        return _stroke(c, LW, HL, HW)
     if code == "R":
         c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (CELL_W - 10, 12))
-        return _stroke(c, LW, 11, 16)
+        return _stroke(c, LW, HL, HW)
     if code == "l":                     # 완만좌: 더 완만한 곡선
         c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX - 6, 22), (12, 10))
-        return _stroke(c, LW, 11, 16)
+        return _stroke(c, LW, HL, HW)
     if code == "r":
         c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX + 6, 22), (CELL_W - 12, 10))
-        return _stroke(c, LW, 11, 16)
+        return _stroke(c, LW, HL, HW)
     return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
 
 
@@ -111,7 +111,7 @@ def _uturn(left=True):
     pts = [(up_x, BASE_Y), (up_x, cy)]
     pts += _arc(BX, cy, r, 0, -180, 20) if left else _arc(BX, cy, r, 180, 360, 20)
     pts.append((dn_x, BASE_Y - 8))
-    return _stroke(pts, 8, 11, 16)
+    return _stroke(pts, LW, HL, HW)
 
 
 def _arc(cx, cy, r, a0, a1, step):
