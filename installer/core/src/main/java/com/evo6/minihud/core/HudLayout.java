@@ -29,6 +29,11 @@ public final class HudLayout {
     // hud_lanes_geom — 차선 스트립 위치/크기 {top, bottom, left, right, maxW} (그림 박스 좌표)
     public final int[] lane = {72, 119, 70, 170, 36};
 
+    // ADAS 요소별 위치 {x, y, size}(평면 좌표). 렌더러 hud_adas_limit/cam/sec. 드래그로 각각 배치.
+    public final int[] adasLimit = {150, 20, 42};   // 제한속도 표지(원형 테)
+    public final int[] adasCam   = {150, 82, 21};   // 전방 카메라 아이콘+거리
+    public final int[] adasSec   = {150, 113, 21};  // 구간단속 평균/제한+남은거리
+
     public HudLayout() {}
 
     public HudLayout copy() {
@@ -43,6 +48,9 @@ public final class HudLayout {
         System.arraycopy(next, 0, m.next, 0, 3);
         System.arraycopy(lane, 0, m.lane, 0, 5);
         System.arraycopy(divider, 0, m.divider, 0, 4);
+        System.arraycopy(adasLimit, 0, m.adasLimit, 0, 3);
+        System.arraycopy(adasCam, 0, m.adasCam, 0, 3);
+        System.arraycopy(adasSec, 0, m.adasSec, 0, 3);
         m.boxDx = boxDx;
         m.boxDy = boxDy;
         m.arrowScale = arrowScale;
@@ -64,5 +72,8 @@ public final class HudLayout {
         clampPlace(eta);
         clampPlace(rem);
         clampPlace(next);
+        clampPlace(adasLimit);
+        clampPlace(adasCam);
+        clampPlace(adasSec);
     }
 }

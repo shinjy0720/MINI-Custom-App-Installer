@@ -227,61 +227,70 @@ void drawAdas(u16 buf) {
   u32 cWarn = ncol >= 3 ? col[2] : cRing;  // 과속 시 테두리(차에서 빨강 인덱스 찾으면 지정)
 
   u16 item = 200;
-  s16 rO = (s16)(sz * 2 / 3);   // 평면(158)에 제한표지+카메라+구간이 다 들어오게 약간 작게
-  s16 cx = (s16)(ax + rO), cy = (s16)(ay + rO);
-  s16 y1 = (s16)(ay + 2 * rO);             // 아래 요소(카메라/구간) 배치 기준
   int over = (curSpeed > 0 && curLimit > 0 && curSpeed > curLimit);
 
-  // (A) 제한속도 표지 = 원형 테 + 숫자. 과속이면 "같은 표지"가 테 두껍게 + 경고색(제한+과속 통합 표기).
+  // 요소별 위치/크기: 미설정이면 hud_adas_at 기준 기본 스택. 설정 시 그 요소만 원하는 곳으로.
+  //   hud_adas_limit "x y [size]"  제한속도 표지
+  //   hud_adas_cam   "x y [size]"  전방 카메라
+  //   hud_adas_sec   "x y [size]"  구간단속
+  s16 rO0 = (s16)(sz * 2 / 3);
+  u32 pp[3];
+  s16 lx = ax, ly = ay, lsz = sz;
+  if (readNums("hud_adas_limit", pp, 3) >= 2) { lx = (s16)pp[0]; ly = (s16)pp[1]; if (pp[2] >= 16 && pp[2] <= 120) lsz = (s16)pp[2]; }
+  s16 camx = ax, camy = (s16)(ay + 2 * rO0 + 6), csz = (s16)(sz / 2);
+  if (readNums("hud_adas_cam", pp, 3) >= 2) { camx = (s16)pp[0]; camy = (s16)pp[1]; if (pp[2] >= 12 && pp[2] <= 120) csz = (s16)pp[2]; }
+  s16 secx = ax, secy = (s16)(ay + 2 * rO0 + sz / 2 + 16), ssz = (s16)(sz / 2);
+  if (readNums("hud_adas_sec", pp, 3) >= 2) { secx = (s16)pp[0]; secy = (s16)pp[1]; if (pp[2] >= 12 && pp[2] <= 120) ssz = (s16)pp[2]; }
+
+  // (A) 제한속도 표지(원형 테 + 숫자). 과속이면 같은 표지가 테 두껍게 + 경고색.
   if (curLimit > 0 || limitOff) {
+    s16 rO = (s16)(lsz * 2 / 3);
+    s16 cx = (s16)(lx + rO), cy = (s16)(ly + rO);
     s16 rI = (s16)(rO - (over ? 9 : 6));
     callHB(kSetFillColor, buf, over ? cWarn : cRing);
     adasRing(buf, item, cx, cy, rO, rI);
     if (curLimit > 0) {
       callHB(kSetFillColor, buf, cNum);
       char num[8]; adasNum(num, (u32)curLimit);
-      adasStr(buf, item, num, (s16)(cx - sz * 46 / 90), (s16)(cy - sz / 2), sz);
+      adasStr(buf, item, num, (s16)(cx - lsz * 46 / 90), (s16)(cy - lsz / 2), lsz);
     }
   }
   callHB(kSetFillColor, buf, cNum);        // 이후 카메라/구간은 숫자색으로 그림
 
   // (B) 전방 카메라 예고 — 아이콘 + 거리. mismatch 면 카메라 DB 제한도 작게 병기.
   if (h.found && h.type != 0) {
-    s16 cyB = (s16)(y1 + 6);
-    adasRect(buf, item, ax, cyB, (s16)(ax + 10), (s16)(cyB + 8));      // 카메라 아이콘(단색 사각)
+    adasRect(buf, item, camx, camy, (s16)(camx + 10), (s16)(camy + 8));   // 카메라 아이콘(단색 사각)
     char ds[12]; adasDistStr(ds, (u32)h.dist_m);
-    adasStr(buf, item, ds, (s16)(ax + 16), cyB, (s16)(sz / 2));
-    if (mismatch && h.limit > 0) {                                     // 교차검증 불일치: 카메라값 병기
+    adasStr(buf, item, ds, (s16)(camx + 16), camy, csz);
+    if (mismatch && h.limit > 0) {
       char cl[8]; adasNum(cl, (u32)h.limit);
-      adasStr(buf, item, cl, (s16)(ax + 16), (s16)(cyB + sz / 2 + 2), (s16)(sz * 2 / 5));
+      adasStr(buf, item, cl, (s16)(camx + 16), (s16)(camy + csz + 2), (s16)(csz * 4 / 5));
     }
   }
 
-  // (C) 구간단속(v3) — 평균속도 + 남은거리(외부 피드 제공). 마커 + 두 숫자.
+  // (C) 구간단속 — 마커 + 윗줄 평균/제한 + 아랫줄 남은거리.
   if (secActive) {
-    s16 sy = (s16)(y1 + sz / 2 + 16);
-    adasRect(buf, item, ax, sy, (s16)(ax + 14), (s16)(sy + 4));        // 구간 마커(가로 바 2개)
-    adasRect(buf, item, ax, (s16)(sy + 7), (s16)(ax + 14), (s16)(sy + 11));
-    // 윗줄: 평균속도 (제한 있으면 평균/제한)  ·  아랫줄: 남은거리
+    adasRect(buf, item, secx, secy, (s16)(secx + 14), (s16)(secy + 4));
+    adasRect(buf, item, secx, (s16)(secy + 7), (s16)(secx + 14), (s16)(secy + 11));
     if (secAvg > 0) {
-      s16 asz = (s16)(sz / 2), adv = (s16)(asz * 46 / 90);
+      s16 adv = (s16)(ssz * 46 / 90);
       char av[8]; adasNum(av, (u32)secAvg);
       int na = 0; while (av[na]) na++;
-      s16 x = (s16)(ax + 20);
-      adasStr(buf, item, av, x, sy, asz);                     // 평균속도
+      s16 x = (s16)(secx + 20);
+      adasStr(buf, item, av, x, secy, ssz);                  // 평균속도
       if (secLimit > 0) {
-        s16 sx = (s16)(x + na * adv + 4);                     // 사선 구분선(평균/제한)
+        s16 sx = (s16)(x + na * adv + 4);                    // 사선 구분선(평균/제한)
         Pt sl[4];
-        sl[0].x = (s16)(sx + asz / 3);     sl[0].y = sy;
-        sl[1].x = (s16)(sx + asz / 3 + 2); sl[1].y = sy;
-        sl[2].x = (s16)(sx - 2);           sl[2].y = (s16)(sy + asz);
-        sl[3].x = (s16)(sx - 4);           sl[3].y = (s16)(sy + asz);
+        sl[0].x = (s16)(sx + ssz / 3);     sl[0].y = secy;
+        sl[1].x = (s16)(sx + ssz / 3 + 2); sl[1].y = secy;
+        sl[2].x = (s16)(sx - 2);           sl[2].y = (s16)(secy + ssz);
+        sl[3].x = (s16)(sx - 4);           sl[3].y = (s16)(secy + ssz);
         if (item < 255) sendFill(buf, item++, sl, 4);
         char lm[8]; adasNum(lm, (u32)secLimit);
-        adasStr(buf, item, lm, (s16)(sx + asz / 3 + 7), sy, asz);   // 제한속도
+        adasStr(buf, item, lm, (s16)(sx + ssz / 3 + 7), secy, ssz);   // 제한속도
       }
     }
-    if (secRemain > 0) { char rm[12]; adasDistStr(rm, secRemain); adasStr(buf, item, rm, (s16)(ax + 20), (s16)(sy + sz / 2 + 2), (s16)(sz * 2 / 5)); }
+    if (secRemain > 0) { char rm[12]; adasDistStr(rm, secRemain); adasStr(buf, item, rm, (s16)(secx + 20), (s16)(secy + ssz + 2), (s16)(ssz * 4 / 5)); }
   }
 }
 """

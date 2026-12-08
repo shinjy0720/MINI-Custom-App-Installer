@@ -41,6 +41,9 @@ public final class HudLayoutEngine {
         if (m.adas) {
             put("hud_adas", "1");
             if (!exists("hud_adas_gps")) put("hud_adas_gps", "3756650 12697800 0 60");  // 데모(서울 북향) — 890m 제한60 표지
+            place("hud_adas_limit", m.adasLimit);   // 요소별 위치(드래그)
+            place("hud_adas_cam", m.adasCam);
+            place("hud_adas_sec", m.adasSec);
         } else {
             rm("hud_adas");
         }
@@ -65,6 +68,9 @@ public final class HudLayoutEngine {
         m.zoned = exists("hud_zoned");
         m.lanesYield = exists("hud_lanes_yield");
         m.adas = exists("hud_adas");
+        readPlace("hud_adas_limit", m.adasLimit);
+        readPlace("hud_adas_cam", m.adasCam);
+        readPlace("hud_adas_sec", m.adasSec);
         readPlace("hud_canvas_dist", m.dist);
         readPlace("hud_canvas_eta", m.eta);
         readPlace("hud_canvas_rem", m.rem);

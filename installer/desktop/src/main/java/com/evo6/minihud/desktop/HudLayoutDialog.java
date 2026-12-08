@@ -20,9 +20,11 @@ public final class HudLayoutDialog extends JDialog {
     private static final int AW = HudLayout.PLANE_W, AH = HudLayout.PLANE_H;
     private static final int ARROW_X = 30, ARROW_Y = 52;
 
-    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, DIV = 6, DIVR = 7, NDRAG = 8;
-    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선", "구분선", "구분선 끝"};
-    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", "", "", ""};
+    private static final int DIST = 0, ETA = 1, REM = 2, NEXT = 3, ARROW = 4, LANE = 5, DIV = 6, DIVR = 7,
+            LIMIT = 8, CAM = 9, SEC = 10, NDRAG = 11;
+    private static final String[] NAMES = {"거리", "도착시간", "남은거리", "다음턴", "화살표(오프셋)", "차선", "구분선", "구분선 끝",
+            "제한속도", "카메라", "구간단속"};
+    private static final String[] SAMPLE = {"165m", "16:32", "4.3km", "← 1.4km", "▲", "", "", "", "60", "320m", "구간"};
 
     private final transient ShellExec hu;
     private final transient Consumer<String> logf;
@@ -103,6 +105,9 @@ public final class HudLayoutDialog extends JDialog {
         if (idx == ETA) return model.eta;
         if (idx == REM) return model.rem;
         if (idx == NEXT) return model.next;
+        if (idx == LIMIT) return model.adasLimit;
+        if (idx == CAM) return model.adasCam;
+        if (idx == SEC) return model.adasSec;
         return null;  // 화살표/차선은 특수
     }
 
