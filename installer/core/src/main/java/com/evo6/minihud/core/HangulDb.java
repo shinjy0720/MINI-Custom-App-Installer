@@ -11,27 +11,26 @@ import java.util.List;
  * 폰이 인터넷에 있을 때 받고, 차에 연결됐을 때 적용.
  */
 public final class HangulDb {
-    public static final String TAG = "musthav";
     public static final String FILE = "hangul.bin";
 
     private HangulDb() {}
 
-    /** musthav 릴리스에서 hangul.bin 바이트를 받아 반환(sha256 검증). 인터넷 필요. */
-    public static byte[] fetchLatest(Ota.Log log) throws IOException {
-        List<Ota.Release> rels = Ota.listReleases(log);
-        for (Ota.Release r : rels) {
-            if (TAG.equals(r.tag)) {
-                Ota.Asset a = r.asset(FILE);
-                if (a == null) throw new IOException("musthav 릴리스에 " + FILE + " 이 없습니다.");
-                return Ota.downloadVerified(r, a, log);
-            }
-        }
-        throw new IOException("musthav(한글 표) 릴리스를 찾을 수 없습니다 — 'musthav 한글 표' 워크플로를 먼저 실행하세요.");
+    /** musthav(또는 선택한 태그) 릴리스 목록. 앱 스피너 채우기용. 인터넷 필요. */
+    public static List<Ota.Release> listReleases(Ota.Log log) throws IOException {
+        return Ota.listReleases(Ota.Source.HANGUL, log);
     }
 
-    /** 받아서 바로 헤드유닛에 적용(인터넷 + 차 연결 모두 필요). */
-    public static void update(ShellExec hu, Ota.Log log) throws IOException {
-        byte[] db = fetchLatest(log);
+    /** 고른 릴리스에서 hangul.bin 바이트를 받아 반환(sha256 검증). */
+    public static byte[] fetch(Ota.Release r, Ota.Log log) throws IOException {
+        Ota.Asset a = r.asset(FILE);
+        if (a == null) throw new IOException(r.tag + " 릴리스에 " + FILE + " 이 없습니다.");
+        return Ota.downloadVerified(r, a, log);
+    }
+
+    /** 고른 릴리스(없으면 최신 musthav)를 받아 바로 헤드유닛에 적용(인터넷 + 차 연결 모두 필요). */
+    public static void update(ShellExec hu, List<Ota.Release> cache, int idx, Ota.Log log) throws IOException {
+        Ota.Release r = Ota.pickOrLatest(cache, idx, Ota.Source.HANGUL, log);
+        byte[] db = fetch(r, log);
         new HudLayoutEngine(hu, log::line).pushHangulDb(db);
     }
 }

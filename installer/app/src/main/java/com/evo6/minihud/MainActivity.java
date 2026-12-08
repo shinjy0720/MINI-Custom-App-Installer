@@ -116,6 +116,10 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> aahudReleases = new ArrayList<>();
     private volatile List<Ota.Release> nhReleases = new ArrayList<>();
 
+    // --- 한글 도로명 표(musthav) ---
+    private Spinner hangulReleaseSpinner;
+    private volatile List<Ota.Release> hangulReleases = new ArrayList<>();
+
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private Spinner gaugeReleaseSpinner;
     private RadioGroup gaugeSourceGroup;
@@ -409,7 +413,11 @@ public class MainActivity extends Activity {
         LinearLayout cHangul = card();
         cHangul.addView(sectionLabel("한글 도로명 표 (hud_street)"));
         cHangul.addView(sub("도로명을 HUD 에 한글로 그립니다(순정 폰트엔 없는 글자도 우리 폴리곤으로). 표(hangul.bin)는 musthav 릴리스에서 받아 헤드유닛에 올립니다. 표에 없는 음절은 '?' 로 표시됩니다 — 그 글자를 알려주시면 다음 표에 추가합니다."));
-        cHangul.addView(button("한글 표 업데이트", CARD2, v -> onHangulDbUpdate()));
+        hangulReleaseSpinner = new Spinner(this);
+        setReleaseNames(hangulReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
+        cHangul.addView(hangulReleaseSpinner);
+        cHangul.addView(button("릴리스 불러오기", CARD2, v -> onHangulLoadReleases()));
+        cHangul.addView(button("선택한 한글 표 업데이트", CARD2, v -> onHangulDbUpdate()));
         hudPane.addView(cHangul);
 
         // --- 헤드유닛 정리 (강제 제거) ---
@@ -2244,11 +2252,25 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void onHangulLoadReleases() {
+        if (busy) return;
+        bg("한글 표 릴리스", () -> {
+            log("· 한글 표 릴리스 (musthav)");
+            List<Ota.Release> rs = com.evo6.minihud.core.HangulDb.listReleases(this::log);
+            this.hangulReleases = rs;
+            final String[] names = new String[Math.max(1, rs.size())];
+            if (rs.isEmpty()) names[0] = "(릴리스 없음 — 'musthav 한글 표' 워크플로를 먼저 실행)";
+            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
+            runOnUiThread(() -> setReleaseNames(hangulReleaseSpinner, names));
+        });
+    }
+
     private void onHangulDbUpdate() {
         if (!adasReady()) return;
-        log("· 한글 도로명 표: 최신본 받는 중… (인터넷 필요)");
+        log("· 한글 도로명 표: 받는 중… (인터넷 필요)");
+        final int idx = hangulReleaseSpinner != null ? hangulReleaseSpinner.getSelectedItemPosition() : -1;
         new Thread(() -> {
-            try { com.evo6.minihud.core.HangulDb.update(hu, this::log); }
+            try { com.evo6.minihud.core.HangulDb.update(hu, hangulReleases, idx, this::log); }
             catch (Exception ex) { log("· 한글 표 업데이트 실패: " + ex.getMessage()); }
         }).start();
     }
