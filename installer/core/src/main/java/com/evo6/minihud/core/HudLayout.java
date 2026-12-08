@@ -15,10 +15,11 @@ public final class HudLayout {
     public boolean adas;     // hud_adas — 과속카메라/제한속도 오버레이(cameras.bin + hud_adas_gps 필요)
 
     // {x, y, size} — 기본 레이아웃(안 겹치게): 거리 상단, ETA/남은거리 우상단, 다음턴 하단
-    public final int[] dist = {70, 4, 36};    // 현재 거리 "165m"
-    public final int[] eta  = {150, 6, 24};   // 도착시간 "🕐 16:32"
-    public final int[] rem  = {150, 34, 22};  // 남은거리 "⚑ 4.3km"
-    public final int[] next = {14, 138, 22};  // 다음턴 "← 1.4km"
+    // 실차 구역분리 배열 기준: 현재거리=현재 턴(위) 옆, 다음거리=다음 턴(아래) 옆, 도착/남은=오른쪽
+    public final int[] dist = {40, 8, 26};    // 현재 거리 "12m" (현재 턴 블록 옆)
+    public final int[] eta  = {150, 10, 22};  // 도착시간 "16:32" (오른쪽 위)
+    public final int[] rem  = {150, 34, 22};  // 남은거리 "4.3km" (오른쪽, 도착 아래)
+    public final int[] next = {40, 78, 24};   // 다음 거리 "1.1km" (다음 턴 블록 옆)
 
     public int boxDx, boxDy;  // hud_box_nudge — 화살표+차로 박스 미세 이동(px, 음수 가능)
     public int arrowScale = 100;  // hud_arrow_scale — 화살표 크기 퍼센트(30~300)

@@ -77,7 +77,7 @@ plane.style.width=(PW*SC)+'px'; plane.style.height=(PH*SC)+'px';
 const M={
   canvas:1, lanesYield:0, adas:1, arrowScale:100, boxDx:0, boxDy:0,
   zoned:0, streetRoadOnly:0, etaOff:0, streetMax:0,   // OEM 텍스트: 위치 고정, 내용만 변경
-  dist:[70,4,36], eta:[150,6,24], rem:[150,34,22], next:[14,138,22],
+  dist:[40,8,26], eta:[150,10,22], rem:[150,34,22], next:[40,78,24],
   divider:[10,92,212,2],
   lane:[72,119,70,170,36],                 // top,bottom,left,right,maxW
   adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
@@ -108,14 +108,13 @@ function render(){
   // 도로명·거리·도착·남은거리·턴화살표 모두 OEM 클러스터 텍스트 → 위치 고정(드래그 불가).
   const Y='#F2D34C', G='#7ED957', Lb='#d9d4a6';  // 숫자/글자 노랑, 턴화살표 초록, 라벨
   const lock='<span style="color:#6a6f76;font-size:8px;align-self:flex-start;margin-top:2px">🔒</span>';
-  const turn=(ar,dist,rd)=>'<div style="display:flex;flex-direction:column;line-height:1.1">'
-    +'<div style="display:flex;align-items:center;gap:4px"><span style="color:'+G+';font-size:15px;font-weight:700">'+ar+'</span>'
-    +'<span style="color:'+Y+';font-size:14px;font-weight:700">'+dist+'</span></div>'
-    +'<span style="color:'+Y+';font-size:11px">'+rd+'</span></div>';
-  // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 도로명. 도착시간·남은거리·거리는 캔버스(이미지)라 여기 아님.
+  const turn=(ar,rd)=>'<div style="display:flex;align-items:center;gap:5px">'
+    +'<span style="color:'+G+';font-size:16px;font-weight:700">'+ar+'</span>'
+    +'<span style="color:'+Y+';font-size:12px;font-weight:600">'+rd+'</span></div>';
+  // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 화살표+도로명. 거리·도착·남은거리는 캔버스(이미지)라 여기 아님.
   const FIX=[
-    {pos:[4,6,120,30],  html:lock+turn('↱','12m','교차로')},      // 현재 턴
-    {pos:[4,74,120,30], html:lock+turn('↰','1.1km','교차로')},    // 다음 턴
+    {pos:[4,8,96,24], html:lock+turn('↱','교차로')},      // 현재 턴
+    {pos:[4,76,96,24], html:lock+turn('↰','교차로')},     // 다음 턴
   ];
   for(const f of FIX){
     const a=f.pos; const el=document.createElement('div'); el.className='fixed';
