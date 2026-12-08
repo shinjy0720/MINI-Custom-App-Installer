@@ -63,8 +63,8 @@ def _stroke(center, width, headlen=14, headw=20):
 BX = CELL_W / 2
 BASE_Y = CELL_H - 5
 BR_Y = 30            # 분기점 높이(여기서 좌/우/직진이 갈라짐)
-LW = 6               # 획 굵기(가늘게 — T맵 스타일)
-HL, HW = 12, 15      # 화살촉 길이/폭(축보다 넓은 깔끔한 삼각형)
+LW = 5               # 획 굵기(가늘게 — T맵 스타일)
+HL, HW = 10, 12      # 화살촉 길이/폭(작고 깔끔한 삼각형)
 
 
 def _shaft():
@@ -87,17 +87,17 @@ def _arm(code):
     # T맵 스타일: 직진은 수직, 좌/우회전은 올라가다 끝만 부드럽게 휘어 대각 화살촉.
     if code == "S":
         return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
-    if code == "L":                     # 좌회전: 수직 상승 후 좌상으로 곡선
-        c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (10, 12))
+    if code == "L":                     # 좌회전: 하단 수직, 상단에서 부드럽게 좌상(45°) 곡선
+        c = [(BX, BASE_Y - 2), (BX, 36)] + _bez((BX, 36), (BX, 22), (12, 14), n=12)
         return _stroke(c, LW, HL, HW)
     if code == "R":
-        c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (CELL_W - 10, 12))
+        c = [(BX, BASE_Y - 2), (BX, 36)] + _bez((BX, 36), (BX, 22), (CELL_W - 12, 14), n=12)
         return _stroke(c, LW, HL, HW)
-    if code == "l":                     # 완만좌: 더 완만한 곡선
-        c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX - 6, 22), (12, 10))
+    if code == "l":                     # 완만좌: 더 완만(진출각 완만)
+        c = [(BX, BASE_Y - 2), (BX, 40)] + _bez((BX, 40), (BX - 4, 26), (12, 16), n=12)
         return _stroke(c, LW, HL, HW)
     if code == "r":
-        c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX + 6, 22), (CELL_W - 12, 10))
+        c = [(BX, BASE_Y - 2), (BX, 40)] + _bez((BX, 40), (BX + 4, 26), (CELL_W - 12, 16), n=12)
         return _stroke(c, LW, HL, HW)
     return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
 
@@ -124,20 +124,45 @@ def _arc(cx, cy, r, a0, a1, step):
     return pts
 
 
+MID_Y = 40           # 조합일 때 좌/우 가지가 기둥에서 갈라지는 중단 높이
+
+
+def _straight():
+    return _stroke([(BX, BASE_Y - 2), (BX, 7)], LW, HL, HW)
+
+
+def _branch(code):
+    """조합용: 직진 기둥 '중단부'에서 좌/우로 뻗는 짧은 가지(화살촉 대각)."""
+    end_l = (9, MID_Y - 16)
+    end_r = (CELL_W - 9, MID_Y - 16)
+    if code in ("L", "l"):
+        c = [(BX, MID_Y)] + _bez((BX, MID_Y), (BX - 7, MID_Y - 8), end_l, n=10)
+    else:
+        c = [(BX, MID_Y)] + _bez((BX, MID_Y), (BX + 7, MID_Y - 8), end_r, n=10)
+    return _stroke(c, LW, HL, HW)
+
+
 def lane_cell(codes):
-    """한 차로의 허용 방향 조합 → 폴리곤 목록(공통 축 + 가지). 유턴은 독립 글리프."""
-    if codes == ["U"]:
-        return [_uturn(left=True)]
-    if codes == ["u"]:
-        return [_uturn(left=False)]
-    polys = [_shaft()]
-    for c in codes:
-        if c == "U":
-            polys.append(_uturn(left=True))
-        elif c == "u":
-            polys.append(_uturn(left=False))
+    """한 차로 조합 → 폴리곤. 직진이 있으면 기둥(직진)+중단 가지, 없으면 단독 곡선 화살표."""
+    s = "S" in codes
+    turns = [c for c in codes if c in ("L", "R", "l", "r")]
+    uts = [c for c in codes if c in ("U", "u")]
+    polys = []
+    if s:
+        polys.append(_straight())                 # 직진 기둥(머리 위)
+        for c in turns:
+            polys.append(_branch(c))              # 중단부 좌/우 가지
+    elif turns:
+        if len(turns) == 1 and not uts:
+            polys.append(_arm(turns[0]))          # 단독 좌/우회전: 전체 곡선
         else:
-            polys.append(_arm(c))
+            polys.append(_stroke([(BX, BASE_Y - 2), (BX, 28)], LW, 0, 1))  # 짧은 기둥
+            for c in turns:
+                polys.append(_branch(c))
+    for c in uts:
+        polys.append(_uturn(c == "U"))
+    if not polys:
+        polys = [_straight()]
     return polys
 
 
