@@ -100,15 +100,18 @@ def _arm(code):
     return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
 
 
-def _uturn(left=True):
-    """차로 유턴(독립 글리프): 한쪽 올라와 윗반원 돌아 반대쪽 내려가 화살촉 아래."""
-    r = 8
-    up_x = BX + r if left else BX - r
-    dn_x = BX - r if left else BX + r
-    cy = 22
-    pts = [(up_x, BASE_Y), (up_x, cy)]
-    pts += _arc(BX, cy, r, 0, -180, 20) if left else _arc(BX, cy, r, 180, 360, 20)
-    pts.append((dn_x, BASE_Y - 8))
+def _uturn(left=True, cx=None, cy=22, r=8, top=None):
+    """차로 유턴: 한쪽 올라와 윗반원 돌아 반대쪽 내려가 화살촉 아래.
+    cx: 반원 중심 x(없으면 셀 중앙). 조합일 때 옆으로 빼서 기둥과 안 겹치게."""
+    if cx is None:
+        cx = BX
+    if top is None:
+        top = BASE_Y
+    up_x = cx + r if left else cx - r
+    dn_x = cx - r if left else cx + r
+    pts = [(up_x, top), (up_x, cy)]
+    pts += _arc(cx, cy, r, 0, -180, 20) if left else _arc(cx, cy, r, 180, 360, 20)
+    pts.append((dn_x, top - 6))
     return _stroke(pts, LW, HL, HW)
 
 
@@ -155,8 +158,14 @@ def lane_cell(codes):
             polys.append(_stroke([(BX, BASE_Y - 2), (BX, 28)], LW, 0, 1))  # 짧은 기둥
             for c in turns:
                 polys.append(_branch(c))
+    combo = s or turns          # 다른 방향과 함께면 유턴을 작게·옆으로
     for c in uts:
-        polys.append(_uturn(c == "U"))
+        left = (c == "U")
+        if combo:
+            cx = BX - 11 if left else BX + 11     # 기둥 옆으로 빼기
+            polys.append(_uturn(left, cx=cx, cy=30, r=6, top=BASE_Y))
+        else:
+            polys.append(_uturn(left))            # 단독: 중앙 큰 유턴
     if not polys:
         polys = [_straight()]
     return polys
