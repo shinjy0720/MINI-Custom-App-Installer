@@ -247,14 +247,15 @@ def preview_svg(glyphs, path, cell=120, cols=6):
         cy = (i // cols) * cell + 10
         s = (cell - 30) / G
         g = glyphs[name]
+        col = "#F3F3F3"  # 클러스터 팔레트 인덱스 4(흰색) — 렌더러도 이 색으로 그림
         for c in g.get("fill", []):
             pts = " ".join(f"{cx + x * s:.1f},{cy + y * s:.1f}" for x, y in c)
-            out.append(f'<polygon points="{pts}" fill="#F2A22C"/>')
+            out.append(f'<polygon points="{pts}" fill="{col}"/>')
         if "evenodd" in g:
             d = []
             for c in g["evenodd"]:
                 d.append("M" + " L".join(f"{cx + x * s:.1f},{cy + y * s:.1f}" for x, y in c) + "Z")
-            out.append(f'<path d="{" ".join(d)}" fill="#F2A22C" fill-rule="evenodd"/>')
+            out.append(f'<path d="{" ".join(d)}" fill="{col}" fill-rule="evenodd"/>')
         out.append(f'<text x="{cx + (cell - 30) * s * 0 + (cell - 20) / 2}" y="{cy + cell - 20}" '
                    f'fill="#9aa0aa" font-family="sans-serif" font-size="12" text-anchor="middle">{LABEL.get(name, name)}</text>')
     out.append("</svg>")
