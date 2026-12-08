@@ -405,6 +405,13 @@ public class MainActivity extends Activity {
         cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
         hudPane.addView(cAdas);
 
+        // --- 한글 도로명 표 (hud_street) ---
+        LinearLayout cHangul = card();
+        cHangul.addView(sectionLabel("한글 도로명 표 (hud_street)"));
+        cHangul.addView(sub("도로명을 HUD 에 한글로 그립니다(순정 폰트엔 없는 글자도 우리 폴리곤으로). 표(hangul.bin)는 musthav 릴리스에서 받아 헤드유닛에 올립니다. 표에 없는 음절은 '?' 로 표시됩니다 — 그 글자를 알려주시면 다음 표에 추가합니다."));
+        cHangul.addView(button("한글 표 업데이트", CARD2, v -> onHangulDbUpdate()));
+        hudPane.addView(cHangul);
+
         // --- 헤드유닛 정리 (강제 제거) ---
         LinearLayout cPurge = card();
         cPurge.addView(sectionLabel("헤드유닛 정리 (강제 제거 · NBT EVO)"));
@@ -2234,6 +2241,15 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try { com.evo6.minihud.core.AdasDb.update(hu, this::log); }
             catch (Exception ex) { log("· 과속카메라 DB 업데이트 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onHangulDbUpdate() {
+        if (!adasReady()) return;
+        log("· 한글 도로명 표: 최신본 받는 중… (인터넷 필요)");
+        new Thread(() -> {
+            try { com.evo6.minihud.core.HangulDb.update(hu, this::log); }
+            catch (Exception ex) { log("· 한글 표 업데이트 실패: " + ex.getMessage()); }
         }).start();
     }
 

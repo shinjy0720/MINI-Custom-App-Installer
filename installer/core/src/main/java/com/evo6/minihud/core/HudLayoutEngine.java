@@ -137,6 +137,17 @@ public final class HudLayoutEngine extends HuEngine {
         say("과속카메라 DB 적용 완료 (" + db.length + " bytes)");
     }
 
+    public boolean hangulDbPresent() throws IOException { return exists("hangul.bin"); }
+
+    /** 한글 도로명 표(hangul.bin)를 스위치 폴더에 올린다(렌더러 hud_street 가 거기서 읽음). */
+    public void pushHangulDb(byte[] db) throws IOException {
+        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (db == null || db.length < 16 || db[0] != 'H' || db[1] != 'G' || db[2] != 'D' || db[3] != 'B')
+            throw new IOException("hangul.bin 이 비었거나 형식이 아닙니다(HGDB).");
+        putBytes("hangul.bin", db);
+        say("한글 도로명 표 적용 완료 (" + db.length + " bytes)");
+    }
+
     private void rm(String name) throws IOException {
         sw("rm -f " + q(DIR + name));
     }
