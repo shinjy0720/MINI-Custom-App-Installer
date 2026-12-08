@@ -15,6 +15,8 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
   7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
      차선이 없으면 같은 칸에 정보 줄(다음 턴·도착시간·남은거리), hud_strip_info_off 면 안 그림.
+  8. hud_bar: 막대에 남은 비율(0..255)을 보낸다(1km 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
+     그 표시를 그리고 2번 칸 글자가 바뀐다.
 
 사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
         (로컬: /home/claude/deps/hudbuild.sh 가 /tmp/hudw/... 에 만든다. CI: build-hud-release.yml 의 $ROOT)
@@ -40,7 +42,8 @@ def harness(root: Path) -> str:
                   "      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }\n"
                   "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37])); }")
     h = h.replace("  if (fkt == 0x210) g_texts++;",
-                  "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }")
+                  "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
+                  "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[41]);")
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
                   '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
@@ -93,6 +96,8 @@ def rounds(out):
             cur['polys'].append(tuple(int(x) for x in l.split()[1:]))
         elif cur is not None and l.startswith('TEXT '):
             cur['texts'].append(tuple(int(x) for x in l.split()[1:]))
+        elif cur is not None and l.startswith('POT '):
+            cur.setdefault('pots', []).append(tuple(int(x) for x in l.split()[1:]))
     return res
 
 
@@ -225,6 +230,27 @@ def main():
     check('hud_strip_info_off: 정보 줄 안 그림', not [q for q in off if q[5] in (9, 10)])
     s9 = by_handle({'hud_lanes_strip': '0x0e 0x0f'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
     check('hud_lanes_strip "<A> <B>": 지정한 칸 쌍', {q[5] for q in s9 if q[5] not in (5, 6)} <= {14, 15} and any(q[5] in (14, 15) for q in s9))
+
+    # 8. 막대(hud_bar) + 순정식 ADAS(hud_adas_oem)
+    def pots(sw, dist):
+        rig.switches(sw)
+        rs = rounds(rig.run('mode 0', 'reread', f'round 2 1 0 0 Main {dist}'))
+        return [p for r in rs for p in r.get('pots', [])]
+    p500 = pots({'hud_bar': '22'}, 500)
+    check('hud_bar: 500m 에서 막대 값 약 절반', len(p500) == 1 and p500[0][0] == 22 and 120 <= p500[0][1] <= 135, str(p500))
+    check('hud_bar: 1km 밖이면 막대 값 안 보냄', not pots({'hud_bar': '22'}, 3000))
+    check('hud_bar 없으면 막대 값 안 보냄', not pots({}, 500))
+    rig.switches(dict(BASE))
+    r0 = rounds(rig.run(*ROUND))[0]
+    rig.switches(dict(BASE, hud_adas_oem='1'))
+    r1 = rounds(rig.run(*ROUND))[0]
+    st0 = [t for t in r0['texts'] if t[0] == 2]
+    st1 = [t for t in r1['texts'] if t[0] == 2]
+    check('hud_adas_oem: 구간단속이면 2번 칸 글자가 바뀜(구간 80)', st0 and st1 and st0[-1][1] != st1[-1][1], f'{st0[-1:]} → {st1[-1:]}')
+    nocanvas = {k: v for k, v in BASE.items() if not k.startswith('hud_canvas')}
+    rig.switches(dict(nocanvas, hud_adas_oem='1'))
+    big = [q for q in rounds(rig.run(*ROUND))[0]['polys'] if q[5] in (5, 6)]
+    check('hud_adas_oem: 그림 칸에 평균속도(화살표 대신)', len(big) > 0 and all(q[3] <= 120 and q[4] <= 72 for q in big), f'{len(big)}개')
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)
