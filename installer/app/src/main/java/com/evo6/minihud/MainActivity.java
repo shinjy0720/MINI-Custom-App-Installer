@@ -32,6 +32,7 @@ import com.evo6.minihud.core.InstallEngine;
 import com.evo6.minihud.core.Ota;
 import com.evo6.minihud.core.HudLayout;
 import com.evo6.minihud.core.HudLayoutEngine;
+import com.evo6.minihud.core.PurgeEngine;
 
 import java.io.File;
 import java.net.Socket;
@@ -403,6 +404,18 @@ public class MainActivity extends Activity {
         cAdas.addView(button("ADAS 캡쳐 시작 (180초)", CARD2, v -> onAdasCapStart()));
         cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
         hudPane.addView(cAdas);
+
+        // --- 헤드유닛 정리 (강제 제거) ---
+        LinearLayout cPurge = card();
+        cPurge.addView(sectionLabel("헤드유닛 정리 (강제 제거 · NBT EVO)"));
+        cPurge.addView(sub("각 탭의 '되돌리기'가 실패하거나(예: /opt 읽기전용) 릴리스가 없을 때 쓰는 비상 제거입니다. 설치할 때 남긴 백업·표시가 있을 때만 원복/삭제하고, /opt 는 자동으로 쓰기 가능으로 바꿨다가 되돌립니다. 누르면 확인 후 바로 지웁니다 — 끝나면 재부팅하세요."));
+        cPurge.addView(button("AA HUD 제거 (순정 복원)", WARN, v -> onPurge("AA HUD", PurgeEngine::purgeAaHud)));
+        cPurge.addView(button("CarPlay HUD 제거 (렌더러+스위치)", WARN, v -> onPurge("CarPlay HUD", PurgeEngine::purgeCarplayHud)));
+        cPurge.addView(button("AA/CP (NbtAad) 제거", WARN, v -> onPurge("AA/CP", PurgeEngine::purgeAaCp)));
+        cPurge.addView(button("게이지 제거 (우리 설치분)", WARN, v -> onPurge("게이지", PurgeEngine::purgeGauge)));
+        cPurge.addView(button("안심주행 원복 (.orig)", WARN, v -> onPurge("안심주행", PurgeEngine::purgeSafety)));
+        cPurge.addView(button("⚠ 전체 제거 (모든 카테고리)", WARN, v -> onPurge("전체 제거", PurgeEngine::purgeAll)));
+        hudPane.addView(cPurge);
 
         // --- 진단 로그 (풀레이아웃 분석용) ---
         LinearLayout c6 = card();
@@ -2293,6 +2306,33 @@ public class MainActivity extends Activity {
                 log("· 이 파일을 채팅에 올려주세요 — 신호를 특정해 adas-feed.sh 에 연결합니다.");
             } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
         }).start();
+    }
+
+    // ------------------------------------------------------------------ 헤드유닛 정리 (강제 제거)
+
+    private interface PurgeFn { String run(PurgeEngine e) throws Exception; }
+
+    private void onPurge(String name, PurgeFn fn) {
+        if (!adasReady()) return;   // 동일: hu 연결 확인
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(name + " 강제 제거")
+                .setMessage("'" + name + "'을(를) 헤드유닛에서 제거합니다.\n\n설치할 때 남긴 백업·표시가 있을 때만 원복/삭제하고, 없으면 건드리지 않습니다. 끝나면 재부팅하세요.\n\n진행할까요?")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("제거", (d, w) -> {
+                    log("· " + name + " 강제 제거 시작…");
+                    new Thread(() -> {
+                        try {
+                            String out = fn.run(new PurgeEngine(hu, this::log));
+                            for (String ln : out.split("\n")) if (!ln.trim().isEmpty()) log("  │ " + ln);
+                            log("· " + name + " 완료 — 재부팅하면 적용됩니다.");
+                        } catch (HuShell.Disconnected dc) {
+                            log("· 연결 끊김: " + dc.getMessage() + " (다시 연결 후 재시도하세요)");
+                        } catch (Exception ex) {
+                            log("· " + name + " 제거 실패: " + ex.getMessage());
+                        }
+                    }).start();
+                })
+                .show();
     }
 
     // ------------------------------------------------------------------ NBT AA/CP 탭 (JayJay3071, 구형 NBT)
