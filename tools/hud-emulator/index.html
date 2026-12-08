@@ -103,9 +103,12 @@ function render(){
   plane.querySelectorAll('.el,.divider-line,.fixed').forEach(e=>e.remove());
   // OEM 도로명/도착 글자줄 — 위치 고정(클러스터 레이아웃). 드래그 불가, 내용만 바뀜.
   const fb=document.createElement('div'); fb.className='fixed';
-  fb.style.cssText='position:absolute;left:'+px(4)+'px;top:'+px(132)+'px;width:'+px(213)+'px;height:'+px(20)
-    +'px;border:1px dashed #666;border-radius:4px;color:#8a8f98;font-size:11px;display:flex;align-items:center;gap:6px;padding:0 6px;pointer-events:none;';
-  fb.innerHTML='🔒 <span>'+(M.etaOff?'':'⚑4.3km 🕐16:32  ')+(M.streetRoadOnly?'강남대로':'강남대로 방면')+'</span>';
+  fb.style.cssText='position:absolute;left:'+px(4)+'px;top:'+px(130)+'px;width:'+px(213)+'px;height:'+px(24)
+    +'px;border:1px dashed #5a5f66;border-radius:4px;display:flex;align-items:center;gap:5px;padding:0 6px;pointer-events:none;';
+  const street=(M.streetMax>0 && 'N1 경부고속도로'.length>M.streetMax)?'N1 경부고속도…':(M.streetRoadOnly?'경부고속도로':'경부고속도로 서울방면');
+  fb.innerHTML='<span style="color:#6a6f76;font-size:9px">🔒</span>'
+    +(M.etaOff?'':'<span style="color:#EF9F27;font-weight:600;font-size:12px">⚑4.3km</span><span style="color:#cfd3d8;font-size:12px">16:32</span>')
+    +'<span style="color:#ffffff;font-weight:600;font-size:13px">'+street+'</span>';
   plane.appendChild(fb);
   // divider
   const d=M.divider;
@@ -122,7 +125,8 @@ function render(){
     } else if(e.kind==='lane'){
       const t=M.lane[0],b=M.lane[1],l=M.lane[2],r=M.lane[3];
       el.classList.add('lane'); el.style.left=px(l)+'px'; el.style.top=px(t)+'px';
-      el.style.width=px(r-l)+'px'; el.style.height=px(b-t)+'px'; el.textContent='차선';
+      el.style.width=px(r-l)+'px'; el.style.height=px(b-t)+'px';
+      el.style.padding='0'; el.innerHTML=laneSvg();
     } else {
       const a=M[e.arr]; const fs=Math.max(9,a[2]*SC*0.5);
       el.style.left=px(a[0])+'px'; el.style.top=px(a[1])+'px';
@@ -181,6 +185,12 @@ function camSvg(h){ const w=h*1.25, c='#EF9F27'; return `<svg width="${w}" heigh
   +`<rect x="8" y="26" width="4" height="5" fill="${c}"/><rect x="22" y="26" width="4" height="5" fill="${c}"/></svg>`; }
 function brkSvg(h){ const c='#EF9F27'; return `<svg width="${h*0.8}" height="${h}" viewBox="0 0 24 34">`
   +`<path d="M9 3 H3 V31 H9" fill="none" stroke="${c}" stroke-width="3"/><path d="M15 3 H21 V31 H15" fill="none" stroke="${c}" stroke-width="3"/></svg>`; }
+// 차선 안내(가상): 4개 차로 화살표, 진행 차로(index 1)만 강조.
+function laneSvg(){ const n=4, act=1, on='#EF9F27', off='#3f6a86'; const W=n*22, H=34; let s=`<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  for(let i=0;i<n;i++){ const cx=i*22+11, c=i===act?on:off; const sw=i===act?3:2;
+    s+=`<line x1="${cx}" y1="30" x2="${cx}" y2="9" stroke="${c}" stroke-width="${sw}"/>`
+      +`<path d="M${cx-5} 13 L${cx} 5 L${cx+5} 13" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"/>`; }
+  return s+`</svg>`; }
 function markSel(){ plane.querySelectorAll('.el,.divider-line').forEach(x=>x.classList.toggle('sel',x.dataset.k===sel)); }
 
 function drawToggles(){
