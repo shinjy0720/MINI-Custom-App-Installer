@@ -123,7 +123,7 @@ function strSvg(str,x,y,size,color){
 // ── 모델 ──
 const DEFAULTS={
   canvas:1, showArrow:1, showLane:0, lanesFree:0, adas:0, camFollow:0, overFill:0, overPreview:0,
-  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:0, glyphLite:0, fontStroke:0,
+  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:0, glyphLite:0, fontStroke:0, nextRoadOem:0,
   arrowScale:100, boxDx:0, boxDy:0,
   dist:[30,66,16], eta:[150,8,15], rem:[150,30,15], next:[30,126,16],
   divider:[10,92,212,0],
@@ -136,7 +136,7 @@ const DEFAULTS={
 // 레퍼런스 사진 배치(오른쪽 위 차선, 가운데 화살표 + 그 아래 거리·카메라, 오른쪽 아래 표지, 왼쪽 위 ETA). 검사 통과값.
 const PRESET={
   canvas:1, showArrow:1, showLane:1, lanesFree:1, adas:1, camFollow:1, overFill:1, overPreview:0,
-  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:1, glyphLite:1, fontStroke:0,
+  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:1, glyphLite:1, fontStroke:0, nextRoadOem:1,
   arrowScale:50, boxDx:14, boxDy:-10,
   dist:[110,104,15], eta:[6,6,14], rem:[6,24,14], next:[6,106,14],
   divider:[10,92,212,0],
@@ -166,7 +166,8 @@ function camPos(){ const c=M.adasCam; return M.camFollow?[c[0]+M.boxDx,c[1]+M.bo
 const DEMO={dist:'165m', eta:'\x01 16:32', rem:'\x02 4.3km', next:'< 1.4km', limit:'60', cam:'350m', secAvg:'88', secLim:'80', secRem:'1.2km'};
 
 // 고정 OEM 텍스트(실차 구역분리 배열: 왼쪽 현재 턴(가운데)·다음 턴(바닥))
-const FIX=[ {name:'🔒현재 턴 도로명', r:[4,64,104,92], ar:'↱'}, {name:'🔒다음 턴 도로명', r:[4,124,104,152], ar:'↰'} ];
+const FIX=[ {name:'🔒현재 턴 도로명', r:[4,64,104,92], ar:'↱', txt:()=>'테헤란로'},
+            {name:'🔒다음 턴 도로명(순정 거리 칸)', r:[4,124,104,152], ar:'', txt:()=>(M.nextRoadOem&&M.oemDistOff&&M.canvas)?'강남대로':''} ];
 
 // ── 요소 목록: 각자 평면 사각형(겹침 검사)과 SVG ──
 function elements(){
@@ -224,7 +225,7 @@ function render(){
   for(const f of FIX){ const r=f.r;
     s+=`<g><rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#4e5258" stroke-width="0.5" stroke-dasharray="2 1.5" rx="2"/>`
       +`<text x="${r[0]+3}" y="${r[1]+8}" font-size="6" fill="#6a6f76">🔒</text><text x="${r[0]+11}" y="${r[1]+10}" font-size="10" font-weight="700" fill="#7ED957">${f.ar}</text>`
-      +`<text x="${r[0]+11}" y="${r[1]+21}" font-size="8" font-weight="600" fill="#F2D34C">교차로</text></g>`; }
+      +(f.txt()?`<text x="${r[0]+4}" y="${r[1]+22}" font-size="16" font-weight="700" fill="#F2D34C">${f.txt()}</text>`:`<text x="${r[0]+12}" y="${r[1]+21}" font-size="7" fill="#4e5258">(비어 있음)</text>`)+`</g>`; }
   for(const e of E){ const r=e.r;
     s+=`<g class="hit${sel===e.k?' sel':''}" data-k="${e.k}"><rect class="bb" x="${r[0]-1}" y="${r[1]-1}" width="${r[2]-r[0]+2}" height="${r[3]-r[1]+2}" fill="transparent" stroke="none" stroke-width="0.5"/>${e.svg}</g>`; }
   plane.innerHTML=s;
@@ -279,7 +280,7 @@ function check(E){
 // ── 패널 ──
 const TOG=[['canvas','숫자 캔버스'],['showArrow','턴 화살표'],['showLane','차선'],['lanesFree','차선 자유 배치'],['adas','ADAS 표지'],
   ['camFollow','카메라 화살표 따라감'],['overFill','과속 시 표지 채움'],['overPreview','과속 미리보기'],['zoned','구역분리'],
-  ['oemDistOff','고정 거리 숨김'],['glyphLite','글자 가볍게'],['fontStroke','예전 획 숫자'],['lanesYield','차선 겹침 회피'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']];
+  ['oemDistOff','고정 거리 숨김'],['glyphLite','글자 가볍게'],['fontStroke','예전 획 숫자'],['nextRoadOem','다음 도로명(왼쪽 아래)'],['lanesYield','차선 겹침 회피'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']];
 function drawToggles(){
   const t=document.getElementById('toggles'); t.innerHTML='';
   for(const [k,label] of TOG){ const c=document.createElement('div'); c.className='chip'+(M[k]?' on':''); c.textContent=label;
@@ -339,6 +340,7 @@ function lines(){
   L.push(`hud_oem_dist_off ${b(M.oemDistOff)}`);
   L.push(`hud_glyph_lite ${b(M.glyphLite)}`);
   L.push(`hud_font_stroke ${b(M.fontStroke)}`);
+  L.push(`hud_next_road_oem ${M.nextRoadOem?'dist':'0'}`);
   L.push(`hud_zoned ${b(M.zoned)}`);
   if(M.zoned && M.canvas && (M.eta[2]>0||M.rem[2]>0)) L.push('hud_eta_handles 0 0');   // 캔버스가 ETA를 그리므로 고정 ETA 표면은 끔(두 번 안 나오게)
   if(M.streetRoadOnly) L.push('hud_street road');

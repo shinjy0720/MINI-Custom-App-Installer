@@ -48,6 +48,7 @@ def harness(root: Path) -> str:
     h = h.replace('      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;',
                   '      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;\n'
                   '      strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km"); strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1;\n'
+                  '      strcpy(g.nRoad, "Gangnam-daero");\n'
                   '      printf("BEGIN\\n");')
     return h
 
@@ -167,6 +168,11 @@ def main():
     off = dist_texts(BASE)
     check('hud_oem_dist_off: 고정 거리 글자 빈 글자', bool(on) and bool(off) and max(t[1] for t in on) < max(t[1] for t in off),
           f'on {on} / off {off}')
+    # 4b. 다음 도로명 → 비워 둔 순정 거리 칸(hud_next_road_oem dist): "Gangnam-daero" 13자 = UTF-16 26바이트(+ 앞 1바이트)
+    nr = dist_texts(dict(BASE, hud_oem_dist_off='1', hud_next_road_oem='dist'))
+    check('hud_next_road_oem: 순정 거리 칸에 다음 도로명', bool(nr) and max(t[1] for t in nr) >= 26, f'{nr}')
+    nr0 = dist_texts(dict(BASE, hud_oem_dist_off='1'))
+    check('hud_next_road_oem 없으면 예전처럼 빈 글자', bool(nr0) and max(t[1] for t in nr0) == max(t[1] for t in on), f'{nr0}')
 
     # 5. 카메라 따라가기 + 막대
     def cam_polys(sw):
