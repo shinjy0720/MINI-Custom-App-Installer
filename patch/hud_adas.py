@@ -264,9 +264,22 @@ void drawAdas(u16 buf) {
     adasRect(buf, item, ax, (s16)(sy + 7), (s16)(ax + 14), (s16)(sy + 11));
     // 윗줄: 평균속도 (제한 있으면 평균/제한)  ·  아랫줄: 남은거리
     if (secAvg > 0) {
-      char av[12]; adasNum(av, (u32)secAvg);
-      if (secLimit > 0) { int n = 0; while (av[n]) n++; av[n++] = ' '; adasNum(av + n, (u32)secLimit); }
-      adasStr(buf, item, av, (s16)(ax + 20), sy, (s16)(sz / 2));
+      s16 asz = (s16)(sz / 2), adv = (s16)(asz * 46 / 90);
+      char av[8]; adasNum(av, (u32)secAvg);
+      int na = 0; while (av[na]) na++;
+      s16 x = (s16)(ax + 20);
+      adasStr(buf, item, av, x, sy, asz);                     // 평균속도
+      if (secLimit > 0) {
+        s16 sx = (s16)(x + na * adv + 4);                     // 사선 구분선(평균/제한)
+        Pt sl[4];
+        sl[0].x = (s16)(sx + asz / 3);     sl[0].y = sy;
+        sl[1].x = (s16)(sx + asz / 3 + 2); sl[1].y = sy;
+        sl[2].x = (s16)(sx - 2);           sl[2].y = (s16)(sy + asz);
+        sl[3].x = (s16)(sx - 4);           sl[3].y = (s16)(sy + asz);
+        if (item < 255) sendFill(buf, item++, sl, 4);
+        char lm[8]; adasNum(lm, (u32)secLimit);
+        adasStr(buf, item, lm, (s16)(sx + asz / 3 + 7), sy, asz);   // 제한속도
+      }
     }
     if (secRemain > 0) { char rm[12]; adasDistStr(rm, secRemain); adasStr(buf, item, rm, (s16)(ax + 20), (s16)(sy + sz / 2 + 2), (s16)(sz * 2 / 5)); }
   }
