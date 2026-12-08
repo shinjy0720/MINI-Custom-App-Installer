@@ -396,6 +396,12 @@ public class MainActivity extends Activity {
         cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
         cAdas.addView(button("ADAS 캡쳐 시작 (180초)", CARD2, v -> onAdasCapStart()));
         cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
+        cAdas.addView(sub("구간단속 표시 시험(주행 없이): CarPlay 길안내를 켠 상태에서 누르세요. '표시' 는 고정값(2번 칸 '구간 80', 남은 1.2km, 평균속도)을, '재생' 은 데모 지도 위 가짜 GPS 로 진입→평균속도→남은 거리→종료(약 80초)를 보여 줍니다. 진짜 카메라 DB 는 건드리지 않습니다."));
+        cAdas.addView(button("구간단속 표시 시험 (평균 76/80)", CARD2, v -> onSecShow(76)));
+        cAdas.addView(button("구간단속 표시 시험 (과속 88/80)", CARD2, v -> onSecShow(88)));
+        cAdas.addView(button("구간단속 표시 끄기", CARD2, v -> onSecHide()));
+        cAdas.addView(button("구간단속 재생 시험 (약 80초)", CARD2, v -> onSecReplay(true)));
+        cAdas.addView(button("재생 시험 중지", CARD2, v -> onSecReplay(false)));
         hudPane.addView(cAdas);
 
         // --- 진단 로그 (풀레이아웃 분석용) ---
@@ -2078,6 +2084,32 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try { new HudLayoutEngine(hu, this::log).enableAdasDemo(); }
             catch (Exception ex) { log("· ADAS 켜기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onSecShow(int avg) {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try { new com.evo6.minihud.core.AdasTestEngine(hu, this::log).sectionShow(avg, 1200, 80); }
+            catch (Exception ex) { log("· 구간단속 표시 시험 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onSecHide() {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try { new com.evo6.minihud.core.AdasTestEngine(hu, this::log).sectionHide(); }
+            catch (Exception ex) { log("· 구간단속 표시 끄기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onSecReplay(boolean start) {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try {
+                com.evo6.minihud.core.AdasTestEngine e = new com.evo6.minihud.core.AdasTestEngine(hu, this::log);
+                if (start) e.replayStart(); else e.replayStop();
+            } catch (Exception ex) { log("· 구간단속 재생 시험 실패: " + ex.getMessage()); }
         }).start();
     }
 

@@ -15,6 +15,7 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
   7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
      차선이 없으면 같은 칸에 정보 줄(다음 턴·도착시간·남은거리), hud_strip_info_off 면 안 그림.
+  9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
   8. hud_bar: 막대에 남은 비율(0..255)을 보낸다(1km 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
      그 표시를 그리고 2번 칸 글자가 바뀐다.
 
@@ -251,6 +252,27 @@ def main():
     rig.switches(dict(nocanvas, hud_adas_oem='1'))
     big = [q for q in rounds(rig.run(*ROUND))[0]['polys'] if q[5] in (5, 6)]
     check('hud_adas_oem: 그림 칸에 평균속도(화살표 대신)', len(big) > 0 and all(q[3] <= 120 and q[4] <= 72 for q in big), f'{len(big)}개')
+
+    # 9. 구간단속을 GPS + 공공데이터만으로(hud_adas_gpssec): 데모 DB 의 시작점(+0.035)에서 진입, 끝점(+0.050)에서 종료
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3760125 12697800 0 90'})  # 시작점 약 28m 앞
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760550 12697800 0 90', 'clock 11000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3761625 12697800 0 90', 'clock 12000', 'round 2 1 0 0')
+    ent = [l for l in out if 'average speed zone entered' in l]
+    lft = [l for l in out if 'average speed zone left' in l]
+    check('GPS 구간단속: 시작점에서 진입(제한 100, 길이 1670m — DB)', len(ent) == 1 and 'limit 100' in ent[0] and '1670 m' in ent[0], ent[0] if ent else '없음')
+    check('GPS 구간단속: 끝점에서 종료', len(lft) == 1, lft[0] if lft else '없음')
+    rs = rounds(out)
+    st = [[t for t in r['texts'] if t[0] == 2] for r in rs]
+    check('GPS 구간단속: 구간 중 2번 칸이 구간 글자, 끝나면 바뀜', len(rs) >= 3 and st[0] and st[2] and st[0][-1][1] != st[2][-1][1],
+          str([x[-1:] for x in st]))
+
+    # 9-2. 재생 시험: hud_adas_test 면 cameras-test.bin(데모)을 읽는다 — 진짜 cameras.bin 은 없어도 됨
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_test': '1', 'hud_adas_gps': '3760125 12697800 0 90'})
+    sw = rig.dir / 'sw'
+    (sw / 'cameras.bin').rename(sw / 'cameras-test.bin')
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0')
+    check('hud_adas_test: cameras-test.bin 으로 구간 진입', any('average speed zone entered' in l for l in out))
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)

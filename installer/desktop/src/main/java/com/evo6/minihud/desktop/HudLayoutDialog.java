@@ -79,6 +79,12 @@ public final class HudLayoutDialog extends JDialog {
         JButton capScan = new JButton("신호 스캔");
         JButton capStart = new JButton("캡쳐 시작");
         JButton capFetch = new JButton("캡쳐 로그 받기");
+        JButton secShow = new JButton("구간단속 표시 시험");
+        JButton secHide = new JButton("표시 끄기");
+        JButton secPlay = new JButton("구간단속 재생 시험");
+        JButton secStop = new JButton("재생 중지");
+        secShow.setToolTipText("CarPlay 길안내 중에: 고정값(평균 88/제한 80, 남은 1.2km)으로 순정식 구간단속 표시");
+        secPlay.setToolTipText("CarPlay 길안내 중에: 데모 지도 위 가짜 GPS 로 구간 진입→평균속도→남은 거리→종료(약 80초). 진짜 DB 는 안 건드림");
         JButton close = new JButton("닫기");
         load.addActionListener(e -> doLoad());
         apply.addActionListener(e -> doApply());
@@ -86,6 +92,10 @@ public final class HudLayoutDialog extends JDialog {
         capScan.addActionListener(e -> doCapScan());
         capStart.addActionListener(e -> doCapStart());
         capFetch.addActionListener(e -> doCapFetch());
+        secShow.addActionListener(e -> doSec(0));
+        secHide.addActionListener(e -> doSec(1));
+        secPlay.addActionListener(e -> doSec(2));
+        secStop.addActionListener(e -> doSec(3));
         close.addActionListener(e -> dispose());
         btns.add(load);
         btns.add(apply);
@@ -93,6 +103,10 @@ public final class HudLayoutDialog extends JDialog {
         btns.add(capScan);
         btns.add(capStart);
         btns.add(capFetch);
+        btns.add(secShow);
+        btns.add(secHide);
+        btns.add(secPlay);
+        btns.add(secStop);
         btns.add(close);
         bottom.add(btns, BorderLayout.SOUTH);
         root.add(bottom, BorderLayout.SOUTH);
@@ -219,6 +233,20 @@ public final class HudLayoutDialog extends JDialog {
                 logf.accept("· 과속카메라 DB 업데이트 실패: " + ex.getMessage());
             }
         }, "adas-db-update").start();
+    }
+
+    /** 0 표시 시험, 1 표시 끄기, 2 재생 시작, 3 재생 중지 */
+    private void doSec(int what) {
+        if (hu == null) { logf.accept("· (테스트) 구간단속 시험은 헤드유닛 연결 후 됩니다."); return; }
+        new Thread(() -> {
+            try {
+                com.evo6.minihud.core.AdasTestEngine e = new com.evo6.minihud.core.AdasTestEngine(hu, logf::accept);
+                if (what == 0) e.sectionShow(88, 1200, 80);
+                else if (what == 1) e.sectionHide();
+                else if (what == 2) e.replayStart();
+                else e.replayStop();
+            } catch (Exception ex) { logf.accept("· 구간단속 시험 실패: " + ex.getMessage()); }
+        }, "adas-sec-test").start();
     }
 
     private void doCapScan() {

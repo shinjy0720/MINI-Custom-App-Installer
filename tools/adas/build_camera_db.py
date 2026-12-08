@@ -8,7 +8,8 @@
   python3 build_camera_db.py --csv 무인단속카메라.csv --out cameras.bin [--cell 0.02]
   python3 build_camera_db.py --demo --out cameras.bin      # 테스트용 소형 DB(서울 인근 몇 개)
 
-CSV 최소 필요: 위도/경도. 선택: 제한속도, 단속구분(종류), 단속방향(bearing), 구간ID.
+CSV 최소 필요: 위도/경도. 선택: 제한속도, 단속구분(종류), 단속구간위치구분(구간 시점/종점), 과속단속구간길이, 단속방향(bearing), 구간ID.
+표준데이터 컬럼(data.go.kr 15028200): … 위도 경도 설치장소 단속구분 제한속도 단속구간위치구분 과속단속구간길이 …
 """
 import struct, argparse, csv, io
 
@@ -79,7 +80,20 @@ def parse(path):
             limit = int(float(pick(row, "제한속도", "limit", "speed") or 0))
         except ValueError:
             limit = 0
-        typ = map_type(pick(row, "단속구분", "단속종류", "구분", "type", "violation"))
+        typ = map_type(pick(row, "단속구분", "단속종류", "type", "violation"))
+        pos = pick(row, "단속구간위치구분", "구간위치")       # 구간단속 시점/종점(표준데이터)
+        if pos:
+            if any(w in pos for w in ("시점", "시작", "진입")) or pos.strip() in ("1", "S", "s"):
+                typ = SEC_S
+            elif any(w in pos for w in ("종점", "종료", "끝", "진출")) or pos.strip() in ("2", "E", "e"):
+                typ = SEC_E
+        try:
+            slen = float(pick(row, "과속단속구간길이", "구간길이") or 0)
+        except ValueError:
+            slen = 0.0
+        if 0 < slen < 100:            # km 로 적힌 값(예: 4.5) → m
+            slen *= 1000
+        len10 = int(round(slen / 10)) if typ in (SEC_S, SEC_E) else 0
         sbrg = pick(row, "단속방향", "방향", "bearing", "heading")
         try:
             brg = int(float(sbrg)) % 360 if sbrg else BRG_UNKNOWN
@@ -89,7 +103,7 @@ def parse(path):
             sec = int(float(pick(row, "구간id", "sectionid", "구간번호") or 0))
         except ValueError:
             sec = 0
-        cams.append((lat, lon, max(0, min(255, limit)), typ, brg, sec & 0xFFFF))
+        cams.append((lat, lon, max(0, min(255, limit)), typ, brg, sec & 0xFFFF, max(0, min(65535, len10))))
     return cams
 
 
@@ -100,12 +114,12 @@ def demo():
     for dlat, dlon, lim, typ, brg in [
         (0.008, 0.000, 60, FIXED, 0),        # 전방 북 ~890m, 북향단속 → 매치
         (0.020, 0.000, 80, SIGNAL, BRG_UNKNOWN),  # 전방 북, 방향미상 → 매치(방향필터 없음)
-        (0.035, 0.000, 100, SEC_S, 0),       # 구간시작
+        (0.035, 0.000, 100, SEC_S, 0),       # 구간시작 (길이 0.015° ≈ 1670 m)
         (0.050, 0.000, 100, SEC_E, 0),       # 구간끝
         (-0.010, 0.000, 70, FIXED, 0),       # 후방 남 → 전방필터로 제외
         (0.000, 0.012, 50, FIXED, 90),       # 동쪽 → 전방필터로 제외
     ]:
-        out.append((base_lat + dlat, base_lon + dlon, lim, typ, brg, 0))
+        out.append((base_lat + dlat, base_lon + dlon, lim, typ, brg, 0, 167 if typ in (SEC_S, SEC_E) else 0))
     return out
 
 
@@ -143,9 +157,9 @@ def build(cams, cell_deg):
     for g in grid:
         buf += struct.pack("<I", g)
     for i in order:
-        lat, lon, lim, typ, brg, sec = cams[i]
+        lat, lon, lim, typ, brg, sec, len10 = cams[i]
         buf += struct.pack("<iiBBHHH", lat_e5[i], lon_e5[i], lim & 0xFF, typ & 0xFF,
-                           brg & 0xFFFF, sec & 0xFFFF, 0)
+                           brg & 0xFFFF, len10 & 0xFFFF, sec & 0xFFFF)
     return bytes(buf)
 
 

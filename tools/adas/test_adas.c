@@ -43,6 +43,13 @@ int main(int argc, char** argv){
     assert(h2.found == 1 && h2.type == 2);
     printf("unknown-bearing match OK: %dm type=%d\n", h2.dist_m, h2.type);
 
+    /* 구간단속: 시작점만 찾기(종류 거름) + 길이(10m 단위) */
+    adas_qhit_t ss = adas_query_type_buf(db, blat, blon, 0, 5000, 60, 60, ADAS_CAM_SEC_S);
+    assert(ss.found == 1 && ss.type == ADAS_CAM_SEC_S && ss.sec_len10 == 167 && ss.limit == 100);
+    adas_qhit_t se = adas_query_type_buf(db, blat + 3600, blon, 0, 3000, 60, 60, ADAS_CAM_SEC_E);
+    assert(se.found == 1 && se.type == ADAS_CAM_SEC_E && se.dist_m > 1500 && se.dist_m < 1700);
+    printf("section OK: start %dm len %d0m, end %dm\n", ss.dist_m, ss.sec_len10, se.dist_m);
+
     free(db);
     printf("ALL OK\n");
     return 0;

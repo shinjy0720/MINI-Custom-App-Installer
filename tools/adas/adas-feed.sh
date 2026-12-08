@@ -15,6 +15,8 @@
 #   hud_adas_gps      "lat_e5 lon_e5 heading speed_kmh"   (위치/방위/속도)
 #   hud_adas_sli      "limit sign_type"                   (실시간 제한속도; 없으면 파일 삭제)
 #   hud_adas_section  "active avg remain_m limit"         (구간단속 상태; v3)
+#   ※ 이 파일을 안 쓰면 렌더러가 GPS + 공공데이터(구간 시점/종점·길이)로 직접 계산한다(patch/hud_adas_gpssec.py).
+#     즉 KAFAS 구간 신호를 못 찾아도 read_gps 만 채우면 구간단속이 동작한다.
 #
 # 설치/실행: 유닛에 올려 'ksh adas-feed.sh &' 또는 systemd/슈퍼바이저로 상주. ~2Hz 루프.
 
