@@ -75,7 +75,7 @@ const plane=document.getElementById('plane');
 plane.setAttribute('viewBox',`0 0 ${PW} ${PH}`);
 plane.setAttribute('width',PW*SC); plane.setAttribute('height',PH*SC);
 
-// ── 렌더러 글리프(hud_canvas glyphOf 와 동일; 격자 x 0..60, y 0..90) ──
+// ── 렌더러 획 글리프(hud_canvas glyphOf 와 동일; 격자 x 0..60, y 0..90). 아이콘(시계·깃발·화살표)과 '예전 획 숫자'에 사용 ──
 const GL={
  '0':[[30,6,10,30,10,60,30,84,50,60,50,30,30,6]], '1':[[14,28,30,10,30,84],[16,84,44,84]],
  '2':[[10,26,30,8,50,26,14,84,50,84]], '3':[[10,16,42,10,26,46,46,66,10,84]], '4':[[40,84,40,8,8,58,56,58]],
@@ -89,15 +89,26 @@ const GL={
  '\x01':[[30,10,11,32,11,58,30,80,49,58,49,32,30,10],[30,45,30,26],[30,45,42,52]],  // 시계(도착시간)
  '\x02':[[14,10,14,84],[14,16,46,27,14,38]],                                          // 깃발(남은거리)
 };
+// ── 외곽선 숫자 글꼴(렌더러 hud_font 와 같은 표; tools/hudfont/build_hud_font.py 생성) ──
+// [간격, [폴리곤(x,y 나열)...]]. 격자 높이 90 = 글자 크기. 구멍은 키홀 단일 폴리곤.
+const HF={"0":[50,[[46, 40, 45, 63, 43, 70, 40, 77, 35, 82, 28, 85, 21, 85, 15, 82, 8, 73, 4, 58, 5, 30, 7, 23, 10, 16, 15, 11, 22, 8, 24, 21, 21, 24, 19, 30, 20, 65, 22, 71, 25, 72, 27, 71, 30, 66, 31, 55, 30, 27, 28, 22, 24, 21, 22, 8, 29, 8, 35, 11, 40, 16, 43, 22]]],"1":[50,[[35, 9, 35, 84, 21, 84, 21, 28, 8, 33, 8, 20]]],"2":[50,[[46, 71, 46, 84, 4, 84, 4, 73, 24, 47, 30, 33, 29, 24, 27, 21, 24, 21, 21, 22, 19, 24, 18, 33, 3, 33, 4, 26, 7, 19, 11, 13, 16, 10, 25, 8, 34, 10, 41, 16, 44, 25, 44, 33, 42, 42, 23, 71]]],"3":[50,[[17, 40, 25, 39, 28, 38, 30, 34, 30, 27, 28, 22, 24, 21, 20, 23, 18, 28, 4, 28, 6, 19, 12, 11, 21, 8, 32, 9, 40, 14, 44, 21, 45, 29, 44, 36, 41, 41, 36, 45, 40, 49, 44, 54, 45, 61, 45, 68, 41, 78, 31, 84, 22, 85, 14, 83, 8, 78, 4, 71, 3, 63, 17, 63, 19, 69, 23, 72, 27, 71, 30, 68, 31, 60, 29, 54, 25, 52, 17, 52]]],"4":[50,[[46, 55, 46, 68, 41, 68, 41, 84, 26, 84, 26, 68, 26, 55, 26, 31, 17, 55, 26, 55, 26, 68, 4, 68, 3, 58, 26, 9, 41, 9, 41, 55]]],"5":[50,[[17, 50, 5, 47, 9, 9, 43, 9, 43, 22, 21, 22, 20, 37, 25, 35, 32, 35, 38, 38, 42, 43, 45, 50, 46, 61, 44, 69, 41, 76, 35, 82, 26, 85, 17, 84, 10, 78, 5, 71, 4, 63, 19, 63, 20, 69, 24, 72, 28, 71, 30, 67, 31, 55, 28, 49, 26, 47, 22, 46, 19, 47]]],"6":[50,[[35, 8, 37, 8, 37, 21, 30, 22, 25, 26, 21, 31, 19, 39, 22, 47, 19, 52, 21, 68, 23, 72, 27, 72, 30, 69, 32, 64, 31, 51, 28, 47, 25, 46, 22, 47, 19, 39, 24, 35, 29, 34, 35, 34, 39, 37, 43, 42, 45, 48, 46, 65, 43, 74, 38, 81, 30, 85, 22, 85, 14, 80, 7, 70, 5, 58, 5, 38, 9, 27, 15, 17, 24, 10]]],"7":[50,[[46, 9, 46, 18, 24, 84, 9, 84, 30, 22, 3, 22, 3, 9]]],"8":[50,[[45, 63, 45, 70, 42, 77, 38, 81, 32, 84, 24, 85, 17, 84, 11, 80, 7, 75, 5, 67, 5, 58, 8, 50, 14, 45, 22, 54, 20, 57, 19, 63, 20, 68, 22, 71, 25, 72, 28, 71, 30, 68, 31, 62, 30, 57, 28, 53, 24, 52, 22, 54, 14, 45, 10, 42, 7, 37, 6, 26, 9, 16, 15, 10, 22, 8, 30, 9, 37, 12, 41, 16, 44, 24, 44, 33, 41, 40, 36, 45, 28, 38, 30, 30, 28, 22, 25, 21, 22, 22, 20, 31, 21, 36, 23, 39, 26, 39, 28, 38, 36, 45, 43, 52]]],"9":[50,[[13, 72, 20, 71, 25, 68, 29, 63, 30, 56, 28, 47, 31, 43, 29, 26, 27, 22, 24, 21, 21, 24, 19, 29, 20, 43, 22, 47, 25, 48, 28, 47, 30, 56, 26, 59, 20, 60, 15, 58, 10, 54, 7, 49, 5, 41, 5, 26, 9, 17, 15, 11, 21, 8, 29, 8, 34, 11, 38, 14, 44, 26, 45, 44, 43, 60, 41, 67, 37, 74, 31, 80, 25, 83, 13, 85]]],".":[29,[[6, 76, 8, 70, 14, 68, 20, 70, 23, 76, 20, 82, 14, 85, 8, 82]]],":":[28,[[6, 76, 8, 70, 14, 68, 20, 70, 23, 76, 20, 82, 14, 85, 8, 82], [6, 35, 8, 29, 14, 26, 20, 29, 23, 35, 20, 41, 14, 43, 8, 41]]],"k":[48,[[19, 5, 19, 47, 29, 28, 47, 28, 32, 51, 48, 84, 31, 84, 23, 63, 19, 67, 19, 84, 5, 84, 5, 5]]],"m":[73,[[19, 44, 19, 84, 5, 84, 5, 28, 18, 28, 19, 34, 24, 29, 31, 27, 37, 29, 42, 35, 47, 29, 53, 27, 60, 28, 64, 33, 68, 45, 68, 84, 53, 84, 53, 46, 52, 41, 48, 40, 46, 41, 43, 44, 44, 84, 29, 84, 29, 44, 27, 41, 24, 40, 22, 41]]]};
+// ADAS 아이콘(렌더러 hud_adas_style 과 같은 표)
+const ICO_CAM=[[58, 28, 104, 28, 110, 34, 110, 82, 104, 88, 6, 88, 0, 82, 0, 34, 6, 28, 14, 28, 20, 16, 44, 16, 50, 28, 58, 28, 58, 37, 48, 40, 40, 48, 37, 58, 40, 68, 47, 76, 58, 79, 68, 76, 76, 69, 79, 58, 76, 48, 68, 40, 58, 37]], ICO_CAM_W=110, ICO_SEC=[[0, 16, 12, 16, 12, 86, 0, 86], [18, 45, 68, 45, 68, 31, 92, 51, 68, 71, 68, 57, 18, 57], [98, 16, 110, 16, 110, 86, 98, 86]], ICO_SEC_W=110;
+const hfHas=c=>!M.fontStroke && HF[c]!==undefined;
+const gp=(v,size)=>Math.floor((v*size+45)/90);                 // 렌더러 (v*size+45)/90 와 같은 반올림
+const hfAdv=(c,size)=>gp(HF[c][0],size);
 // 렌더러 drawCanvasStr 과 같은 폭(정수 나눗셈 그대로)
 const adv=s=>Math.trunc(s*46/90);
-function strW(str,size){ const a=adv(size); let w=0; for(const c of str){ w+= c===' '?Math.trunc(a*3/5):(c==='.'||c===':')?Math.trunc(a*2/5):a; } return w; }
-// 렌더러가 보낼 폴리곤 수(획 1개 = 선분마다 1 + 끝점 다이아몬드 2, 점 1개짜리 획 = 1)
-function strItems(str){ let n=0; for(const c of str){ const g=GL[c]; if(!g) continue; for(const st of g){ const np=st.length/2; n+= np>1?(np-1)+(M.glyphLite?0:2):1; } } return n; }
+function strW(str,size){ const a=adv(size); let w=0; for(const c of str){ w+= c===' '?Math.trunc(a*3/5):hfHas(c)?hfAdv(c,size):(c==='.'||c===':')?Math.trunc(a*2/5):a; } return w; }
+// 렌더러가 보낼 폴리곤 수(외곽선 글자 = 폴리곤 수, 획 글자 = 선분마다 1 + 끝점 다이아몬드 2, 점 1개짜리 획 = 1)
+function strItems(str){ let n=0; for(const c of str){ if(hfHas(c)){ n+=HF[c][1].length; continue; } const g=GL[c]; if(!g) continue; for(const st of g){ const np=st.length/2; n+= np>1?(np-1)+(M.glyphLite?0:2):1; } } return n; }
+function polySvg(flat,x,y,size,color){ const pts=[]; for(let i=0;i<flat.length;i+=2) pts.push((x+gp(flat[i],size))+','+(y+gp(flat[i+1],size))); return `<polygon points="${pts.join(' ')}" fill="${color}"/>`; }
+function iconSvg(ico,x,y,size,color){ return ico.map(f=>polySvg(f,x,y,size,color)).join(''); }
 function strSvg(str,x,y,size,color){
   const a=adv(size), half=Math.max(1,Math.trunc(size/13)); let cx=x, out='';
   for(const c of str){
     if(c===' '){ cx+=Math.trunc(a*3/5); continue; }
+    if(hfHas(c)){ out+=iconSvg(HF[c][1],cx,y,size,color); cx+=hfAdv(c,size); continue; }
     const g=GL[c];
     if(g) for(const st of g){
       const pts=[]; for(let i=0;i<st.length;i+=2) pts.push((cx+Math.trunc(st[i]*size/90))+','+(y+Math.trunc(st[i+1]*size/90)));
@@ -112,25 +123,27 @@ function strSvg(str,x,y,size,color){
 // ── 모델 ──
 const DEFAULTS={
   canvas:1, showArrow:1, showLane:0, lanesFree:0, adas:0, camFollow:0, overFill:0, overPreview:0,
-  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:0, glyphLite:0,
+  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:0, glyphLite:0, fontStroke:0,
   arrowScale:100, boxDx:0, boxDy:0,
   dist:[30,66,16], eta:[150,8,15], rem:[150,30,15], next:[30,126,16],
   divider:[10,92,212,0],
   lane:[72,119,70,170,36],                // hud_lanes_geom: top bottom left right maxW (그림 박스 좌표)
   adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
-  camBar:[0,1000],                         // hud_adas_cam_bar: 폭(0=끔) 범위m
+  camBar:[0,1000],                         // hud_adas_cam_bar: 폭(16 미만=끔) 범위m
+  camNear:300,                             // hud_adas_cam_near: 이 거리(m) 이내면 카메라를 경고색(0=끔)
   col:[5,4,5],
 };
 // 레퍼런스 사진 배치(오른쪽 위 차선, 가운데 화살표 + 그 아래 거리·카메라, 오른쪽 아래 표지, 왼쪽 위 ETA). 검사 통과값.
 const PRESET={
   canvas:1, showArrow:1, showLane:1, lanesFree:1, adas:1, camFollow:1, overFill:1, overPreview:0,
-  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:1, glyphLite:1,
+  zoned:1, lanesYield:0, streetRoadOnly:0, etaOff:0, oemDistOff:1, glyphLite:1, fontStroke:0,
   arrowScale:50, boxDx:14, boxDy:-10,
   dist:[110,104,15], eta:[6,6,14], rem:[6,24,14], next:[6,106,14],
   divider:[10,92,212,0],
   lane:[17,42,140,206,22],                 // 평면 약 x 150..216, y 4..36 (오프셋 14,-10 포함)
   adasLimit:[172,110,34], adasCam:[94,132,14], adasSec:[158,72,13],
   camBar:[44,1000],
+  camNear:300,
   col:[5,4,5],
 };
 const M=JSON.parse(JSON.stringify(DEFAULTS));
@@ -184,20 +197,24 @@ function elements(){
       const nd=DEMO.limit.length, nsz=nd>=3?Math.trunc(a[2]*3/4):a[2];
       let s = over&&M.overFill ? `<circle cx="${cx}" cy="${cy}" r="${rO}" fill="${over?'#d04a2f':C}"/>`
                                : `<circle cx="${cx}" cy="${cy}" r="${rO-th/2}" fill="none" stroke="${over?'#d04a2f':C}" stroke-width="${th}"/>`;
-      s+=strSvg(DEMO.limit, cx-Math.trunc(nd*adv(nsz)/2), cy-Math.trunc(nsz/2), nsz, '#fff');
+      s+=strSvg(DEMO.limit, cx-Math.trunc(strW(DEMO.limit,nsz)/2), cy-Math.trunc(nsz/2), nsz, '#fff');
       E.push({k:'adasLimit',label:'제한속도',r:[a[0],a[1],a[0]+2*rO,a[1]+2*rO],svg:s,items:(over&&M.overFill?1:12)+strItems(DEMO.limit),grp:'adas'}); }
-    { const a=M.adasCam, [x,y]=camPos(), sz=a[2], tw=strW(DEMO.cam,sz);
-      let s=`<rect x="${x}" y="${y}" width="10" height="8" fill="#fff"/>`+strSvg(DEMO.cam,x+16,y,sz,'#fff'), bottom=y+sz, items=1+strItems(DEMO.cam);
-      if(M.camBar[0]>=4){ const range=M.camBar[1], dd=Math.min(350,range), lvl=Math.ceil(dd*8/range), w=Math.max(1,(M.camBar[0]*lvl)>>3);
-        s+=`<rect x="${x}" y="${y+sz+3}" width="${M.camBar[0]}" height="3" fill="none" stroke="#555" stroke-width="0.4"/><rect x="${x}" y="${y+sz+3}" width="${w}" height="3" fill="#fff"/>`; bottom=y+sz+6; items++; }
-      E.push({k:'adasCam',label:'카메라',r:[x,y,Math.max(x+16+tw,x+M.camBar[0]),bottom],svg:s,items,grp:'adas'}); }
-    { const a=M.adasSec, x=a[0], y=a[1], sz=a[2], ax=x+20, na=DEMO.secAvg.length, sx=ax+na*adv(sz)+4, lx=sx+Math.trunc(sz/3)+7;
-      let s=`<rect x="${x}" y="${y}" width="14" height="4" fill="#fff"/><rect x="${x}" y="${y+7}" width="14" height="4" fill="#fff"/>`
-        +strSvg(DEMO.secAvg,ax,y,sz,'#fff')+`<path d="M${sx+sz/3} ${y} L${sx+sz/3+2} ${y} L${sx-2} ${y+sz} L${sx-4} ${y+sz} Z" fill="#fff"/>`
+    { const a=M.adasCam, [x,y]=camPos(), sz=a[2], iw=gp(ICO_CAM_W,sz), tx=x+iw+4, tw=strW(DEMO.cam,sz);
+      const camD=parseInt(DEMO.cam), near=M.camNear>0 && camD<=M.camNear, fc=near?'#EF9F27':'#fff';
+      let s=iconSvg(ICO_CAM,x,y,sz,fc)+strSvg(DEMO.cam,tx,y,sz,fc), bottom=y+sz, items=ICO_CAM.length+strItems(DEMO.cam);
+      if(M.camBar[0]>=16){ const range=M.camBar[1], dd=Math.min(camD,range), lvl=Math.ceil(dd*8/range), cw=Math.max(1,(M.camBar[0]-7)>>3), by=y+sz+3;
+        for(let k=0;k<8;k++) s+=`<rect x="${x+k*(cw+1)}" y="${by}" width="${cw}" height="3" fill="${k<lvl?'#fff':'#5f646c'}"/>`;
+        bottom=y+sz+6; items+=8; }
+      E.push({k:'adasCam',label:'카메라',r:[x,y,Math.max(tx+tw,x+(M.camBar[0]>=16?8*(Math.max(1,(M.camBar[0]-7)>>3)+1)-1:0)),bottom],svg:s,items,grp:'adas'}); }
+    { const a=M.adasSec, x=a[0], y=a[1], sz=a[2], iw=gp(ICO_SEC_W,sz), ax=x+iw+4;
+      const avg=+DEMO.secAvg, lim=+DEMO.secLim, sover=avg>lim, fc=sover?'#EF9F27':'#fff';
+      const sx=ax+strW(DEMO.secAvg,sz)+2, lx=sx+Math.trunc(sz/3)+5;
+      let s=iconSvg(ICO_SEC,x,y,sz,fc)+strSvg(DEMO.secAvg,ax,y,sz,fc)
+        +`<path d="M${sx+Math.trunc(sz/3)+1} ${y} L${sx+Math.trunc(sz/3)+3} ${y} L${sx+1} ${y+sz} L${sx-1} ${y+sz} Z" fill="#fff"/>`
         +strSvg(DEMO.secLim,lx,y,sz,'#fff');
-      const rs=Math.trunc(sz*4/5); s+=strSvg(DEMO.secRem,ax,y+sz+2,rs,'#fff');
+      const rs=Math.trunc(sz*4/5); s+=strSvg(DEMO.secRem,ax,y+sz+3,rs,'#fff');
       const right=Math.max(lx+strW(DEMO.secLim,sz), ax+strW(DEMO.secRem,rs));
-      E.push({k:'adasSec',label:'구간단속',r:[x,y,right,y+sz+2+rs],svg:s,items:3+strItems(DEMO.secAvg)+strItems(DEMO.secLim)+strItems(DEMO.secRem),grp:'adas'}); }
+      E.push({k:'adasSec',label:'구간단속',r:[x,y,right,y+sz+3+rs],svg:s,items:ICO_SEC.length+1+strItems(DEMO.secAvg)+strItems(DEMO.secLim)+strItems(DEMO.secRem),grp:'adas'}); }
   }
   return E;
 }
@@ -262,7 +279,7 @@ function check(E){
 // ── 패널 ──
 const TOG=[['canvas','숫자 캔버스'],['showArrow','턴 화살표'],['showLane','차선'],['lanesFree','차선 자유 배치'],['adas','ADAS 표지'],
   ['camFollow','카메라 화살표 따라감'],['overFill','과속 시 표지 채움'],['overPreview','과속 미리보기'],['zoned','구역분리'],
-  ['oemDistOff','고정 거리 숨김'],['glyphLite','글자 가볍게'],['lanesYield','차선 겹침 회피'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']];
+  ['oemDistOff','고정 거리 숨김'],['glyphLite','글자 가볍게'],['fontStroke','예전 획 숫자'],['lanesYield','차선 겹침 회피'],['streetRoadOnly','도로명만'],['etaOff','ETA 숨김']];
 function drawToggles(){
   const t=document.getElementById('toggles'); t.innerHTML='';
   for(const [k,label] of TOG){ const c=document.createElement('div'); c.className='chip'+(M[k]?' on':''); c.textContent=label;
@@ -284,7 +301,8 @@ function drawControls(){
   const pt={dist:[8,60],eta:[8,60],rem:[8,60],next:[8,60],adasLimit:[16,120],adasCam:[12,60],adasSec:[12,60]};
   if(pt[sel]){ const a=M[sel]; c.appendChild(slider('크기',a[2],pt[sel][0],pt[sel][1],v=>{a[2]=v;render();})); }
   if(sel==='adasCam'){
-    c.appendChild(slider('막대 폭(0=끔)',M.camBar[0],0,120,v=>{M.camBar[0]=v;render();}));
+    c.appendChild(slider('막대 폭(16 미만=끔)',M.camBar[0],0,120,v=>{M.camBar[0]=v;render();}));
+    c.appendChild(slider('근접 경고 m(0=끔)',M.camNear,0,1000,v=>{M.camNear=v;render();}));
     c.appendChild(slider('막대 범위 m',M.camBar[1],100,5000,v=>{M.camBar[1]=v;render();}));
   }
   if(sel==='arrow'){
@@ -320,6 +338,7 @@ function lines(){
   if(M.canvas){ for(const k of ['dist','eta','rem','next']) L.push(`hud_canvas_${k} ${M[k].join(' ')}`); }
   L.push(`hud_oem_dist_off ${b(M.oemDistOff)}`);
   L.push(`hud_glyph_lite ${b(M.glyphLite)}`);
+  L.push(`hud_font_stroke ${b(M.fontStroke)}`);
   L.push(`hud_zoned ${b(M.zoned)}`);
   if(M.zoned && M.canvas && (M.eta[2]>0||M.rem[2]>0)) L.push('hud_eta_handles 0 0');   // 캔버스가 ETA를 그리므로 고정 ETA 표면은 끔(두 번 안 나오게)
   if(M.streetRoadOnly) L.push('hud_street road');
@@ -335,7 +354,8 @@ function lines(){
     L.push(`hud_adas_limit ${M.adasLimit.join(' ')}`); L.push(`hud_adas_cam ${M.adasCam.join(' ')}`); L.push(`hud_adas_sec ${M.adasSec.join(' ')}`);
     L.push(`hud_adas_colour ${+cRing.value} ${+cNum.value} ${+cWarn.value}`);
     L.push(`hud_adas_cam_follow ${b(M.camFollow)}`);
-    L.push(`hud_adas_cam_bar ${M.camBar[0]>=4?M.camBar.join(' '):0}`);
+    L.push(`hud_adas_cam_bar ${M.camBar[0]>=16?M.camBar.join(' '):0}`);
+    L.push(`hud_adas_cam_near ${M.camNear}`);
     L.push(`hud_adas_over_fill ${b(M.overFill)}`);
   }
   return L.join('\n');

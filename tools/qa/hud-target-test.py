@@ -124,16 +124,25 @@ def main():
     check('아이템 번호 중복 없음', len(idx) == len(set(idx)), f'{len(idx)}개')
     check('190..199 안 씀(구분선 없음)', not any(190 <= i < 200 for i in idx))
     full = len(r['polys'])
-    no_adas = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({k: v for k, v in LITE.items() if k != 'hud_adas'}) is None else 0
-    adas_only = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({k: v for k, v in LITE.items() if k != 'hud_canvas'}) is None else 0
-    arrow = len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches({'hud_glyph_lite': '1'}) is None else 0
-    check('ADAS 폴리곤이 잘리지 않음(예전 한도 55 를 넘는 양도 모두 그림)', full - no_adas == adas_only - arrow and full - no_adas > 55,
-          f'캔버스와 함께 {full - no_adas}개 = ADAS만 {adas_only - arrow}개')
 
-    # 2. glyph lite: 끄면 같은 배치가 아이템 상한(254)에 걸린다
-    rig.switches(BASE)
+    def adas_split(sw):
+        n = lambda d: len(rounds(rig.run(*ROUND))[0]['polys']) if rig.switches(d) is None else 0
+        return (n(sw) - n({k: v for k, v in sw.items() if k != 'hud_adas'}),
+                n({k: v for k, v in sw.items() if k != 'hud_canvas'}) - n({k: v for k, v in sw.items() if k in ('hud_glyph_lite', 'hud_font_stroke')}))
+    a, b = adas_split(LITE)
+    check('ADAS 폴리곤이 캔버스와 함께여도 잘리지 않음', a == b and a > 0, f'캔버스와 함께 {a}개 = ADAS만 {b}개')
+    STROKE = dict(LITE, hud_font_stroke='1')            # 예전 획 숫자: 양이 많아도(55 초과) 번호 배정이 맞는지
+    a, b = adas_split(STROKE)
+    check('예전 획 숫자에서도 ADAS 가 잘리지 않음(예전 한도 55 초과)', a == b and a > 55, f'캔버스와 함께 {a}개 = ADAS만 {b}개')
+
+    # 2. 외곽선 숫자(hud_font): 같은 배치의 폴리곤이 크게 준다. hud_font_stroke 로 되돌리면 예전 양.
+    rig.switches(STROKE)
+    stroke = len(rounds(rig.run(*ROUND))[0]['polys'])
+    check('외곽선 숫자로 폴리곤 감소(hud_font)', full < stroke * 0.6, f'획 {stroke} → 외곽선 {full}')
+    # glyph lite: 예전 획 숫자에서 끄면 아이템 상한(254)에 걸린다
+    rig.switches(dict(BASE, hud_font_stroke='1'))
     heavy = rounds(rig.run(*ROUND))[0]['polys']
-    check('hud_glyph_lite 로 폴리곤 감소', full < len(heavy) * 0.8, f'{len(heavy)}(상한 {max(q[0] for q in heavy)}) → {full}')
+    check('hud_glyph_lite 로 폴리곤 감소(획 숫자)', stroke < len(heavy) * 0.8, f'{len(heavy)}(상한 {max(q[0] for q in heavy)}) → {stroke}')
 
     # 3. 다시 그리기
     rig.switches(BASE)
@@ -163,12 +172,13 @@ def main():
     def cam_polys(sw):
         rig.switches(sw)
         return rounds(rig.run(*ROUND))[0]['polys']
-    base_c = [q for q in cam_polys(dict(BASE, hud_box_nudge='0 0')) if (q[1], q[2], q[3], q[4]) == (94, 132, 104, 140)]
-    fol = [q for q in cam_polys(dict(BASE, hud_box_nudge='14 -10', hud_adas_cam_follow='1')) if (q[1], q[2], q[3], q[4]) == (108, 122, 118, 130)]
-    check('카메라 아이콘이 화살표 오프셋만큼 이동', len(base_c) == 1 and len(fol) == 1)
+    # 카메라 아이콘(hud_adas_style, 크기 14): 격자 x 0..110, y 16..88 → 평면 (x, y+2)..(x+17, y+14)
+    base_c = [q for q in cam_polys(dict(BASE, hud_box_nudge='0 0')) if (q[1], q[2], q[3], q[4]) == (94, 134, 111, 146)]
+    fol = [q for q in cam_polys(dict(BASE, hud_box_nudge='14 -10', hud_adas_cam_follow='1')) if (q[1], q[2], q[3], q[4]) == (108, 124, 125, 136)]
+    check('카메라 아이콘이 화살표 오프셋만큼 이동', len(base_c) == 1 and len(fol) == 1, f'{len(base_c)} / {len(fol)}')
     nb = len(cam_polys(LITE))
     wb = len(cam_polys(dict(LITE, hud_adas_cam_bar='44 1000')))
-    check('카메라 막대 1개 추가', wb == nb + 1, f'{nb} → {wb}')
+    check('카메라 접근 막대 8칸 추가', wb == nb + 8, f'{nb} → {wb}')
 
     # 6. 차선 자유 배치: 차선 4개가 있는 그림의 화살표 높이(차선 줄 위쪽 폴리곤의 y 범위)
     def arrow_h(sw):

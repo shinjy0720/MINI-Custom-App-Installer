@@ -106,6 +106,14 @@ jobs:
         shell: bash
         run: python3 patch/hud_adas.py "$ROOT/src"
 
+      - name: Apply outline digit font (외곽선 숫자 글꼴 hud_font)
+        shell: bash
+        run: python3 patch/hud_font.py "$ROOT/src"
+
+      - name: Apply ADAS camera/section style (카메라·구간단속 표시 hud_adas_style)
+        shell: bash
+        run: python3 patch/hud_adas_style.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"

@@ -63,7 +63,7 @@ public final class InstallEngine extends HuEngine {
             "hud_canvas", "hud_zoned", "hud_lanes_yield", "hud_lanes_free", "hud_lanes_large", "hud_lane_pref_off",
             "hud_oem_dist_off", "hud_glyph_lite", "hud_eta_off", "hud_next", "hud_street_ruler", "hud_comma",
             "hud_convex", "hud_blink",
-            "hud_adas", "hud_adas_cam_follow", "hud_adas_over_fill"));
+            "hud_adas", "hud_adas_cam_follow", "hud_adas_over_fill", "hud_font_stroke"));
     /** 플러그인 HUD 그리기 로그(헤드유닛 RAM). 시동 끄면 지워짐. */
     private static final String LOG_PATH = "/dev/shmem/carplaymenu.log";
     /** 카플레이 길안내 데이터 로그(mm-ipod/librghook). 턴·차로·ETA·카메라 등 들어오는 데이터. */
