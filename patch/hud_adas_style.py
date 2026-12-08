@@ -8,6 +8,9 @@ hud_adas_style.py — ADAS 카메라 예고·구간단속 표시를 다시 디�
   - 거리: 외곽선 숫자(hud_font)
   - 접근 막대(hud_adas_cam_bar "<폭> [범위m]"): 한 줄 막대 → 8칸. 남은 칸은 숫자색, 지난 칸은 흐린색
   - 가까워지면 경고색: hud_adas_cam_near "<m>"(기본 300, 0 이면 끔) 이내에서 아이콘·거리를 경고색으로
+제한속도 표지(hud_adas_limit):
+  - 채운 원 12각형 → 36각형, 링 12조각 → 키홀 단일 폴리곤(바깥·안쪽 각 37점). 더 둥글고 폴리곤 12 → 1.
+  - 숫자 크기를 원 안에 맞춤(링이면 안쪽 지름, 채운 원이면 전체 지름, 여백 3px) — 링 침범 방지.
 구간단속(hud_adas_sec):
   - 아이콘: "=" 두 줄 → 시작·끝 기둥 사이 화살표("구간")
   - 윗줄: 평균속도 / 제한(같은 크기 — 작은 글자는 HUD 해상도에서 뭉개짐). 평균 > 제한 이면 평균·아이콘을 경고색
@@ -88,6 +91,27 @@ void adasIcon(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {
     if (m >= 3 && adasTake(item)) sendFill(buf, item++, q, m);
   }
 }
+// 제한속도 원: rI=0 이면 채운 원, 아니면 링(키홀 단일 폴리곤 — 바깥 37점 → 꼭대기 다리 → 안쪽 37점 반대 방향).
+// 10° 간격(정수 삼각표, 1° 단위), 반올림. 예전: 채운 원 12각형, 링 12조각.
+void adasRound(u16 buf, u16 &item, s16 cx, s16 cy, s16 rO, s16 rI) {
+  Pt q[80];
+  u32 m = 0;
+  for (int pass = 0; pass < (rI > 0 ? 2 : 1); pass++) {
+    int r = pass ? rI : rO;
+    for (int k = 0; k <= 36; k++) {
+      if (!pass && k == 36 && rI <= 0) break;       // 채운 원은 닫힘 점 불필요
+      int a = pass ? 270 - k * 10 : 270 + k * 10;   // 꼭대기(화면 위 = 270°)에서 시작, 안쪽은 반대 방향
+      int c = adas_cos(a), sn = adas_sin(a);
+      Pt pt;
+      pt.x = (s16)(cx + (r * c + (c >= 0 ? 5000 : -5000)) / 10000);
+      pt.y = (s16)(cy + (r * sn + (sn >= 0 ? 5000 : -5000)) / 10000);
+      if (m && q[m - 1].x == pt.x && q[m - 1].y == pt.y) continue;
+      if (m < 80) q[m++] = pt;
+    }
+  }
+  if (m > 1 && q[0].x == q[m - 1].x && q[0].y == q[m - 1].y) m--;
+  if (m >= 3 && adasTake(item)) sendFill(buf, item++, q, m);
+}
 '''
 
 ANCHOR_DEF = "void drawAdas(u16 buf) {"
@@ -98,6 +122,21 @@ COLREAD_OLD = "  int ncol = readNums(\"hud_adas_colour\", col, 3);"
 COLREAD_NEW = "  int ncol = readNums(\"hud_adas_colour\", col, 4);"
 COLDECL_OLD = "  u32 col[3];\n  int ncol"
 COLDECL_NEW = "  u32 col[4];\n  int ncol"
+
+RING_START = "    if (over && readSwitch(\"hud_adas_over_fill\", 0, 0)) {"
+RING_END = "      adasRing(buf, item, cx, cy, rO, rI);\n"
+RING_NEW = """    bool fillDisc = over && readSwitch("hud_adas_over_fill", 0, 0);
+    if (fillDisc)                                           // 안을 채운 원(36각형) — 테까지 덮으므로 링 대신 (MINI: hud_adas_style)
+      adasRound(buf, item, cx, cy, rO, 0);
+    else
+      adasRound(buf, item, cx, cy, rO, rI);                 // 링: 키홀 단일 폴리곤(예전 12조각)
+"""
+
+NSZ_OLD = "      s16 nsz = nd >= 3 ? (s16)(lsz * 3 / 4) : lsz;        // 세 자리(100+)는 테 안에 들어가게 작게"
+NSZ_NEW = """      s16 inner = (s16)((fillDisc ? rO : rI) * 2 - 6);     // 숫자가 들어갈 지름(여백 3px): 링이면 안쪽, 채운 원이면 전체
+      s16 nsz = lsz;                                       // 링을 침범하지 않게 폭·높이(윗선 8..기준선 84)로 맞춤
+      while (nsz > 8 && (hfStrW(num, nsz) > inner || nsz * 76 / 90 > inner)) nsz--;
+      (void)nd;"""
 
 BC_START = "  // (B) 전방 카메라 예고"
 BC_END = "}\n\nvoid drawPicture(u16 buf"
@@ -190,6 +229,13 @@ def main():
     s = repl(s, COLDECL_OLD, COLDECL_NEW, "색 배열")
     s = repl(s, COLREAD_OLD, COLREAD_NEW, "색 읽기")
     s = repl(s, COL_OLD, COL_NEW, "경고색")
+    i = s.find(RING_START); j = s.find(RING_END, i)
+    if i < 0 or j < 0:
+        raise SystemExit("[hud_adas_style] 제한속도 원 블록을 찾지 못함")
+    s = s[:i] + RING_NEW + s[j + len(RING_END):]
+    if s.count(NSZ_OLD) != 1:
+        raise SystemExit("[hud_adas_style] 제한속도 숫자 크기 줄을 찾지 못함")
+    s = s.replace(NSZ_OLD, NSZ_NEW)
     i = s.find(BC_START); j = s.find(BC_END, i)
     if i < 0 or j < 0:
         raise SystemExit("[hud_adas_style] 카메라/구간 블록을 찾지 못함")

@@ -141,7 +141,7 @@ const PRESET={
   dist:[110,89,15], eta:[6,6,14], rem:[6,24,14], next:[6,106,14],   // 거리: 화살표 아래 끝(y 85) 바로 밑
   divider:[10,92,212,0],
   lane:[17,42,140,206,22],                 // 평면 약 x 150..216, y 4..36 (오프셋 14,-10 포함)
-  adasLimit:[172,110,34], adasCam:[94,117,14], adasSec:[158,72,13],   // 카메라: 거리 바로 밑(오프셋 포함 y 107)
+  adasLimit:[172,110,34], adasCam:[94,132,14], adasSec:[158,72,13],
   camBar:[44,1000],
   camNear:300,
   col:[5,4,5],
@@ -199,7 +199,7 @@ function elements(){
       let s = over&&M.overFill ? `<circle cx="${cx}" cy="${cy}" r="${rO}" fill="${over?'#d04a2f':C}"/>`
                                : `<circle cx="${cx}" cy="${cy}" r="${rO-th/2}" fill="none" stroke="${over?'#d04a2f':C}" stroke-width="${th}"/>`;
       s+=strSvg(DEMO.limit, cx-Math.trunc(strW(DEMO.limit,nsz)/2), cy-Math.trunc(nsz/2), nsz, '#fff');
-      E.push({k:'adasLimit',label:'제한속도',r:[a[0],a[1],a[0]+2*rO,a[1]+2*rO],svg:s,items:(over&&M.overFill?1:12)+strItems(DEMO.limit),grp:'adas'}); }
+      E.push({k:'adasLimit',label:'제한속도',r:[a[0],a[1],a[0]+2*rO,a[1]+2*rO],svg:s,items:1+strItems(DEMO.limit),grp:'adas'}); }
     { const a=M.adasCam, [x,y]=camPos(), sz=a[2], iw=gp(ICO_CAM_W,sz), tx=x+iw+4, tw=strW(DEMO.cam,sz);
       const camD=parseInt(DEMO.cam), near=M.camNear>0 && camD<=M.camNear, fc=near?'#EF9F27':'#fff';
       let s=iconSvg(ICO_CAM,x,y,sz,fc)+strSvg(DEMO.cam,tx,y,sz,fc), bottom=y+sz, items=ICO_CAM.length+strItems(DEMO.cam);
