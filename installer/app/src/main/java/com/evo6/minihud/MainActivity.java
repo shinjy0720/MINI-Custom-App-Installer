@@ -1826,6 +1826,8 @@ public class MainActivity extends Activity {
         c1.addView(nhReleaseSpinner = new android.widget.Spinner(this));
         setReleaseNames(nhReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(button("릴리스 불러오기", CARD2, v -> onNhLoadReleases()));
+        c1.addView(button("미리 다운로드", CARD2, v -> onNhPrefetch()));
+        c1.addView(sub("인터넷에서 '릴리스 불러오기' → '미리 다운로드'로 받아두면(캐시), 헤드유닛 WiFi 로 바꿔 인터넷 없이 '설치'할 수 있습니다."));
         nbtaahudPane.addView(c1);
 
         LinearLayout c2 = card();
@@ -1873,6 +1875,15 @@ public class MainActivity extends Activity {
         java.io.File d = new java.io.File(unz, "nbtaahud");
         if (!d.isDirectory()) throw new Exception("payload 에 nbtaahud/ 폴더가 없습니다.");
         return d;
+    }
+
+    private void onNhPrefetch() {
+        if (busy) return;
+        bg("안드로이드 오토 HUD 미리 다운로드", () -> {
+            java.io.File d = ensureNbtAaHudDir();
+            log("· 미리 다운로드 완료(캐시): " + d.getAbsolutePath());
+            log("· 이제 헤드유닛 WiFi 로 바꿔 '설치'를 누르면 인터넷 없이 캐시로 설치됩니다.");
+        });
     }
 
     private void onNhInstall() {

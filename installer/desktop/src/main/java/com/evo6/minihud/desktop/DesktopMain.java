@@ -2127,8 +2127,11 @@ public class DesktopMain {
         relRow.add(nhReleaseCombo);
         relRow.add(Box.createHorizontalStrut(8));
         relRow.add(button("릴리스 불러오기", BTN, e -> onNhLoadReleases()));
+        relRow.add(Box.createHorizontalStrut(8));
+        relRow.add(button("미리 다운로드", BTN, e -> onNhPrefetch()));
         relRow.add(Box.createHorizontalGlue());
         root.add(relRow);
+        root.add(sub("인터넷에서 '릴리스 불러오기' → '미리 다운로드'로 페이로드를 받아두면(캐시), 헤드유닛 WiFi로 바꿔 인터넷 없이 '설치'할 수 있습니다."));
         root.add(section("설치 / 복구"));
         JPanel a1 = row();
         a1.add(button("설치", OK, e -> onNhInstall()));
@@ -2154,6 +2157,15 @@ public class DesktopMain {
                 if (rs.isEmpty()) nhReleaseCombo.addItem("(릴리스 없음)");
                 else for (int i = 0; i < rs.size(); i++) nhReleaseCombo.addItem(rs.get(i).label() + (i == 0 ? "  (최신)" : ""));
             });
+        });
+    }
+
+    private void onNhPrefetch() {
+        if (busy) return;
+        bg("안드로이드 오토 HUD 미리 다운로드", () -> {
+            File d = ensureNbtAaHudDir();
+            log("· 미리 다운로드 완료(캐시): " + d.getParentFile().getParentFile().getAbsolutePath());
+            log("· 이제 헤드유닛 WiFi 로 바꿔 '설치'를 누르면 인터넷 없이 캐시로 설치됩니다.");
         });
     }
 
