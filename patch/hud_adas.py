@@ -142,19 +142,60 @@ void adasNum(char *out, u32 v) {
   while (n) out[k++] = tmp[--n];
   out[k] = 0;
 }
+// 거리 문자열: 1000m 이상이면 "X.Ykm", 아니면 "Nm" (상수 나눗셈만 → __aeabi 안 씀)
+void adasDistStr(char *out, u32 m) {
+  int i = 0;
+  if (m >= 1000) {
+    u32 km = m / 1000, f = (m % 1000) / 100;
+    char a[8]; adasNum(a, km);
+    for (int j = 0; a[j]; j++) out[i++] = a[j];
+    out[i++] = '.'; out[i++] = (char)('0' + (f % 10)); out[i++] = 'k'; out[i++] = 'm';
+  } else {
+    char a[8]; adasNum(a, m);
+    for (int j = 0; a[j]; j++) out[i++] = a[j];
+    out[i++] = 'm';
+  }
+  out[i] = 0;
+}
 
-// ADAS 오버레이: 가장 가까운 전방 카메라의 제한속도 표지 + 거리.
+// ADAS 오버레이(v2/v3): 실시간 제한속도(SLI 우선) + 과속경고 + 전방 카메라 예고 + 구간단속.
+// 스위치: hud_adas_gps "lat_e5 lon_e5 head [spd]", hud_adas_sli "limit sign_type",
+//         hud_adas_section "active avg remain_m limit", hud_adas_at "x y [size]".
+// sign_type: 0 제한, 1 해제(제한 없음), 2 추월금지 … (표시는 숫자 위주, 해제는 미표시)
 void drawAdas(u16 buf) {
-  if (!readSwitch("hud_adas", 0, 0)) return;          // 기능 OFF
-  if (g_adasDbLen < 0) adasLoadDb();                   // 1회 로드
-  if (g_adasDbLen <= 0) return;                        // DB 없음
+  if (!readSwitch("hud_adas", 0, 0)) return;           // 기능 OFF
+  if (g_adasDbLen < 0) adasLoadDb();                    // 1회 로드(없어도 SLI/구간은 그림)
+
   u32 gp[4];
   int ng = readNums("hud_adas_gps", gp, 4);
-  if (ng < 3) return;                                  // lat lon head [speed]
-  s32 lat = (s32)gp[0], lon = (s32)gp[1];
-  int head = (int)gp[2];
-  adas_qhit_t h = adas_query_buf(g_adasDb, lat, lon, head, 2000, 60, 90);
-  if (!h.found) return;
+  int curSpeed = ng >= 4 ? (int)gp[3] : -1;
+
+  // v2: KAFAS/SLI 실시간 제한속도 + 표지판 종류
+  u32 sv[2];
+  int nsli = readNums("hud_adas_sli", sv, 2);
+  int sliLimit = nsli >= 1 ? (int)sv[0] : 0;
+  int signType = nsli >= 2 ? (int)sv[1] : 0;
+
+  // 전방 최근접 카메라(공공데이터 DB + 위치)
+  adas_qhit_t h; h.found = 0; h.limit = 0; h.type = 0; h.dist_m = 0;
+  if (g_adasDbLen > 0 && ng >= 3)
+    h = adas_query_buf(g_adasDb, (s32)gp[0], (s32)gp[1], (int)gp[2], 2000, 60, 90);
+
+  // v2 교차검증: 실시간 제한(SLI) 우선, 없으면 카메라 DB 제한. 둘 다 있고 다르면 mismatch.
+  int curLimit = (sliLimit > 0) ? sliLimit : (h.found ? (int)h.limit : 0);
+  int mismatch = (sliLimit > 0 && h.found && h.limit > 0 && sliLimit != (int)h.limit);
+  int limitOff = (signType == 1);                       // 제한해제 표지
+
+  // v3: 구간단속 상태(외부 피드가 평균/남은거리 계산해 써 줌)
+  u32 sc[4];
+  int nsec = readNums("hud_adas_section", sc, 4);
+  int secActive = nsec >= 1 ? (int)sc[0] : 0;
+  int secAvg    = nsec >= 2 ? (int)sc[1] : 0;
+  u32 secRemain = nsec >= 3 ? sc[2] : 0;
+  int secLimit  = nsec >= 4 ? (int)sc[3] : 0;
+
+  if (curLimit <= 0 && !limitOff && !h.found && !secActive) return;  // 그릴 것 없음
+
   u32 at[3];
   s16 ax = 150, ay = 20, sz = 42;
   if (readNums("hud_adas_at", at, 3) >= 2) {
@@ -163,26 +204,51 @@ void drawAdas(u16 buf) {
   }
   callHB(kSetFillColor, buf, kFill);
   u16 item = 200;
-  // 제한속도 표지: 테두리 사각(4변) + 숫자
-  if (h.limit > 0) {
-    char num[8];
-    adasNum(num, (u32)h.limit);
-    s16 w = (s16)(sz * 5 / 3), hh = (s16)(sz + 10);
-    s16 x0 = ax, y0 = ay, x1 = (s16)(ax + w), y1 = (s16)(ay + hh);
+
+  s16 w = (s16)(sz * 5 / 3), hh = (s16)(sz + 10);
+  s16 x0 = ax, y0 = ay, x1 = (s16)(ax + w), y1 = (s16)(ay + hh);
+
+  // (A) 현재 제한속도 표지 — SLI(실시간) 우선. 해제(limitOff)면 숫자 없이 테두리만.
+  if (curLimit > 0 || limitOff) {
     s16 t = 3;
-    adasRect(buf, item, x0, y0, x1, (s16)(y0 + t));    // 상
-    adasRect(buf, item, x0, (s16)(y1 - t), x1, y1);    // 하
-    adasRect(buf, item, x0, y0, (s16)(x0 + t), y1);    // 좌
-    adasRect(buf, item, (s16)(x1 - t), y0, x1, y1);    // 우
-    adasStr(buf, item, num, (s16)(x0 + 8), (s16)(y0 + 5), sz);
+    adasRect(buf, item, x0, y0, x1, (s16)(y0 + t));
+    adasRect(buf, item, x0, (s16)(y1 - t), x1, y1);
+    adasRect(buf, item, x0, y0, (s16)(x0 + t), y1);
+    adasRect(buf, item, (s16)(x1 - t), y0, x1, y1);
+    if (curLimit > 0) {
+      char num[8]; adasNum(num, (u32)curLimit);
+      adasStr(buf, item, num, (s16)(x0 + 8), (s16)(y0 + 5), sz);
+    }
+    // 과속경고(v2): 현재속도 > 현재제한 → 안쪽 테두리 한 겹 더(강조).
+    if (curSpeed > 0 && curLimit > 0 && curSpeed > curLimit) {
+      s16 g = 3;
+      adasRect(buf, item, (s16)(x0 + g), (s16)(y0 + g), (s16)(x1 - g), (s16)(y0 + g + t));
+      adasRect(buf, item, (s16)(x0 + g), (s16)(y1 - g - t), (s16)(x1 - g), (s16)(y1 - g));
+      adasRect(buf, item, (s16)(x0 + g), (s16)(y0 + g), (s16)(x0 + g + t), (s16)(y1 - g));
+      adasRect(buf, item, (s16)(x1 - g - t), (s16)(y0 + g), (s16)(x1 - g), (s16)(y1 - g));
+    }
   }
-  // 카메라 거리: 아이콘(작은 채운 사각) + m
-  if (h.type != 0) {
-    char ds[12];
-    adasNum(ds, (u32)h.dist_m);
-    s16 cy = (s16)(ay + sz + 18);
-    adasRect(buf, item, ax, cy, (s16)(ax + 10), (s16)(cy + 8));
+
+  // (B) 전방 카메라 예고 — 아이콘 + 거리. mismatch 면 카메라 DB 제한도 작게 병기.
+  if (h.found && h.type != 0) {
+    s16 cy = (s16)(y1 + 8);
+    adasRect(buf, item, ax, cy, (s16)(ax + 10), (s16)(cy + 8));        // 카메라 아이콘(단색 사각)
+    char ds[12]; adasDistStr(ds, (u32)h.dist_m);
     adasStr(buf, item, ds, (s16)(ax + 16), cy, (s16)(sz * 2 / 3));
+    if (mismatch && h.limit > 0) {                                     // 교차검증 불일치: 카메라값 병기
+      char cl[8]; adasNum(cl, (u32)h.limit);
+      adasStr(buf, item, cl, (s16)(ax + 16), (s16)(cy + sz * 2 / 3 + 4), (s16)(sz / 2));
+    }
+  }
+
+  // (C) 구간단속(v3) — 평균속도 + 남은거리(외부 피드 제공). 마커 + 두 숫자.
+  if (secActive) {
+    s16 sy = (s16)(y1 + sz + 14);
+    adasRect(buf, item, ax, sy, (s16)(ax + 14), (s16)(sy + 4));        // 구간 마커(가로 바)
+    adasRect(buf, item, ax, (s16)(sy + 7), (s16)(ax + 14), (s16)(sy + 11));
+    if (secAvg > 0) { char av[8]; adasNum(av, (u32)secAvg); adasStr(buf, item, av, (s16)(ax + 20), sy, (s16)(sz * 2 / 3)); }
+    if (secRemain > 0) { char rm[12]; adasDistStr(rm, secRemain); adasStr(buf, item, rm, (s16)(ax + 20), (s16)(sy + sz * 2 / 3 + 4), (s16)(sz / 2)); }
+    (void)secLimit;
   }
 }
 """

@@ -3044,6 +3044,18 @@ public class MainActivity extends Activity {
         adasChk.setOnCheckedChangeListener((b, on) -> view.getModel().adas = on);
         box.addView(adasChk);
 
+        final android.widget.Button dbBtn = new android.widget.Button(this);
+        dbBtn.setText("과속카메라 DB 업데이트");
+        dbBtn.setOnClickListener(v -> {
+            if (!connected) { log("· (테스트) DB 업데이트는 헤드유닛 연결 후 됩니다."); return; }
+            log("· 과속카메라 DB: 최신본 받는 중… (인터넷 필요)");
+            new Thread(() -> {
+                try { com.evo6.minihud.core.AdasDb.update(hu, this::log); }
+                catch (Exception ex) { log("· 과속카메라 DB 업데이트 실패: " + ex.getMessage()); }
+            }).start();
+        });
+        box.addView(dbBtn);
+
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle("HUD 레이아웃 편집")
                 .setView(box)

@@ -73,12 +73,15 @@ public final class HudLayoutDialog extends JDialog {
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         JButton load = new JButton("현재값 불러오기");
         JButton apply = new JButton("차에 적용");
+        JButton dbUpd = new JButton("과속카메라 DB 업데이트");
         JButton close = new JButton("닫기");
         load.addActionListener(e -> doLoad());
         apply.addActionListener(e -> doApply());
+        dbUpd.addActionListener(e -> doUpdateDb());
         close.addActionListener(e -> dispose());
         btns.add(load);
         btns.add(apply);
+        btns.add(dbUpd);
         btns.add(close);
         bottom.add(btns, BorderLayout.SOUTH);
         root.add(bottom, BorderLayout.SOUTH);
@@ -190,6 +193,18 @@ public final class HudLayoutDialog extends JDialog {
                 logf.accept("· HUD 레이아웃 적용 실패: " + ex.getMessage());
             }
         }, "hud-layout-apply").start();
+    }
+
+    private void doUpdateDb() {
+        if (hu == null) { logf.accept("· (테스트) 미리보기 전용 — DB 업데이트는 헤드유닛 연결 후 됩니다."); return; }
+        logf.accept("· 과속카메라 DB: 최신본 받는 중… (인터넷 필요)");
+        new Thread(() -> {
+            try {
+                com.evo6.minihud.core.AdasDb.update(hu, logf::accept);
+            } catch (Exception ex) {
+                logf.accept("· 과속카메라 DB 업데이트 실패: " + ex.getMessage());
+            }
+        }, "adas-db-update").start();
     }
 
     // 작은 시계/깃발 아이콘(편집기 미리보기용) — HUD 폴리곤 아이콘과 같은 개념

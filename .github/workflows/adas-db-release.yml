@@ -1,0 +1,82 @@
+name: ADAS camera DB (과속카메라 DB 빌드/배포)
+
+# data.go.kr "전국무인교통단속카메라표준데이터" CSV → cameras.bin 을 만들어
+# adas-db 프리릴리스 자산으로 올린다. 앱이 이 작은 자산만 받아(prefetch) 헤드유닛에 push → DB 자동 업데이트.
+#
+# CSV 소스(둘 중 하나):
+#   - csv_url: 공개 표준데이터 CSV 다운로드 URL(권장, 키 불필요)
+#   - 없으면 레포에 커밋된 upstream/adas/무인단속카메라.csv 사용
+# build_camera_db.py 파서가 위도/경도/제한속도/단속구분/단속방향 컬럼(cp949/euc-kr 포함)을 처리한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      csv_url:
+        description: "data.go.kr 표준데이터 CSV 다운로드 URL (비우면 레포의 upstream/adas/무인단속카메라.csv 사용)"
+        required: false
+        default: ""
+      cell:
+        description: "그리드 셀 크기(도). 0.02 ≈ 2km"
+        required: false
+        default: "0.02"
+      tag:
+        description: "릴리스 태그"
+        required: false
+        default: "adas-db"
+  schedule:
+    - cron: "37 18 * * 1"   # 매주 월 03:37 KST(UTC 18:37 일) — 공공데이터 주기 갱신 반영
+
+permissions:
+  contents: write
+
+jobs:
+  build-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Fetch CSV
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          URL="${{ github.event.inputs.csv_url }}"
+          if [ -n "$URL" ]; then
+            echo "CSV 다운로드: $URL"
+            curl -fsSL "$URL" -o work/cameras.csv
+          elif [ -f upstream/adas/무인단속카메라.csv ]; then
+            cp "upstream/adas/무인단속카메라.csv" work/cameras.csv
+          else
+            echo "CSV 소스가 없습니다(csv_url 입력 또는 upstream/adas/무인단속카메라.csv 커밋 필요)."; exit 1
+          fi
+          ls -l work/cameras.csv
+
+      - name: Build cameras.bin
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/adas/build_camera_db.py --csv work/cameras.csv --out work/cameras.bin --cell "${{ github.event.inputs.cell || '0.02' }}"
+          python3 - <<'PY'
+          import struct
+          b=open("work/cameras.bin","rb").read()
+          magic,ver,cnt=struct.unpack_from("<III",b,0)
+          assert magic==0x42444341, "bad magic"
+          print("cameras=%d bytes=%d" % (cnt,len(b)))
+          assert cnt>0, "빈 DB"
+          PY
+          sha256sum work/cameras.bin | tee work/SHA256SUMS.txt
+          date -u +'built=%Y-%m-%dT%H:%M:%SZ' > work/DB_VERSION.txt
+
+      - name: Publish adas-db release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || 'adas-db' }}
+          name: ADAS 과속카메라 DB
+          prerelease: true
+          body: "data.go.kr 전국무인교통단속카메라표준데이터로 빌드한 cameras.bin. 앱이 받아 헤드유닛에 적용합니다."
+          files: |
+            work/cameras.bin
+            work/SHA256SUMS.txt
+            work/DB_VERSION.txt
