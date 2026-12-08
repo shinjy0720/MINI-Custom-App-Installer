@@ -72,17 +72,33 @@ def _shaft():
     return _stroke([(BX, BASE_Y), (BX, BR_Y)], LW, headlen=0, headw=1)
 
 
+def _bez(p0, p1, p2, n=10):
+    """2차 베지어 샘플(곡선 중심선)."""
+    out = []
+    for i in range(1, n + 1):
+        t = i / n
+        mt = 1 - t
+        out.append((mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
+                    mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]))
+    return out
+
+
 def _arm(code):
-    if code == "S":                     # 직진: 분기점 → 꼭대기
+    # T맵 스타일: 직진은 수직, 좌/우회전은 올라가다 끝만 부드럽게 휘어 대각 화살촉.
+    if code == "S":
         return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
-    if code == "L":                     # 좌회전: 올라가 좌로 꺾어 화살촉 좌향
-        return _stroke([(BX, BR_Y + 2), (BX, 20), (9, 20)], LW, HL, HW)
+    if code == "L":                     # 좌회전: 수직 상승 후 좌상으로 곡선
+        c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (10, 12))
+        return _stroke(c, LW, 11, 16)
     if code == "R":
-        return _stroke([(BX, BR_Y + 2), (BX, 20), (CELL_W - 9, 20)], LW, HL, HW)
-    if code == "l":                     # 완만좌: 분기점에서 좌상 대각
-        return _stroke([(BX, BR_Y + 2), (9, 9)], LW, HL, HW)
+        c = [(BX, BASE_Y - 2), (BX, 34)] + _bez((BX, 34), (BX, 17), (CELL_W - 10, 12))
+        return _stroke(c, LW, 11, 16)
+    if code == "l":                     # 완만좌: 더 완만한 곡선
+        c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX - 6, 22), (12, 10))
+        return _stroke(c, LW, 11, 16)
     if code == "r":
-        return _stroke([(BX, BR_Y + 2), (CELL_W - 9, 9)], LW, HL, HW)
+        c = [(BX, BASE_Y - 2), (BX, 38)] + _bez((BX, 38), (BX + 6, 22), (CELL_W - 12, 10))
+        return _stroke(c, LW, 11, 16)
     return _stroke([(BX, BR_Y + 2), (BX, 7)], LW, HL, HW)
 
 
@@ -130,33 +146,36 @@ LANE_LABEL = {"S": "직진", "L": "좌회전", "R": "우회전", "l": "완만좌
               "SL": "직진+좌", "SR": "직진+우", "LR": "좌+우", "SLR": "직+좌+우", "SU": "직진+좌유턴"}
 
 
-def strip_svg(lanes, rec, ok, out, cell_px=72, pad=6):
-    """차선 띠 SVG. lanes: [codes...]; rec: 추천(초록) 1-base 집합; ok: 주행가능(흰색) 1-base 집합.
-    rec 도 아니고 ok 도 아니면 회색."""
+def strip_svg(lanes, rec, ok, out, cell_px=64):
+    """T맵 스타일 차선 띠: 연속 바 + 차로 사이 점선 구분선 + 곡선 화살표.
+    rec: 추천(초록) 1-base, ok: 주행가능(흰색) 1-base, 나머지 회색."""
     n = len(lanes)
+    pad = int(cell_px * 0.16)
     sx = (cell_px - 2 * pad) / CELL_W
     sy = (cell_px - 2 * pad) / CELL_H
-    W = n * cell_px
-    H = cell_px + 8
-    out_s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-             f'<rect width="{W}" height="{H}" fill="#0b0f14"/>']
+    W, H = n * cell_px, cell_px
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">']
+    # 연속 바 배경
+    s.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="7" fill="#0a0a0b"/>')
+    # 추천 차로 배경 살짝 강조
+    for i, codes in enumerate(lanes):
+        if (i + 1) in rec:
+            s.append(f'<rect x="{i*cell_px+1}" y="1" width="{cell_px-2}" height="{H-2}" rx="5" fill="#13251a"/>')
+    # 차로 사이 점선 구분선
+    for i in range(1, n):
+        x = i * cell_px
+        s.append(f'<line x1="{x}" y1="{int(H*0.16)}" x2="{x}" y2="{int(H*0.84)}" '
+                 f'stroke="#454b52" stroke-width="1.4" stroke-dasharray="4 4"/>')
+    # 화살표
     for i, codes in enumerate(lanes):
         x0 = i * cell_px + pad
         ln = i + 1
-        if ln in rec:
-            col = GREEN
-        elif ln in ok:
-            col = WHITE
-        else:
-            col = GREY
-        if ln in rec:   # 추천 하이라이트 박스(초록 톤)
-            out_s.append(f'<rect x="{i*cell_px+2}" y="2" width="{cell_px-4}" height="{cell_px}" rx="6" '
-                         f'fill="#163a1a" stroke="#4CA83A" stroke-width="1"/>')
+        col = GREEN if ln in rec else (WHITE if ln in ok else GREY)
         for poly in lane_cell(codes):
-            pts = " ".join(f"{x0 + x*sx:.1f},{4 + y*sy:.1f}" for x, y in poly)
-            out_s.append(f'<polygon points="{pts}" fill="{col}"/>')
-    out_s.append("</svg>")
-    Path(out).write_text("\n".join(out_s), encoding="utf-8")
+            pts = " ".join(f"{x0 + x*sx:.1f},{pad + y*sy:.1f}" for x, y in poly)
+            s.append(f'<polygon points="{pts}" fill="{col}"/>')
+    s.append("</svg>")
+    Path(out).write_text("\n".join(s), encoding="utf-8")
 
 
 def catalog_svg(out, cell_px=96, cols=6):
