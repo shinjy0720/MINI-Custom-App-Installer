@@ -87,8 +87,8 @@ const DEF=JSON.parse(JSON.stringify(M));
 // kind: 'pt'(x,y,size), 'arrow'(오프셋), 'lane'(스트립)
 const ELEMS=[
   {k:'dist', label:'165m', arr:'dist', kind:'pt', group:'canvas'},
-  {k:'eta', label:'16:32', arr:'eta', kind:'pt', group:'canvas'},
-  {k:'rem', label:'4.3km', arr:'rem', kind:'pt', group:'canvas'},
+  {k:'eta', label:'도착 16:32', arr:'eta', kind:'pt', group:'canvas'},
+  {k:'rem', label:'남은 4.3km', arr:'rem', kind:'pt', group:'canvas'},
   {k:'next', label:'← 1.4km', arr:'next', kind:'pt', group:'canvas'},
   {k:'arrow', label:'▲', kind:'arrow'},
   {k:'lane', label:'차선', kind:'lane'},
@@ -112,14 +112,11 @@ function render(){
     +'<div style="display:flex;align-items:center;gap:4px"><span style="color:'+G+';font-size:15px;font-weight:700">'+ar+'</span>'
     +'<span style="color:'+Y+';font-size:14px;font-weight:700">'+dist+'</span></div>'
     +'<span style="color:'+Y+';font-size:11px">'+rd+'</span></div>';
+  // 고정(OEM 텍스트) = 현재 턴 / 다음 턴 도로명. 도착시간·남은거리·거리는 캔버스(이미지)라 여기 아님.
   const FIX=[
     {pos:[4,6,120,30],  html:lock+turn('↱','12m','교차로')},      // 현재 턴
     {pos:[4,74,120,30], html:lock+turn('↰','1.1km','교차로')},    // 다음 턴
   ];
-  if(!M.etaOff) FIX.push({pos:[142,6,75,34], html:lock
-    +'<div style="display:flex;flex-direction:column;line-height:1.2">'
-    +'<span style="color:'+Lb+';font-size:9px">도착시간 <b style="color:'+Y+'">15:07</b></span>'
-    +'<span style="color:'+Lb+';font-size:9px">남은거리 <b style="color:'+Y+'">4.3km</b></span></div>'});
   for(const f of FIX){
     const a=f.pos; const el=document.createElement('div'); el.className='fixed';
     el.style.cssText='position:absolute;left:'+px(a[0])+'px;top:'+px(a[1])+'px;width:'+px(a[2])+'px;height:'+px(a[3])
