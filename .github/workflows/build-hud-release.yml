@@ -27,6 +27,10 @@ on:
         description: "로그 상한 해제(캡처용 디버그 빌드, true/false) — 평소엔 false"
         required: false
         default: "false"
+      layout_values:
+        description: "HUD 에뮬레이터에서 '값 만들기'로 뽑은 스위치 값(여러 줄). 비우면 기본 레이아웃."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -136,6 +140,11 @@ jobs:
           # 실데이터: data.go.kr 전국무인교통단속카메라표준데이터 CSV 를 받아
           #   python3 tools/adas/build_camera_db.py --csv <무인단속.csv> --out out/carplay/cameras.bin 로 교체.
           python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin
+          # HUD 에뮬레이터 값(layout_values)이 있으면 설치 기본값으로 굽는다(설치 시 InstallEngine 이 각 줄을 스위치로 적용).
+          if [ -n "${{ github.event.inputs.layout_values }}" ]; then
+            printf '%s\n' "${{ github.event.inputs.layout_values }}" > out/carplay/carplaymenu-defaults
+            echo "레이아웃 기본값 구움:"; cat out/carplay/carplaymenu-defaults
+          fi
           printf 'V%s\n' "$VER" > out/carplay/VERSION.txt
           need="carplay-advanced.sh librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcpprobe.so libcpreboot.so boot.sh CarPlayMenu.manifest CarPlayMenu-hud.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu-hud.so"
           for f in $need; do test -f "out/carplay/$f" || { echo "필수 파일 누락: $f"; exit 1; }; done

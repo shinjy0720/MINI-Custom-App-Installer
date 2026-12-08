@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MINI HUD 에뮬레이터</title>
+<meta name="claude:search" content="MINI/BMW NBT EVO HUD 레이아웃 에뮬레이터. 221x158 평면에서 제한속도 표지, 과속카메라, 구간단속, 길안내 숫자, 구분선, 화살표를 드래그로 배치하고 크기·색을 조정한다. 조정한 값을 스위치 텍스트로 내보내 차에 적용하거나 빌드에 넣는다. HUD 설정 미리보기 화면.">
+<style>
+  :root { --bg:#0e0f12; --panel:#17191e; --line:#2a2d34; --txt:#e7e9ee; --sub:#9aa0aa; --accent:#EF9F27; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  .wrap { display:flex; flex-wrap:wrap; gap:16px; padding:16px; align-items:flex-start; }
+  h1 { font-size:16px; font-weight:600; margin:0 0 4px; }
+  .sub { color:var(--sub); font-size:12px; margin:0 0 12px; }
+  .planewrap { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  #plane { position:relative; background:#0a0a0a; border:1px solid #333; border-radius:6px; overflow:hidden; }
+  .el { position:absolute; cursor:grab; user-select:none; border:1px dashed transparent; white-space:nowrap;
+        color:var(--accent); font-weight:600; padding:1px 3px; border-radius:4px; transform:translate(-2px,-2px); }
+  .el.sel { border-color:#6ad; background:rgba(100,170,221,.12); }
+  .el.off { opacity:.25; }
+  .ring { border:3px solid var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .ring.warn { border-width:6px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; width:320px; }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .row label { color:var(--sub); min-width:88px; }
+  .row input[type=range] { flex:1; }
+  .row input[type=number] { width:62px; background:#0c0d10; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .chip { font-size:12px; padding:4px 9px; border:1px solid var(--line); border-radius:999px; cursor:pointer; color:var(--sub); }
+  .chip.on { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  .chip.sel { outline:2px solid #6ad; color:var(--txt); }
+  button { font:inherit; cursor:pointer; background:#23262d; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 12px; }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  textarea { width:100%; height:150px; background:#0c0d10; color:#cfe; border:1px solid var(--line); border-radius:8px; font-family:ui-monospace,Menlo,monospace; font-size:12px; padding:8px; }
+  .hint { color:var(--sub); font-size:11.5px; line-height:1.6; }
+  .divider-line { position:absolute; background:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="planewrap">
+    <h1>MINI HUD 에뮬레이터</h1>
+    <p class="sub">221 × 158 평면. 요소를 끌어서 배치하고, 오른쪽에서 크기·색·켜기를 조정하세요.</p>
+    <div id="plane"></div>
+    <p class="hint" style="margin-top:10px;max-width:560px">
+      · 요소를 클릭하면 선택됩니다. 드래그로 위치, 오른쪽 슬라이더로 크기.<br/>
+      · 값은 전부 런타임 스위치라 재빌드 없이 차에 바로 적용 가능(아래 "값 복사").<br/>
+      · "내 값으로 빌드"는 이 값을 기본으로 구운 설치본이 필요할 때만.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="seg" id="toggles"></div>
+    <div id="selinfo" class="row" style="font-weight:600;color:var(--accent)"></div>
+    <div id="controls"></div>
+    <hr style="border-color:var(--line);margin:12px 0"/>
+    <div class="row"><label>제한 테두리색</label><input type="number" id="cRing" min="0" max="31" value="5"><span class="hint">인덱스</span></div>
+    <div class="row"><label>숫자색</label><input type="number" id="cNum" min="0" max="31" value="4"></div>
+    <div class="row"><label>과속 테두리색</label><input type="number" id="cWarn" min="0" max="31" value="5"></div>
+    <p class="hint">색은 클러스터 팔레트 인덱스(보통 4 흰 · 5 주황 · 3 회색). 빨강은 차에서 번호를 바꿔 확인.</p>
+    <hr style="border-color:var(--line);margin:12px 0"/>
+    <div class="seg">
+      <button class="primary" onclick="exportVals()">값 만들기 / 복사</button>
+      <button onclick="download()">파일로 저장</button>
+      <button onclick="resetAll()">기본값</button>
+    </div>
+    <textarea id="out" readonly placeholder="값 만들기를 누르면 여기에 스위치 값이 나옵니다"></textarea>
+    <p class="hint">이 값을 <b>hud-layout.sh</b> 로 차에 적용하거나, 빌드 입력(layout_values)에 붙여넣으면 됩니다.</p>
+  </div>
+</div>
+
+<script>
+const PW=221, PH=158, SC=2.6;
+const plane=document.getElementById('plane');
+plane.style.width=(PW*SC)+'px'; plane.style.height=(PH*SC)+'px';
+
+// 모델: 편집기와 동일 스위치
+const M={
+  canvas:1, lanesYield:0, adas:1, arrowScale:100, boxDx:0, boxDy:0,
+  dist:[70,4,36], eta:[150,6,24], rem:[150,34,22], next:[14,138,22],
+  divider:[10,92,212,2],
+  adasLimit:[150,20,42], adasCam:[150,82,21], adasSec:[150,113,21],
+};
+const DEF=JSON.parse(JSON.stringify(M));
+
+// 드래그 요소 정의: key→{label, arr, kind}
+const ELEMS=[
+  {k:'dist', label:'165m', arr:'dist', group:'canvas'},
+  {k:'eta', label:'16:32', arr:'eta', group:'canvas'},
+  {k:'rem', label:'4.3km', arr:'rem', group:'canvas'},
+  {k:'next', label:'← 1.4km', arr:'next', group:'canvas'},
+  {k:'adasLimit', label:'60', arr:'adasLimit', group:'adas', ring:true},
+  {k:'adasCam', label:'◉ 320m', arr:'adasCam', group:'adas'},
+  {k:'adasSec', label:'⟦ 88/80', arr:'adasSec', group:'adas'},
+];
+let sel='adasLimit';
+
+function px(v){return v*SC;}
+function render(){
+  plane.querySelectorAll('.el,.divider-line').forEach(e=>e.remove());
+  // divider
+  const d=M.divider;
+  const dl=document.createElement('div'); dl.className='divider-line el'; dl.dataset.k='divider';
+  dl.style.left=px(d[0])+'px'; dl.style.top=px(d[1])+'px';
+  dl.style.width=px(d[2]-d[0])+'px'; dl.style.height=Math.max(2,px(d[3]))+'px';
+  if(sel==='divider') dl.classList.add('sel');
+  plane.appendChild(dl);
+  // elements
+  for(const e of ELEMS){
+    const a=M[e.arr]; const el=document.createElement('div'); el.className='el'; el.dataset.k=e.k;
+    el.style.left=px(a[0])+'px'; el.style.top=px(a[1])+'px';
+    const fs=Math.max(9, a[2]*SC*0.5);
+    if(e.ring){
+      el.classList.add('ring'); const dia=a[2]*SC;
+      el.style.width=dia+'px'; el.style.height=dia+'px'; el.style.fontSize=(a[2]*SC*0.55)+'px';
+      el.style.borderColor='var(--accent)';
+      el.textContent=e.label;
+    } else { el.style.fontSize=fs+'px'; el.textContent=e.label; }
+    if(e.group==='canvas' && !M.canvas) el.classList.add('off');
+    if(e.group==='adas' && !M.adas) el.classList.add('off');
+    if(sel===e.k) el.classList.add('sel');
+    plane.appendChild(el);
+    makeDrag(el, e);
+  }
+  drawToggles(); drawControls(); selInfo();
+}
+
+function makeDrag(el,e){
+  el.addEventListener('pointerdown', ev=>{
+    sel=e.k; el.setPointerCapture(ev.pointerId);
+    const a=M[e.arr]; const sx=ev.clientX, sy=ev.clientY, ox=a[0], oy=a[1];
+    const mv=mev=>{
+      a[0]=Math.max(0,Math.min(PW, Math.round(ox+(mev.clientX-sx)/SC)));
+      a[1]=Math.max(0,Math.min(PH, Math.round(oy+(mev.clientY-sy)/SC)));
+      el.style.left=px(a[0])+'px'; el.style.top=px(a[1])+'px'; selInfo();
+    };
+    const up=()=>{el.releasePointerCapture(ev.pointerId); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); render();};
+    el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up);
+    ev.preventDefault(); selInfo(); markSel();
+  });
+}
+function markSel(){ plane.querySelectorAll('.el').forEach(x=>x.classList.toggle('sel', x.dataset.k===sel)); }
+
+function drawToggles(){
+  const t=document.getElementById('toggles'); t.innerHTML='';
+  const defs=[['canvas','숫자 캔버스'],['lanesYield','차선 겹침 회피'],['adas','ADAS 표지']];
+  for(const [k,label] of defs){
+    const c=document.createElement('div'); c.className='chip'+(M[k]?' on':''); c.textContent=label;
+    c.onclick=()=>{M[k]=M[k]?0:1; render();}; t.appendChild(c);
+  }
+}
+function drawControls(){
+  const c=document.getElementById('controls'); c.innerHTML='';
+  // size slider for selected (if it has size)
+  const map={dist:'dist',eta:'eta',rem:'rem',next:'next',adasLimit:'adasLimit',adasCam:'adasCam',adasSec:'adasSec'};
+  if(map[sel]){
+    const a=M[map[sel]];
+    c.appendChild(sliderRow('크기', a[2], 8, 90, v=>{a[2]=v; render();}));
+  }
+  if(sel==='divider'){
+    c.appendChild(sliderRow('y 위치', M.divider[1], 0, PH, v=>{M.divider[1]=v; render();}));
+    c.appendChild(sliderRow('왼쪽 x', M.divider[0], 0, PW, v=>{M.divider[0]=Math.min(v,M.divider[2]-4); render();}));
+    c.appendChild(sliderRow('오른쪽 x', M.divider[2], 0, PW, v=>{M.divider[2]=Math.max(v,M.divider[0]+4); render();}));
+    c.appendChild(sliderRow('두께', M.divider[3], 0, 20, v=>{M.divider[3]=v; render();}));
+  }
+  // arrow (global)
+  c.appendChild(sliderRow('화살표 크기%', M.arrowScale, 30, 300, v=>{M.arrowScale=v;}));
+  c.appendChild(sliderRow('화살표 ΔX', M.boxDx, -60, 60, v=>{M.boxDx=v;}));
+  c.appendChild(sliderRow('화살표 ΔY', M.boxDy, -60, 60, v=>{M.boxDy=v;}));
+}
+function sliderRow(label,val,min,max,on){
+  const r=document.createElement('div'); r.className='row';
+  const l=document.createElement('label'); l.textContent=label;
+  const s=document.createElement('input'); s.type='range'; s.min=min; s.max=max; s.value=val;
+  const n=document.createElement('input'); n.type='number'; n.min=min; n.max=max; n.value=val;
+  s.oninput=()=>{n.value=s.value; on(+s.value);}; n.oninput=()=>{s.value=n.value; on(+n.value);};
+  r.append(l,s,n); return r;
+}
+function selInfo(){
+  const el=document.getElementById('selinfo');
+  const names={dist:'거리',eta:'도착시간',rem:'남은거리',next:'다음턴',divider:'구분선',adasLimit:'제한속도',adasCam:'카메라',adasSec:'구간단속'};
+  const a=M[sel];
+  if(Array.isArray(a)&&a.length>=3) el.textContent=`선택: ${names[sel]}  (x=${a[0]} y=${a[1]} 크기=${a[2]})`;
+  else if(sel==='divider') el.textContent=`선택: 구분선 (y=${M.divider[1]} 길이 ${M.divider[2]-M.divider[0]} 두께 ${M.divider[3]})`;
+  else el.textContent='요소를 클릭하세요';
+}
+plane.addEventListener('pointerdown',ev=>{ if(ev.target===plane){} });
+
+function lines(){
+  const L=[];
+  L.push(`hud_canvas ${M.canvas?1:0}`);
+  if(M.canvas){ L.push(`hud_canvas_dist ${M.dist.join(' ')}`); L.push(`hud_canvas_eta ${M.eta.join(' ')}`);
+                L.push(`hud_canvas_rem ${M.rem.join(' ')}`); L.push(`hud_canvas_next ${M.next.join(' ')}`); }
+  L.push(`hud_lanes_yield ${M.lanesYield?1:0}`);
+  if(M.boxDx||M.boxDy) L.push(`hud_box_nudge ${M.boxDx} ${M.boxDy}`);
+  L.push(`hud_arrow_scale ${M.arrowScale}`);
+  if(M.divider[3]>0 && M.divider[2]>M.divider[0]) L.push(`hud_divider ${M.divider.join(' ')}`);
+  L.push(`hud_adas ${M.adas?1:0}`);
+  if(M.adas){
+    L.push(`hud_adas_limit ${M.adasLimit.join(' ')}`);
+    L.push(`hud_adas_cam ${M.adasCam.join(' ')}`);
+    L.push(`hud_adas_sec ${M.adasSec.join(' ')}`);
+    L.push(`hud_adas_colour ${+cRing.value} ${+cNum.value} ${+cWarn.value}`);
+  }
+  return L.join('\n');
+}
+function exportVals(){ const o=document.getElementById('out'); o.value=lines();
+  o.select(); try{document.execCommand('copy');}catch(e){} }
+function download(){ const b=new Blob([lines()],{type:'text/plain'});
+  const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='hud-layout.txt'; a.click(); URL.revokeObjectURL(u); }
+function resetAll(){ Object.assign(M, JSON.parse(JSON.stringify(DEF))); cRing.value=5;cNum.value=4;cWarn.value=5; render(); }
+
+render();
+</script>
+</body>
+</html>

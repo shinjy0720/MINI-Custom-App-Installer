@@ -223,6 +223,27 @@ public final class InstallEngine {
             }
         }
 
+        // 레이아웃 기본값: payload 에 carplaymenu-defaults 가 있으면(에뮬레이터/빌드 입력) 각 줄을 스위치로 적용.
+        File defs = new File(payloadCarplayDir, "carplaymenu-defaults");
+        if (defs.isFile()) {
+            try {
+                int n = 0;
+                for (String ln : new String(readFile(defs), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                    ln = ln.trim();
+                    if (ln.isEmpty() || ln.startsWith("#")) continue;
+                    int sp = ln.indexOf(' ');
+                    String name = sp < 0 ? ln : ln.substring(0, sp);
+                    String val = sp < 0 ? "1" : ln.substring(sp + 1).trim();
+                    if (!name.matches("[a-zA-Z0-9_]+")) continue;      // 안전한 스위치 이름만
+                    send(val.getBytes(java.nio.charset.StandardCharsets.UTF_8), SW_DIR + "/" + name, name);
+                    n++;
+                }
+                say("레이아웃 기본값 적용 완료 (" + n + "개 스위치).");
+            } catch (Exception e) {
+                say("레이아웃 기본값 적용 건너뜀: " + e.getMessage());
+            }
+        }
+
         say("설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.");
         return true;
     }
