@@ -18,10 +18,10 @@ public final class AdasCaptureEngine extends HuEngine {
     // 위치/속도/제한속도/표지/구간/카파스 이름 패턴
     private static final String[] PAT = {
         "pos", "gps", "gnss", "nav", "loc", "coord", "lat", "lon", "head", "course", "speed", "veloc",
-        "limit", "sli", "sign", "kafas", "rsd", "traffic", "section", "camera" };
+        "limit", "sli", "sign", "kafas", "rsd", "traffic", "section", "camera", "nmea", "location" };
     /** 후보를 찾는 위치(글롭, 깊이 3~4단계). */
     private static final String GLOBS =
-        "/pps/* /pps/*/* /pps/*/*/* /pps/*/*/*/* /var/iap/pps/* /var/iap/pps/*/* /var/iap/pps/*/*/* "
+        "/pps/* /pps/*/* /pps/*/*/* /pps/*/*/*/* /pps/*/*/*/*/* /pps/*/*/*/*/*/* /var/iap/pps/* /var/iap/pps/*/* /var/iap/pps/*/*/* "
       + "/var/pps/* /var/pps/*/* /var/pps/*/*/* /dev/shmem/*";
 
     /** 백그라운드 로거의 프로세스 번호(캡쳐 중지에 씀). */
@@ -44,6 +44,8 @@ public final class AdasCaptureEngine extends HuEngine {
             c.append('*').append(w).append('*');
         }
         return "cands=''; for f in " + GLOBS + "; do [ -f \"$f\" ] || continue; typeset -l lf; lf=\"$f\"; "
+             // 미디어 목록·소리·음성사전 파일은 이름이 걸려도 뺌(실차 스캔: composers, klong.wav)
+             + "case \"$lf\" in *.wav|*.eco|*.composers|*.albums|*.artists|*.titles|*.genres|*.media|*.videos|*.uuid|*.log) continue ;; esac; "
              + "case \"$lf\" in " + c + ") set -- `ls -l \"$f\" 2>/dev/null`; "
              // 큰 바이너리(shmem)는 빼고(read 가 한 줄에 MB 를 읽을 수 있음), PPS 객체는 크기 0~수 KB
              + "[ \"${5:-0}\" -le 65536 ] 2>/dev/null && cands=\"$cands $f\" ;; esac; done";
@@ -71,15 +73,25 @@ public final class AdasCaptureEngine extends HuEngine {
             candExpr() + "; : > " + LOG_PATH + "; n=0; for f in $cands; do n=$((n+1)); done; "
           + "echo \"# 후보 $n 개:$cands\" >> " + LOG_PATH + "; "
           // date +%s 나 소수 sleep 이 없을 수 있어 반복 횟수로 시간을 잰다(0.5s 가 안 되면 1s 간격)
-          + "( if sleep 0.5 2>/dev/null; then max=$((" + secs + " * 2)); else max=" + secs + "; fi; i=0; "
+          + "( trap '' HUP; if sleep 0.5 2>/dev/null; then max=$((" + secs + " * 2)); else max=" + secs + "; fi; i=0; "
           +   "while [ $i -lt $max ]; do ts=`date +%s 2>/dev/null`; [ -n \"$ts\" ] || ts=t$i; "
           +     "for f in $cands; do v=''; k=0; while [ $k -lt 12 ] && read -r l; do v=\"$v $l\"; k=$((k+1)); done < \"$f\"; "
           +       "echo \"$ts  $f $v\" >> " + LOG_PATH + "; done; "
           // 상한을 넘으면 멈춤(RAM 보호)
           +     "[ `wc -c < " + LOG_PATH + " 2>/dev/null || echo 0` -gt " + LOG_MAX_BYTES + " ] && break; "
-          +     "sleep 0.5 2>/dev/null || sleep 1; i=$((i+1)); done; rm -f " + PID_PATH + " ) >/dev/null 2>&1 & "
+          // 표준입력까지 끊어야 on -f hu-omap 이 백그라운드를 기다리지 않고 바로 돌아온다(실차 2026-12-10: 시작이 시간 초과)
+          +     "sleep 0.5 2>/dev/null || sleep 1; i=$((i+1)); done; rm -f " + PID_PATH + " ) </dev/null >/dev/null 2>&1 & "
           + "echo $! > " + PID_PATH + "; echo \"started pid $! (후보 $n 개)\"";
-        String out = text(sh(inner, 60000));
+        String out;
+        try {
+            out = text(sh(inner, 20000));
+        } catch (IOException e) {
+            if (e instanceof HuShell.Disconnected) throw e;
+            // on -f 가 백그라운드 로거를 기다리며 안 돌아와도 로거는 이미 돌고 있을 수 있다 → 번호 파일로 확인
+            String p = text(sh("cat " + PID_PATH + " 2>/dev/null; read -r l < " + LOG_PATH + " 2>/dev/null && echo \"$l\"; true", 20000));
+            if (p.trim().isEmpty()) throw e;
+            out = "started (" + p.trim().replace('\n', ' ') + ")";
+        }
         say("캡쳐 시작(" + secs + "초): " + out + " — 지금 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝). 끝나면 '캡쳐 로그 받기'.");
     }
 
