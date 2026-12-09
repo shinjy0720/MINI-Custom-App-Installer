@@ -423,6 +423,8 @@ public class MainActivity extends Activity {
         c6.addView(btnLogGetCp);
         c6.addView(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치)를 모읍니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~3분)."));
         c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
+        c6.addView(sub("순정 MOST 덤프: 순정 내비가 보낼 MOST 명령을 담는 공유 메모리(APN_Shm_MostTel…)를 1초 간격 10번 복사해 zip 으로 받습니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~2분)."));
+        c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
 
         // ================= Android Auto 탭 =================
@@ -2090,6 +2092,19 @@ public class MainActivity extends Activity {
                 if (name != null) e.setExperimental(name, on);
                 log("· " + e.experimentalStatus());
             } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onMostDump() {
+        if (!adasReady()) return;
+        log("· 순정 MOST 덤프 중… (1~2분, 읽기만 함)");
+        new Thread(() -> {
+            try {
+                byte[] z = new com.evo6.minihud.core.MostDumpEngine(hu, this::log).dump(10);
+                String where = saveToDownloads("most-dump-" + System.currentTimeMillis() + ".zip", "application/zip", z);
+                log("· 순정 MOST 덤프 저장: " + where);
+                log("· 이 파일을 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· 순정 MOST 덤프 실패: " + ex.getMessage()); }
         }).start();
     }
 

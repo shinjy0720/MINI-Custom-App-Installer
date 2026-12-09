@@ -544,6 +544,7 @@ public class DesktopMain {
         root.add(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치). 읽기만 합니다. 순정 내비 길안내를 켠 상태에서(1~3분)."));
         JPanel probeRow = row();
         probeRow.add(button("HMI 프로세스 수집", BTN, e -> onAdas(11)));
+        probeRow.add(button("순정 MOST 덤프", BTN, e -> onAdas(12)));
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
 
@@ -1286,7 +1287,7 @@ public class DesktopMain {
 
     /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
     /** ADAS 칸 버튼: 0 켜기(데모) 1 끄기 2 DB 업데이트 3 신호 스캔 4 캡쳐 시작 5 캡쳐 로그 받기
-     *  6 구간 표시 76/80 7 표시 88/80 8 표시 끄기 9 재생 시험 10 재생 중지 11 HMI 프로세스 수집 */
+     *  6 구간 표시 76/80 7 표시 88/80 8 표시 끄기 9 재생 시험 10 재생 중지 11 HMI 프로세스 수집 12 순정 MOST 덤프 */
     private void onExp(String name, boolean on) {
         if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
         new Thread(() -> {
@@ -1338,6 +1339,20 @@ public class DesktopMain {
                             try {
                                 java.nio.file.Files.write(fc.getSelectedFile().toPath(), r.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                                 log("· HMI 프로세스 수집 저장: " + fc.getSelectedFile().getAbsolutePath() + " — 채팅에 올려주세요.");
+                            } catch (Exception w) { log("· 저장 실패: " + w.getMessage()); }
+                        });
+                        break;
+                    }
+                    case 12: {
+                        log("· 순정 MOST 덤프 중… (1~2분, 읽기만 함, 순정 내비 길안내를 켠 상태에서)");
+                        final byte[] z = new com.evo6.minihud.core.MostDumpEngine(hu, this::log).dump(10);
+                        SwingUtilities.invokeLater(() -> {
+                            JFileChooser fc = new JFileChooser();
+                            fc.setSelectedFile(new java.io.File("most-dump-" + System.currentTimeMillis() + ".zip"));
+                            if (fc.showSaveDialog(featPanes) != JFileChooser.APPROVE_OPTION) return;
+                            try {
+                                java.nio.file.Files.write(fc.getSelectedFile().toPath(), z);
+                                log("· 순정 MOST 덤프 저장: " + fc.getSelectedFile().getAbsolutePath() + " — 채팅에 올려주세요.");
                             } catch (Exception w) { log("· 저장 실패: " + w.getMessage()); }
                         });
                         break;
