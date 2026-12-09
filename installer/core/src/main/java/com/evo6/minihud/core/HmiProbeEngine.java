@@ -42,9 +42,16 @@ public final class HmiProbeEngine extends HuEngine {
                 HuShell.Result w = hu.exec(wrap(pre, "cat > " + SCRIPT), script, null, 0, 60000);
                 if (!w.ok()) { rep.append("스크립트 올리기 실패: ").append(text(w)).append("\n\n"); say("· " + node + ": 올리기 실패"); continue; }
                 HuShell.Result r = exec(wrap(pre, "(ksh " + SCRIPT + " " + OUT + " || sh " + SCRIPT + " " + OUT + ") 2>&1"), 600000);
-                rep.append(text(r)).append("\n");
-                HuShell.Result d = exec(wrap(pre, "cd " + OUT + " 2>/dev/null && for f in *; do echo \"===== $f\"; cat \"$f\"; done; "
-                        + "cd /; rm -rf " + OUT + " " + OUT + ".tar " + SCRIPT), 180000);
+                String out = text(r);
+                rep.append(out).append("\n");
+                // 스크립트가 실제로 쓴 폴더(hu-jacinto 는 /tmp 에 폴더를 못 만들어 /dev/shmem 등으로 감)
+                String dir = OUT;
+                for (String ln : out.split("\n")) {
+                    ln = ln.trim();
+                    if (ln.startsWith("OUTDIR=") && ln.length() > 7 && ln.substring(7).matches("[A-Za-z0-9_/.-]+")) dir = ln.substring(7);
+                }
+                HuShell.Result d = exec(wrap(pre, "cd " + q(dir) + " 2>/dev/null && for f in *; do echo \"===== $f\"; cat \"$f\"; done; "
+                        + "cd /; rm -rf " + q(dir) + " " + SCRIPT), 180000);
                 rep.append(utf8(d)).append("\n\n");
                 say("· " + node + ": 완료");
             } catch (HuShell.Disconnected e) {
