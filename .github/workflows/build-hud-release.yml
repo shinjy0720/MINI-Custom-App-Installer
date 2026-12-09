@@ -142,6 +142,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_adas_stale.py "$ROOT/src"
 
+      - name: Apply MOST position log switch (위치 후보 MOST 메시지 기록 hud_gps_log)
+        shell: bash
+        run: python3 patch/hud_gps_log.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"

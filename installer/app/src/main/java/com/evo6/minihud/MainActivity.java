@@ -387,6 +387,8 @@ public class MainActivity extends Activity {
         cExp.addView(button("거리 바(0x16) 끄기", CARD2, v -> onExp("hud_bar", false)));
         cExp.addView(button("차선 칸 정보 줄 켜기", CARD2, v -> onExp("hud_strip_info", true)));
         cExp.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onExp("hud_strip_info", false)));
+        cExp.addView(button("위치(MOST) 기록 켜기", CARD2, v -> onExp("hud_gps_log", true)));
+        cExp.addView(button("위치(MOST) 기록 끄기", CARD2, v -> onExp("hud_gps_log", false)));
         cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
         hudPane.addView(cExp);
 

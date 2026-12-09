@@ -74,7 +74,7 @@ public final class AdasCaptureEngine extends HuEngine {
           + "echo \"# 후보 $n 개:$cands\" >> " + LOG_PATH + "; "
           // date +%s 나 소수 sleep 이 없을 수 있어 반복 횟수로 시간을 잰다(0.5s 가 안 되면 1s 간격)
           + "( trap '' HUP; if sleep 0.5 2>/dev/null; then max=$((" + secs + " * 2)); else max=" + secs + "; fi; i=0; "
-          +   "while [ $i -lt $max ]; do ts=`date +%s 2>/dev/null`; [ -n \"$ts\" ] || ts=t$i; "
+          +   "while [ $i -lt $max ]; do ts=`date +%s 2>/dev/null`; case \"$ts\" in ''|*%*) ts=t$i ;; esac; "
           +     "for f in $cands; do v=''; k=0; while [ $k -lt 12 ] && read -r l; do v=\"$v $l\"; k=$((k+1)); done < \"$f\"; "
           +       "echo \"$ts  $f $v\" >> " + LOG_PATH + "; done; "
           // 상한을 넘으면 멈춤(RAM 보호)
