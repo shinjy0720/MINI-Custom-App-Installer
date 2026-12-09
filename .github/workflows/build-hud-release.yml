@@ -130,6 +130,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_adas_gpssec.py "$ROOT/src"
 
+      - name: Apply redraw after another client's texts (다른 쪽이 글자를 지우면 다시 그림 hud_text_cover)
+        shell: bash
+        run: python3 patch/hud_text_cover.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"
