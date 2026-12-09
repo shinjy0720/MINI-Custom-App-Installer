@@ -380,7 +380,7 @@ public class MainActivity extends Activity {
         // --- 실험 칸 (실차 시험) ---
         LinearLayout cExp = card();
         cExp.addView(sectionLabel("실험 칸 (실차 시험)"));
-        cExp.addView(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐입니다. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 다음 그림부터 반영(재부팅 불필요)."));
+        cExp.addView(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐입니다. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 2초 안에 반영(재부팅 불필요, v1.6.34 부터)."));
         cExp.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onExp("hud_lanes_strip", true)));
         cExp.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onExp("hud_lanes_strip", false)));
         cExp.addView(button("거리 바(0x16) 켜기", CARD2, v -> onExp("hud_bar", true)));
@@ -389,6 +389,8 @@ public class MainActivity extends Activity {
         cExp.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onExp("hud_strip_info", false)));
         cExp.addView(button("위치(MOST) 기록 켜기", CARD2, v -> onExp("hud_gps_log", true)));
         cExp.addView(button("위치(MOST) 기록 끄기", CARD2, v -> onExp("hud_gps_log", false)));
+        cExp.addView(button("보이는 영역 눈금 켜기", CARD2, v -> onExp("hud_calib", true)));
+        cExp.addView(button("보이는 영역 눈금 끄기", CARD2, v -> onExp("hud_calib", false)));
         cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
         hudPane.addView(cExp);
 

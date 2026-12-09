@@ -146,6 +146,14 @@ jobs:
         shell: bash
         run: python3 patch/hud_gps_log.py "$ROOT/src"
 
+      - name: Apply picture calibration grid (보이는 영역 눈금 hud_calib)
+        shell: bash
+        run: python3 patch/hud_calib.py "$ROOT/src"
+
+      - name: Apply live experimental switches (실험 스위치 즉시 반영 hud_live_switches)
+        shell: bash
+        run: python3 patch/hud_live_switches.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"
