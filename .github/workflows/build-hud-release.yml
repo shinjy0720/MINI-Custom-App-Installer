@@ -138,6 +138,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_oem_text.py "$ROOT/src"
 
+      - name: Apply stale GPS guard (멈춘 GPS 값 2분 뒤 무시 hud_adas_stale)
+        shell: bash
+        run: python3 patch/hud_adas_stale.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"

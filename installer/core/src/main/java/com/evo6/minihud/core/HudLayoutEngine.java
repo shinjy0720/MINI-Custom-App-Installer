@@ -126,6 +126,7 @@ public final class HudLayoutEngine extends HuEngine {
     public void setAdas(boolean on) throws IOException {
         if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
         flag("hud_adas", on);
+        if (!on) rm("hud_adas_gps");  // 데모 좌표가 남아 카메라 경고가 길안내를 계속 덮던 것(실차 2026-12-10)
     }
     public boolean adasOn() throws IOException { return exists("hud_adas"); }
     public boolean adasDbPresent() throws IOException { return exists("cameras.bin"); }
