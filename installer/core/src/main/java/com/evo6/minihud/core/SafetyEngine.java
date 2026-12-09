@@ -49,13 +49,20 @@ public final class SafetyEngine {
     // 이번 연결에서 패치(교체)를 시도했는지. (패치 직후 패치 지점을 즉시 확인하므로 재부팅 때 전체 재검증은 하지 않는다.)
     public boolean patchStarted;
 
+    // SSH 가 hu-jacinto 에 붙으면 Connectivity 는 hu-omap 에 있다(실차 2026-12-10: "Connectivity 이 없습니다").
+    // 그때는 모든 명령을 on -f hu-omap 으로 보내는 같은 세션의 보기(sh)를 쓰고, 세션 자체(base)는 그대로 둔다.
+    private HuShell base;
+    private boolean nodeChecked;
+
     public void attach(HuShell s) {
-        if (sh != null && sh != s) sh.close();
+        if (base != null && base != s) base.close();
+        base = s;
         sh = s;
+        nodeChecked = false;
         patchStarted = false;
     }
 
-    public void detach() { if (sh != null) sh.close(); sh = null; }
+    public void detach() { if (base != null) base.close(); base = null; sh = null; }
 
     public boolean connected() { return sh != null && sh.alive(); }
 
@@ -95,6 +102,20 @@ public final class SafetyEngine {
 
     private HuShell need() throws Abort {
         if (sh == null || !sh.alive()) throw new Abort("헤드유닛에 연결되어 있지 않습니다.");
+        if (!nodeChecked) {
+            nodeChecked = true;
+            try {
+                if (sh.size(LIVE) < 0) {
+                    HuShell o = base.onNode("hu-omap");
+                    if (o.size(LIVE) >= 0) {
+                        sh = o;
+                        ui.log("노드: Connectivity 가 hu-omap 에 있음 → on -f hu-omap 으로 작업");
+                    }
+                }
+            } catch (IOException e) {
+                ui.log("노드 확인 실패(그대로 진행): " + e.getMessage());
+            }
+        }
         return sh;
     }
 

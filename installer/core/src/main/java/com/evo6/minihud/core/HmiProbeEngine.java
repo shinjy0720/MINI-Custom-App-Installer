@@ -15,7 +15,7 @@ public final class HmiProbeEngine extends HuEngine {
     private static final String SCRIPT = "/tmp/hmi-who-sends.sh";
     private static final String OUT = "/tmp/hmiprobe";
 
-    public HmiProbeEngine(ShellExec hu, Log log) { super(hu, log, 600000); }
+    public HmiProbeEngine(ShellExec hu, Log log) { super(hu, log, 240000); }
 
     private static String wrap(String pre, String inner) {
         return pre.isEmpty() ? inner : pre + "/bin/sh -c " + q(inner);
@@ -27,21 +27,22 @@ public final class HmiProbeEngine extends HuEngine {
         HuShell.Result u = exec("uname -n", 60000);
         if (!u.ok()) throw new IOException("헤드유닛이 SSH 연결에 응답하지 않습니다.");
         String cur = utf8(u).trim();
+        // hu-omap 먼저(HmiMain3D·내비·mm-ipod 가 있는 노드, 실차 2026-12-10). hu-jacinto 는 그다음(거기서 멈춘 적 있음).
         List<String> nodes = new ArrayList<>();
-        nodes.add(cur);
-        if (cur.startsWith("hu-jacinto")) nodes.add("hu-omap");
-        else if (cur.startsWith("hu-omap")) nodes.add("hu-jacinto");
+        if (cur.startsWith("hu-jacinto")) { nodes.add("hu-omap"); nodes.add(cur); }
+        else if (cur.startsWith("hu-omap")) { nodes.add(cur); nodes.add("hu-jacinto"); }
+        else nodes.add(cur);
 
         StringBuilder rep = new StringBuilder();
         rep.append("hmi-who-sends 보고서 (SSH 노드: ").append(cur).append(")\n\n");
         for (String node : nodes) {
             String pre = node.equals(cur) ? "" : "on -f " + node + " ";
-            say("· " + node + ": 정보 수집 중 (1~3분, 읽기만 함)…");
+            say("· " + node + ": 정보 수집 중 (최대 4분, 읽기만 함)…");
             rep.append("################ node ").append(node).append(" ################\n");
             try {
                 HuShell.Result w = hu.exec(wrap(pre, "cat > " + SCRIPT), script, null, 0, 60000);
                 if (!w.ok()) { rep.append("스크립트 올리기 실패: ").append(text(w)).append("\n\n"); say("· " + node + ": 올리기 실패"); continue; }
-                HuShell.Result r = exec(wrap(pre, "(ksh " + SCRIPT + " " + OUT + " || sh " + SCRIPT + " " + OUT + ") 2>&1"), 600000);
+                HuShell.Result r = exec(wrap(pre, "(ksh " + SCRIPT + " " + OUT + " || sh " + SCRIPT + " " + OUT + ") 2>&1"), 240000);
                 String out = text(r);
                 rep.append(out).append("\n");
                 // 스크립트가 실제로 쓴 폴더(hu-jacinto 는 /tmp 에 폴더를 못 만들어 /dev/shmem 등으로 감)

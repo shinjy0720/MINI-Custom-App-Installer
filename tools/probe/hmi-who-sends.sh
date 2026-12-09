@@ -28,6 +28,19 @@ for d in "$OUT" /tmp/hmiprobe /dev/shmem/hmiprobe /var/tmp/hmiprobe; do
 done
 [ -n "$OUT" ] || { echo "출력 폴더를 못 만듦 (/tmp, /dev/shmem, /var/tmp 모두 실패)"; exit 1; }
 echo "OUTDIR=$OUT"
+# 명령이 멈추면(실차 2026-12-10: hu-jacinto 에서 10분 넘게 응답 없음) 몇 초 뒤 끊는다. 유닛엔 timeout 명령이 없다.
+tmo() {
+  s=$1; shift
+  "$@" &
+  p=$!; w=0
+  while kill -0 $p 2>/dev/null; do
+    if [ $w -ge $s ]; then kill -9 $p 2>/dev/null; echo "(시간 초과 ${s}s: $*)"; return 1; fi
+    sleep 1; w=$((w+1))
+  done
+  wait $p
+}
+
+
 cd "$OUT" || exit 1
 echo "== hmi-who-sends: $OUT"
 date > info.txt 2>&1
@@ -35,52 +48,50 @@ uname -a >> info.txt 2>&1
 cat /etc/version* >> info.txt 2>/dev/null
 
 echo "-- 프로세스"
-pidin arg > ps.txt 2>&1
-pidin > threads.txt 2>&1
+tmo 30 pidin arg > ps.txt 2>&1
+tmo 30 pidin > threads.txt 2>&1
 
 echo "-- 이름 채널"
 { echo "# /dev/name/local"; ls -l /dev/name/local; echo "# /dev/name/global"; ls -l /dev/name/global; } > names.txt 2>&1
 
-echo "-- MOST/DSI 관련 프로세스"
-grep -i -E 'most|dsi|HmiMain|nav|apn|NBTCar' ps.txt > most.txt 2>&1  # MOST/DSI + HMI + 내비 후보
-
-echo "-- DSI 라이브러리를 올린 프로세스 찾는 중 (1~2분)"
+echo "-- MOST/DSI·HMI·내비 후보 프로세스"
+# 모든 프로세스를 보지 않고 이름으로 추린 후보만(전에는 전부 pidin mem 하다 멈춤)
+grep -i -E 'most|dsi|hmi|nav|apn|nbtcar|kombi|hud|connectivity|mm-ipod' ps.txt > most.txt 2>&1
 : > dsi_users.txt
-# pidin arg 의 첫 칸이 pid
-# 유닛에 awk/basename 이 없음(실차 2026-12-10) → ksh read 로
 while read -r pid rest; do
   case "$pid" in ''|*[!0-9]*) continue ;; esac
-  pidin -p "$pid" mem > .mem 2>/dev/null || continue
-  if grep -i -E 'dsi_colibry|libsys_dsi|libmost' .mem > /dev/null 2>&1; then
+  echo "   pid $pid"
+  tmo 8 pidin -p "$pid" mem > "mem_$pid.txt" 2>&1
+  tmo 8 pidin -p "$pid" fds > "fds_$pid.txt" 2>&1
+  if grep -i -E 'dsi_colibry|libsys_dsi|libmost' "mem_$pid.txt" > /dev/null 2>&1; then
     echo "$pid $rest" >> dsi_users.txt
-    cp .mem "mem_$pid.txt"
-    pidin -p "$pid" fds > "fds_$pid.txt" 2>&1
   fi
-done < ps.txt
-rm -f .mem
-# MOST 이름 프로세스는 위에 없어도 연결을 따로 남김
-while read -r pid rest; do
-  case "$pid" in ''|*[!0-9]*) continue ;; esac
-  [ -f "fds_$pid.txt" ] || pidin -p "$pid" fds > "fds_$pid.txt" 2>&1
-  [ -f "mem_$pid.txt" ] || pidin -p "$pid" mem > "mem_$pid.txt" 2>&1
 done < most.txt
 
-echo "-- 바이너리 위치"
-: > files.txt
-for d in /opt /usr /lib /proc/boot; do  # /mnt 는 내비 DB가 커서 뺌
-  [ -d "$d" ] || continue
-  find "$d" \( -name 'HmiMain3D*' -o -name 'libsys_dsi_colibry*' -o -name '*DSYSMOST*' -o -name '*MOSTSub*' \
-              -o -iname '*navi*core*' -o -iname 'navcore*' -o -iname '*NaviServer*' -o -iname 'libnav*' \) \
-       -type f 2>/dev/null
-done > .paths
-# find 가 없거나 못 찾을 때를 위해 알려진 위치도 직접 확인
-for f in /opt/hmi/bin/zipped/HmiMain3D /opt/hmi/bin/HmiMain3D /opt/sys/bin/most /opt/sys/bin/DSYSMOSTServer /opt/nav/asn/bin/apnnavk /opt/nav/eceusa/bin/NavigationPositioning /opt/car/bin/NBTCarHU /lib/libsys_dsi_colibry.gpp.so.8 /opt/sys/lib/libsys_dsi_colibry.gpp.so.8 /usr/lib/libsys_dsi_colibry.gpp.so.8; do
+echo "-- 바이너리 위치(알려진 경로만; find 는 오래 걸리거나 없음)"
+: > .paths
+for f in /opt/hmi/bin/zipped/HmiMain3D /opt/hmi/bin/HmiMain3D /fs/sda0/opt/hmi/ID5/bin/zipped/HmiMain3D /opt/sys/bin/most \
+         /opt/sys/bin/DSYSMOSTServer /opt/sys/bin/MOSTSubSystemServer /opt/nav/asn/bin/apnnavk /opt/nav/eceusa/bin/NavigationPositioning \
+         /opt/car/bin/NBTCarHU /lib/libsys_dsi_colibry.gpp.so.8 /opt/sys/lib/libsys_dsi_colibry.gpp.so.8 /usr/lib/libsys_dsi_colibry.gpp.so.8; do
   [ -f "$f" ] && echo "$f" >> .paths
 done
-while read -r f; do ls -l "$f"; done < .paths >> files.txt 2>&1
+# 후보 프로세스의 메모리 맵에 나온 DSI/MOST 라이브러리 경로도
+for m in mem_*.txt; do
+  [ -f "$m" ] || continue
+  while read -r w1 w2 w3 w4 w5 w6 rest; do
+    for x in $w1 $w2 $w3 $w4 $w5 $w6 $rest; do
+      case "$x" in /*dsi*|/*most*|/*MOST*) [ -f "$x" ] && echo "$x" >> .paths ;; esac
+    done
+  done < "$m"
+done
+: > files.txt
 : > sums.txt
+seen=" "
 while read -r f; do
-  (cksum "$f" || md5sum "$f" || sha256sum "$f") >> sums.txt 2>/dev/null
+  case "$seen" in *" $f "*) continue ;; esac
+  seen="$seen$f "
+  ls -l "$f" >> files.txt 2>&1
+  tmo 20 cksum "$f" >> sums.txt 2>/dev/null
 done < .paths
 
 if [ "$COPY" = "copy" ]; then

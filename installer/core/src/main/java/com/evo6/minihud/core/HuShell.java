@@ -90,6 +90,21 @@ public final class HuShell implements ShellExec {
         return new HuShell(new JschBackend(s), host);
     }
 
+    /**
+     * 같은 세션으로 다른 노드에서 명령을 실행하는 보기(on -f node /bin/sh -c '…'). NBT Evo 에서 SSH 가 hu-jacinto 에 붙고
+     * 파일은 hu-omap 에 있을 때. close() 는 세션을 닫으므로 보기는 닫지 말고 원래 HuShell 을 닫을 것.
+     */
+    public HuShell onNode(final String node) {
+        final Backend b = be;
+        return new HuShell(new Backend() {
+            public Result run(String cmd, byte[] stdin, Progress prog, long expectOut, long idleTimeoutMs) throws IOException {
+                return b.run("on -f " + node + " /bin/sh -c " + q(cmd), stdin, prog, expectOut, idleTimeoutMs);
+            }
+            public boolean alive() { return b.alive(); }
+            public void close() { b.close(); }
+        }, host);
+    }
+
     public boolean alive() { return be.alive(); }
     public void close() { try { be.close(); } catch (Exception ignored) {} }
 
