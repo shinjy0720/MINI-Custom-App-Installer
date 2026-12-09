@@ -406,6 +406,8 @@ public class MainActivity extends Activity {
         c6.addView(btnLogOn);
         c6.addView(btnLogGetOem);
         c6.addView(btnLogGetCp);
+        c6.addView(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치)를 모읍니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~3분)."));
+        c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
         hudPane.addView(c6);
 
         // ================= Android Auto 탭 =================
@@ -2064,6 +2066,19 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
+
+    private void onHmiProbe() {
+        if (!adasReady()) return;
+        log("· HMI 프로세스 수집 중… (1~3분, 읽기만 함)");
+        new Thread(() -> {
+            try {
+                String s = new com.evo6.minihud.core.HmiProbeEngine(hu, this::log).collect();
+                String where = saveToDownloads("hmi-probe-" + System.currentTimeMillis() + ".txt", "text/plain", s.getBytes("UTF-8"));
+                log("· HMI 프로세스 수집 저장: " + where);
+                log("· 이 파일을 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· HMI 프로세스 수집 실패: " + ex.getMessage()); }
+        }).start();
+    }
 
     private boolean adasReady() {
         if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return false; }
