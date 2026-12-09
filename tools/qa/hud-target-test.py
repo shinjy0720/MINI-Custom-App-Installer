@@ -16,7 +16,7 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
      차선이 없으면 같은 칸에 정보 줄(다음 턴·도착시간·남은거리), hud_strip_info_off 면 안 그림.
   9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
-  8. hud_bar: 막대에 남은 비율(0..255)을 보낸다(1km 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
+  8. hud_bar: 순정처럼 남은 m(최대 500, u32, 끝 바이트 0)를 보낸다(500m 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
      그 표시를 그리고 2번 칸 글자가 바뀐다.
 
 사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
@@ -44,7 +44,7 @@ def harness(root: Path) -> str:
                   "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37])); }")
     h = h.replace("  if (fkt == 0x210) g_texts++;",
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
-                  "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[41]);")
+                  "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);")
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
                   '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
@@ -237,10 +237,12 @@ def main():
         rig.switches(sw)
         rs = rounds(rig.run('mode 0', 'reread', f'round 2 1 0 0 Main {dist}'))
         return [p for r in rs for p in r.get('pots', [])]
-    p500 = pots({'hud_bar': '22'}, 500)
-    check('hud_bar: 500m 에서 막대 값 약 절반', len(p500) == 1 and p500[0][0] == 22 and 120 <= p500[0][1] <= 135, str(p500))
-    check('hud_bar: 1km 밖이면 막대 값 안 보냄', not pots({'hud_bar': '22'}, 3000))
+    p300 = pots({'hud_bar': '22'}, 300)
+    check('hud_bar: 300m 에서 순정식 값 300, 끝 바이트 0', len(p300) == 1 and p300[0][0] == 22 and p300[0][1] == 300 and p300[0][2] == 0, str(p300))
+    check('hud_bar: 500m 밖이면 막대 값 안 보냄', not pots({'hud_bar': '22'}, 800))
     check('hud_bar 없으면 막대 값 안 보냄', not pots({}, 500))
+    p1 = pots({'hud_bar': '1'}, 300)
+    check('hud_bar 1: 셋업 못 봤으면 0x16', len(p1) == 1 and p1[0][0] == 0x16, str(p1))
     rig.switches(dict(BASE))
     r0 = rounds(rig.run(*ROUND))[0]
     rig.switches(dict(BASE, hud_adas_oem='1'))

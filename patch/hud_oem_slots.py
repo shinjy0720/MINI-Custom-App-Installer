@@ -118,22 +118,22 @@ void drawAdasOem(u16 buf, const AdasView &v, int om) {
 void barUpdate(const Guide &g) {
   if (!g_barOn)
     return;
-  u16 h = g_barH ? g_barH : hBar;
-  if (!h)
-    return;
+  // 셋업을 못 본 세션(실차 로그 2026-12-09: "bar 0 (the profile's)")에도 순정 막대 칸 0x16
+  u16 h = g_barH ? g_barH : hBar ? hBar : 0x16;
   AdasView v;
   int om = adasOemMode(v);
   bool show = true;
   int val;
+  // 순정 내비 실차 로그(2026-12-09 MINI): 227 [00 16][u32 남은 m, 최대 500][00] — 500m 부터 0 까지 줄어듦
   if (om == 2) {
     u32 d = v.secRemain;
-    val = d >= 5000 ? 255 : (int)(d * 255 / 5000);
+    val = d >= 5000 ? 500 : (int)(d / 10);
   } else if (om == 1) {
     u32 d = v.camDist;
-    val = d >= 1000 ? 255 : (int)(d * 255 / 1000);
+    val = d >= 500 ? 500 : (int)d;
   } else {
-    show = g.dist <= 1000;
-    val = (int)(g.dist * 255 / 1000);
+    show = g.dist <= 500;
+    val = (int)g.dist;
   }
   if (!show) {
     if (g_barShown) {
@@ -148,14 +148,14 @@ void barUpdate(const Guide &g) {
     g_barVal = -100;
   }
   int dv = val - g_barVal;
-  if (dv >= 3 || dv <= -3 || (val == 0 && g_barVal != 0)) {
+  if (dv >= 5 || dv <= -5 || (val == 0 && g_barVal != 0)) {
     u8 d[7];
     be16(d, h);
     d[2] = 0;
     d[3] = 0;
-    d[4] = 0;
+    d[4] = (u8)(val >> 8);
     d[5] = (u8)val;
-    d[6] = 2;
+    d[6] = 0;  // 순정과 같음(이전 02)
     call(0x227, d, 7);
     g_barVal = val;
   }
@@ -200,7 +200,7 @@ BAR_NEW = "  if (hBar && !g_barOn)  // MINI: hud_bar 면 barUpdate 가 보이고
 
 CLEAR_OLD = """  if (g_strip) {  // MINI: hud_lanes_strip — 차선 칸 둘 다 비움"""
 CLEAR_NEW = """  if (g_barOn && g_barShown) {  // MINI: hud_bar — 경로 끝에 막대 숨김
-    callHB(kSetVisibility, g_barH ? g_barH : hBar, 0);
+    callHB(kSetVisibility, g_barH ? g_barH : hBar ? hBar : 0x16, 0);
     g_barShown = false;
   }
   if (g_strip) {  // MINI: hud_lanes_strip — 차선 칸 둘 다 비움"""
