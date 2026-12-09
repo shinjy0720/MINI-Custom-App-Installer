@@ -465,8 +465,17 @@ public class MainActivity extends Activity {
         logView.setTextSize(12.5f);
         logView.setTypeface(android.graphics.Typeface.MONOSPACE);
         logView.setPadding(dp(10), dp(10), dp(10), dp(10));
-        logView.setMovementMethod(new ScrollingMovementMethod());
         logScroll = new ScrollView(this);
+        // 페이지(바깥 ScrollView)가 손가락을 먼저 가져가지 않게: 로그를 만지는 동안은 로그만 스크롤
+        logScroll.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            boolean canScroll = v.canScrollVertically(1) || v.canScrollVertically(-1);
+            if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_MOVE)
+                v.getParent().requestDisallowInterceptTouchEvent(canScroll);
+            else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL)
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            return false;
+        });
         logScroll.setBackgroundColor(BG);   // 카드 안에서 로그 영역을 더 어둡게 구분
         logScroll.addView(logView);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240));
