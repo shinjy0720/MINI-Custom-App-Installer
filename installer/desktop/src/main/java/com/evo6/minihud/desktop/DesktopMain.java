@@ -514,6 +514,22 @@ public class DesktopMain {
         adasRow3.add(Box.createHorizontalGlue());
         root.add(adasRow3);
 
+        root.add(section("실험 칸 (실차 시험)"));
+        root.add(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 다음 그림부터 반영."));
+        JPanel expRow1 = row();
+        expRow1.add(button("차선 칸(9/10) 켜기", BTN, e -> onExp("hud_lanes_strip", true)));
+        expRow1.add(button("차선 칸 끄기", BTN, e -> onExp("hud_lanes_strip", false)));
+        expRow1.add(button("거리 바(0x16) 켜기", BTN, e -> onExp("hud_bar", true)));
+        expRow1.add(button("거리 바 끄기", BTN, e -> onExp("hud_bar", false)));
+        expRow1.add(Box.createHorizontalGlue());
+        root.add(expRow1);
+        JPanel expRow2 = row();
+        expRow2.add(button("차선 칸 정보 줄 켜기", BTN, e -> onExp("hud_strip_info", true)));
+        expRow2.add(button("정보 줄 끄기", BTN, e -> onExp("hud_strip_info", false)));
+        expRow2.add(button("상태 보기", BTN, e -> onExp(null, false)));
+        expRow2.add(Box.createHorizontalGlue());
+        root.add(expRow2);
+
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
         JPanel logRow = row();
@@ -1269,6 +1285,17 @@ public class DesktopMain {
     /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
     /** ADAS 칸 버튼: 0 켜기(데모) 1 끄기 2 DB 업데이트 3 신호 스캔 4 캡쳐 시작 5 캡쳐 로그 받기
      *  6 구간 표시 76/80 7 표시 88/80 8 표시 끄기 9 재생 시험 10 재생 중지 11 HMI 프로세스 수집 */
+    private void onExp(String name, boolean on) {
+        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+        new Thread(() -> {
+            try {
+                com.evo6.minihud.core.HudLayoutEngine e = new com.evo6.minihud.core.HudLayoutEngine(hu, this::log);
+                if (name != null) e.setExperimental(name, on);
+                log("· " + e.experimentalStatus());
+            } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
+        }, "exp").start();
+    }
+
     private void onAdas(int what) {
         if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
         new Thread(() -> {

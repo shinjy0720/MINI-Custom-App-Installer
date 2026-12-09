@@ -14,8 +14,8 @@ MINI: 차선을 순정 내비처럼 그림 칸 아래의 '차선 칸'(F54: 9/10,
 좌표는 차선 칸 그대로(0..184, 0..17): 그림 칸의 MINI 박스 변환(toMini/hud_box_nudge)을 거치지 않으려고 sendFill 로 보낸다.
 경로 끝(drawClear)에서 두 칸을 비운다. 변수 나눗셈 없음(udiv 는 업스트림 것).
 차선이 없을 때(대부분의 시간)는 같은 칸에 정보 줄 "<다음 턴 화살표> 1.4km  ⏰16:32  ⚑4.3km" 를 그린다(drawCanvasStr: hud_font
-외곽선 숫자 + 시계/깃발 아이콘, 폭에 맞춰 13→9 크기). 정보가 바뀌면(stripHash) 그림을 다시 그린다. 정보 줄을 끄려면
-hud_strip_info_off 파일.
+외곽선 숫자 + 시계/깃발 아이콘, 폭에 맞춰 13→9 크기). 정보가 바뀌면(stripHash) 그림을 다시 그린다. 정보 줄은
+hud_strip_info 파일이 있을 때만(1.6.29부터 기본 끔: 실차에서 HUD 전체가 재시작 — 한글 다각형 수 의심). 차선 다각형은 60개까지.
 
 사용법: python3 hud_lanes_strip.py <src_dir>
 """
@@ -49,7 +49,7 @@ READ_NEW = """  lanesFree() = readSwitch("hud_lanes_free", 0, 0);  // MINI: 차�
       if (!g_stripVis || (g_stripVis != g_stripA && g_stripVis != g_stripB))
         g_stripVis = g_stripB;
       lanesFree() = true;  // 차선이 그림 칸에 없으니 화살표를 줄이지 않는다
-      g_stripInfoOff = readSwitch("hud_strip_info_off", 0, 0);
+      g_stripInfoOff = !readSwitch("hud_strip_info", 0, 0);  // 정보 줄은 hud_strip_info 가 있을 때만(1.6.29: 한글 다각형이 많아 실차 HUD 재시작 의심)
       if (g_log)
         logf1("CarPlayMenu: HUD: lanes on their own strip %u/%u (switch hud_lanes_strip)", (u32)g_stripA, (u32)g_stripB);
     }
@@ -61,7 +61,7 @@ GLOB_NEW = """// MINI: hud_lanes_strip — 차선 칸 쌍과 지금 보이는 �
 bool g_strip;
 unsigned short g_stripA, g_stripB, g_stripVis;
 unsigned g_stripDrawn;  // 마지막으로 그린 정보 줄/차선의 해시
-bool g_stripInfoOff;    // hud_strip_info_off: 차선 없을 때 정보 줄 안 그림
+bool g_stripInfoOff;    // hud_strip_info 가 없으면 차선 없을 때 정보 줄 안 그림
 Shape g_stripShape;
 inline void addLanes(Shape &s, const Lane *lanes, u32 n, bool lht = false) {"""
 
@@ -134,7 +134,7 @@ void drawStrip(const Guide &g) {
     laneGeom() = keep;
     callHB(kSetLineWidth, hid, 0);
     u32 tone = 255;
-    for (u32 i = 0; i < t.n && i < 180; i++) {
+    for (u32 i = 0; i < t.n && i < 60; i++) {  // 작은 칸: 다각형 수 제한
       if (t.t[i] != tone) {
         tone = t.t[i];
         callHB(kSetFillColor, hid, toneColour(tone));

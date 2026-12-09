@@ -377,6 +377,19 @@ public class MainActivity extends Activity {
         c4.addView(btnStatus);
         hudPane.addView(c4);
 
+        // --- 실험 칸 (실차 시험) ---
+        LinearLayout cExp = card();
+        cExp.addView(sectionLabel("실험 칸 (실차 시험)"));
+        cExp.addView(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐입니다. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 다음 그림부터 반영(재부팅 불필요)."));
+        cExp.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onExp("hud_lanes_strip", true)));
+        cExp.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onExp("hud_lanes_strip", false)));
+        cExp.addView(button("거리 바(0x16) 켜기", CARD2, v -> onExp("hud_bar", true)));
+        cExp.addView(button("거리 바(0x16) 끄기", CARD2, v -> onExp("hud_bar", false)));
+        cExp.addView(button("차선 칸 정보 줄 켜기", CARD2, v -> onExp("hud_strip_info", true)));
+        cExp.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onExp("hud_strip_info", false)));
+        cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
+        hudPane.addView(cExp);
+
         // --- ADAS 과속카메라/제한속도 (실험) ---
         LinearLayout cAdas = card();
         cAdas.addView(sectionLabel("ADAS 과속카메라/제한속도 (실험)"));
@@ -2066,6 +2079,17 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
+
+    private void onExp(String name, boolean on) {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try {
+                HudLayoutEngine e = new HudLayoutEngine(hu, this::log);
+                if (name != null) e.setExperimental(name, on);
+                log("· " + e.experimentalStatus());
+            } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
+        }).start();
+    }
 
     private void onHmiProbe() {
         if (!adasReady()) return;
