@@ -134,6 +134,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_text_cover.py "$ROOT/src"
 
+      - name: Apply factory-style distance rounding and speeding note (순정식 거리 반올림 + 과속주의 hud_oem_text)
+        shell: bash
+        run: python3 patch/hud_oem_text.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"
