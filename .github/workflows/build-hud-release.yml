@@ -166,6 +166,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_view_opts.py "$ROOT/src"
 
+      - name: Ignore the cluster's copies of our answers (계기판이 내비에게 보내는 우리 답 복사본 무시 hud_mirror)
+        shell: bash
+        run: python3 patch/hud_mirror.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

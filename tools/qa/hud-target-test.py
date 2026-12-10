@@ -51,6 +51,7 @@ def harness(root: Path) -> str:
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
                   "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);\n"
                   "  if (fkt == 0x204 && n >= 39) printf(\"VIS %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[38]);\n"
+                  "  if (fkt == 0x21b && n >= 39) printf(\"COL %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[38]);\n"
                   "  if (fkt == 0x229 && n >= 54) printf(\"RANGE %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[46] << 8 | p[47]), (unsigned)p[52]);\n"
                   "  if (fkt == 0x210 && n > 39) { char t[80]; unsigned k = 0; for (unsigned i = 39; i + 1 < n && k < 79 && (p[i] || p[i + 1]); i += 2) t[k++] = (!p[i] && p[i + 1] < 0x80) ? (char)p[i + 1] : '?';\n"
                   "    t[k] = 0; printf(\"STR %u %s\\n\", (unsigned)(p[36] << 8 | p[37]), t); }")
@@ -65,6 +66,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
+                  '    else if (!strcmp(cmd, "cover")) { printf("COVER %d\\n", g_coverMs ? 1 : 0); g_coverMs = 0; }\n'
                   '    else if (!strcmp(cmd, "compose")) { Guide g = guide(2, 1, 0, b, 1, "Main"); g.dist = a; strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km");\n'
                   '      strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1; composeStreet(g); char o[200]; unsigned k = 0;\n'
                   '      for (const char *q = g.road; *q && k < 199; q++) o[k++] = (unsigned char)*q < 0x80 ? *q : \'?\'; o[k] = 0; printf("ROAD %s\\n", o); }\n'
@@ -468,6 +470,23 @@ def main():
     p_ino, _ = cells({'hud_lanes_off': '1'}, 'round 2 1 4 1')
     check('차선 안내 끔(차선 칸 안 씀): 그림 칸 차선 없이 턴 그림만 72 px', len(p_ino) < len(p_in) and max(q[4] for q in p_ino) - min(q[2] for q in p_ino) >= 60,
           f'{len(p_in)}→{len(p_ino)}')
+    rig.switches({})
+
+    # 15. 실차 12/10: 계기판이 우리 글자 답을 내비(200d)에게도 복사 → 덮임으로 오인해 5초마다 다시 그림(hud_mirror)
+    rig.switches({})
+    ans = '000300003200' + '2e00' + '3400' + '0000'  # handle 3 "2.4"
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'cover', f'msg 82 0 0101 205b 210 d {ans}', 'cover', f'msg 82 0 0101 200d 210 d {ans}', 'cover',
+                  'msg 82 0 0101 200d 210 d 0003000033002e00350000', 'cover')
+    cv = [l for l in out if l.startswith('COVER')]
+    check('계기판의 복사본(우리 답과 같은 내용, 200d 로)은 덮임 아님, 다른 내용은 덮임', cv == ['COVER 0', 'COVER 0', 'COVER 0', 'COVER 1'], str(cv))
+    # 16. 차선 칸 차선: 위 3줄 비우고 14줄(y 76..89), 추천 차선은 hud_lane_colour 색(기본 5)
+    rig.switches({'hud_lanes_strip': '1'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', 'round 2 1 4 1')
+    sp = [l.split() for l in out if l.startswith('POLY ') and l.split()[-1] in ('9', '10')]
+    cols = {l.split()[2] for l in out if l.startswith('COL ') and l.split()[1] in ('9', '10')}
+    check('차선 칸 차선: y 76..89 안(위쪽 흐린 줄 피함)', sp and min(int(q[3]) for q in sp) >= 76 and max(int(q[5]) for q in sp) <= 89,
+          str([(q[3], q[5]) for q in sp][:4]))
+    check('차선 칸 차선: 추천 차선은 색 5(낮 초록·밤 주황), 나머지 회색 3', '5' in cols and '3' in cols, str(cols))
     rig.switches({})
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')

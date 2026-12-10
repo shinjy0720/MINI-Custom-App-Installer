@@ -230,7 +230,18 @@ char artLaneWay(int a) {
 char artMerge(char w) { return w == 'x' ? 'l' : w == 'y' ? 'r' : w; }  // 살짝 꺾임은 꺾임으로
 // 차선 칸(hid)에 차선을 그 빌드의 HUD 차선 칸 그림으로(lcHud): 차선마다 한 방향, 22 px 간격, 칸 가운데, y 는 g_stripY0(73) 부터.
 // 권장 차선이 있으면 그 차선만 밝게, 없으면 한 방향뿐인 갈 수 있는 차선을 밝게, 그것도 없으면 갈 수 있는 차선 모두. 나머지 흐리게.
+int g_laneTop = 3, g_laneH = 14;  // MINI: 차선 칸 차선의 세로 범위(칸 안, 17줄 중)
 void artStripLanes(u16 hid, const Guide &g) {
+  {
+    int a = 0, b = 0;
+    if (readSigned2("hud_strip_lane", &a, &b) == 2 && a >= 0 && b >= 6 && a + b <= 17) {
+      g_laneTop = a;
+      g_laneH = b;
+    } else {
+      g_laneTop = 3;
+      g_laneH = 14;
+    }
+  }
   u32 nl = g.nl > 8 ? 8 : g.nl;
   bool lht = g.side == 1;
   int glyph[8];
@@ -291,15 +302,23 @@ void artStripLanes(u16 hid, const Guide &g) {
     for (u32 i = 0; i < nl; i++) {
       if (bright[i] != (pass == 1))
         continue;
-      if (first)
-        callHB(kSetFillColor, hid, pass ? 4 : 3);
+      if (first)  // 추천 차선(아이폰 status 2): hud_lane_colour 색(F54: 5 = 낮 초록, 밤 주황), 아니면 흰색. 나머지는 회색
+        callHB(kSetFillColor, hid, pass ? (rec && lanePref() ? toneColour(3) : 4) : 3);
       first = false;
       int k = glyph[i], wd = art::px::kSimpleW[k];
       const art::Pic &pc = art::px::kSimple[k];
       bool mx = lht && k == 3;  // 좌측통행: 유턴을 오른쪽으로
       for (u32 j = 0; j < pc.n; j++) {
         const art::Pic &q = art::px::kSimplePoly[pc.at + j];
-        idx = artPoly(hid, idx, art::px::kPtsS + 2 * q.at, q.n, left + (int)i * pitch + ((pitch - wd) >> 1), g_stripY0, mx, wd);
+        // 실차(12/10): 17줄을 꽉 채우면 위쪽(화살표 끝)이 흐리게 비친다 → 칸 안 top..top+h 로 줄여 그림(hud_strip_lane "top h", 기본 3 14)
+        static short sp[2 * kPolyPts];
+        u32 qn = q.n > kPolyPts ? kPolyPts : q.n;
+        const short *src = art::px::kPtsS + 2 * q.at;
+        for (u32 m = 0; m < qn; m++) {
+          sp[2 * m] = src[2 * m];
+          sp[2 * m + 1] = (short)(g_laneTop + (src[2 * m + 1] * g_laneH + art::px::kSimpleH / 2) / art::px::kSimpleH);
+        }
+        idx = artPoly(hid, idx, sp, qn, left + (int)i * pitch + ((pitch - wd) >> 1), g_stripY0, mx, wd);
       }
     }
   }
