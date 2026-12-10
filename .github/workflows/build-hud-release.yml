@@ -232,10 +232,9 @@ jobs:
           [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/carplay/ || true
           cp tools/art_pf/NOTICE-art.txt out/carplay/  # 턴·차선 그림 출처(PolyForm Noncommercial)
           [ -f "$ROOT/NOTICE" ] && cp "$ROOT/NOTICE" out/carplay/ || true
-          # ADAS 과속카메라 DB(cameras.bin). 지금은 데모(서울 인근 6개)로 파이프라인 확인용.
-          # 실데이터: data.go.kr 전국무인교통단속카메라표준데이터 CSV 를 받아
-          #   python3 tools/adas/build_camera_db.py --csv <무인단속.csv> --out out/carplay/cameras.bin 로 교체.
-          python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin
+          # 전국 DB(tools/adas/data/cameras.bin, 공공데이터 2026-12-09)가 있으면 그것, 없으면 데모
+          if [ -s tools/adas/data/cameras.bin ]; then cp tools/adas/data/cameras.bin out/carplay/cameras.bin; else python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin; fi
+          ls -l out/carplay/cameras.bin
           # HUD 에뮬레이터 값(layout_values)이 있으면 설치 기본값으로 굽는다(설치 시 InstallEngine 이 각 줄을 스위치로 적용).
           if [ -n "${IN_LAYOUT_VALUES}" ]; then
             printf '%s\n' "${IN_LAYOUT_VALUES}" > out/carplay/carplaymenu-defaults

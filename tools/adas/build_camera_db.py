@@ -19,10 +19,19 @@ NONE, FIXED, SIGNAL, BUSLANE, SEC_S, SEC_E, MOBILE, OTHER = range(8)
 BRG_UNKNOWN = 65535
 
 
+SKIP = -1
+# 표준데이터(data.go.kr 15028200) 단속구분 숫자 코드: 1 과속, 2 신호, 1+2 과속+신호, 3 버스전용, 4 불법주정차, 99 기타.
+# 실차(2026-12-10): 숫자 코드가 전부 OTHER 가 되고 주정차 카메라(1.1만 개)까지 들어갔다 → 코드대로 나누고 주정차·버스·기타는 뺀다.
+CODE = {"1": FIXED, "2": SIGNAL, "1+2": FIXED, "2+1": FIXED, "3": BUSLANE, "4": SKIP, "99": SKIP}
+
+
 def map_type(s):
     s = (s or "").strip()
     if not s:
         return FIXED
+    k = "+".join(x.strip().lstrip("0") or "0" for x in s.split("+"))
+    if k in CODE:
+        return CODE[k]
     if "구간" in s and ("시작" in s or "시점" in s):
         return SEC_S
     if "구간" in s and ("끝" in s or "종료" in s or "종점" in s):
@@ -81,12 +90,15 @@ def parse(path):
         except ValueError:
             limit = 0
         typ = map_type(pick(row, "단속구분", "단속종류", "type", "violation"))
-        pos = pick(row, "단속구간위치구분", "구간위치")       # 구간단속 시점/종점(표준데이터)
+        pos = pick(row, "단속구간위치구분", "구간위치")       # 구간단속 시점/종점(표준데이터, "1"/"01" 시점, "2"/"02" 종점)
+        pk = pos.strip().lstrip("0")
         if pos:
-            if any(w in pos for w in ("시점", "시작", "진입")) or pos.strip() in ("1", "S", "s"):
+            if any(w in pos for w in ("시점", "시작", "진입")) or pk in ("1", "S", "s"):
                 typ = SEC_S
-            elif any(w in pos for w in ("종점", "종료", "끝", "진출")) or pos.strip() in ("2", "E", "e"):
+            elif any(w in pos for w in ("종점", "종료", "끝", "진출")) or pk in ("2", "E", "e"):
                 typ = SEC_E
+        if typ in (SKIP, BUSLANE, OTHER):  # 주정차·버스전용·기타: HUD 에 띄우지 않음
+            continue
         try:
             slen = float(pick(row, "과속단속구간길이", "구간길이") or 0)
         except ValueError:
@@ -94,7 +106,14 @@ def parse(path):
         if 0 < slen < 100:            # km 로 적힌 값(예: 4.5) → m
             slen *= 1000
         len10 = int(round(slen / 10)) if typ in (SEC_S, SEC_E) else 0
-        sbrg = pick(row, "단속방향", "방향", "bearing", "heading")
+        # 단속 방향(도 단위)은 표준데이터에 없다. "방향"으로 찾으면 도로노선방향(1 상행/2 하행/3 양방향)이 걸려서 1~3도로 읽혀
+        # 방향 필터가 거의 모든 카메라를 버렸다(2026-12-10) → 정확한 이름만, 도로노선방향은 제외.
+        sbrg = ""
+        for k in row:
+            kk = (k or "").replace(" ", "")
+            if kk in ("단속방향각", "단속방향(도)", "bearing", "heading", "Bearing", "Heading") and str(row[k] or "").strip():
+                sbrg = str(row[k]).strip()
+                break
         try:
             brg = int(float(sbrg)) % 360 if sbrg else BRG_UNKNOWN
         except ValueError:

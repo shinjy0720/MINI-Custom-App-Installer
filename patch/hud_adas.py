@@ -56,7 +56,7 @@ def load_query_body():
 DRAW_BLOCK = r"""
 // ===== ADAS 그리기 (전용 글리프 드로어 + drawAdas) — item 200..254 =====
 #ifndef ADAS_DB_MAX
-#define ADAS_DB_MAX (320 * 1024)   // 전국 무인단속 ~2만대 커버(16B/대 + 그리드)
+#define ADAS_DB_MAX (1024 * 1024)  // 전국 무인단속(2026-12 표준데이터: 과속·신호·구간 3.3만대 → 약 770 KB, 16B/대 + 그리드)
 #endif
 static u8  g_adasDb[ADAS_DB_MAX];
 static int g_adasDbLen = -1;       // -1 미시도, 0 없음/실패, >0 바이트수
@@ -75,7 +75,17 @@ static void adasLoadDb(const char *name) {  // name: 스위치 폴더 안 파일
     if (total >= ADAS_DB_MAX) break;
   }
   close(fd);
+  if (total >= ADAS_DB_MAX) {  // 잘린 DB 는 쓰지 않음(색인이 범위를 벗어남)
+    if (g_log) g_log("CarPlayMenu: HUD: camera list too large for the buffer (1 MB): not used");
+    return;
+  }
   if (total >= 64 && adas_rd32(g_adasDb) == 0x42444341u) g_adasDbLen = total;  // 'ACDB'
+  if (g_log) {
+    char m[160];
+    snprintf(m, sizeof m, "CarPlayMenu: HUD: camera list %s: %u cameras, %d bytes", name,
+             g_adasDbLen > 0 ? (unsigned)adas_rd32(g_adasDb + 8) : 0u, total);
+    g_log(m);
+  }
 }
 
 // ADAS 아이템 배정: 캔버스가 쓴 다음 번호(g_canvasEnd, hud_target)부터, 190..199(split/구분선 예약)는 건너뛰고 254까지.
