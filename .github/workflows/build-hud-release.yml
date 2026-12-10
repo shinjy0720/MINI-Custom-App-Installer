@@ -190,6 +190,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_fast.py "$ROOT/src"
 
+      - name: Scroll long text in the street line (2번 칸 긴 글자 흘려 보기 hud_scroll)
+        shell: bash
+        run: python3 patch/hud_scroll.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

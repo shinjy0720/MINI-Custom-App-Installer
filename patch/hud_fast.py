@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 MINI v1.6.47: 턴이 바뀌면 더 빨리 그린다(hud_fast). hud_cam_tight 다음(src 루프 마지막)에 적용.
+차 메뉴 HUD 효과 '지연속도 줄이기'(파일 hud_fast_off 가 있으면 끔 → 아래 1)~3) 모두 예전 값, 5초 안에 적용). 기본 켬.
 
 실차(2026-12-11 "골목·도심처럼 턴이 자잘하게 많으면 반응이 살짝 느림"). 로그로 본 지연 두 가지:
   1) 그리는 쪽은 0.5초마다 한 번 깨어 길안내를 읽었다 → 턴이 바뀌어도 평균 0.25초, 최대 0.5초 기다림.
@@ -9,6 +10,7 @@ MINI v1.6.47: 턴이 바뀌면 더 빨리 그린다(hud_fast). hud_cam_tight 다
   2) HUD 에 보내는 호출마다 답을 기다린 뒤에도 최소 20 ms 를 쉬었다 → 한 장(22~30 호출)에 0.5~0.67초.
      답은 그대로 기다리고(최대 150 ms), 최소 쉬는 시간만 10 ms 로(스위치 hud_pace_ms 5..20, 기본 10; 20 이면 예전과 같음).
      그림 로그에 호출당 평균 답 시간을 적어 둔다("avg answer N ms").
+  3) 그림을 그린 뒤 그만큼(최대 2초) 다음 그림을 미뤘다(1.5.9) → 새 턴이면 미루지 않는다(거리·차선만 바뀐 그림은 예전처럼 미룸).
 
 사용법: python3 hud_fast.py <src_dir>
 """
@@ -30,11 +32,13 @@ def main():
     t = open(p, encoding="utf-8").read()
     t = repl(t, "void paceAfter(bool sent, FktAns *fa, u32 before) {\n",
              "u32 g_paceMs = 10, g_picWait;  // MINI: hud_fast — 호출 사이 최소 쉬는 시간(hud_pace_ms), 이번 그림의 답 기다린 합\n"
+             "bool g_fastOn = true;  // MINI: hud_fast — 메뉴 '지연속도 줄이기'(hud_fast_off 면 false: 예전 20 ms·0.5초·미루기)\n"
              "void paceAfter(bool sent, FktAns *fa, u32 before) {\n", "pace decl")
     t = repl(t, "  if (waited < 20)\n    usleep((20 - waited) * 1000);\n}\n",
              "  g_picWait += waited;\n"
-             "  if (waited < g_paceMs)  // MINI: hud_fast — 예전 20 ms 고정\n"
-             "    usleep((g_paceMs - waited) * 1000);\n}\n", "pace floor")
+             "  u32 floorMs = g_fastOn ? g_paceMs : 20;  // MINI: hud_fast — 예전 20 ms 고정\n"
+             "  if (waited < floorMs)\n"
+             "    usleep((floorMs - waited) * 1000);\n}\n", "pace floor")
     t = repl(t, "    g_picCalls = g_picBytes = g_picLate = 0;\n",
              "    g_picCalls = g_picBytes = g_picLate = 0;\n    g_picWait = 0;  // MINI: hud_fast\n", "pic reset")
     t = repl(t, "%u answers late (maneuver %u type %u, %u lanes%s%s)\",\n"
@@ -44,6 +48,15 @@ def main():
              "pic log")
     t = repl(t, "void viewOptRead() {  // MINI: hud_view_opts\n",
              "void viewOptRead() {  // MINI: hud_view_opts\n"
+             "  {  // MINI: hud_fast — 메뉴 '지연속도 줄이기'\n"
+             "    bool f = !readSwitch(\"hud_fast_off\", 0, 0);\n"
+             "    if (f != g_fastOn) {\n"
+             "      g_fastOn = f;\n"
+             "      if (g_log)\n"
+             "        g_log(f ? \"CarPlayMenu: HUD: reduce latency on (new turn at once, 10 ms between calls)\"\n"
+             "              : \"CarPlayMenu: HUD: reduce latency off (as before: 0.5 s, 20 ms between calls)\");\n"
+             "    }\n"
+             "  }\n"
              "  {  // MINI: hud_fast — hud_pace_ms 5..20(기본 10)\n"
              "    u32 pm[1];\n"
              "    u32 v = readNums(\"hud_pace_ms\", pm, 1) >= 1 && pm[0] >= 5 && pm[0] <= 20 ? pm[0] : 10;\n"
@@ -87,6 +100,10 @@ void *worker(void *) {
       static u32 s_key;
       u32 nap = g_noFile && !g_shown ? 1000000 : g_shown && (g_fillOn || g_blinkOn) ? 300000 : 500000;
       for (u32 w = 0; w < nap; w += 100000) {
+        if (!g_fastOn) {  // 메뉴에서 끔: 예전처럼 한 번에
+          usleep(nap - w);
+          break;
+        }
         usleep(100000);
         if (g_noFile && !g_shown)
           continue;
@@ -98,6 +115,9 @@ void *worker(void *) {
       }
     }
 """, "nap")
+    t = repl(t, "  bool defer = want && !first && (int)(g_picFree - nowMs()) > 0;\n",
+             "  bool defer = want && !first && !(g_fastOn && newMan) && (int)(g_picFree - nowMs()) > 0;  // MINI: hud_fast — 새 턴은 안 미룸\n",
+             "defer")
     open(p, "w", encoding="utf-8").write(t)
     print("[hud_fast] 적용: 턴이 바뀌면 0.1초 안에 깨어 그림, 호출 사이 최소 10 ms(hud_pace_ms)")
 

@@ -7,6 +7,8 @@
   경로 없을 때 나침반              → 파일 hud_compass_off
   곡이 바뀌면 제목 5초             → 파일 hud_song_off
   순정 카메라 경고 때 양보         → 파일 hud_cam_yield_off
+  지연속도 줄이기(v1.6.47)         → 파일 hud_fast_off      (hud_fast)
+  긴 글자 흘려 보기(v1.6.47)       → 파일 hud_scroll_off    (hud_scroll)
 
 체크가 켜짐 = 기능 켜짐 = 파일 없음 (기본값이 켜짐이라 Option 에 inv 를 둔다).
 hud.h offOptRead 가 5초마다 같은 폴더(/var/opt/hmi/data/rw/carplaymenu/)를 다시 읽는다.
@@ -18,7 +20,7 @@ HUD 전용 메뉴(build.sh 가 state 81 을 그대로 남김)에도 들어간다
   진행 방향으로 채우기 → 현재 턴 방향 안내 (hud_turn_off)
   다음 턴 미리보기     → ETA 보기          (hud_eta_off: 다음 턴·도착시간·남은거리)
   큰 차선 화살표       → 차선 안내         (hud_lanes_off)
-ids: action 230/234/238/242, model +1, textModel +2, checkbox +3. 텍스트 id 37~40.
+ids: action 230/234/238/242/250/254, model +1, textModel +2, checkbox +3. 텍스트 id 37~40, 42, 43(41 은 hud_usb).
 
 사용법: python3 hud_menu_opts.py <upstream_root>
 """
@@ -30,6 +32,8 @@ ROWS = [  # enum, file, action, label, text id, stub
     ("OPT_COMPASS", "hud_compass_off", 234, "Compass (no route)", 38, "onCompass"),
     ("OPT_SONG", "hud_song_off", 238, "Song title on change", 39, "onSong"),
     ("OPT_CAMYIELD", "hud_cam_yield_off", 242, "Yield to the car's camera warning", 40, "onCamYield"),
+    ("OPT_FAST", "hud_fast_off", 250, "Reduce latency", 42, "onFast"),  # v1.6.47 hud_fast
+    ("OPT_SCROLL", "hud_scroll_off", 254, "Scroll long text", 43, "onScroll"),  # v1.6.47 hud_scroll
 ]
 
 
@@ -72,7 +76,8 @@ def patch_cpm(path):
             "  mkdir(kCfgDir, 0777);\n  flagSet(p, on != o.inv);\n  g_app->updateModel(o.model, on);", "setOpt")
     t = sub(t, "  return i == OPT_HUD || i == OPT_FILL || i == OPT_BLINK || i == OPT_HUDDBG || i == OPT_NEXT || i == OPT_LANES ||\n",
             "  return i == OPT_HUD || i == OPT_FILL || i == OPT_BLINK || i == OPT_HUDDBG || i == OPT_NEXT || i == OPT_LANES ||\n"
-            "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD ||\n", "inHudMenu")
+            "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD || i == OPT_FAST || i == OPT_SCROLL ||\n",
+            "inHudMenu")
     # 안전 모드 검사 앞: 파일만 바꾸면 HUD(HMI 안 또는 mm-ipod)가 5초 안에 본다
     t = sub(t, "  if (g_safe) {  // saved only: applied after Restart to apply, which leaves safe mode\n",
             "  if (g_options[i].inv) {  // hud_menu_opts: the HUD reads these files every 5 s (hud_offnavi offOptRead)\n"

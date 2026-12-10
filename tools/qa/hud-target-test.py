@@ -383,9 +383,32 @@ def main():
     on1 = [q for q in rs[1]['polys'] if q[5] in (9, 10)] if len(rs) > 1 else []
     check('live: hud_lanes_strip 를 켜면 같은 길안내도 차선이 차선 칸으로', not on0 and len(on1) > 0, f'{len(on0)} → {len(on1)}')
 
+    # 10-2. v1.6.47 지연속도 줄이기(hud_fast): 그림 바로 뒤 새 턴도 미루지 않음, 끄면 예전처럼 미룸
+    def pics(sw):
+        rig.switches(sw)
+        out = rig.run('mode 0', 'reread', 'viewopt', 'clock 1000', 'round 2 1 0 0 Main 300', 'round 3 2 0 0 Main 200',
+                      'round 2 3 0 0 Main 100')
+        return len([r for r in rounds(out) if r.get('polys')])
+    pf, ps = pics({}), pics({'hud_fast_off': '1'})
+    check('hud_fast: 새 턴 세 번 → 켜면 그림 3장, 끄면 미뤄서 1장', pf == 3 and ps == 1, f'{pf} / {ps}')
+
+    # 10-3. v1.6.47 긴 글자 흘려 보기(hud_scroll): 2번 칸 24 반각 넘으면 잘라서 2초 뒤부터 밀기, 끄면 그대로
+    LONG = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123'
+    def strs(sw):
+        rig.switches(sw)
+        out = rig.run('mode 0', 'reread', 'viewopt', 'clock 1000', f'round 2 1 0 0 {LONG} 300', 'clock 2500', f'round 2 1 0 0 {LONG} 300',
+                      'clock 3600', f'round 2 1 0 0 {LONG} 300', 'clock 4100', f'round 2 1 0 0 {LONG} 300',
+                      'clock 9000', f'round 2 1 0 0 {LONG} 300')
+        return [l.split(' ', 2)[2] for l in out if l.startswith('STR 2 ')]
+    sc = strs({})
+    check('hud_scroll: 처음 24자, 2초 멈춘 뒤 0.5초마다 밀림, 끝에서 멈췄다 처음으로', len(sc) >= 3 and sc[0] == LONG[:24] and sc[1] == LONG[2:26]
+          and sc[2] == LONG[3:27] and sc[-1] == LONG[:24], str(sc))
+    ns = strs({'hud_scroll_off': '1'})
+    check('hud_scroll_off: 긴 글자 그대로 한 번', ns == [LONG], str(ns))
+
     # 11. 순정식 거리 글자(hud_oem_text): 1km 부터 x.y km(1.6.34 까지 m 로 1km 넘게 오면 늘 "1.0")
-    rig.switches({})
-    out = rig.run('mode 0', 'reread', 'dists 1250 m', 'round 2 1 0 0 Main 1250', 'dists 980 m', 'round 3 2 0 0 Main 980',
+    rig.switches({'hud_fast_off': '1'})  # v1.6.47: 지연속도 줄이기를 켜면 새 턴마다 그림 전체(단위 칸도) 다시 보냄
+    out = rig.run('mode 0', 'reread', 'viewopt', 'dists 1250 m', 'round 2 1 0 0 Main 1250', 'dists 980 m', 'round 3 2 0 0 Main 980',
                   'dists 437 m', 'round 2 3 0 0 Main 437', 'dists 63 m', 'round 3 4 0 0 Main 63')
     num = [l.split(' ', 2)[2] for l in out if l.startswith('STR 3 ')]  # 숫자 칸(단위 칸은 바뀔 때만 다시 보냄)
     unit = [l.split(' ', 2)[2] for l in out if l.startswith('STR 4 ')]
