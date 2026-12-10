@@ -309,24 +309,56 @@ def main():
     check('hud_adas_oem: 길안내 중 구간단속이어도 그림 칸은 턴 그림 그대로(평균은 글자 칸)', len(big) == len(plainp) > 0, f'{len(plainp)} → {len(big)}개')
 
     # 9. 구간단속을 GPS + 공공데이터만으로(hud_adas_gpssec): 데모 DB 의 시작점(+0.035)에서 진입, 끝점(+0.050)에서 종료
-    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3760125 12697800 0 90'})  # 시작점 약 28m 앞
+    # v1.6.47: 진행 방향 선을 따라 80 m 넘게 앞에서부터 다가와야 진입(중간 합류 거르기) — 200 m 앞에서 시작
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3759970 12697800 0 90'})  # 시작점 약 200m 앞
     out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760060 12697800 0 90', 'clock 2000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760125 12697800 0 90', 'clock 3000', 'round 2 1 0 0',
                   'sw hud_adas_gps 3760550 12697800 0 90', 'clock 11000', 'round 2 1 0 0',
                   'sw hud_adas_gps 3761625 12697800 0 90', 'clock 12000', 'round 2 1 0 0')
     ent = [l for l in out if 'average speed zone entered' in l]
     lft = [l for l in out if 'average speed zone left' in l]
     check('GPS 구간단속: 시작점에서 진입(제한 100, 길이 1670m — DB)', len(ent) == 1 and 'limit 100' in ent[0] and '1670 m' in ent[0], ent[0] if ent else '없음')
     check('GPS 구간단속: 끝점에서 종료', len(lft) == 1, lft[0] if lft else '없음')
-    rs = rounds(out)
+    rs = rounds(out)[2:]
     st = [[t for t in r['texts'] if t[0] == 2] for r in rs]
     check('GPS 구간단속: 구간 중 2번 칸이 구간 글자, 끝나면 바뀜', len(rs) >= 3 and st[0] and st[2] and st[0][-1][1] != st[2][-1][1],
           str([x[-1:] for x in st]))
+    # v1.6.47(실차 12/11): 구간 중간 합류 — 시작점 곁(10 m 뒤)에서 처음 잡히면 진입 안 함
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3760160 12697800 0 90'})
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760190 12697800 0 90', 'clock 2000', 'round 2 1 0 0')
+    check('GPS 구간단속: 시작점을 따라 다가오지 않았으면(중간 합류) 진입 안 함', not any('zone entered' in l for l in out),
+          str([l for l in out if 'zone' in l]))
+    # 옆 합류로(동쪽 40 m 평행)로 시작점 곁을 지나감 — 진입 안 함
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3759970 12697844 0 90'})
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760060 12697844 0 90', 'clock 2000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760140 12697844 0 90', 'clock 3000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760200 12697844 0 90', 'clock 4000', 'round 2 1 0 0')
+    check('GPS 구간단속: 40 m 옆 평행 도로로 지나가면 진입 안 함', not any('zone entered' in l for l in out),
+          str([l for l in out if 'zone' in l]))
+
+    # 9-1. v1.6.47(실차 12/11 주차장): 보이던 카메라에서 30 m 넘게 멀어지면 뺌, 시속 15 미만이면 새 안내 시작 안 함
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3757050 12697800 0 50'})  # 고정 카메라 약 445m 앞
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3757080 12697800 0 50', 'clock 2000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3757020 12697800 0 50', 'clock 3000', 'round 2 1 0 0')
+    check('카메라: 가장 가까웠을 때보다 30 m 넘게 멀어지면 안내 뺌', any('not shown: moving away' in l for l in out),
+          str([l for l in out if 'camera' in l][-3:]))
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3757050 12697800 0 10'})
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3757080 12697800 0 10', 'clock 2000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3757020 12697800 0 10', 'clock 3000', 'round 2 1 0 0')
+    check('카메라: 시속 15 미만에선 새 안내 시작 안 함(그래서 멀어짐도 없음)', not any('moving away' in l for l in out),
+          str([l for l in out if 'camera' in l][-3:]))
 
     # 9-2. 재생 시험: hud_adas_test 면 cameras-test.bin(데모)을 읽는다 — 진짜 cameras.bin 은 없어도 됨
-    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_test': '1', 'hud_adas_gps': '3760125 12697800 0 90'})
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_test': '1', 'hud_adas_gps': '3759970 12697800 0 90'})
     sw = rig.dir / 'sw'
     (sw / 'cameras.bin').rename(sw / 'cameras-test.bin')
-    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0')
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0',
+                  'sw hud_adas_gps 3760125 12697800 0 90', 'clock 2000', 'round 2 1 0 0')
     check('hud_adas_test: cameras-test.bin 으로 구간 진입', any('average speed zone entered' in l for l in out))
 
     # 10. 실험 스위치 즉시 반영(hud_live_switches): 재시작 없이 켜고 끄기

@@ -10,8 +10,14 @@
 #define ADAS_MM_PER_E5_LAT 1113   /* 1.1132 m * 1000 */
 #define ADAS_MM_PER_E5_LON 901    /* 0.9007 m * 1000 */
 #define ADAS_Q_SCALE 10000        /* 벡터 고정소수 스케일 */
-/* 1 이면 진행 방향 선에서 옆으로 40 m + 거리의 15% 넘게 떨어진 카메라는 뺀다(다른 길, 실차 2026-12-11). 카메라 찾기만 켬. */
+/* 진행 방향 선에서 옆으로 먼 카메라는 뺀다(다른 길). 0 = 안 봄,
+ * 1 = 단속카메라: 20 m + 거리의 18% (v1.6.47: 가까운 쪽을 좁힘 — 예전 40 m + 15%, 실차 2026-12-11 주차장 앞 옆길 카메라),
+ * 2 = 구간단속 시작·끝점: 25 m + 거리의 5% (중간 합류로정 옆 본선 시작점은 안 잡게). */
 static int g_adasLatMax = 0;
+/* 건너뛸 카메라(좌표). 멀어지는 카메라를 렌더러가 여기 넣는다(v1.6.47). */
+#define ADAS_SKIP_MAX 4
+static int32_t g_adasSkip[ADAS_SKIP_MAX][2];
+static int g_adasSkipN = 0;
 
 /* 0..90도 sin*10000 테이블(1도 간격). */
 static const int16_t adas_sin90[91] = {
@@ -59,7 +65,7 @@ static inline uint32_t adas_rd32(const uint8_t* p){ return (uint32_t)p[0]|((uint
 static inline int32_t  adas_rdi32(const uint8_t* p){ return (int32_t)adas_rd32(p); }
 
 typedef struct {
-    int found; int dist_m; uint8_t limit, type; uint16_t bearing, section_id, sec_len10;
+    int found; int dist_m; uint8_t limit, type; uint16_t bearing, section_id, sec_len10; int32_t lat_e5, lon_e5;
 } adas_qhit_t;
 
 /* db=cameras.bin 전체 버퍼. (lat_e5,lon_e5)=현재위치, head_deg=진행방위(0=북,시계).
@@ -68,7 +74,7 @@ typedef struct {
 static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5, int32_t lon_e5,
                                               int head_deg, int max_m, int fwd_deg, int dir_deg, int want_type){
     adas_qhit_t best; best.found = 0; best.dist_m = max_m + 1;
-    best.limit = best.type = 0; best.bearing = best.section_id = best.sec_len10 = 0;
+    best.limit = best.type = 0; best.bearing = best.section_id = best.sec_len10 = 0; best.lat_e5 = best.lon_e5 = 0;
     if (!db || adas_rd32(db) != ADAS_DBQ_MAGIC) return best;
     uint32_t count = adas_rd32(db + 8);
     int32_t  min_lat = adas_rdi32(db + 12), min_lon = adas_rdi32(db + 16);
@@ -103,6 +109,8 @@ static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5,
                 const uint8_t* cp = cams + i * 16u;
                 if (want_type && cp[9] != (uint8_t)want_type) continue;
                 int32_t clat = adas_rdi32(cp), clon = adas_rdi32(cp + 4);
+                { int sk = 0; for (int k = 0; k < g_adasSkipN; k++) if (g_adasSkip[k][0] == clat && g_adasSkip[k][1] == clon) sk = 1;
+                  if (sk) continue; }
                 int dy_m = ((clat - lat_e5) * ADAS_MM_PER_E5_LAT) / 1000; /* 북 성분 */
                 int dx_m = ((clon - lon_e5) * ADAS_MM_PER_E5_LON) / 1000; /* 동 성분 */
                 int64_t d2 = (int64_t)dx_m*dx_m + (int64_t)dy_m*dy_m;
@@ -115,7 +123,8 @@ static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5,
                 if (g_adasLatMax) {                                           /* 옆 거리 = |head x to| (스케일 1e4) */
                     int64_t cr = (int64_t)hx*dy_m - (int64_t)hy*dx_m;
                     if (cr < 0) cr = -cr;
-                    if (cr > (int64_t)(40 + dist * 15 / 100) * ADAS_Q_SCALE) continue;
+                    int lim = g_adasLatMax == 2 ? 25 + dist * 5 / 100 : 20 + dist * 18 / 100;
+                    if (cr > (int64_t)lim * ADAS_Q_SCALE) continue;
                 }
                 /* 단속방향: cam bearing 벡터와 head 벡터 dot >= cos(dir)*1e8 */
                 uint16_t brg = (uint16_t)(cp[10] | (cp[11] << 8));
@@ -124,7 +133,7 @@ static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5,
                     int64_t dotb = (int64_t)hx*bx + (int64_t)hy*by;           /* 1e8*cos(angdiff) */
                     if (dotb < (int64_t)cosdir_q * ADAS_Q_SCALE) continue;
                 }
-                best.found = 1; best.dist_m = dist;
+                best.found = 1; best.dist_m = dist; best.lat_e5 = clat; best.lon_e5 = clon;
                 best.limit = cp[8]; best.type = cp[9];
                 best.bearing = brg; best.section_id = (uint16_t)(cp[14] | (cp[15] << 8));
                 best.sec_len10 = (uint16_t)(cp[12] | (cp[13] << 8));

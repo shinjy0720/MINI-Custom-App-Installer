@@ -182,6 +182,14 @@ jobs:
         shell: bash
         run: python3 patch/hud_strip_next.py "$ROOT/src"
 
+      - name: Tighter camera warnings (옆 거리 좁힘, 멀어지는 카메라 빼기, 목적지 너머 빼기 hud_cam_tight)
+        shell: bash
+        run: python3 patch/hud_cam_tight.py "$ROOT/src"
+
+      - name: Faster redraw on a new turn (턴 바뀌면 0.1초 안에, 호출 간격 10 ms hud_fast)
+        shell: bash
+        run: python3 patch/hud_fast.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

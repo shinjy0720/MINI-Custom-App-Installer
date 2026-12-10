@@ -35,6 +35,7 @@ int g_gsLimit;
 u32 g_gsLen, g_gsCm, g_gsMs, g_gsLast, g_gsRemain;
 u32 g_gsAppDist, g_gsAppLen, g_gsAppMs, g_gsEndDist, g_gsEndMs;  // MINI: 지나친 시작/끝점 판단(1초 GPS 사이)
 int g_gsAppLimit;
+u32 g_gsAppFar, g_gsRejMs;  // MINI v1.6.47: 다가오며 본 가장 먼 거리(중간 합류 거르기), 무시 로그 간격
 void gpsSection(AdasView &v, const u32 *gp, int ng) {
   if (g_adasDbLen <= 0 || ng < 4)
     return;
@@ -49,10 +50,37 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
     if (!g_gsOn) {
       // 앞 40m 안에 시작점이면 진입. 또 1초 GPS 사이에 지나쳤을 때(빠르거나 확인이 늦을 때): 300m 안에서 다가오던 시작점이
       // 이제 앞에 없고(뒤로 감), 마지막 거리가 그동안 달린 거리 + 60m 안이면 진입(MINI: 실차 대비)
+      // v1.6.47(실차 12/11: 구간 중간에 합류했는데 구간단속이 뜸): 시작점은 진행 방향 선 바로 위(옆 25 m + 5%)만, 그리고 그 선을 따라
+      // 80 m 넘게 앞에서부터 다가온 경우에만 진입 — 옆 합류로에서 본선 시작점 곁을 지나가면(실제로 단속 안 받음) 안 잡는다.
+      g_adasLatMax = 2;
       adas_qhit_t s = adas_query_type_buf(g_adasDb, lat, lon, head, 300, 60, 60, ADAS_CAM_SEC_S);
+      g_adasLatMax = 0;
+      bool series = g_gsAppMs && (u32)(now - g_gsAppMs) < 15000;
       bool near = s.found && s.dist_m <= 40;
-      bool passed = !near && g_gsAppMs && (u32)(now - g_gsAppMs) < 15000 && !(s.found && s.dist_m < g_gsAppDist + 20) &&
-                    g_gsAppDist <= step + 60;
+      bool passed = !near && series && !(s.found && s.dist_m < g_gsAppDist + 20) && g_gsAppDist <= step + 60;
+      if ((near || passed) && !(series && g_gsAppFar >= 80)) {
+        if (g_log && (!g_gsRejMs || (u32)(now - g_gsRejMs) > 30000))
+          logf1("CarPlayMenu: HUD: average speed zone start nearby but not approached along the road (from %u m) - ignored (joined mid-zone?)",
+                series ? g_gsAppFar : 0);
+        g_gsRejMs = now ? now : 1;
+        near = passed = false;
+        g_gsAppMs = 0;
+        g_gsAppFar = 0;
+      }
+      if (near || passed) {  // v1.6.47: 이 시작점의 끝점이 뒤에만 있으면(반대 방향 구간) 진입 안 함
+        u32 L = near ? (u32)s.sec_len10 * 10 : g_gsAppLen;
+        int lim = L ? (int)L + 500 : 20000;
+        g_adasLatMax = 0;
+        adas_qhit_t fe = adas_query_type_buf(g_adasDb, lat, lon, head, lim, 70, 180, ADAS_CAM_SEC_E);
+        adas_qhit_t be = adas_query_type_buf(g_adasDb, lat, lon, (head + 180) % 360, lim, 90, 180, ADAS_CAM_SEC_E);
+        if (!fe.found && be.found && be.dist_m > 60) {
+          if (g_log)
+            logf1("CarPlayMenu: HUD: average speed zone start ignored: its end is behind (%u m) - the other direction", (u32)be.dist_m);
+          near = passed = false;
+          g_gsAppMs = 0;
+          g_gsAppFar = 0;
+        }
+      }
       if (near || passed) {
         g_gsOn = true;
         g_gsLimit = near ? (int)s.limit : g_gsAppLimit;
@@ -60,23 +88,30 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
         g_gsCm = near ? 0 : (u32)(step > g_gsAppDist ? step - g_gsAppDist : 0) * 100;
         g_gsMs = 0;
         g_gsAppMs = 0;
+        g_gsAppFar = 0;
         if (g_log)
           logf1(passed ? "CarPlayMenu: HUD: average speed zone entered (limit %u, %u m, from the camera list; start passed between fixes)"
                        : "CarPlayMenu: HUD: average speed zone entered (limit %u, %u m, from the camera list)", (u32)g_gsLimit, g_gsLen);
       } else if (s.found) {
+        if (!series || (u32)s.dist_m > g_gsAppFar)  // 새로 다가오기 시작했으면 그 거리부터
+          g_gsAppFar = (u32)s.dist_m;
         g_gsAppDist = (u32)s.dist_m;
         g_gsAppLimit = (int)s.limit;
         g_gsAppLen = (u32)s.sec_len10 * 10;
         g_gsAppMs = now ? now : 1;
-      } else
+      } else if (!near && !passed) {
         g_gsAppMs = 0;
+        g_gsAppFar = 0;
+      }
     } else {
       if (spd > 0 && spd < 300) {
         g_gsCm += (u32)spd * dt / 36;  // km/h × ms ÷ 36 = cm
         g_gsMs += dt;
       }
       u32 trav = g_gsCm / 100;
+      g_adasLatMax = 2;  // v1.6.47: 끝점도 진행 방향 선 위만
       adas_qhit_t e = adas_query_type_buf(g_adasDb, lat, lon, head, 300, 60, 60, ADAS_CAM_SEC_E);
+      g_adasLatMax = 0;
       bool endPassed = g_gsEndMs && (u32)(now - g_gsEndMs) < 15000 && !(e.found && e.dist_m < g_gsEndDist + 20) && g_gsEndDist <= step + 60;
       if (e.found) {
         g_gsEndDist = (u32)e.dist_m;
