@@ -128,9 +128,10 @@ void barUpdate(const Guide &g) {
   if (om == 2) {
     u32 d = v.secRemain;
     val = d >= 5000 ? 500 : (int)(d / 10);
-  } else if (om == 1) {
+  } else if (om == 1) {  // 실차(12/10): 카메라가 500 m 밖이면 꽉 찬 막대가 늘 떠 있었다 → 500 m 안에서만
     u32 d = v.camDist;
-    val = d >= 500 ? 500 : (int)d;
+    show = d <= 500;
+    val = (int)d;
   } else {
     show = g.dist <= 500;
     val = (int)g.dist;

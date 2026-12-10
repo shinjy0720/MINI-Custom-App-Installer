@@ -193,7 +193,8 @@ bool adasView(AdasView &v) {
   // 전방 최근접 카메라(공공데이터 DB + 위치)
   adas_qhit_t h; h.found = 0; h.limit = 0; h.type = 0; h.dist_m = 0;
   if (g_adasDbLen > 0 && ng >= 3)
-    h = adas_query_buf(g_adasDb, (int32_t)gp[0], (int32_t)gp[1], (int)gp[2], 2000, 60, 90);
+    // 실차(12/10): 2 km 앞까지 찾으니 서울 시내에선 경고가 거의 끊이지 않았다 → 시속 80 미만 700 m, 이상 1200 m(순정 내비와 비슷)
+    h = adas_query_buf(g_adasDb, (int32_t)gp[0], (int32_t)gp[1], (int)gp[2], curSpeed >= 80 ? 1200 : 700, 60, 90);
 
   // v2 교차검증: 실시간 제한(SLI) 우선, 없으면 카메라 DB 제한. 둘 다 있고 다르면 mismatch.
   v.curLimit = (sliLimit > 0) ? sliLimit : (h.found ? (int)h.limit : 0);

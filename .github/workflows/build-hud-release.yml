@@ -170,6 +170,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_mirror.py "$ROOT/src"
 
+      - name: Keep the turn picture during camera/section warnings (길안내 중 카메라·구간 경고에도 턴 그림 hud_oem_arrow)
+        shell: bash
+        run: python3 patch/hud_oem_arrow.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

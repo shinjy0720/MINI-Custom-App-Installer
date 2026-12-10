@@ -296,7 +296,10 @@ def main():
     nocanvas = {k: v for k, v in BASE.items() if not k.startswith('hud_canvas')}
     rig.switches(dict(nocanvas, hud_adas_oem='1'))
     big = [q for q in rounds(rig.run(*ROUND))[0]['polys'] if q[5] in (5, 6)]
-    check('hud_adas_oem: 그림 칸에 평균속도(화살표 대신)', len(big) > 0 and all(q[3] <= 120 and q[4] <= 72 for q in big), f'{len(big)}개')
+    rig.switches({k: v for k, v in nocanvas.items() if not k.startswith('hud_adas')})
+    plainp = [q for q in rounds(rig.run(*ROUND))[0]['polys'] if q[5] in (5, 6)]
+    # v1.6.43(실차 12/10 "바가 뜰 때 방향도"): 길안내 중엔 그림 칸은 턴 그림 그대로, 평균속도는 2번 칸 글자로
+    check('hud_adas_oem: 길안내 중 구간단속이어도 그림 칸은 턴 그림 그대로(평균은 글자 칸)', len(big) == len(plainp) > 0, f'{len(plainp)} → {len(big)}개')
 
     # 9. 구간단속을 GPS + 공공데이터만으로(hud_adas_gpssec): 데모 DB 의 시작점(+0.035)에서 진입, 끝점(+0.050)에서 종료
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3760125 12697800 0 90'})  # 시작점 약 28m 앞
