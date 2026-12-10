@@ -40,13 +40,15 @@ def main():
         return
     t = repl(t, "void composeStreet(Guide &g) {",
              "bool g_turnOff, g_etaOff, g_lanesOff;  // MINI: hud_view_opts — 메뉴 HUD 효과(5초 안에 적용)\n"
-             "void composeStreet(Guide &g) {", "composeStreet")
+             "void composeStreet(Guide &g) {\n"
+             "  bool etaInStrip = g_strip && !g_stripInfoOff && !(g.nl && !g_lanesOff);  // MINI: hud_view_opts — 차선 칸 정보 줄이 대신 보임", "composeStreet")
     # 길 이름 줄 앞의 다음 턴(hud_next)도 ETA 보기를 따른다(남은거리+도착시간은 g_etaOn 으로 이미 따름)
-    t = repl(t, "  if (!g_zoned && g_nextOn && g.hasNext) {", "  if (!g_zoned && g_nextOn && !g_etaOff && g.hasNext) {", "composeStreet next")
+    # 차선 칸 정보 줄이 보일 때(다음 턴이 거기 있음)는 길 이름 앞의 다음 턴도 빼서 겹치지 않게(실차 12/10: "→ 50m 교차로" 중복)
+    t = repl(t, "  if (!g_zoned && g_nextOn && g.hasNext) {",
+             "  if (!g_zoned && g_nextOn && !g_etaOff && !etaInStrip && g.hasNext) {", "composeStreet next")
     # 차선 칸(9/10)을 쓰고 지금 차선이 거기 없으면 남은거리·도착시간은 차선 칸 정보 줄에(우리 자리) — 2번 칸은 길 이름만.
     # 차선이 차선 칸을 쓰는 동안(차선 안내 켬 + 차선 있음)에는 예전처럼 2번 칸에.
     t = repl(t, "  if (!g_zoned && g_etaOn && (g.remS[0] || g.etaS[0]) && (g.dist >= g_etaNear || !g.road[0])) {",
-             "  bool etaInStrip = g_strip && !g_stripInfoOff && !(g.nl && !g_lanesOff);  // MINI: hud_view_opts — 정보 줄이 대신 보임\n"
              "  if (!g_zoned && g_etaOn && !etaInStrip && (g.remS[0] || g.etaS[0]) && (g.dist >= g_etaNear || !g.road[0])) {",
              "composeStreet eta")
     t = repl(t, "  bool artOn = !g_adasOnly && !oemM",

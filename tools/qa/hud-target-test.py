@@ -455,6 +455,9 @@ def main():
           e_on and '4.3km' in e_on[0] and '16:32' in e_on[0] and e_near == ['ROAD Main'] and e_off == ['ROAD Main'], f'{e_on} {e_near} {e_off}')
     st_on = {'hud_lanes_strip': '1', 'hud_strip_info': '1'}
     s_free, s_lane, s_laneoff = (road(st_on, 1500), road(st_on, '1500 4'), road(dict(st_on, hud_lanes_off='1'), '1500 4'))
+    s_next, s_next_lane = road(dict(st_on, hud_next='1'), 300), road(dict(st_on, hud_next='1'), '300 4')
+    check('다음 턴: 정보 줄이 보일 때는 길 이름 앞에 안 붙음, 차선이 차선 칸을 쓰면 붙음', s_next == ['ROAD Main'] and s_next_lane and '1.4km' in s_next_lane[0],
+          f'{s_next} {s_next_lane}')
     check('ETA 자리: 차선 칸 정보 줄이 보일 때는 2번 칸에 안 겹침, 차선이 차선 칸을 쓰면 2번 칸에',
           s_free == ['ROAD Main'] and s_lane and '4.3km' in s_lane[0] and s_laneoff == ['ROAD Main'], f'{s_free} {s_lane} {s_laneoff}')
     check('ETA 보기 끔: 길 이름 앞 다음 턴(hud_next)도 안 보임', n_on and '1.4km' in n_on[0] and n_off == ['ROAD Main'], f'{n_on} {n_off}')
