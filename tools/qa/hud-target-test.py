@@ -463,8 +463,9 @@ def main():
     s_next, s_next_lane = road(dict(st_on, hud_next='1'), 300), road(dict(st_on, hud_next='1'), '300 4')
     check('다음 턴: 차선 칸을 쓰면 2번 칸에 안 붙음(차선이 있어도, v1.6.44)', s_next == ['ROAD Main'] and s_next_lane == ['ROAD Main'],
           f'{s_next} {s_next_lane}')
-    check('ETA 자리: 차선 칸을 쓰면 2번 칸은 늘 길 이름(남은거리·도착시간은 차선 칸 정보 줄에만, v1.6.44)',
-          s_free == ['ROAD Main'] and s_lane == ['ROAD Main'] and s_laneoff == ['ROAD Main'], f'{s_free} {s_lane} {s_laneoff}')
+    s_noinfo = road({'hud_lanes_strip': '1'}, 1500)
+    check('ETA 자리: 정보 줄이 켜지면 2번 칸은 길 이름, 꺼지면(기본, v1.6.45) 턴 1 km 밖에서 2번 칸에 남은거리·도착시간',
+          s_free == ['ROAD Main'] and s_lane == ['ROAD Main'] and s_laneoff == ['ROAD Main'] and s_noinfo and '4.3km' in s_noinfo[0], f'{s_free} {s_lane} {s_laneoff} {s_noinfo}')
     check('ETA 보기 끔: 길 이름 앞 다음 턴(hud_next)도 안 보임', n_on and '1.4km' in n_on[0] and n_off == ['ROAD Main'], f'{n_on} {n_off}')
     p_l, s_l = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, 'round 2 1 4 1')
     p_lo, s_lo = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1', 'hud_lanes_off': '1'}, 'round 2 1 4 1')

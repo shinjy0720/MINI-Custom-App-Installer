@@ -7,8 +7,8 @@ MINI: 실차(2026-12-11 0시) — 차선 칸 ETA 줄이 "잘려" 보인 진짜 �
    도착시간 글자(필드 6)는 글자가 아니라 남은 초(이진값)라 비어 있었다 → 정보 줄이 "↱850m  ⚑44" 처럼 짧고 이상했다.
    이제 남은거리에 단위를 붙이고("44km", "850m"), 도착시간 글자가 없으면 필드 5(도착 시각, 유닉스 초)로 "HH:MM" 을 만든다.
    시간대: 스위치 hud_tz "<분>"(예 540), 없으면 +9시간(KST).
-2) hud.h composeStreet: 차선 칸(hud_lanes_strip)을 쓰면 2번 칸에는 남은거리·도착시간·다음 턴을 아예 붙이지 않는다(길 이름만;
-   카메라·구간 글자는 그대로). 차선이 차선 칸을 쓰는 동안에도.
+2) hud.h composeStreet: 차선 칸(hud_lanes_strip)을 쓰면 2번 칸에 다음 턴을 붙이지 않는다. 남은거리·도착시간은 차선 칸 정보 줄이
+   켜졌을 때(hud_strip_info)만 2번 칸에서 빼고, 꺼져 있으면(기본, v1.6.45) 예전처럼 턴 1 km 밖에서 2번 칸에.
 3) hud.h 카메라 아이콘: 키홀(바깥선 → 틈 → 렌즈 원) 한 다각형은 이 HUD 에서 안 보였다(실차 사진: 아이콘 자리가 비어 있음).
    직사각형 6개(뷰파인더 + 몸통에서 렌즈 구멍을 뺀 4개 + 렌즈 점)로 그린다 — 직사각형은 눈금·막대에서 잘 보이는 것을 확인함.
 4) tools/adas/adas_query.h 의 앞쪽 범위에 옆 거리 한도: 진행 방향 선에서 옆으로 40 m + 거리의 8% 넘게 떨어진 카메라는 다른 길로
@@ -100,8 +100,13 @@ def main():
     if "adasCamRects" in t:
         print("[hud_eta_fix] 이미 적용됨")
         return
+    # v1.6.45(실차 12/11 0시 반): 차선 칸 정보 줄(글자 다각형 30여 개)을 그리면 HUD 가 꺼졌다 켜졌다(레지스트리에서 HUDTerminal 이
+    # 사라짐, 1.6.29 와 같은 증상) → 정보 줄은 기본 끔(hud_strip_info 없음). 그때 남은거리·도착시간은 예전처럼 2번 칸(턴 1 km 밖).
+    # 다음 턴("← 850m")은 차선 칸을 쓰면 2번 칸에 안 붙임(실차 요청).
     t = repl(t, "  bool etaInStrip = g_strip && !g_stripInfoOff && !(g.nl && !g_lanesOff);  // MINI: hud_view_opts — 차선 칸 정보 줄이 대신 보임",
-             "  bool etaInStrip = g_strip;  // MINI: hud_eta_fix — 차선 칸을 쓰면 2번 칸은 길 이름만(실차 12/11)", "etaInStrip")
+             "  bool etaInStrip = g_strip && !g_stripInfoOff;  // MINI: hud_eta_fix — 정보 줄이 켜졌을 때만 2번 칸에서 뺌", "etaInStrip")
+    t = repl(t, "  if (!g_zoned && g_nextOn && !g_etaOff && !etaInStrip && g.hasNext) {",
+             "  if (!g_zoned && g_nextOn && !g_etaOff && !g_strip && g.hasNext) {  // MINI: hud_eta_fix — 차선 칸을 쓰면 다음 턴 안 붙임", "next prefix")
     t = repl(t, "void adasIcon(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {",
              ICON_FN + "void adasIcon(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {", "icon fn")
     t = repl(t, "      adasIcon(buf, item, kIcoCam, 97, 3, 18);", "      adasCamRects(buf, item, 97, 3, 22);", "small icon")
