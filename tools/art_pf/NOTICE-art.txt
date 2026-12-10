@@ -1,0 +1,6 @@
+Turn and lane pictures (src/hudart.h, src/hudartpx.h of the HUD plugin) are taken unchanged from
+PirouetteFlip/bmw-evo-id6-carplay-advanced-6wb (CPA_own 1.9, commit b88c5f5),
+https://github.com/PirouetteFlip/bmw-evo-id6-carplay-advanced-6wb
+Licensed under the PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0).
+Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors
+Not affiliated with NAVER, BMW or Apple.

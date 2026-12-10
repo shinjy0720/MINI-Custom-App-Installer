@@ -17,6 +17,7 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
      예전 칸 자기 좌표)이며, 쌍을 번갈아 쓴다.
      차선이 없으면 hud_strip_info 가 있을 때만 같은 칸에 정보 줄(다음 턴·도착시간·남은거리).
   9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
+  12. hud_art: MINI 박스에서 PirouetteFlip 의 72 px 턴 그림·차선 칸 그림(끄기·다른 박스·그림 칸 차선이면 예전 그림).
   10. hud_live_switches: hud_bar / hud_lanes_strip 를 재시작 없이 켜고 끈다(끄고 다시 켜면 막대 보이기부터).
   11. hud_oem_text: 거리 글자 반올림(1km 부터 x.y km).
   8. hud_bar: 순정처럼 남은 m(최대 500, u32, 끝 바이트 0)를 보낸다(500m 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
@@ -55,6 +56,7 @@ def harness(root: Path) -> str:
     h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\nGuide guide(unsigned type", 1)
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
+                  '    else if (!strcmp(cmd, "minibox")) g_boxMode = kBoxMini;\n'
                   '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
                   '    else if (!strcmp(cmd, "sw")) { char nm[64] = "", v[64] = "", path[200]; sscanf(line, "%*s %63s %63[^\\n]", nm, v);\n'
                   '      snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\\n", v); fclose(f); } }\n'
@@ -327,6 +329,32 @@ def main():
     unit = [l.split(' ', 2)[2] for l in out if l.startswith('STR 4 ')]
     check('거리 반올림: 1250→1.3 km, 980→1.0 km, 437→450 m, 63→60 m', num == ['1.3', '1.0', '450', '60'] and unit == ['km', 'm'],
           f'{num} / {unit}')
+
+    # 12. PirouetteFlip 의 그림(hud_art): MINI 박스 + 차선 칸이면 72 px 그림을 그림 칸 가운데에, 차선은 차선 칸 그림
+    def pic(sw, cmds):
+        rig.switches(sw)
+        return rounds(rig.run(*cmds))
+    art = pic({'hud_lanes_strip': '1'}, ['mode 0', 'minibox', 'reread', 'clock 1000', 'round 2 1 4 1', 'clock 9000', 'round 28 2 0 0'])
+    a0 = [q for q in art[0]['polys'] if q[5] in (5, 6)] if art else []
+    check('hud_art: MINI 박스에서 턴 그림이 72 px 칸(x 24..96, y 0..72) 안', a0 and all(24 <= q[1] and q[3] <= 96 and 0 <= q[2] and q[4] <= 72 for q in a0)
+          and max(q[4] for q in a0) - min(q[2] for q in a0) >= 60, str(sorted({q[1:5] for q in a0})[:4]))
+    l0 = [q for q in art[0]['polys'] if q[5] in (9, 10)] if art else []
+    check('hud_art: 차선 칸에 차선 4개(17줄 그림, y 73..89, 22 px 간격 가운데)', len(l0) == 4 and all(73 <= q[2] and q[4] <= 89 for q in l0)
+          and min(q[1] for q in l0) >= 46 and max(q[3] for q in l0) <= 138, str(sorted(q[1:5] for q in l0)))
+    rb = [q for q in art[1]['polys'] if q[5] in (5, 6)] if len(art) > 1 else []
+    check('hud_art: 회전교차로 1번 출구 = 링 + 출구 번호', len(rb) >= 3, f'{len(rb)}개')
+    off = pic({'hud_lanes_strip': '1', 'hud_art_off': '1'}, ['mode 0', 'minibox', 'reread', 'round 2 1 4 1'])
+    o0 = [q for q in off[0]['polys'] if q[5] in (5, 6)] if off else []
+    check('hud_art_off: 예전 그림(MINI 박스 35..85)', o0 and all(30 <= q[1] and q[3] <= 90 for q in o0), str(sorted({q[1:5] for q in o0})[:3]))
+    six = pic({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 4 1'])
+    s0 = [q for q in six[0]['polys'] if q[5] in (5, 6)] if six else []
+    check('hud_art: MINI 박스가 아니면 예전 그림', s0 and max(q[3] for q in s0) > 120, str(max(q[3] for q in s0) if s0 else '없음'))
+    inpic = pic({}, ['mode 0', 'minibox', 'reread', 'round 2 1 4 1'])
+    i0 = [q for q in inpic[0]['polys'] if q[5] in (5, 6)] if inpic else []
+    arrow = [q for q in i0 if q[4] <= 41]
+    lanes = [q for q in i0 if q[2] >= 40]
+    check('hud_art: 차선이 그림 칸 안이면 작은 그림(위 40 px) + 예전 차선(아래)', arrow and lanes and all(40 <= q[1] and q[3] <= 80 for q in arrow)
+          and max(q[4] for q in arrow) - min(q[2] for q in arrow) >= 30, f'그림 {sorted({q[1:5] for q in arrow})[:2]} 차선 {len(lanes)}개')
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)

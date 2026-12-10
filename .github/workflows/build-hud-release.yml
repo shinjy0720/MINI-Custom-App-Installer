@@ -154,6 +154,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_live_switches.py "$ROOT/src"
 
+      - name: Apply PirouetteFlip turn and lane pictures (턴·차선 그림 hud_art)
+        shell: bash
+        run: python3 patch/hud_art.py "$ROOT/src"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"
@@ -199,6 +203,7 @@ jobs:
           cp "$ROOT/carplay-advanced.sh" out/carplay/
           cp "$ROOT"/plugin/* out/carplay/
           [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/carplay/ || true
+          cp tools/art_pf/NOTICE-art.txt out/carplay/  # 턴·차선 그림 출처(PolyForm Noncommercial)
           [ -f "$ROOT/NOTICE" ] && cp "$ROOT/NOTICE" out/carplay/ || true
           # ADAS 과속카메라 DB(cameras.bin). 지금은 데모(서울 인근 6개)로 파이프라인 확인용.
           # 실데이터: data.go.kr 전국무인교통단속카메라표준데이터 CSV 를 받아
