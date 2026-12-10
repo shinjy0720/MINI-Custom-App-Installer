@@ -17,10 +17,11 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
      예전 칸 자기 좌표)이며, 쌍을 번갈아 쓴다.
      차선이 없으면 hud_strip_info 가 있을 때만 같은 칸에 정보 줄(다음 턴·도착시간·남은거리).
   9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
+  13. hud_offnavi: 순정 GPS(c17)로 카메라 경고, GPS 안 잡힘·끊김이면 안 씀, 경로 없을 때 동·도로·주행 시간·나침반, 카메라 양보.
   12. hud_art: MINI 박스에서 PirouetteFlip 의 72 px 턴 그림·차선 칸 그림(끄기·다른 박스·그림 칸 차선이면 예전 그림).
   10. hud_live_switches: hud_bar / hud_lanes_strip 를 재시작 없이 켜고 끈다(끄고 다시 켜면 막대 보이기부터).
   11. hud_oem_text: 거리 글자 반올림(1km 부터 x.y km).
-  8. hud_bar: 순정처럼 남은 m(최대 500, u32, 끝 바이트 0)를 보낸다(500m 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
+  8. hud_bar: 순정처럼 남은 m(최대 500, u32, 끝 바이트 2 — 순정 00 과 구별)를 보낸다(500m 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
      그 표시를 그리고 2번 칸 글자가 바뀐다.
 
 사용법: python3 tools/qa/hud-target-test.py <패치된 업스트림 루트(build.sh 있는 곳)>
@@ -53,10 +54,23 @@ def harness(root: Path) -> str:
                   "  if (fkt == 0x229 && n >= 54) printf(\"RANGE %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[46] << 8 | p[47]), (unsigned)p[52]);\n"
                   "  if (fkt == 0x210 && n > 39) { char t[80]; unsigned k = 0; for (unsigned i = 39; i + 1 < n && k < 79 && (p[i] || p[i + 1]); i += 2) t[k++] = (!p[i] && p[i + 1] < 0x80) ? (char)p[i + 1] : '?';\n"
                   "    t[k] = 0; printf(\"STR %u %s\\n\", (unsigned)(p[36] << 8 | p[37]), t); }")
-    h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\nGuide guide(unsigned type", 1)
+    h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\n"
+                  "char t_songT[128], t_songA[128]; unsigned t_songSeq;\n"
+                  "int t_song(char *t, char *a, unsigned cap, unsigned *seq) { snprintf(t, cap, \"%s\", t_songT); snprintf(a, cap, \"%s\", t_songA); *seq = t_songSeq; return t_songSeq != 0; }\n"
+                  "Guide guide(unsigned type", 1)
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
                   '    else if (!strcmp(cmd, "minibox")) g_boxMode = kBoxMini;\n'
+                  '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
+                  '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
+                  '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
+                  '    else if (!strcmp(cmd, "camheld")) printf("CAM %d\\n", camHeld() ? 1 : 0);\n'
+                  '    else if (!strcmp(cmd, "msg")) { unsigned fb, in, sr, ds, fk, opx; char hx[700] = ""; sscanf(line, "%*s %x %x %x %x %x %x %699s", &fb, &in, &sr, &ds, &fk, &opx, hx);\n'
+                  '      static unsigned char m[400]; memset(m, 0, sizeof m); m[4] = 2; m[12] = (unsigned char)ds; m[13] = (unsigned char)(ds >> 8); m[14] = (unsigned char)sr; m[15] = (unsigned char)(sr >> 8);\n'
+                  '      m[16] = (unsigned char)fb; m[17] = (unsigned char)in; m[18] = (unsigned char)fk; m[19] = (unsigned char)(fk >> 8); m[20] = (unsigned char)opx;\n'
+                  '      unsigned n = 0; for (unsigned i = 0; hx[2 * i] && hx[2 * i + 1] && n < 300; i++) { unsigned v; sscanf(hx + 2 * i, "%2x", &v); m[32 + n++] = (unsigned char)v; }\n'
+                  '      m[28] = (unsigned char)n; static char is[0x50]; memset(is, 0, sizeof is); *(unsigned *)(is + 0x48) = kInfoMessage; *(unsigned *)(is + 0x08) = 32 + n;\n'
+                  '      *(const unsigned char **)(is + 0x10) = m; onData(0, is); }\n'
                   '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
                   '    else if (!strcmp(cmd, "sw")) { char nm[64] = "", v[64] = "", path[200]; sscanf(line, "%*s %63s %63[^\\n]", nm, v);\n'
                   '      snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\\n", v); fclose(f); } }\n'
@@ -255,7 +269,7 @@ def main():
         rs = rounds(rig.run('mode 0', 'reread', f'round 2 1 0 0 Main {dist}'))
         return [p for r in rs for p in r.get('pots', [])]
     p300 = pots({'hud_bar': '22'}, 300)
-    check('hud_bar: 300m 에서 순정식 값 300, 끝 바이트 0', len(p300) == 1 and p300[0][0] == 22 and p300[0][1] == 300 and p300[0][2] == 0, str(p300))
+    check('hud_bar: 300m 에서 순정식 값 300, 끝 바이트 2(순정 00 과 구별)', len(p300) == 1 and p300[0][0] == 22 and p300[0][1] == 300 and p300[0][2] == 2, str(p300))
     check('hud_bar: 500m 밖이면 막대 값 안 보냄', not pots({'hud_bar': '22'}, 800))
     check('hud_bar 없으면 막대 값 안 보냄', not pots({}, 500))
     rig.switches({'hud_bar': '22'})
@@ -355,6 +369,49 @@ def main():
     lanes = [q for q in i0 if q[2] >= 40]
     check('hud_art: 차선이 그림 칸 안이면 작은 그림(위 40 px) + 예전 차선(아래)', arrow and lanes and all(40 <= q[1] and q[3] <= 80 for q in arrow)
           and max(q[4] for q in arrow) - min(q[2] for q in arrow) >= 30, f'그림 {sorted({q[1:5] for q in arrow})[:2]} 차선 {len(lanes)}개')
+
+    # 13. 순정 내비 GPS(c17)·위치(27b)·카메라 경고(hud_offnavi)
+    def c17(lat, lon, hdg_deg, kmh, fix=4):
+        la = int(round(lat / 360 * 2**32)) & 0xffffffff
+        lo = int(round(lon / 360 * 2**32)) & 0xffffffff
+        hv = int(round((360 - hdg_deg) % 360 * 65536 / 360)) & 0xffff
+        sp = int(kmh * 100000 / 3600)
+        b = lo.to_bytes(4, 'big') + la.to_bytes(4, 'big') + bytes([fix, 0, 0, 0]) + sp.to_bytes(2, 'big') + hv.to_bytes(2, 'big') + bytes(8)
+        return 'msg 52 0 200d 2022 c17 c ' + b.hex()
+    sw = {k: v for k, v in BASE.items() if k not in ('hud_adas_gps', 'hud_adas_section', 'hud_adas_sli')}
+    sw['hud_adas_oem'] = '1'
+    rig.switches(sw)
+    no = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0 Main 300')
+    yes = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 1200', 'round 2 1 0 0 Main 300')
+    s2n = [l for l in no if l.startswith('STR 2 ')]
+    s2y = [l for l in yes if l.startswith('STR 2 ')]
+    check('c17: 순정 GPS 로 카메라 경고(hud_adas_gps 없이) — 2번 칸이 "N km/h"', s2y and 'km/h' in s2y[-1] and not any('km/h' in l for l in s2n),
+          f'{s2n[-1:]} → {s2y[-1:]}')
+    lost = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90, fix=2), 'clock 1200', 'round 2 1 0 0 Main 300')
+    check('c17: GPS 안 잡힘(02, 마지막 위치)이면 안 씀', not any('km/h' in l for l in lost if l.startswith('STR 2 ')), str([l for l in lost if l.startswith('STR 2 ')][-1:]))
+    old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
+    check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
+    rig.switches({'hud_lanes_strip': '1'})
+    pos = '02' + 'Seoul\nGangnam-gu\nYeoksam-dong\nTeheran-ro'.encode().hex() + '00'
+    out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', 'msg 52 0 200d 2022 27b c ' + pos, c17(37.5, 127.0, 90, 30), 'clock 1100',
+                  'offstep')
+    st = [l for l in out if l.startswith('STR ')]
+    polys = [l for l in out if l.startswith('POLY ')]
+    check('경로 없을 때: 2번 칸 "동 · 도로", 3번 칸 주행 시간', any(l.startswith('STR 2 Yeoksam-dong ? Teheran-ro') for l in st) and any(l.startswith('STR 3 0:0') for l in st),
+          str(st[:4]))
+    pic = [l for l in polys if int(l.split()[1].split(',')[0] if ',' in l.split()[1] else 0) >= 0]
+    check('경로 없을 때: 나침반(그림 칸 + 차선 칸 방위띠)', len(polys) >= 10, f'{len(polys)}개')
+    rig.switches({})
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'camheld', 'msg 82 0 0101 200d 227 d 00160000012c00', 'camheld', 'clock 60000', 'camheld',
+                  'msg 82 0 0101 200d 227 d 00160000000000', 'camheld', 'msg 82 0 0101 200d 227 d 00160000012c02', 'camheld')
+    cams = [l for l in out if l.startswith('CAM ')]
+    check('카메라 양보: 순정 막대 답(끝 00)이면 잡고, 0 이면 놓고, 우리 막대(끝 02)는 무시', cams == ['CAM 0', 'CAM 1', 'CAM 1', 'CAM 0', 'CAM 0'], str(cams))
+
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'song 1 Old|Someone', 'songstep', 'song 2 Hype Boy (feat. X)|NewJeans', 'clock 1100', 'songstep',
+                  'clock 5900', 'songstep', 'clock 6200', 'songstep', 'sw hud_song_off 1', 'song 3 Ditto|NewJeans', 'songstep', 'unsw hud_song_off')
+    songs = [l for l in out if l.startswith('SONG ')]
+    check('곡: 처음 곡은 안 띄움, 바뀌면 "♬ 제목 - 가수" 5초(괄호 뺌), 끄면 안 띄움',
+          songs == ['SONG -', 'SONG \u266c Hype Boy - NewJeans', 'SONG \u266c Hype Boy - NewJeans', 'SONG -', 'SONG -'], str(songs))
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)

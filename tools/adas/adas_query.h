@@ -83,8 +83,13 @@ static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5,
     /* 셀 반경: max_m 를 셀(=cell e5)당 미터로 나눠 */
     int cell_m = ((int)cell * ADAS_MM_PER_E5_LAT) / 1000;   /* /1000 상수 → 곱셈으로 */
     int reach = cell_m > 0 ? (int)adas_divu((uint64_t)max_m, (uint64_t)cell_m) + 1 : 1;
-    long col0 = (long)adas_divu((uint64_t)((long)lon_e5 - min_lon), (uint64_t)cell);
-    long row0 = (long)adas_divu((uint64_t)((long)lat_e5 - min_lat), (uint64_t)cell);
+    /* 격자 칸 번호(내림). DB 범위 서쪽·남쪽(가장 바깥 카메라보다 바깥)이면 음수 — 예전엔 음수를 부호 없는 수로 나눠 엄청 큰 칸 번호가
+       되어 아무 카메라도 못 찾았다(가장자리 카메라 바로 옆 1e-5도 바깥에서도). 음수 칸은 아래 루프가 건너뛰고 이웃 칸은 찾는다. */
+    long dlon = (long)lon_e5 - min_lon, dlat = (long)lat_e5 - min_lat;
+    long col0 = dlon >= 0 ? (long)adas_divu((uint64_t)dlon, (uint64_t)cell)
+                          : -(long)adas_divu((uint64_t)(-dlon + (long)cell - 1), (uint64_t)cell);
+    long row0 = dlat >= 0 ? (long)adas_divu((uint64_t)dlat, (uint64_t)cell)
+                          : -(long)adas_divu((uint64_t)(-dlat + (long)cell - 1), (uint64_t)cell);
 
     for (long r = row0 - reach; r <= row0 + reach; r++){
         if (r < 0 || r >= (long)rows) continue;

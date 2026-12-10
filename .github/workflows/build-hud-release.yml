@@ -158,6 +158,14 @@ jobs:
         shell: bash
         run: python3 patch/hud_art.py "$ROOT/src"
 
+      - name: Apply no-route screen, song, GPS camera warnings, camera yield (경로 없을 때 화면·곡·GPS 카메라 경고·양보 hud_offnavi)
+        shell: bash
+        run: python3 patch/hud_offnavi.py "$ROOT/src"
+
+      - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
+        shell: bash
+        run: python3 patch/hud_menu_opts.py "$ROOT"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"

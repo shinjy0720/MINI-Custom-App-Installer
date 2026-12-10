@@ -50,6 +50,11 @@ int main(int argc, char** argv){
     assert(se.found == 1 && se.type == ADAS_CAM_SEC_E && se.dist_m > 1500 && se.dist_m < 1700);
     printf("section OK: start %dm len %d0m, end %dm\n", ss.dist_m, ss.sec_len10, se.dist_m);
 
+    /* DB 범위 바로 바깥(가장 서쪽 카메라보다 1e-5도 서쪽, 가장 남쪽보다 남쪽)에서도 찾아야 함(1.6.38: 음수 칸 번호 버그) */
+    adas_qhit_t w = adas_query_buf(db, blat, blon - 1, 0, 3000, 60, 60);
+    adas_qhit_t w2 = adas_query_buf(db, blat - 300, blon - 1, 0, 3000, 60, 60);
+    if (!w.found || !w2.found){ printf("edge FAIL: west %d, south-west %d\n", w.found, w2.found); return 1; }
+    printf("edge OK: west of the DB %dm, south-west %dm\n", w.dist_m, w2.dist_m);
     free(db);
     printf("ALL OK\n");
     return 0;

@@ -10,3 +10,9 @@
 - 쓰는 곳: `patch/hud_art.py` (MINI HUD 그림 칸 120x72 에 72 px 픽셀 그림, 차선 칸 9/10 에 17줄 차선 그림).
 
 다시 가져올 때는 두 파일만 그 저장소의 같은 경로에서 복사하고, 이 README 의 커밋을 바꿉니다.
+
+## 나침반 (`hudcompass.h`)
+
+같은 저장소의 `src/hudcompass.h` (커밋 `7e1b2f6`) 를 바꾸지 않고 가져왔습니다. 같은 라이선스입니다.
+- 방위 글자(N·E·S·W)는 Inter Display Bold 의 외곽선입니다 (Copyright 2016 The Inter Project Authors, SIL Open Font License 1.1).
+- 쓰는 곳: `patch/hud_offnavi.py` (경로 없을 때 그림 칸과 차선 칸에 나침반).

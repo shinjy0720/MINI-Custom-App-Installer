@@ -4,3 +4,7 @@ https://github.com/PirouetteFlip/bmw-evo-id6-carplay-advanced-6wb
 Licensed under the PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0).
 Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors
 Not affiliated with NAVER, BMW or Apple.
+
+The compass (src/hudcompass.h) is taken unchanged from the same repository (commit 7e1b2f6), same licence.
+Its N/E/S/W letters are outlines of Inter Display Bold, Copyright 2016 The Inter Project Authors,
+licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
