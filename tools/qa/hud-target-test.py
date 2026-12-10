@@ -258,10 +258,17 @@ def main():
     check('hud_lanes_strip: 다음 그림은 차선 칸 반대쪽에', len(h1) == 1 and len(h2) == 1 and h1 != h2, f'{h1} → {h2}')
     info = by_handle({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     inf = [q for q in info if q[5] in (9, 10)]
-    check('hud_strip_info: 차선 없으면 정보 줄(다음 턴·도착·남은거리)', len(inf) >= 10 and all(0 <= q[1] and q[3] <= 184 and 73 <= q[2] and q[4] <= 90 for q in inf),
+    check('hud_strip_info: 차선 없으면 정보 줄(다음 턴·도착·남은거리, 상한 10개)', len(inf) == 10 and all(0 <= q[1] and q[3] <= 184 and 73 <= q[2] and q[4] <= 90 for q in inf),
           f'{len(inf)}개, x {min(q[1] for q in inf) if inf else 0}..{max(q[3] for q in inf) if inf else 0}')
     off = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
-    check('hud_lanes_strip 기본: 정보 줄 안 그림(hud_strip_info 없으면)', not [q for q in off if q[5] in (9, 10)])
+    nx = [q for q in off if q[5] in (9, 10)]
+    check('hud_lanes_strip 기본(v1.6.46): 정보 줄 대신 다음 턴만(차선 화살표 + 거리), 다각형 10개 이하, y 76..89',
+          0 < len(nx) <= 10 and min(q[2] for q in nx) >= 76 and max(q[4] for q in nx) <= 89, f'{len(nx)}개')
+    capped = by_handle({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
+    check('차선 칸 상한: 한 번에 다각형 10개를 넘겨 보내지 않음(HUD 재시작 방지)', len([q for q in capped if q[5] in (9, 10)]) <= 10,
+          str(len([q for q in capped if q[5] in (9, 10)])))
+    nxo = by_handle({'hud_lanes_strip': '1', 'hud_strip_next_off': '1'}, ['mode 0', 'reread', 'viewopt', 'round 2 1 0 0'])[0]
+    check('hud_strip_next_off: 다음 턴도 안 그림', not [q for q in nxo if q[5] in (9, 10)])
     old = by_handle({'hud_lanes_strip': '1', 'hud_strip_y': '0'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
     oq = [q for q in old if q[5] in (9, 10)]
     check('hud_strip_y 0: 예전처럼 칸 자기 좌표(y 0..17)', len(oq) > 0 and all(0 <= q[2] and q[4] <= 17 for q in oq),

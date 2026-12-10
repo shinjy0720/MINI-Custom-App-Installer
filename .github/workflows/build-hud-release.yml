@@ -178,6 +178,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_eta_fix.py "$ROOT/src"
 
+      - name: Next turn in the 9/10 strip, per-cell cap (차선 칸에 다음 턴, 칸 상한 hud_strip_next)
+        shell: bash
+        run: python3 patch/hud_strip_next.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"
