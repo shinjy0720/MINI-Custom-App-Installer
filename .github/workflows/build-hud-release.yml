@@ -194,6 +194,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_scroll.py "$ROOT/src"
 
+      - name: MINI 6WA + HUD menu choice uses the MINI box (hud_car=6wa → carMini, hud_mini6wa)
+        shell: bash
+        run: python3 patch/hud_mini6wa.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

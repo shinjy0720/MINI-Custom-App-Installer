@@ -66,6 +66,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
+                  '    else if (!strcmp(cmd, "car6wa")) { g_car = kCar6wa; printf("CARMINI %d\\n", carMini() ? 1 : 0); g_car = kCarAuto; }\n'
                   '    else if (!strcmp(cmd, "cover")) { printf("COVER %d\\n", g_coverMs ? 1 : 0); g_coverMs = 0; }\n'
                   '    else if (!strcmp(cmd, "compose")) { Guide g = guide(2, 1, 0, b, 1, "Main"); g.dist = a; strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km");\n'
                   '      strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1; composeStreet(g); char o[200]; unsigned k = 0;\n'
@@ -382,6 +383,10 @@ def main():
     on0 = [q for q in rs[0]['polys'] if q[5] in (9, 10)] if rs else []
     on1 = [q for q in rs[1]['polys'] if q[5] in (9, 10)] if len(rs) > 1 else []
     check('live: hud_lanes_strip 를 켜면 같은 길안내도 차선이 차선 칸으로', not on0 and len(on1) > 0, f'{len(on0)} → {len(on1)}')
+
+    # 10-1. v1.6.49: 메뉴 'MINI 6WA 아날로그 계기판 + HUD'(hud_car=6wa)도 MINI(상자)
+    out = rig.run('mode 0', 'car6wa')
+    check('hud_mini6wa: hud_car=6wa 도 carMini()', 'CARMINI 1' in out, str([l for l in out if 'CARMINI' in l]))
 
     # 10-2. v1.6.47 지연속도 줄이기(hud_fast): 그림 바로 뒤 새 턴도 미루지 않음, 끄면 예전처럼 미룸
     def pics(sw):
