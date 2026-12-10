@@ -65,7 +65,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
-                  '    else if (!strcmp(cmd, "compose")) { Guide g = guide(2, 1, 0, 0, 0, "Main"); g.dist = a; strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km");\n'
+                  '    else if (!strcmp(cmd, "compose")) { Guide g = guide(2, 1, 0, b, 1, "Main"); g.dist = a; strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km");\n'
                   '      strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1; composeStreet(g); char o[200]; unsigned k = 0;\n'
                   '      for (const char *q = g.road; *q && k < 199; q++) o[k++] = (unsigned char)*q < 0x80 ? *q : \'?\'; o[k] = 0; printf("ROAD %s\\n", o); }\n'
                   '    else if (!strcmp(cmd, "camheld")) printf("CAM %d\\n", camHeld() ? 1 : 0);\n'
@@ -436,6 +436,10 @@ def main():
                                         road({'hud_next': '1'}, 300), road({'hud_next': '1', 'hud_eta_off': '1'}, 300))
     check('ETA 보기: 켜면 턴이 1 km 넘게 남았을 때 2번 칸 남은거리·도착시간(가까우면 길 이름), 끄면 늘 길 이름',
           e_on and '4.3km' in e_on[0] and '16:32' in e_on[0] and e_near == ['ROAD Main'] and e_off == ['ROAD Main'], f'{e_on} {e_near} {e_off}')
+    st_on = {'hud_lanes_strip': '1', 'hud_strip_info': '1'}
+    s_free, s_lane, s_laneoff = (road(st_on, 1500), road(st_on, '1500 4'), road(dict(st_on, hud_lanes_off='1'), '1500 4'))
+    check('ETA 자리: 차선 칸 정보 줄이 보일 때는 2번 칸에 안 겹침, 차선이 차선 칸을 쓰면 2번 칸에',
+          s_free == ['ROAD Main'] and s_lane and '4.3km' in s_lane[0] and s_laneoff == ['ROAD Main'], f'{s_free} {s_lane} {s_laneoff}')
     check('ETA 보기 끔: 길 이름 앞 다음 턴(hud_next)도 안 보임', n_on and '1.4km' in n_on[0] and n_off == ['ROAD Main'], f'{n_on} {n_off}')
     p_l, s_l = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, 'round 2 1 4 1')
     p_lo, s_lo = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1', 'hud_lanes_off': '1'}, 'round 2 1 4 1')

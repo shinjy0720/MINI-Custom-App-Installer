@@ -8,6 +8,9 @@ MINI: 차 메뉴 "HUD 효과"의 세 줄을 우리 화면에 맞게 — 켜고 �
                       (길 이름 줄, 캔버스 칸, 차선 칸 정보 줄). 업스트림/hud_eta 의 hud_eta_off 와 같은 파일.
   차선 안내           파일 hud_lanes_off (있으면 끔): 차선을 안 그림(그림 칸 아래, 차선 칸 9/10 모두). 턴 그림은 큰 크기로.
 
+ETA 자리: 차선 칸(9/10)을 쓰면 차선이 없을 때 그 칸 정보 줄(다음 턴 + 도착시간 + 남은거리)에, 2번 칸은 길 이름만.
+차선이 차선 칸에 있을 때, 또는 차선 칸을 안 쓰면 2번 칸에(턴까지 1 km 넘게 남았을 때).
+
 예전 메뉴 줄(진행 방향으로 채우기 hud_fill, 다음 턴 미리보기 hud_next, 큰 차선 화살표 hud_lanes_large)의 파일은 그대로 읽히지만
 메뉴에서는 빠진다(hud_menu_opts 가 그 줄을 위 파일로 바꿈).
 
@@ -40,6 +43,12 @@ def main():
              "void composeStreet(Guide &g) {", "composeStreet")
     # 길 이름 줄 앞의 다음 턴(hud_next)도 ETA 보기를 따른다(남은거리+도착시간은 g_etaOn 으로 이미 따름)
     t = repl(t, "  if (!g_zoned && g_nextOn && g.hasNext) {", "  if (!g_zoned && g_nextOn && !g_etaOff && g.hasNext) {", "composeStreet next")
+    # 차선 칸(9/10)을 쓰고 지금 차선이 거기 없으면 남은거리·도착시간은 차선 칸 정보 줄에(우리 자리) — 2번 칸은 길 이름만.
+    # 차선이 차선 칸을 쓰는 동안(차선 안내 켬 + 차선 있음)에는 예전처럼 2번 칸에.
+    t = repl(t, "  if (!g_zoned && g_etaOn && (g.remS[0] || g.etaS[0]) && (g.dist >= g_etaNear || !g.road[0])) {",
+             "  bool etaInStrip = g_strip && !g_stripInfoOff && !(g.nl && !g_lanesOff);  // MINI: hud_view_opts — 정보 줄이 대신 보임\n"
+             "  if (!g_zoned && g_etaOn && !etaInStrip && (g.remS[0] || g.etaS[0]) && (g.dist >= g_etaNear || !g.road[0])) {",
+             "composeStreet eta")
     t = repl(t, "  bool artOn = !g_adasOnly && !oemM",
              "  if (g_turnOff)  // MINI: hud_view_opts — 현재 턴 방향 안내 끔: 턴 그림 없이(차선·카메라는 그대로)\n"
              "    s.n = 0;\n"
