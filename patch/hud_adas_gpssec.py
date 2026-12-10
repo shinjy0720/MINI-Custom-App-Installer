@@ -26,22 +26,8 @@ def repl(text, old, new, label):
 
 
 FN_ANCHOR = "bool adasView(AdasView &v) {"
-FN = """// MINI: 재생 시험(hud_adas_test) — cameras-test.bin 을 대신 읽는다
+FN = """// MINI: 재생 시험(hud_adas_test) — cameras-test.bin 을 대신 읽는다(adasLoadDb 에 파일 이름)
 bool g_adasTestDb;
-static void adasLoadTestDb() {
-  g_adasDbLen = 0;
-  int fd = open(HUD_SWITCHES "cameras-test.bin", 0);
-  if (fd < 0) return;
-  int total = 0;
-  for (;;) {
-    long n = read(fd, g_adasDb + total, (long)(ADAS_DB_MAX - total));
-    if (n <= 0) break;
-    total += (int)n;
-    if (total >= ADAS_DB_MAX) break;
-  }
-  close(fd);
-  if (total >= 64 && adas_rd32(g_adasDb) == 0x42444341u) g_adasDbLen = total;
-}
 // MINI: hud_adas_gpssec — 구간단속을 GPS + 공공데이터(시점/종점·길이)로. 상태는 0.5초에 한 번만 갱신(adasView 는 한 틱에 여러 번 불림).
 bool g_gsOn;
 int g_gsLimit;
@@ -98,7 +84,7 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
 }
 bool adasView(AdasView &v) {"""
 
-LOAD_OLD = "  if (g_adasDbLen < 0) adasLoadDb();                    // 1회 로드(없어도 SLI/구간은 그림)"
+LOAD_OLD = "  if (g_adasDbLen < 0) adasLoadDb(\"cameras.bin\");       // 1회 로드(없어도 SLI/구간은 그림)"
 LOAD_NEW = """  {  // MINI: 재생 시험(hud_adas_test) 켜고 끌 때 DB 다시 읽기 + 구간 상태 초기화
     bool t = readSwitch("hud_adas_test", 0, 0);
     if (t != g_adasTestDb) {
@@ -109,7 +95,7 @@ LOAD_NEW = """  {  // MINI: 재생 시험(hud_adas_test) 켜고 끌 때 DB 다�
     }
   }
   if (g_adasDbLen < 0) {
-    if (g_adasTestDb) adasLoadTestDb(); else adasLoadDb();  // 1회 로드(없어도 SLI/구간은 그림)
+    adasLoadDb(g_adasTestDb ? "cameras-test.bin" : "cameras.bin");  // 1회 로드(없어도 SLI/구간은 그림)
   }"""
 SEC_OLD = "  v.secLimit  = nsec >= 4 ? (int)sc[3] : 0;"
 SEC_NEW = """  v.secLimit  = nsec >= 4 ? (int)sc[3] : 0;

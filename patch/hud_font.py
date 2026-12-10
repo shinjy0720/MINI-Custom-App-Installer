@@ -47,12 +47,8 @@ void hfDraw(u16 buf, u16 &item, char c, s16 ox, s16 oy, s16 size, int mode) {
       m--;
     if (m < 3)
       continue;
-    if (mode) {
-      if (item >= 190 && item < 200) item = 200;
-      if (item >= 255) return;
-    } else if (item >= 190) {
+    if (!itemTake(item, mode))
       return;
-    }
     sendFill(buf, item++, q, m);
   }
 }
@@ -84,10 +80,10 @@ CANVAS_NEW = """    if (hfHas(c)) {  // MINI: hud_font
       drawGlyph(buf, item, g, x, oy, size);"""
 
 ADAS_OLD = """    const u8 *g = glyphOf(c);
-    if (g) adasGlyph(buf, item, g, x, oy, size);"""
+    if (g) drawGlyph(buf, item, g, x, oy, size, 1);"""
 ADAS_NEW = """    if (hfHas(c)) { hfDraw(buf, item, c, x, oy, size, 1); x = (s16)(x + hfAdv(c, size)); continue; }  // MINI: hud_font
     const u8 *g = glyphOf(c);
-    if (g) adasGlyph(buf, item, g, x, oy, size);"""
+    if (g) drawGlyph(buf, item, g, x, oy, size, 1);"""
 
 LIMIT_OLD = "adasStr(buf, item, num, (s16)(cx - nd * (nsz * 46 / 90) / 2), (s16)(cy - nsz / 2), nsz);"
 LIMIT_NEW = "adasStr(buf, item, num, (s16)(cx - hfStrW(num, nsz) / 2), (s16)(cy - nsz / 2), nsz);  // MINI: hud_font 폭"

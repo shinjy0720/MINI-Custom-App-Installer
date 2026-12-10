@@ -9,7 +9,7 @@ MINI: 순정 내비처럼 거리 숫자를 반올림하고, 카메라 문구에 
   - 카메라 경고(2번 칸): "30 km/h " 또는 "30 km/h 과속주의"(제한보다 빠를 때로 추정), 3/4번은 카메라까지 거리.
 
 여기서는
-  - splitDist(3/4번 칸 글자를 만드는 곳)의 끝에서 단위가 "m" 이고 숫자만이면 위처럼 반올림(1000m 가 되면 "1.0 km").
+  - splitDist(3/4번 칸 글자를 만드는 곳)의 끝에서 단위가 "m" 이고 숫자만이면 위처럼 반올림(975m 부터 "1.0 km", 그 위는 0.1km 단위).
     끄려면 hud_dist_round_off 파일. 나눗셈은 상수만.
   - oemOverride(hud_adas_oem, 카메라)에서 v.over(현재 속도 > 제한, GPS 속도)면 "N km/h 과속주의".
 
@@ -53,12 +53,12 @@ void splitDist(const Guide &g, char *num_, char *unit) {
       m = m * 10 + (u32)(*c - '0');
     }
     if (ok) {
-      m = m < 100 ? (m + 5) / 10 * 10 : (m + 25) / 50 * 50;
-      if (m >= 1000) {
-        copyS(num_, 9, "1.0");
+      if (m >= 975) {  // 1km 부터 "x.y km"(0.1km 반올림; 예전 1.6.31~34 는 m 단위로 1km 넘게 와도 늘 "1.0")
+        u32 h = (m + 50) / 100;
+        snprintf(num_, 9, "%u.%u", h / 10, h % 10);
         copyS(unit, 8, "km");
       } else
-        snprintf(num_, 9, "%u", m);
+        snprintf(num_, 9, "%u", m < 100 ? (m + 5) / 10 * 10 : (m + 25) / 50 * 50);
     }
   }
 }"""

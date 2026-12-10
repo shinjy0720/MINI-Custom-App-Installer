@@ -125,6 +125,8 @@ COLDECL_NEW = "  u32 col[4];\n  int ncol"
 
 RING_START = "    if (over && readSwitch(\"hud_adas_over_fill\", 0, 0)) {"
 RING_END = "      adasRing(buf, item, cx, cy, rO, rI);\n"
+RING_FN_START = "// 원형 테(제한속도 표지용). 단색 채움 폴리곤만 가능 → 12조각(30°) 볼록 사각형으로 링을 근사."
+RING_FN_END = "// u32 → 10진 문자열"
 RING_NEW = """    bool fillDisc = over && readSwitch("hud_adas_over_fill", 0, 0);
     if (fillDisc)                                           // 안을 채운 원(36각형) — 테까지 덮으므로 링 대신 (MINI: hud_adas_style)
       adasRound(buf, item, cx, cy, rO, 0);
@@ -233,6 +235,10 @@ def main():
     if i < 0 or j < 0:
         raise SystemExit("[hud_adas_style] 제한속도 원 블록을 찾지 못함")
     s = s[:i] + RING_NEW + s[j + len(RING_END):]
+    i = s.find(RING_FN_START); j = s.find(RING_FN_END, i)  # 12조각 링은 이제 안 씀(adasRound) — 정의도 지움
+    if i < 0 or j < 0:
+        raise SystemExit("[hud_adas_style] adasRing 정의를 찾지 못함")
+    s = s[:i] + s[j:]
     if s.count(NSZ_OLD) != 1:
         raise SystemExit("[hud_adas_style] 제한속도 숫자 크기 줄을 찾지 못함")
     s = s.replace(NSZ_OLD, NSZ_NEW)

@@ -16,6 +16,8 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
      차선이 없으면 hud_strip_info 가 있을 때만 같은 칸에 정보 줄(다음 턴·도착시간·남은거리).
   9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
+  10. hud_live_switches: hud_bar / hud_lanes_strip 를 재시작 없이 켜고 끈다(끄고 다시 켜면 막대 보이기부터).
+  11. hud_oem_text: 거리 글자 반올림(1km 부터 x.y km).
   8. hud_bar: 순정처럼 남은 m(최대 500, u32, 끝 바이트 0)를 보낸다(500m 밖이면 안 보냄). hud_adas_oem: 구간단속/카메라 값이 있으면 화살표 대신
      그 표시를 그리고 2번 칸 글자가 바뀐다.
 
@@ -44,17 +46,24 @@ def harness(root: Path) -> str:
                   "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37])); }")
     h = h.replace("  if (fkt == 0x210) g_texts++;",
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
-                  "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);")
+                  "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);\n"
+                  "  if (fkt == 0x204 && n >= 39) printf(\"VIS %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[38]);\n"
+                  "  if (fkt == 0x210 && n > 39) { char t[80]; unsigned k = 0; for (unsigned i = 39; i + 1 < n && k < 79 && (p[i] || p[i + 1]); i += 2) t[k++] = (!p[i] && p[i + 1] < 0x80) ? (char)p[i + 1] : '?';\n"
+                  "    t[k] = 0; printf(\"STR %u %s\\n\", (unsigned)(p[36] << 8 | p[37]), t); }")
+    h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\nGuide guide(unsigned type", 1)
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
                   '    else if (!strcmp(cmd, "reread")) { reReadCanvas(); readStreetSwitches(); printf("HDIST %u\\n", (unsigned)hDist); }\n'
                   '    else if (!strcmp(cmd, "sw")) { char nm[64] = "", v[64] = "", path[200]; sscanf(line, "%*s %63s %63[^\\n]", nm, v);\n'
                   '      snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\\n", v); fclose(f); } }\n'
+                  '    else if (!strcmp(cmd, "unsw")) { char nm[64] = "", path[200]; sscanf(line, "%*s %63s", nm); snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); remove(path); }\n'
+                  '    else if (!strcmp(cmd, "dists")) { g_dsOv[0] = 0; sscanf(line, "%*s %31[^\\n]", g_dsOv); }\n'
                   '    else if (!strcmp(cmd, "pacing")) g_pacing = a;')
     h = h.replace('      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;',
                   '      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;\n'
                   '      strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km"); strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1;\n'
                   '      strcpy(g.nRoad, "Gangnam-daero");\n'
+                  '      if (g_dsOv[0]) strcpy(g.distS, g_dsOv);\n'
                   '      printf("BEGIN\\n");')
     return h
 
@@ -275,6 +284,37 @@ def main():
     (sw / 'cameras.bin').rename(sw / 'cameras-test.bin')
     out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0')
     check('hud_adas_test: cameras-test.bin 으로 구간 진입', any('average speed zone entered' in l for l in out))
+
+    # 10. 실험 스위치 즉시 반영(hud_live_switches): 재시작 없이 켜고 끄기
+    rig.switches({})
+    out = rig.run('mode 0', 'reread', 'round 2 1 0 0 Main 300',
+                  'sw hud_bar 22', 'reread', 'round 2 1 0 0 Main 290',
+                  'unsw hud_bar', 'reread', 'round 2 1 0 0 Main 280',
+                  'sw hud_bar 22', 'reread', 'round 2 1 0 0 Main 270')
+    seq = [l for l in out if l.startswith(('VIS 22 ', 'POT 22 ', 'BEGIN'))]
+    marks = [i for i, l in enumerate(seq) if l == 'BEGIN']
+    part = [seq[marks[i]:marks[i + 1]] if i + 1 < len(marks) else seq[marks[i]:] for i in range(len(marks))]
+    check('live: hud_bar 를 켜면 다음 틱에 막대(보이기 + 값)', len(part) == 4 and 'VIS 22 1' in part[1] and any(l.startswith('POT 22 ') for l in part[1]),
+          str(part[1] if len(part) > 1 else part))
+    # 끄는 재읽기는 둘째 틱 뒤(그 출력 끝)에 숨김을 보내고, 셋째 틱은 막대를 건드리지 않는다
+    check('live: hud_bar 를 끄면 숨기고 값 안 보냄', len(part) == 4 and part[1][-1:] == ['VIS 22 0'] and part[2] == ['BEGIN'],
+          str(part[1:3]))
+    check('live: 다시 켜면 다시 보이기부터(1.6.34 버그)', len(part) == 4 and 'VIS 22 1' in part[3], str(part[3] if len(part) == 4 else part))
+    rig.switches({})
+    rs = rounds(rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 4 1',
+                        'sw hud_lanes_strip 1', 'reread', 'clock 9000', 'round 2 1 4 1'))
+    on0 = [q for q in rs[0]['polys'] if q[5] in (9, 10)] if rs else []
+    on1 = [q for q in rs[1]['polys'] if q[5] in (9, 10)] if len(rs) > 1 else []
+    check('live: hud_lanes_strip 를 켜면 같은 길안내도 차선이 차선 칸으로', not on0 and len(on1) > 0, f'{len(on0)} → {len(on1)}')
+
+    # 11. 순정식 거리 글자(hud_oem_text): 1km 부터 x.y km(1.6.34 까지 m 로 1km 넘게 오면 늘 "1.0")
+    rig.switches({})
+    out = rig.run('mode 0', 'reread', 'dists 1250 m', 'round 2 1 0 0 Main 1250', 'dists 980 m', 'round 3 2 0 0 Main 980',
+                  'dists 437 m', 'round 2 3 0 0 Main 437', 'dists 63 m', 'round 3 4 0 0 Main 63')
+    num = [l.split(' ', 2)[2] for l in out if l.startswith('STR 3 ')]  # 숫자 칸(단위 칸은 바뀔 때만 다시 보냄)
+    unit = [l.split(' ', 2)[2] for l in out if l.startswith('STR 4 ')]
+    check('거리 반올림: 1250→1.3 km, 980→1.0 km, 437→450 m, 63→60 m', num == ['1.3', '1.0', '450', '60'] and unit == ['km', 'm'],
+          f'{num} / {unit}')
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)

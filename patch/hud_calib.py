@@ -31,10 +31,12 @@ NEW = """  drawCalib(buf);  // MINI: 보이는 영역 눈금(hud_calib)
 FN_ANCHOR = "void drawPicture(u16 buf, const Guide &g, u32 level, bool high) {"
 FN = """// MINI: hud_calib — 그림 칸(120x72 가정, 실제 크기면 그것) 전체에 눈금. 보이는 영역 측정용.
 void drawCalib(u16 buf) {
+  u16 adasEnd = g_itemHigh;  // 이번 그림의 ADAS 가 쓴 번호 다음(겹쳐 그리면 ADAS 표시가 지워짐)
+  g_itemHigh = 0;
   if (!readSwitch("hud_calib", 0, 0))
     return;
   s16 W = 120, H = 72;
-  u16 item = (u16)(g_canvasEnd + 40);
+  u16 item = adasEnd > g_canvasEnd ? adasEnd : g_canvasEnd;
   callHB(kSetFillColor, buf, 4);
   adasRect(buf, item, 0, 0, W, 1);
   adasRect(buf, item, 0, (s16)(H - 1), W, H);
@@ -60,6 +62,7 @@ void drawCalib(u16 buf) {
       adasStr(buf, item, t, 9, (s16)(y - 5), 11);
     }
   }
+  g_itemHigh = 0;  // 눈금이 쓴 번호는 다음 그림의 ADAS 끝으로 치지 않음
 }
 """ + FN_ANCHOR
 

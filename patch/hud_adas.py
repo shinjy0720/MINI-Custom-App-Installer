@@ -61,9 +61,11 @@ DRAW_BLOCK = r"""
 static u8  g_adasDb[ADAS_DB_MAX];
 static int g_adasDbLen = -1;       // -1 미시도, 0 없음/실패, >0 바이트수
 
-static void adasLoadDb() {
+static void adasLoadDb(const char *name) {  // name: 스위치 폴더 안 파일(cameras.bin, 재생 시험은 cameras-test.bin)
   g_adasDbLen = 0;
-  int fd = open(HUD_SWITCHES "cameras.bin", 0);  // 스위치 폴더(실차 /var/opt/hmi/data/rw/carplaymenu/, 호스트 시험은 임시 폴더)
+  char path[128];
+  snprintf(path, sizeof path, HUD_SWITCHES "%s", name);
+  int fd = open(path, 0);  // 스위치 폴더(실차 /var/opt/hmi/data/rw/carplaymenu/, 호스트 시험은 임시 폴더)
   if (fd < 0) return;
   int total = 0;
   for (;;) {
@@ -78,48 +80,7 @@ static void adasLoadDb() {
 
 // ADAS 아이템 배정: 캔버스가 쓴 다음 번호(g_canvasEnd, hud_target)부터, 190..199(split/구분선 예약)는 건너뛰고 254까지.
 // 예전에는 200..254(55개)만 써서 제한속도+카메라만으로도 넘쳐 카메라 거리·구간단속이 잘렸다.
-inline bool adasTake(u16 &item) {
-  if (item >= 190 && item < 200) item = 200;
-  return item < 255;
-}
-// item 배정만 다른 drawGlyph 복제(hud_canvas 의 것과 획/다이아몬드 동일, hud_glyph_lite 도 같이 따름)
-void adasGlyph(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {
-  s16 half = (s16)(size / 13);
-  if (half < 1) half = 1;
-  while (*g) {
-    u8 ns = *g++;
-    s16 px[16], py[16];
-    u32 np = 0;
-    for (u8 i = 0; i < ns && np < 16; i++) {
-      int gx = *g++, gy = *g++;
-      px[np] = (s16)(ox + gx * size / 90);
-      py[np] = (s16)(oy + gy * size / 90);
-      np++;
-    }
-    for (u32 i = 0; i + 1 < np; i++) {
-      int dx = px[i + 1] - px[i], dy = py[i + 1] - py[i];
-      u32 len = isqrtZ((u32)(dx * dx + dy * dy));
-      if (!len) continue;
-      int nx = floorDiv((s64)(-dy * half), (s64)len), ny = floorDiv((s64)(dx * half), (s64)len);
-      Pt q[4];
-      q[0].x = (s16)(px[i] + nx);     q[0].y = (s16)(py[i] + ny);
-      q[1].x = (s16)(px[i + 1] + nx); q[1].y = (s16)(py[i + 1] + ny);
-      q[2].x = (s16)(px[i + 1] - nx); q[2].y = (s16)(py[i + 1] - ny);
-      q[3].x = (s16)(px[i] - nx);     q[3].y = (s16)(py[i] - ny);
-      if (adasTake(item)) sendFill(buf, item++, q, 4);
-    }
-    u32 ends[2] = {0, np ? np - 1 : 0};
-    for (u32 e = 0; e < (np > 1 ? (g_glyphLite ? 0u : 2u) : 1u); e++) {
-      u32 vi = ends[e];
-      Pt dmd[4];
-      dmd[0].x = (s16)(px[vi] + half); dmd[0].y = py[vi];
-      dmd[1].x = px[vi];               dmd[1].y = (s16)(py[vi] + half);
-      dmd[2].x = (s16)(px[vi] - half); dmd[2].y = py[vi];
-      dmd[3].x = px[vi];               dmd[3].y = (s16)(py[vi] - half);
-      if (adasTake(item)) sendFill(buf, item++, dmd, 4);
-    }
-  }
-}
+inline bool adasTake(u16 &item) { return itemTake(item, 1); }
 void adasStr(u16 buf, u16 &item, const char *s, s16 ox, s16 oy, s16 size) {
   s16 adv = (s16)(size * 46 / 90);
   s16 x = ox;
@@ -127,7 +88,7 @@ void adasStr(u16 buf, u16 &item, const char *s, s16 ox, s16 oy, s16 size) {
     char c = *s;
     if (c == ' ') { x = (s16)(x + adv * 3 / 5); continue; }
     const u8 *g = glyphOf(c);
-    if (g) adasGlyph(buf, item, g, x, oy, size);
+    if (g) drawGlyph(buf, item, g, x, oy, size, 1);
     x = (s16)(x + ((c == '.' || c == ':') ? adv * 2 / 5 : adv));
   }
 }
@@ -207,7 +168,7 @@ u32 adasRoundDist(u32 m) {
 // 스위치를 읽어 지금 그릴 값을 계산. 그릴 것이 없거나 꺼져 있으면 false.
 bool adasView(AdasView &v) {
   if (!readSwitch("hud_adas", 0, 0)) return false;     // 기능 OFF
-  if (g_adasDbLen < 0) adasLoadDb();                    // 1회 로드(없어도 SLI/구간은 그림)
+  if (g_adasDbLen < 0) adasLoadDb("cameras.bin");       // 1회 로드(없어도 SLI/구간은 그림)
 
   u32 gp[4];
   int ng = readNums("hud_adas_gps", gp, 4);

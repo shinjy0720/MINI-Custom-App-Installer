@@ -114,7 +114,20 @@ const u8 *glyphOf(char c) {
     default: return 0;
   }
 }
-void drawGlyph(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {
+// 다음 아이템 번호를 쓸 수 있으면 true. mode 0: 캔버스(190 미만), 1: ADAS 등(190..199 split/구분선 예약은 건너뛰고 255 미만)
+u16 g_itemHigh;  // mode 1 로 쓴 가장 높은 번호 + 1(눈금 hud_calib 가 그 뒤부터 그리려고; drawCalib 이 그림마다 0 으로)
+inline bool itemTake(u16 &item, int mode) {
+  if (!mode)
+    return item < 190;
+  if (item >= 190 && item < 200)
+    item = 200;
+  if (item >= 255)
+    return false;
+  if (item + 1 > g_itemHigh)
+    g_itemHigh = (u16)(item + 1);
+  return true;
+}
+void drawGlyph(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size, int mode = 0) {
   s16 half = (s16)(size / 13);
   if (half < 1)
     half = 1;
@@ -139,7 +152,7 @@ void drawGlyph(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {
       q[1].x = (s16)(px[i + 1] + nx); q[1].y = (s16)(py[i + 1] + ny);
       q[2].x = (s16)(px[i + 1] - nx); q[2].y = (s16)(py[i + 1] - ny);
       q[3].x = (s16)(px[i] - nx);     q[3].y = (s16)(py[i] - ny);
-      if (item < 190)
+      if (itemTake(item, mode))
         sendFill(buf, item++, q, 4);
     }
     u32 ends[2] = {0, np ? np - 1 : 0};
@@ -150,7 +163,7 @@ void drawGlyph(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {
       dmd[1].x = px[vi];               dmd[1].y = (s16)(py[vi] + half);
       dmd[2].x = (s16)(px[vi] - half); dmd[2].y = py[vi];
       dmd[3].x = px[vi];               dmd[3].y = (s16)(py[vi] - half);
-      if (item < 190)
+      if (itemTake(item, mode))
         sendFill(buf, item++, dmd, 4);
     }
   }
