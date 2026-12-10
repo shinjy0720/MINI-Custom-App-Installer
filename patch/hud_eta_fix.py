@@ -9,6 +9,8 @@ MINI: 실차(2026-12-11 0시) — 차선 칸 ETA 줄이 "잘려" 보인 진짜 �
    시간대: 스위치 hud_tz "<분>"(예 540), 없으면 +9시간(KST).
 2) hud.h composeStreet: 차선 칸(hud_lanes_strip)을 쓰면 2번 칸에 다음 턴을 붙이지 않는다. 남은거리·도착시간은 차선 칸 정보 줄이
    켜졌을 때(hud_strip_info)만 2번 칸에서 빼고, 꺼져 있으면(기본, v1.6.45) 예전처럼 턴 1 km 밖에서 2번 칸에.
+2b) 2번 칸 글자는 계기판 글꼴이라 크기를 못 바꾼다 → 짧게: 남은거리·도착시간 "44km · 0:39"(전엔 "44km 남음 0:39 도착"),
+   '/' 로 나뉜 12자 넘는 길 이름은 앞부분만("노량진 삼거리 / 장승배기역" → "노량진 삼거리").
 3) hud.h 카메라 아이콘: 키홀(바깥선 → 틈 → 렌즈 원) 한 다각형은 이 HUD 에서 안 보였다(실차 사진: 아이콘 자리가 비어 있음).
    직사각형 6개(뷰파인더 + 몸통에서 렌즈 구멍을 뺀 4개 + 렌즈 점)로 그린다 — 직사각형은 눈금·막대에서 잘 보이는 것을 확인함.
 4) tools/adas/adas_query.h 의 앞쪽 범위에 옆 거리 한도: 진행 방향 선에서 옆으로 40 m + 거리의 15% 넘게 떨어진 카메라는 다른 길로
@@ -104,7 +106,20 @@ def main():
     # 사라짐, 1.6.29 와 같은 증상) → 정보 줄은 기본 끔(hud_strip_info 없음). 그때 남은거리·도착시간은 예전처럼 2번 칸(턴 1 km 밖).
     # 다음 턴("← 850m")은 차선 칸을 쓰면 2번 칸에 안 붙임(실차 요청).
     t = repl(t, "  bool etaInStrip = g_strip && !g_stripInfoOff && !(g.nl && !g_lanesOff);  // MINI: hud_view_opts — 차선 칸 정보 줄이 대신 보임",
-             "  bool etaInStrip = g_strip && !g_stripInfoOff;  // MINI: hud_eta_fix — 정보 줄이 켜졌을 때만 2번 칸에서 뺌", "etaInStrip")
+             "  bool etaInStrip = g_strip && !g_stripInfoOff;  // MINI: hud_eta_fix — 정보 줄이 켜졌을 때만 2번 칸에서 뺌\n"
+             "  {  // MINI: hud_eta_fix — 2번 칸 글자 크기는 계기판 것이라 못 바꿈: '/' 로 나뉜 긴 길 이름(12자 넘음)은 앞부분만\n"
+             "    u32 cp[80], n = utf8Dec(g.road, cp, 80);\n"
+             "    if (n > 12)\n"
+             "      for (u32 i = 1; i + 2 < n; i++)\n"
+             "        if (cp[i] == ' ' && cp[i + 1] == '/' && cp[i + 2] == ' ') {\n"
+             "          utf8Enc(cp, i, g.road, sizeof g.road);\n"
+             "          break;\n"
+             "        }\n"
+             "  }", "etaInStrip")
+    # 남은거리·도착시간을 짧게: "44km 남음 0:39 도착" → "44km · 0:39"
+    t = repl(t, "    u32 o[64], k = etaLine(g, o, 64, true);  // \"6.9km 남음 11:25 도착\"\n",
+             "    u32 o[64], k = etaLine(g, o, 64, false);  // MINI: hud_eta_fix — 짧게 \"44km · 0:39\"\n"
+             "    for (u32 q = 0; q < k; q++)\n      if (o[q] == '/')\n        o[q] = 0xB7;\n", "eta short")
     t = repl(t, "  if (!g_zoned && g_nextOn && !g_etaOff && !etaInStrip && g.hasNext) {",
              "  if (!g_zoned && g_nextOn && !g_etaOff && !g_strip && g.hasNext) {  // MINI: hud_eta_fix — 차선 칸을 쓰면 다음 턴 안 붙임", "next prefix")
     t = repl(t, "void adasIcon(u16 buf, u16 &item, const u8 *g, s16 ox, s16 oy, s16 size) {",
