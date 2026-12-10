@@ -170,6 +170,17 @@ jobs:
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"
 
+      - name: USB update script test (USB 업데이트 스크립트 PC 시험 — mksh)
+        shell: bash
+        run: |
+          command -v mksh >/dev/null || sudo apt-get install -y -q mksh >/dev/null
+          mksh -n tools/usb/usb.sh
+          sh tools/usb/test_usb.sh
+
+      - name: Add Update from USB (차 메뉴 'USB에서 업데이트' hud_usb)
+        shell: bash
+        run: python3 patch/hud_usb.py "$ROOT" "$PWD"
+
       - name: Target-layout host test (목표 배치 렌더러 시험 — PC 에서 가짜 클러스터로)
         shell: bash
         run: python3 tools/qa/hud-target-test.py "$ROOT"

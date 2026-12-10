@@ -8,3 +8,6 @@ Not affiliated with NAVER, BMW or Apple.
 The compass (src/hudcompass.h) is taken unchanged from the same repository (commit 7e1b2f6), same licence.
 Its N/E/S/W letters are outlines of Inter Display Bold, Copyright 2016 The Inter Project Authors,
 licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+The "Update from USB" script (tools/usb/usb.sh, embedded in libCarPlayMenu-hud.so) is adapted from plugin/usb.sh and the menu's
+USB rows of the same repository (commit 7e1b2f6), same licence.
