@@ -12,6 +12,8 @@ MINI: 차 메뉴 "USB에서 업데이트" — 최신 릴리즈(푼 폴더)나 ca
   LD_PRELOAD 없는 환경으로 ksh 를 띄움(P_NOWAITO: mm-ipod 가 끝나도 계속).
 - 메뉴: 첫 화면(state 20) "적용하려면 재시작" 위에 체크 줄. ids action 246, model 247, textModel 248, checkbox 249, 텍스트 41.
   HUD 전용 메뉴(build.sh keep_rows)에도.
+- v1.6.47 "로그 USB에 옮기기"(바로 아래 줄): 같은 길로 usb.sh logs — HUD 그리기 로그·카플레이 데이터 로그를 앱 '로그 가져오기'와 같은
+  모양(carplay-hud-<시각>.log.txt)으로 USB 맨 위 mini_hud_logs/ 에. ids action 258, model 259, textModel 260, checkbox 261, 텍스트 44.
 
 사용법: python3 hud_usb.py <upstream_root> <repo_root>
 """
@@ -39,6 +41,9 @@ CPM_USB = r'''
 // mm-ipod 의 HUD 워커에게(root: 설치 가능) 맡긴다. 3초 안에 아무도 안 가져가면 여기서 실행. 결과 파일 "ok" 면 체크 5초.
 namespace usbup {
 const unsigned kAct = 246, kModel = 247;
+const unsigned kActLogs = 258, kModelLogs = 259;  // v1.6.47: 로그 USB에 옮기기
+const char *volatile g_act = "update";            // 이번 실행: "update" / "logs"
+volatile unsigned g_model = kModel;
 const char *const kScript = "/dev/shmem/carplaymenu-usb.sh";
 const char *const kReq = "/dev/shmem/carplaymenu-usbreq";
 const char *const kRes = "/dev/shmem/carplaymenu-usb.result";
@@ -78,7 +83,7 @@ void *thread(void *) {
     return 0;
   }
   char r[40];
-  int k = snprintf(r, sizeof r, "USB1 %u update\n", hud::nowMs());
+  int k = snprintf(r, sizeof r, "USB1 %u %s\n", hud::nowMs(), g_act);
   int fd = open(kReq, O_WRONLY | O_CREAT | O_TRUNC, 0666);
   if (fd >= 0) {
     write(fd, r, (unsigned long)k);
@@ -93,7 +98,7 @@ void *thread(void *) {
     st = result(line, sizeof line);
   }
   if (!st) {
-    int pid = spawnl(3 /* P_NOWAITO */, "/bin/ksh", "ksh", kScript, "update", "hmi", (char *)0);
+    int pid = spawnl(3 /* P_NOWAITO */, "/bin/ksh", "ksh", kScript, g_act, "hmi", (char *)0);
     snprintf(m, sizeof m, "CarPlayMenu: USB update: not taken by the HUD in mm-ipod (no CarPlay connection?): usb.sh started here (pid %d)", pid);
     logLine(m);
     if (pid == -1) {
@@ -113,21 +118,24 @@ void *thread(void *) {
   logLine(m);
   g_busy = 0;
   if (st == 2 && g_app) {
-    g_app->updateModel(kModel, true);
+    unsigned md = g_model;
+    g_app->updateModel(md, true);
     usleep(5000000);
     if (g_runs == run)
-      g_app->updateModel(kModel, false);
+      g_app->updateModel(md, false);
   }
   return 0;
 }
-bool onUpdate(void *, const bmw::Parcel &) {
+bool start(const char *act, unsigned model) {
   if (g_app)
-    g_app->updateModel(kModel, false);
+    g_app->updateModel(model, false);
   if (__atomic_exchange_n(&g_busy, 1, __ATOMIC_ACQ_REL)) {
     logLine("CarPlayMenu: USB update: busy with the last one");
     return true;
   }
-  logLine("CarPlayMenu: USB update: pressed");
+  g_act = act;
+  g_model = model;
+  logLine(act[0] == 'l' ? "CarPlayMenu: USB logs: pressed" : "CarPlayMenu: USB update: pressed");
   int t;
   if (pthread_create(&t, 0, thread, 0) != 0) {
     g_busy = 0;
@@ -135,6 +143,8 @@ bool onUpdate(void *, const bmw::Parcel &) {
   }
   return true;
 }
+bool onUpdate(void *, const bmw::Parcel &) { return start("update", kModel); }
+bool onLogs(void *, const bmw::Parcel &) { return start("logs", kModelLogs); }  // v1.6.47
 }  // namespace usbup
 
 // own vtable: a copy of bmw::PluginApp's vtable with onInit replaced.'''
@@ -163,8 +173,9 @@ void usbWatchStep() {
     unlink(kReq);  // 오래된 요청
     return;
   }
-  if (*q != ' ' || q[1] != 'u' || q[2] != 'p')
+  if (*q != ' ' || !((q[1] == 'u' && q[2] == 'p') || (q[1] == 'l' && q[2] == 'o')))  // update / logs(v1.6.47)
     return;
+  const char *act = q[1] == 'l' ? "logs" : "update";
   if (unlink(kReq) != 0)
     return;  // 다른 쪽이 가져감
   typedef int (*SpawnLE)(int, const char *, const char *, ...);
@@ -172,8 +183,9 @@ void usbWatchStep() {
   if (!sp)
     sp = (SpawnLE)dlsym(dlopen("libc.so.3", 2), "spawnle");
   static char *const envp[] = { (char *)"PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot", 0 };
-  int pid = sp ? sp(3 /* P_NOWAITO */, "/bin/ksh", "ksh", "/dev/shmem/carplaymenu-usb.sh", "update", "mm-ipod", (char *)0, envp) : -1;
-  logf1("CarPlayMenu: HUD: USB update asked by the menu: usb.sh started (pid %d)", (u32)pid);
+  int pid = sp ? sp(3 /* P_NOWAITO */, "/bin/ksh", "ksh", "/dev/shmem/carplaymenu-usb.sh", act, "mm-ipod", (char *)0, envp) : -1;
+  logf1(act[0] == 'l' ? "CarPlayMenu: HUD: USB logs asked by the menu: usb.sh started (pid %d)"
+                      : "CarPlayMenu: HUD: USB update asked by the menu: usb.sh started (pid %d)", (u32)pid);
 }
 '''
 
@@ -195,8 +207,9 @@ def main():
         t = repl(t, "    self->addHandler(kActRestart, r);\n  }\n",
                  "    self->addHandler(kActRestart, r);\n  }\n"
                  "  {  // MINI: hud_usb\n    bmw::ActionDelegate u;\n    u.object = self;\n    u.stub = usbup::onUpdate;\n"
-                 "    self->addHandler(usbup::kAct, u);\n  }\n", "addHandler")
-        t = repl(t, "  int cl = colourLevel();", "  self->updateModel(usbup::kModel, false);  // MINI: hud_usb\n  int cl = colourLevel();", "updateModel")
+                 "    self->addHandler(usbup::kAct, u);\n"
+                 "    u.stub = usbup::onLogs;\n    self->addHandler(usbup::kActLogs, u);  // v1.6.47\n  }\n", "addHandler")
+        t = repl(t, "  int cl = colourLevel();", "  self->updateModel(usbup::kModel, false);  // MINI: hud_usb\n  self->updateModel(usbup::kModelLogs, false);\n  int cl = colourLevel();", "updateModel")
         open(p, "w", encoding="utf-8").write(t)
 
     p = os.path.join(root, "src", "hud.h")
@@ -214,25 +227,29 @@ def main():
     p = os.path.join(root, "plugin", "CarPlayMenu.xml")
     t = open(p, encoding="utf-8").read()
     if 'raAction id="246"' not in t:
-        t = repl(t, '      <raAction id="242"/>\n', '      <raAction id="242"/>\n      <raAction id="246"/>\n', "actions (after hud_menu_opts)")
+        t = repl(t, '      <raAction id="242"/>\n', '      <raAction id="242"/>\n      <raAction id="246"/>\n      <raAction id="258"/>\n',
+                 "actions (after hud_menu_opts)")
         t = repl(t, '      <textIdModel id="244" textId="40"><synonyms/></textIdModel>\n',
                  '      <textIdModel id="244" textId="40"><synonyms/></textIdModel>\n'
-                 '      <raBoolModel id="247"/>\n      <textIdModel id="248" textId="41"><synonyms/></textIdModel>\n', "models (after hud_menu_opts)")
+                 '      <raBoolModel id="247"/>\n      <textIdModel id="248" textId="41"><synonyms/></textIdModel>\n'
+                 '      <raBoolModel id="259"/>\n      <textIdModel id="260" textId="44"><synonyms/></textIdModel>\n', "models (after hud_menu_opts)")
         t = repl(t, '          <button action="9" id="25" model="16" text=""/>\n',
                  '          <checkbox action="246" id="249" model="247" text="" textModel="248"/>\n'
+                 '          <checkbox action="258" id="261" model="259" text="" textModel="260"/>\n'
                  '          <button action="9" id="25" model="16" text=""/>\n', "state 20")
         open(p, "w", encoding="utf-8").write(t)
 
     p = os.path.join(root, "build.sh")
     t = open(p, encoding="utf-8").read()
-    if "40, 246, 9}" not in t:
-        t = repl(t, "keep_rows = {20: {8, 80, 120, 40, 9},", "keep_rows = {20: {8, 80, 120, 40, 246, 9},", "keep_rows")
+    if "40, 246, 258, 9}" not in t:
+        t = repl(t, "keep_rows = {20: {8, 80, 120, 40, 9},", "keep_rows = {20: {8, 80, 120, 40, 246, 258, 9},", "keep_rows")
         open(p, "w", encoding="utf-8").write(t)
 
     p = os.path.join(root, "src", "texts.py")
     t = open(p, encoding="utf-8").read()
     if "    41: " not in t:
-        t = repl(t, "    6: 'Restart to apply',\n}", "    41: 'Update from USB',\n    6: 'Restart to apply',\n}", "texts", count=1)
+        t = repl(t, "    6: 'Restart to apply',\n}", "    41: 'Update from USB',\n    44: 'Copy logs to USB',\n    6: 'Restart to apply',\n}",
+                 "texts", count=1)
         open(p, "w", encoding="utf-8").write(t)
     print("[hud_usb] 적용: 메뉴 'USB에서 업데이트' (usb.sh %d 바이트)" % len(sh.encode()))
 

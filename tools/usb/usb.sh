@@ -3,6 +3,8 @@
 # (PirouetteFlip/bmw-evo-id6-carplay-advanced-6wb 의 plugin/usb.sh 를 MINI 설치 방식에 맞게 줄임. PolyForm Noncommercial 1.0.0)
 #
 #   usb.sh update [who]
+#   usb.sh logs [who]     (v1.6.47 "로그 USB에 옮기기": HUD 그리기 로그 + 카플레이 데이터 로그를 앱 '로그 가져오기'와 같은 모양으로
+#                          USB 맨 위 mini_hud_logs/carplay-hud-<시각>.log.txt 에. 메뉴 'HUD 디버그 로그'를 켜고 달린 뒤 누름)
 #
 # USB 맨 위에 둘 것(둘 중 하나 또는 둘 다):
 #   - 릴리즈의 mini-hud-payload-V<버전>.zip 을 푼 폴더(이름 아무거나). 그 안이나 한 단계 아래에 carplay/ 폴더
@@ -30,6 +32,8 @@ LOCK=${USB_LOCK:-/dev/shmem/carplaymenu-usb.lock}
 STAGE=${USB_STAGE:-/fs/sda1/opt/carplay-advanced-upload}
 SW=${USB_SW:-/var/opt/hmi/data/rw/carplaymenu}
 MNT=${USB_MNT:-/mnt}          # USB_*: PC 시험용
+HLOG=${USB_HLOG:-/dev/shmem/carplaymenu.log}
+RGLOG=${USB_RGLOG:-/var/iap/rghook.log}
 SH=${USB_SH:-/bin/sh}
 FILES_HUD="librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcpprobe.so libcpreboot.so boot.sh restart.sh CarPlayMenu.manifest CarPlayMenu-hud.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu-hud.so"
 # 앱(InstallEngine.FLAG_SWITCHES)과 같은 목록: "파일이 있으면 켬" 스위치는 기본값 0 이면 파일을 지운다
@@ -181,7 +185,51 @@ update() {
   return 1
 }
 
+logs() {  # v1.6.47: 로그를 첫 USB 에
+  u=
+  for t in $(usb_dirs); do u=$t; break; done
+  [ -n "$u" ] || { result "fail no USB stick ($MNT/umass*)"; return 1; }
+  ts=$(stamp)
+  d=$u/mini_hud_logs
+  mkdir -p "$d" 2>/dev/null
+  [ -d "$d" ] || { result "fail cannot make mini_hud_logs on the stick (read-only?)"; return 1; }
+  out=$d/carplay-hud-$ts.log.txt
+  n=0
+  {
+    echo "#################### 캡처 시나리오: USB (차 메뉴 '로그 USB에 옮기기') #################### ($(date 2>/dev/null))"
+    for f in "$HLOG:HUD 그리기 로그 (carplaymenu.log)" "$RGLOG:카플레이 데이터 로그 (rghook.log)" \
+             "$ULOG:USB 업데이트 설치 로그 (carplaymenu-update.log)"; do
+      p=${f%%:*}; title=${f#*:}
+      [ -s "$p" ] || continue
+      echo ""
+      echo "==================== $title : $p ($(fsize "$p") 바이트) ===================="
+      tr -d '\000' < "$p" 2>/dev/null || cat "$p"
+      echo ""
+      n=$((n + 1))
+    done
+    echo ""
+    echo "==================== 스위치 ($SW) ===================="
+    for w in "$SW"/*; do
+      [ -f "$w" ] || continue
+      case "$w" in *.bin|*.bin.new) continue ;; esac
+      v=; read -r v < "$w" 2>/dev/null
+      echo "${w##*/} $v"
+    done
+  } > "$out" 2>/dev/null
+  if [ "$n" -eq 0 ]; then
+    rm -f "$out"
+    result "fail no logs yet: turn on the HUD debug log in the menu, drive a route, then press again"
+    return 1
+  fi
+  sync 2>/dev/null
+  sz=$(fsize "$out")
+  if [ "${sz:-0}" -le 0 ]; then result "fail the log could not be written to the stick"; return 1; fi
+  result "ok $n logs copied to mini_hud_logs/carplay-hud-$ts.log.txt ($sz bytes)"
+  return 0
+}
+
 case "$ACT" in
   update) update ;;
+  logs) logs ;;
   *) result "fail unknown action '$ACT'" ;;
 esac

@@ -53,4 +53,22 @@ r=$(run); case "$r" in "ok camera DB updated"*) ;; *) fail "incomplete payload m
 echo $$ > "$T/lock"
 r=$(run); case "$r" in "fail another run"*) ;; *) fail "lock: $r" ;; esac
 rm -f "$T/lock"
+# v1.6.47 logs
+runl() {
+  rm -f "$T/res"
+  USB_RES=$T/res USB_LOG=$T/log USB_ULOG=$T/ulog USB_LOCK=$T/lock USB_SW=$T/sw USB_MNT=$T/mnt USB_HLOG=$T/hlog USB_RGLOG=$T/rglog \
+    $K "$HERE/usb.sh" logs test || true
+  cat "$T/res"
+}
+rm -f "$T/ulog" "$T/hlog" "$T/rglog"
+r=$(runl); case "$r" in "fail no logs yet"*) ;; *) fail "logs none: $r" ;; esac
+printf 'CarPlayMenu: HUD: picture\000 x\n' > "$T/hlog"
+echo "RG 0x5201 0=1" > "$T/rglog"
+echo 1 > "$T/sw/hud_lanes_strip"
+r=$(runl); case "$r" in "ok 2 logs copied to mini_hud_logs/carplay-hud-"*) ;; *) fail "logs: $r" ;; esac
+L=$(ls "$T/mnt/umass0/mini_hud_logs"/carplay-hud-*.log.txt | head -1)
+grep -q "HUD 그리기 로그" "$L" && grep -q "RG 0x5201" "$L" && grep -q "^hud_lanes_strip 1" "$L" || fail "log content"
+[ "$(tr -d -c '\000' < "$L" | wc -c)" -eq 0 ] || fail "NUL left"
+mv "$T/mnt/umass0" "$T/mnt/x"
+r=$(runl); case "$r" in "fail no USB stick"*) ;; *) fail "logs no stick: $r" ;; esac
 echo "usb.sh: ALL OK"
