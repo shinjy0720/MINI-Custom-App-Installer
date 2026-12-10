@@ -162,6 +162,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_offnavi.py "$ROOT/src"
 
+      - name: Menu view switches applied live (현재 턴 방향 안내·ETA 보기·차선 안내 hud_view_opts)
+        shell: bash
+        run: python3 patch/hud_view_opts.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"

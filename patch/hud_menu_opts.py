@@ -13,6 +13,11 @@ hud.h offOptRead 가 5초마다 같은 폴더(/var/opt/hmi/data/rw/carplaymenu/)
 
 빌드 전에 소스에 적용: src/cpm.cpp, plugin/CarPlayMenu.xml, src/texts.py
 HUD 전용 메뉴(build.sh 가 state 81 을 그대로 남김)에도 들어간다.
+
+기존 세 줄도 우리 화면에 맞게 바꾼다(hud_view_opts, 같은 5초 적용, id 그대로):
+  진행 방향으로 채우기 → 현재 턴 방향 안내 (hud_turn_off)
+  다음 턴 미리보기     → ETA 보기          (hud_eta_off: 다음 턴·도착시간·남은거리)
+  큰 차선 화살표       → 차선 안내         (hud_lanes_off)
 ids: action 230/234/238/242, model +1, textModel +2, checkbox +3. 텍스트 id 37~40.
 
 사용법: python3 hud_menu_opts.py <upstream_root>
@@ -35,6 +40,17 @@ def sub(text, old, new, what, count=1):
     return text.replace(old, new)
 
 
+# 기존 줄을 우리 화면에 맞게 (hud_view_opts): 파일·라벨만 바꾸고 action/model/text id 는 그대로
+RETARGET = [  # 옛 g_options 줄, 새 줄, texts.py 옛 줄, 새 줄
+    ('  { "hud_fill", 84, 85, "Fill toward the turn", false },', '  { "hud_turn_off", 84, 85, "Turn arrow", true, true },',
+     "    19: 'Fill toward the turn',", "    19: 'Turn arrow',"),
+    ('  { "hud_next", 151, 152, "Show the next turn", false },', '  { "hud_eta_off", 151, 152, "Arrival time and distance", true, true },',
+     "    34: 'Show the next turn',", "    34: 'Arrival time and distance',"),
+    ('  { "hud_lanes_large", 155, 156, "Large lane arrows", false },', '  { "hud_lanes_off", 155, 156, "Lane guidance", true, true },',
+     "    35: 'Large lane arrows',", "    35: 'Lane guidance',"),
+]
+
+
 def patch_cpm(path):
     t = open(path, encoding="utf-8").read()
     if "OPT_OFFNAVI" in t:
@@ -49,6 +65,8 @@ def patch_cpm(path):
             '  { "hud_lanes_large", 155, 156, "Large lane arrows", false },  // hudshapes.h laneGeom, read when the HUD starts\n'
             + "".join('  { "%s", %d, %d, "%s", true, true },  // hud_offnavi offOptRead, every 5 s\n' % (r[1], r[2], r[2] + 1, r[3])
                       for r in ROWS), "g_options")
+    for old, new, _, _ in RETARGET:
+        t = sub(t, old, new, "retarget " + old.split('"')[1])
     t = sub(t, "    g_options[i].on = flagGet(p);\n", "    g_options[i].on = flagGet(p) != g_options[i].inv;\n", "loadOptions")
     t = sub(t, "  mkdir(kCfgDir, 0777);\n  flagSet(p, on);\n  g_app->updateModel(o.model, on);",
             "  mkdir(kCfgDir, 0777);\n  flagSet(p, on != o.inv);\n  g_app->updateModel(o.model, on);", "setOpt")
@@ -103,6 +121,8 @@ def patch_texts(path):
     t = sub(t, "    35: 'Large lane arrows',\n    25: 'HUD debug log',\n",
             "    35: 'Large lane arrows',\n" + "".join("    %d: %r,\n" % (r[4], r[3]) for r in ROWS)
             + "    25: 'HUD debug log',\n", "TEXTS")
+    for _, _, old, new in RETARGET:
+        t = sub(t, old + "\n", new + "\n", "texts " + old.strip())
     open(path, "w", encoding="utf-8").write(t)
     print("hud_menu_opts: texts.py 문구 4개 추가")
 

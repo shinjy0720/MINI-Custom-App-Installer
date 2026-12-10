@@ -64,6 +64,10 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
+                  '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
+                  '    else if (!strcmp(cmd, "compose")) { Guide g = guide(2, 1, 0, 0, 0, "Main"); g.dist = a; strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km");\n'
+                  '      strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1; composeStreet(g); char o[200]; unsigned k = 0;\n'
+                  '      for (const char *q = g.road; *q && k < 199; q++) o[k++] = (unsigned char)*q < 0x80 ? *q : \'?\'; o[k] = 0; printf("ROAD %s\\n", o); }\n'
                   '    else if (!strcmp(cmd, "camheld")) printf("CAM %d\\n", camHeld() ? 1 : 0);\n'
                   '    else if (!strcmp(cmd, "msg")) { unsigned fb, in, sr, ds, fk, opx; char hx[700] = ""; sscanf(line, "%*s %x %x %x %x %x %x %699s", &fb, &in, &sr, &ds, &fk, &opx, hx);\n'
                   '      static unsigned char m[400]; memset(m, 0, sizeof m); m[4] = 2; m[12] = (unsigned char)ds; m[13] = (unsigned char)(ds >> 8); m[14] = (unsigned char)sr; m[15] = (unsigned char)(sr >> 8);\n'
@@ -412,6 +416,35 @@ def main():
     songs = [l for l in out if l.startswith('SONG ')]
     check('곡: 처음 곡은 안 띄움, 바뀌면 "♬ 제목 - 가수" 5초(괄호 뺌), 끄면 안 띄움',
           songs == ['SONG -', 'SONG \u266c Hype Boy - NewJeans', 'SONG \u266c Hype Boy - NewJeans', 'SONG -', 'SONG -'], str(songs))
+
+    # 14. 메뉴 HUD 효과(hud_view_opts): 현재 턴 방향 안내 / ETA 보기 / 차선 안내 — 파일로 끄고 viewOptRead(5초마다) 뒤 다음 그림
+    def cells(sw, rnd):
+        rig.switches(sw)
+        r = rounds(rig.run('mode 0', 'minibox', 'reread', 'viewopt', 'clock 1000', rnd))
+        ps = r[0]['polys'] if r else []
+        return [q for q in ps if q[5] in (5, 6)], [q for q in ps if q[5] in (9, 10)]
+    p_on, s_on = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, 'round 2 1 0 0')
+    p_off, s_off = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1', 'hud_turn_off': '1'}, 'round 2 1 0 0')
+    check('현재 턴 방향 안내 끔: 그림 칸에 턴 그림 없음, 차선 칸 정보 줄은 그대로', p_on and not p_off and len(s_off) == len(s_on) > 0,
+          f'그림 {len(p_on)}→{len(p_off)}, 차선 칸 {len(s_on)}→{len(s_off)}')
+    _, s_eta = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1', 'hud_eta_off': '1'}, 'round 2 1 0 0')
+    check('ETA 보기 끔: 차선 칸 정보 줄(다음 턴·도착시간·남은거리) 없음', s_on and not s_eta, f'{len(s_on)}→{len(s_eta)}')
+    def road(sw, d):
+        rig.switches(sw)
+        return [l for l in rig.run('mode 0', 'reread', 'viewopt', f'compose {d}') if l.startswith('ROAD ')]
+    e_on, e_near, e_off, n_on, n_off = (road({}, 1500), road({}, 300), road({'hud_eta_off': '1'}, 1500),
+                                        road({'hud_next': '1'}, 300), road({'hud_next': '1', 'hud_eta_off': '1'}, 300))
+    check('ETA 보기: 켜면 턴이 1 km 넘게 남았을 때 2번 칸 남은거리·도착시간(가까우면 길 이름), 끄면 늘 길 이름',
+          e_on and '4.3km' in e_on[0] and '16:32' in e_on[0] and e_near == ['ROAD Main'] and e_off == ['ROAD Main'], f'{e_on} {e_near} {e_off}')
+    check('ETA 보기 끔: 길 이름 앞 다음 턴(hud_next)도 안 보임', n_on and '1.4km' in n_on[0] and n_off == ['ROAD Main'], f'{n_on} {n_off}')
+    p_l, s_l = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, 'round 2 1 4 1')
+    p_lo, s_lo = cells({'hud_lanes_strip': '1', 'hud_strip_info': '1', 'hud_lanes_off': '1'}, 'round 2 1 4 1')
+    check('차선 안내 끔: 차선 칸에 차선 대신 정보 줄(차선 없을 때와 같음)', len(s_l) == 4 and len(s_lo) == len(s_on), f'{len(s_l)}→{len(s_lo)}')
+    p_in, _ = cells({}, 'round 2 1 4 1')
+    p_ino, _ = cells({'hud_lanes_off': '1'}, 'round 2 1 4 1')
+    check('차선 안내 끔(차선 칸 안 씀): 그림 칸 차선 없이 턴 그림만 72 px', len(p_ino) < len(p_in) and max(q[4] for q in p_ino) - min(q[2] for q in p_ino) >= 60,
+          f'{len(p_in)}→{len(p_ino)}')
+    rig.switches({})
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)
