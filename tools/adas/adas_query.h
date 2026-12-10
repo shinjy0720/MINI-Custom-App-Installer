@@ -10,7 +10,7 @@
 #define ADAS_MM_PER_E5_LAT 1113   /* 1.1132 m * 1000 */
 #define ADAS_MM_PER_E5_LON 901    /* 0.9007 m * 1000 */
 #define ADAS_Q_SCALE 10000        /* 벡터 고정소수 스케일 */
-/* 1 이면 진행 방향 선에서 옆으로 40 m + 거리의 8% 넘게 떨어진 카메라는 뺀다(다른 길, 실차 2026-12-11). 카메라 찾기만 켬. */
+/* 1 이면 진행 방향 선에서 옆으로 40 m + 거리의 15% 넘게 떨어진 카메라는 뺀다(다른 길, 실차 2026-12-11). 카메라 찾기만 켬. */
 static int g_adasLatMax = 0;
 
 /* 0..90도 sin*10000 테이블(1도 간격). */
@@ -115,7 +115,7 @@ static inline adas_qhit_t adas_query_type_buf(const uint8_t* db, int32_t lat_e5,
                 if (g_adasLatMax) {                                           /* 옆 거리 = |head x to| (스케일 1e4) */
                     int64_t cr = (int64_t)hx*dy_m - (int64_t)hy*dx_m;
                     if (cr < 0) cr = -cr;
-                    if (cr > (int64_t)(40 + dist * 8 / 100) * ADAS_Q_SCALE) continue;
+                    if (cr > (int64_t)(40 + dist * 15 / 100) * ADAS_Q_SCALE) continue;
                 }
                 /* 단속방향: cam bearing 벡터와 head 벡터 dot >= cos(dir)*1e8 */
                 uint16_t brg = (uint16_t)(cp[10] | (cp[11] << 8));

@@ -636,6 +636,7 @@ void offStep(const char *song) {
 // 경로 없을 때 카메라·구간단속(ADAS)이 있으면: 화살표 없는 안내로 길안내 때와 같은 카메라 화면(showRound)
 bool g_adasOnly;
 bool offAdasWanted() {
+  adasNewPass();  // v1.6.45: 경로 없을 땐 showRound 가 안 돌아 ADAS 값이 처음 계산한 '없음'에 멈춰 있었다 → 틱마다 새로
   AdasView v;
   if (!adasView(v))
     return false;
