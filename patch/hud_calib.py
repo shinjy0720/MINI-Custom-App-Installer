@@ -10,6 +10,9 @@ MINI: 그림 칸의 실제로 보이는 영역을 재는 눈금(hud_calib). hud_
   - 왼쪽·오른쪽 10px 마다 눈금 + 왼쪽에 y/10 숫자(2 4 6)
 사진 한 장으로 보이는 x·y 범위를 읽는다. 좌표는 그림 칸 그대로(MINI 박스 변환 없음, sendFill).
 
+차선 칸(9/10, 184x17, y 73..89)도(v1.6.41): 실차 사진에서 정보 줄이 화살표 폭만큼만 보이고 양옆이 잘렸다. 눈금을 켜면 차선 칸에는
+정보 줄·차선 대신 위·아래 10px 눈금(20 의 배수는 길게) + x/10 숫자(2 4 … 18)를 그린다.
+
 사용법: python3 hud_calib.py <src_dir>
 """
 import sys, os
@@ -67,6 +70,30 @@ void drawCalib(u16 buf) {
 """ + FN_ANCHOR
 
 
+STRIP_FN = """// MINI: hud_calib — 차선 칸(184x17, y g_stripY0..+16) 눈금: 보이는 x 범위 측정용
+void stripCalib(u16 buf) {
+  u16 item = 0;
+  s16 y0 = (s16)g_stripY0, y1 = (s16)(g_stripY0 + 17);
+  callHB(kSetLineWidth, buf, 0);
+  callHB(kSetFillColor, buf, 4);
+  adasRect(buf, item, 0, y0, 184, (s16)(y0 + 1));
+  adasRect(buf, item, 0, (s16)(y1 - 1), 184, y1);
+  adasRect(buf, item, 0, y0, 1, y1);
+  adasRect(buf, item, 183, y0, 184, y1);
+  for (s16 x = 10; x < 184; x = (s16)(x + 10)) {
+    s16 len = (x % 20 == 0) ? 5 : 3;
+    adasRect(buf, item, x, y0, (s16)(x + 1), (s16)(y0 + len));
+    adasRect(buf, item, x, (s16)(y1 - len), (s16)(x + 1), y1);
+    if (x % 20 == 0) {
+      char t[4];
+      adasNum(t, (u32)(x / 10));
+      adasStr(buf, item, t, (s16)(x + 2), (s16)(y0 + 3), 9);
+    }
+  }
+}
+void drawStrip(const Guide &g) {"""
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: python3 hud_calib.py <src_dir>")
@@ -74,6 +101,9 @@ def main():
     s = open(p, encoding="utf-8").read()
     s = repl(s, OLD, NEW, "calib.call")
     s = repl(s, FN_ANCHOR, FN, "calib.fn")
+    s = repl(s, "void drawStrip(const Guide &g) {", STRIP_FN, "calib.stripfn")
+    s = repl(s, "  if (!g.nl && !g_stripInfoOff) {  // 차선이 없을 때", "  bool cal = readSwitch(\"hud_calib\", 0, 0);  // MINI: hud_calib\n  if (cal)\n    stripCalib(hid);\n  if (!cal && !g.nl && !g_stripInfoOff) {  // 차선이 없을 때", "calib.stripinfo")
+    s = repl(s, "  if (g.nl) {\n    Shape &t = g_stripShape;", "  if (cal) {\n  } else if (g.nl) {\n    Shape &t = g_stripShape;", "calib.striplanes")
     open(p, "w", encoding="utf-8").write(s)
     print("hud.h 패치 완료 (hud_calib: 그림 칸 눈금)")
 

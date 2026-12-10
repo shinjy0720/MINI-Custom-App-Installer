@@ -328,9 +328,9 @@ DRAW_NEW = """  if (artFull)
     g_picPolys = artDrawVec(buf, g, ax + g_boxDx, ay + g_boxDy, 40, (u16)g_picPolys);
   }
 """ + DRAW_OLD
-LANE_OLD = """  if (g.nl) {
+LANE_OLD = """if (g.nl) {
     Shape &t = g_stripShape;"""
-LANE_NEW = """  if (g.nl && artWanted()) {  // MINI: hud_art — 차선 칸 그림도 PirouetteFlip 의 것
+LANE_NEW = """if (g.nl && artWanted()) {  // MINI: hud_art — 차선 칸 그림도 PirouetteFlip 의 것
     artStripLanes(hid, g);
   } else if (g.nl) {
     Shape &t = g_stripShape;"""
