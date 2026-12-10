@@ -505,6 +505,12 @@ def main():
     songs = [l for l in out if l.startswith('SONG ')]
     check('곡: 처음 곡은 안 띄움, 바뀌면 "♬ 제목 - 가수" 5초(괄호 뺌), 끄면 안 띄움',
           songs == ['SONG -', 'SONG \u266c Hype Boy - NewJeans', 'SONG \u266c Hype Boy - NewJeans', 'SONG -', 'SONG -'], str(songs))
+    # v1.6.50: 칸(반각 24)에 안 들어가는 곡 줄은 끝까지 흐를 만큼 보임 — 이 줄(반각 44)은 2초 + 20×0.5초 + 1.5초 = 13.5초
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'song 1 Old|Someone', 'songstep', 'song 2 Supernatural Remix Version|NewJeans Band',
+                  'clock 1100', 'songstep', 'clock 6200', 'songstep', 'clock 14000', 'songstep', 'clock 15000', 'songstep')
+    songs = [l for l in out if l.startswith('SONG ')]
+    check('곡: 긴 곡 줄은 5초 넘게(끝까지 흐를 만큼) 보이고 끝나면 사라짐', len(songs) == 5 and songs[2] != 'SONG -' and songs[3] != 'SONG -'
+          and songs[4] == 'SONG -', str(songs))
 
     # 14. 메뉴 HUD 효과(hud_view_opts): 현재 턴 방향 안내 / ETA 보기 / 차선 안내 — 파일로 끄고 viewOptRead(5초마다) 뒤 다음 그림
     def cells(sw, rnd):

@@ -198,6 +198,10 @@ jobs:
         shell: bash
         run: python3 patch/hud_mini6wa.py "$ROOT/src"
 
+      - name: Speed camera icon like a roadside camera, orange (hud_cam_icon, hud_cam_colour)
+        shell: bash
+        run: python3 patch/hud_cam_icon.py "$ROOT/src"
+
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"
