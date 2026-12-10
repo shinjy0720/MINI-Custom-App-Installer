@@ -42,7 +42,6 @@ u8 camColour() {
   u32 c[1];
   return readNums("hud_cam_colour", c, 1) >= 1 && c[0] < 32 ? (u8)c[0] : 2;
 }
-void adasCamRectsOld(u16 buf, u16 &item, s16 x, s16 y, s16 w) {
 '''
 
 
@@ -53,7 +52,12 @@ def main():
     t = open(p, encoding="utf-8").read()
     if t.count(FN_OLD_HEAD) != 1:
         raise SystemExit("[hud_cam_icon] 앵커 adasCamRects %d회" % t.count(FN_OLD_HEAD))
-    t = t.replace(FN_OLD_HEAD, FN_NEW)
+    a = t.index(FN_OLD_HEAD)
+    pre = t.rfind("\n", 0, a - 1) + 1  # 예전 함수의 주석 줄(hud_eta_fix)도 같이
+    if t.startswith("// MINI: hud_eta_fix — 카메라 아이콘을 직사각형으로", pre):
+        a = pre
+    b = t.index("\n}\n", a) + 3  # 예전 함수(hud_eta_fix 의 사각형 카메라) 몸통 끝
+    t = t[:a] + FN_NEW + t[b:]
     old = "callHB(kSetFillColor, buf, (u8)cWarn);\n      adasCamRects(buf, item, 97, 3, 22);"
     if t.count(old) != 1:
         raise SystemExit("[hud_cam_icon] 앵커 small %d회" % t.count(old))

@@ -124,7 +124,7 @@ u32 songShowMs(const char *s) {
   u32 maxOff = 0;
   while (maxOff < n && cpsWidth(cp + maxOff, n - maxOff) > g_scrollW)
     maxOff++;
-  u32 ms = 2000 + maxOff * 500 + 1500;
+  u32 ms = 2000 + (maxOff - 1) * 500 + 1500;  // marquee() 한 바퀴(끝에서 처음으로 돌아가기 전까지)
   return ms < 5000 ? 5000 : ms > 20000 ? 20000 : ms;
 }
 const char *songStep() {"""

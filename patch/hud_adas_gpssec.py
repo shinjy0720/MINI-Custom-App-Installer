@@ -70,7 +70,6 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
       if (near || passed) {  // v1.6.47: 이 시작점의 끝점이 뒤에만 있으면(반대 방향 구간) 진입 안 함
         u32 L = near ? (u32)s.sec_len10 * 10 : g_gsAppLen;
         int lim = L ? (int)L + 500 : 20000;
-        g_adasLatMax = 0;
         adas_qhit_t fe = adas_query_type_buf(g_adasDb, lat, lon, head, lim, 70, 180, ADAS_CAM_SEC_E);
         adas_qhit_t be = adas_query_type_buf(g_adasDb, lat, lon, (head + 180) % 360, lim, 90, 180, ADAS_CAM_SEC_E);
         if (!fe.found && be.found && be.dist_m > 60) {
@@ -99,7 +98,7 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
         g_gsAppLimit = (int)s.limit;
         g_gsAppLen = (u32)s.sec_len10 * 10;
         g_gsAppMs = now ? now : 1;
-      } else if (!near && !passed) {
+      } else {
         g_gsAppMs = 0;
         g_gsAppFar = 0;
       }

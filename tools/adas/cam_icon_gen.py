@@ -1,3 +1,6 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""단속카메라 아이콘(patch/hud_cam_icon.py 의 kBig/kSmall 배열) 만들기: python3 tools/adas/cam_icon_gen.py 로 C 배열 출력."""
 import math
 S=4
 def R(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
@@ -21,3 +24,9 @@ def arr(name,ps):
         idx+=[len(pts)//2,len(p)]
         for x,y in p: pts+=[round(x*S),round(y*S)]
     return "  static const s16 k%sPts[] = { %s };\n  static const u8 k%sIdx[] = { %s };\n"%(name,", ".join(map(str,pts)),name,", ".join(map(str,idx))), len(ps)
+
+
+if __name__ == "__main__":
+    ab, nb = arr("Big", icon(1.8, 3))
+    as_, ns = arr("Small", icon(3.2, 2))
+    print(ab + as_ + "// big %d, small %d polygons" % (nb, ns))

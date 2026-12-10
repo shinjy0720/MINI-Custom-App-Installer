@@ -46,23 +46,31 @@ Q_NEW = """  if (g_adasDbLen > 0 && ng >= 3) {
     if (h.found) {
       const char *why = 0;
       bool same = h.lat_e5 == g_camLat && h.lon_e5 == g_camLon;
+      bool remFresh = g_remM && now - g_remMs < 3000;  // 아이폰 남은 거리(길안내 중, 3초 안에 읽은 것)
       if (same && (u32)h.dist_m < g_camMin)
         g_camMin = (u32)h.dist_m;
       if (same && (u32)h.dist_m > g_camMin + 30) {
         why = "moving away";
-        if (g_adasSkipN < ADAS_SKIP_MAX) {
-          g_adasSkip[g_adasSkipN][0] = h.lat_e5;
-          g_adasSkip[g_adasSkipN][1] = h.lon_e5;
-          g_camSkipMs[g_adasSkipN++] = now ? now : 1;
+        if (g_adasSkipN == ADAS_SKIP_MAX) {  // 꽉 참: 가장 오래된 것(0)을 버리고 당김
+          for (int j = 0; j + 1 < ADAS_SKIP_MAX; j++) {
+            g_adasSkip[j][0] = g_adasSkip[j + 1][0];
+            g_adasSkip[j][1] = g_adasSkip[j + 1][1];
+            g_camSkipMs[j] = g_camSkipMs[j + 1];
+          }
+          g_adasSkipN--;
         }
+        int k = g_adasSkipN++;
+        g_adasSkip[k][0] = h.lat_e5;
+        g_adasSkip[k][1] = h.lon_e5;
+        g_camSkipMs[k] = now ? now : 1;
       } else if (!same && curSpeed >= 0 && curSpeed < 15)
-        why = 0, h.found = 0;  // 기어가는 중엔 새 안내 시작 안 함(로그 없이 — 매 틱)
-      else if (g_remM && (u32)nowMs() - g_remMs < 3000 && g_remM <= 100)
+        h.found = 0;  // 기어가는 중엔 새 안내 시작 안 함(매 틱이라 로그 없음)
+      else if (remFresh && g_remM <= 100)
         why = "arriving";
-      else if (g_remM && (u32)nowMs() - g_remMs < 3000 && (u32)h.dist_m > g_remM + 30)
+      else if (remFresh && (u32)h.dist_m > g_remM + 30)
         why = "beyond the destination";
       if (why) {
-        if (g_log && !(g_camWhyLat == h.lat_e5 && g_camWhyLon == h.lon_e5)) {
+        if (g_log && !(g_camWhyLat == h.lat_e5 && g_camWhyLon == h.lon_e5)) {  // 같은 카메라는 한 번만 로그
           char m[160];
           snprintf(m, sizeof m, "CarPlayMenu: HUD: camera %u m (limit %u) not shown: %s (closest %u m, to go %u m)", (u32)h.dist_m,
                    (u32)h.limit, why, same ? g_camMin : (u32)h.dist_m, g_remM);
