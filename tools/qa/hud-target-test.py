@@ -395,6 +395,18 @@ def main():
     check('c17: GPS 안 잡힘(02, 마지막 위치)이면 안 씀', not any('km/h' in l for l in lost if l.startswith('STR 2 ')), str([l for l in lost if l.startswith('STR 2 ')][-1:]))
     old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
     check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
+    def drive(kmh, every, n=90, lat=37.598):
+        cmds = ['mode 0', 'reread']
+        for s in range(n):
+            cmds += [f'clock {2000 + s * 1000}', c17(lat, 126.978, 0, kmh)]
+            if s % every == every - 1:
+                cmds.append('round 2 1 0 0 Main 300')
+            lat += kmh / 3.6 / 111000
+        return [l for l in rig.run(*cmds) if 'average speed zone' in l]
+    z1, z2 = drive(105, 1), drive(130, 2)
+    check('c17 구간단속: 1초마다 확인하면 시작점 40 m 안에서 진입·끝점에서 종료', len(z1) == 2 and 'entered' in z1[0] and 'passed' not in z1[0] and 'left' in z1[1], str(z1))
+    check('c17 구간단속: 확인 사이에 시작점을 지나쳐도 진입(지나침 판단), 끝점에서 종료', len(z2) == 2 and 'start passed between fixes' in z2[0] and 'left' in z2[1], str(z2))
     rig.switches({'hud_lanes_strip': '1'})
     pos = '02' + 'Seoul\nGangnam-gu\nYeoksam-dong\nTeheran-ro'.encode().hex() + '00'
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', 'msg 52 0 200d 2022 27b c ' + pos, c17(37.5, 127.0, 90, 30), 'clock 1100',

@@ -7,9 +7,10 @@ MINI: 구간단속을 GPS + 공공데이터만으로 계산한다(KAFAS 없이).
 공공데이터(전국무인교통단속카메라표준데이터)에는 단속구간위치구분(시점/종점)과 과속단속구간길이가 있고, cameras.bin 이
 그 종류(4 시작, 5 끝)와 길이(10m 단위)를 담는다. 그래서 렌더러가 GPS(hud_adas_gps "lat lon heading speed")만으로:
   - 진행 방향 앞 40m 안에 구간 시작점이 오면 구간 시작(제한 = 그 점의 제한속도, 길이 = DB 길이),
+    GPS 1초 사이에 시작점을 지나쳐 버렸어도(앞 300m 안에서 다가오던 점이 뒤로 감) 시작(v1.6.40),
   - 0.5초마다 GPS 속도를 쌓아 달린 거리(cm)와 시간(ms)을 재고, 평균 = cm×36÷ms(5초 뒤부터),
   - 남은 거리 = 길이 − 달린 거리(길이를 모르면 앞쪽 가장 가까운 구간 끝점까지 직선거리, 20km 안),
-  - 구간 끝점 40m 안 / 길이+300m 넘게 달림 / 1시간 지나면 끝.
+  - 구간 끝점 40m 안(또는 지나침) / 길이+300m 넘게 달림 / 1시간 지나면 끝.
 피드(adas-feed.sh)가 hud_adas_section 을 써 주면 그 값이 우선(예전 동작). 나눗셈은 상수이거나 adas_divu(shift).
 재생 시험용: hud_adas_test 파일이 있으면 cameras.bin 대신 cameras-test.bin(데모 DB)을 쓴다(켜고 끌 때 다시 읽음, 진짜 DB 는 안 건드림).
 
@@ -32,6 +33,8 @@ bool g_adasTestDb;
 bool g_gsOn;
 int g_gsLimit;
 u32 g_gsLen, g_gsCm, g_gsMs, g_gsLast, g_gsRemain;
+u32 g_gsAppDist, g_gsAppLen, g_gsAppMs, g_gsEndDist, g_gsEndMs;  // MINI: 지나친 시작/끝점 판단(1초 GPS 사이)
+int g_gsAppLimit;
 void gpsSection(AdasView &v, const u32 *gp, int ng) {
   if (g_adasDbLen <= 0 || ng < 4)
     return;
@@ -42,25 +45,47 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
     if (dt > 5000)
       dt = 5000;
     g_gsLast = now ? now : 1;
+    u32 step = (u32)(spd > 0 && spd < 300 ? spd : 0) * dt / 3600;  // 지난 확인 뒤 달린 m
     if (!g_gsOn) {
-      adas_qhit_t s = adas_query_type_buf(g_adasDb, lat, lon, head, 60, 60, 60, ADAS_CAM_SEC_S);
-      if (s.found && s.dist_m <= 40) {
+      // 앞 40m 안에 시작점이면 진입. 또 1초 GPS 사이에 지나쳤을 때(빠르거나 확인이 늦을 때): 300m 안에서 다가오던 시작점이
+      // 이제 앞에 없고(뒤로 감), 마지막 거리가 그동안 달린 거리 + 60m 안이면 진입(MINI: 실차 대비)
+      adas_qhit_t s = adas_query_type_buf(g_adasDb, lat, lon, head, 300, 60, 60, ADAS_CAM_SEC_S);
+      bool near = s.found && s.dist_m <= 40;
+      bool passed = !near && g_gsAppMs && (u32)(now - g_gsAppMs) < 15000 && !(s.found && s.dist_m < g_gsAppDist + 20) &&
+                    g_gsAppDist <= step + 60;
+      if (near || passed) {
         g_gsOn = true;
-        g_gsLimit = (int)s.limit;
-        g_gsLen = (u32)s.sec_len10 * 10;
-        g_gsCm = g_gsMs = 0;
+        g_gsLimit = near ? (int)s.limit : g_gsAppLimit;
+        g_gsLen = near ? (u32)s.sec_len10 * 10 : g_gsAppLen;
+        g_gsCm = near ? 0 : (u32)(step > g_gsAppDist ? step - g_gsAppDist : 0) * 100;
+        g_gsMs = 0;
+        g_gsAppMs = 0;
         if (g_log)
-          logf1("CarPlayMenu: HUD: average speed zone entered (limit %u, %u m, from the camera list)", (u32)g_gsLimit, g_gsLen);
-      }
+          logf1(passed ? "CarPlayMenu: HUD: average speed zone entered (limit %u, %u m, from the camera list; start passed between fixes)"
+                       : "CarPlayMenu: HUD: average speed zone entered (limit %u, %u m, from the camera list)", (u32)g_gsLimit, g_gsLen);
+      } else if (s.found) {
+        g_gsAppDist = (u32)s.dist_m;
+        g_gsAppLimit = (int)s.limit;
+        g_gsAppLen = (u32)s.sec_len10 * 10;
+        g_gsAppMs = now ? now : 1;
+      } else
+        g_gsAppMs = 0;
     } else {
       if (spd > 0 && spd < 300) {
         g_gsCm += (u32)spd * dt / 36;  // km/h × ms ÷ 36 = cm
         g_gsMs += dt;
       }
       u32 trav = g_gsCm / 100;
-      adas_qhit_t e = adas_query_type_buf(g_adasDb, lat, lon, head, 60, 60, 60, ADAS_CAM_SEC_E);
-      if ((e.found && e.dist_m <= 40) || (g_gsLen && trav > g_gsLen + 300) || g_gsMs > 3600000u) {
+      adas_qhit_t e = adas_query_type_buf(g_adasDb, lat, lon, head, 300, 60, 60, ADAS_CAM_SEC_E);
+      bool endPassed = g_gsEndMs && (u32)(now - g_gsEndMs) < 15000 && !(e.found && e.dist_m < g_gsEndDist + 20) && g_gsEndDist <= step + 60;
+      if (e.found) {
+        g_gsEndDist = (u32)e.dist_m;
+        g_gsEndMs = now ? now : 1;
+      } else
+        g_gsEndMs = 0;
+      if ((e.found && e.dist_m <= 40) || endPassed || (g_gsLen && trav > g_gsLen + 300) || g_gsMs > 3600000u) {
         g_gsOn = false;
+        g_gsEndMs = 0;
         if (g_log)
           logf1("CarPlayMenu: HUD: average speed zone left (%u m in %u s)", trav, g_gsMs / 1000);
       }
