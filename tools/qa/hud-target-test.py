@@ -393,6 +393,11 @@ def main():
           f'{s2n[-1:]} → {s2y[-1:]}')
     lost = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90, fix=2), 'clock 1200', 'round 2 1 0 0 Main 300')
     check('c17: GPS 안 잡힘(02, 마지막 위치)이면 안 씀', not any('km/h' in l for l in lost if l.startswith('STR 2 ')), str([l for l in lost if l.startswith('STR 2 ')][-1:]))
+    zero = rig.run('mode 0', 'reread', 'clock 1000', c17(0.0, 0.0, 90, 0), 'clock 1200', 'offstep')
+    check('c17: 부팅 직후 "fix 04 인데 0,0" 은 GPS 없음(나침반 회색)', any('GPS lost' in l for l in zero), str([l for l in zero if 'compass' in l]))
+    gap = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 30), 'clock 1200', 'offstep', 'clock 6000', 'offstep', 'clock 12000', 'offstep')
+    cl = [l for l in gap if 'compass:' in l]
+    check('나침반: c17 이 5초 끊겨도 회색 안 됨, 10초 넘으면 회색', len(cl) == 2 and 'GPS lost' not in cl[0] and 'GPS lost' in cl[1], str(cl))
     old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
     check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})

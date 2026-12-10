@@ -207,9 +207,10 @@ void gpsSeen(const u8 *d, u32 n) {
     g_odoCm += (g_gpsSpd + spd) * (now - last) / 2000u;
   g_gpsSpd = spd;
   g_gpsHdg = hdg;
-  g_gpsFix = d[8];
   g_gpsLon = (int)((u32)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3]);
   g_gpsLat = (int)((u32)d[4] << 24 | d[5] << 16 | d[6] << 8 | d[7]);
+  // 실차(v1.6.40): 부팅 직후 첫 c17 이 "fix 04" 인데 위치가 0,0(방향 90) — 위치 없음으로 본다
+  g_gpsFix = (g_gpsLat == 0 && g_gpsLon == 0) ? 0 : d[8];
   g_gpsMs = now;
   u32 c = ++g_gpsSeenN;
   if (g_log && (c == 1 || (c <= 3000 && c % 30 == 0))) {  // 처음 + 30번에 한 번
@@ -458,9 +459,15 @@ u16 cmpCellDraw(u16 h, int cell, int dir, bool lost, bool night, int ox, int oy)
   }
   return idx;
 }
+// 나침반 회색은 c17 이 10초 넘게 없거나 fix 가 04 가 아닐 때만(실차: 연결 직후 MOST 가 붐빌 때 3초 넘는 틈이 자주 생겨
+// 회색↔흰색이 계속 바뀌며 다시 그렸음). ADAS 는 그대로 3초(gpsLive).
+inline bool gpsRecent() {
+  u32 t = g_gpsMs;
+  return t && nowMs() - t < 10000;
+}
 void cmpPick(bool &lost) {
-  lost = !gpsLive() || g_gpsFix != 4;
-  if (!gpsLive()) {
+  lost = !gpsRecent() || g_gpsFix != 4;
+  if (!gpsRecent()) {
     if (g_cmpWant < 0)
       g_cmpWant = 0;  // c17 전: 북쪽, 회색
     return;
