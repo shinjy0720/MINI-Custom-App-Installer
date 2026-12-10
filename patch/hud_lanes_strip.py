@@ -11,7 +11,7 @@ MINI: 차선을 순정 내비처럼 그림 칸 아래의 '차선 칸'(F54: 9/10,
   - "1" = 차선 칸 9/10
   - "<A> <B>" = 그 칸 쌍(10진 또는 0x)
 켜면: 그림 칸에는 차선을 넣지 않고(화살표도 줄이지 않음), 그림을 새로 그릴 때마다 차선 칸의 숨은 쪽에 차선을 그리고 바꿔 보인다.
-좌표는 차선 칸 그대로(0..184, 0..17): 그림 칸의 MINI 박스 변환(toMini/hud_box_nudge)을 거치지 않으려고 sendFill 로 보낸다.
+좌표는 차선 칸의 x 0..183, y 73..89(hud_strip_y, 1.6.36 — 6WB HUD 의 같은 칸이 이 좌표에서만 보였음): 그림 칸의 MINI 박스 변환(toMini/hud_box_nudge)을 거치지 않으려고 sendFill 로 보낸다.
 경로 끝(drawClear)에서 두 칸을 비운다. 변수 나눗셈 없음(udiv 는 업스트림 것).
 차선이 없을 때(대부분의 시간)는 같은 칸에 정보 줄 "<다음 턴 화살표> 1.4km  ⏰16:32  ⚑4.3km" 를 그린다(drawCanvasStr: hud_font
 외곽선 숫자 + 시계/깃발 아이콘, 폭에 맞춰 13→9 크기). 정보가 바뀌면(stripHash) 그림을 다시 그린다. 정보 줄은
@@ -62,6 +62,10 @@ bool g_strip;
 unsigned short g_stripA, g_stripB, g_stripVis;
 unsigned g_stripDrawn;  // 마지막으로 그린 정보 줄/차선의 해시
 bool g_stripInfoOff;    // hud_strip_info 가 없으면 차선 없을 때 정보 줄 안 그림
+// 차선 칸 안에서 그리는 y 시작. 6WB + HUD 의 같은 칸(184x17, 그림 칸 바로 아래)은 칸 자기 좌표 y 0..16 에 그리면 답만 하고 안 보이고,
+// 그림 칸 아래로 이어지는 y 73..89 에 그려야 보였다(PirouetteFlip/bmw-evo-id6-carplay-advanced-6wb findings/lane-cells.md,
+// 2026-12-06). MINI 9/10 도 같은 크기·배치라 기본 73. 스위치 hud_strip_y "<y>" (0 = 예전처럼 칸 자기 좌표).
+int g_stripY0 = 73;
 Shape g_stripShape;
 inline void addLanes(Shape &s, const Lane *lanes, u32 n, bool lht = false) {"""
 
@@ -112,7 +116,7 @@ void drawStrip(const Guide &g) {
       s16 sz = 13;
       while (sz > 9 && hfStrW(s, sz) > 182)
         sz--;
-      s16 w = hfStrW(s, sz), x = (s16)((184 - w) >> 1), y = (s16)((17 - sz) >> 1);
+      s16 w = hfStrW(s, sz), x = (s16)((184 - w) >> 1), y = (s16)(g_stripY0 + ((17 - sz) >> 1));
       if (x < 0) x = 0;
       callHB(kSetLineWidth, hid, 0);
       callHB(kSetFillColor, hid, kFill);
@@ -125,8 +129,8 @@ void drawStrip(const Guide &g) {
     t.n = 0;
     t.tone = 0;
     LaneGeom keep = laneGeom();
-    laneGeom().top = 1;
-    laneGeom().bottom = 16;
+    laneGeom().top = g_stripY0 + 1;
+    laneGeom().bottom = g_stripY0 + 16;
     laneGeom().left = 0;
     laneGeom().right = 184;
     laneGeom().maxW = 22;

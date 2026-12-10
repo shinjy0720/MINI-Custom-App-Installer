@@ -391,6 +391,8 @@ public class MainActivity extends Activity {
         cExp.addView(button("위치(MOST) 기록 끄기", CARD2, v -> onExp("hud_gps_log", false)));
         cExp.addView(button("보이는 영역 눈금 켜기", CARD2, v -> onExp("hud_calib", true)));
         cExp.addView(button("보이는 영역 눈금 끄기", CARD2, v -> onExp("hud_calib", false)));
+        cExp.addView(button("차선 칸 예전 좌표(y 0)로", CARD2, v -> onExp("hud_strip_y", true)));
+        cExp.addView(button("차선 칸 기본 좌표(y 73)로", CARD2, v -> onExp("hud_strip_y", false)));
         cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
         hudPane.addView(cExp);
 

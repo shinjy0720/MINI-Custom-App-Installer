@@ -144,6 +144,18 @@ void barUpdate(const Guide &g) {
   }
   if (!g_barShown) {
     callHB(kSetVisibility, h, 1);
+    // 1.6.36: 범위 0..500 m 를 보일 때 한 번(PotentiometerSetRange 229). 안 정하면 0..255 로 읽어 255 m 위는 꽉 찬 막대.
+    // 6WB + HUD 실차(PirouetteFlip findings/distance-bar.md): 229 로 정한 범위는 다시 정할 때까지 남고, 순정 내비는 카메라 경고마다
+    // 자기 범위를 정한다(그래서 다른 쪽이 글자를 쓰고 나면 hud_text_cover 가 g_barShown 을 내려 여기서 다시 보냄).
+    // 형식 [칸 u16][a u8][min i32][i8][max i32][i8][x i32][i8] — 그 빌드의 첫 형식(a 0, x 1).
+    u8 r[18];
+    for (int i = 0; i < 18; i++)
+      r[i] = 0;
+    be16(r, h);
+    r[10] = (u8)(500 >> 8);
+    r[11] = (u8)500;
+    r[16] = 1;
+    call(0x229, r, 18);
     g_barShown = true;
     g_barVal = -100;
   }

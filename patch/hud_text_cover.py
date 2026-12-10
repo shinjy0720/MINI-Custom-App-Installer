@@ -34,12 +34,13 @@ NEW = """    if (op == kOpResultAck && src != g_self && dst != g_self && normal 
       if (th && (th == hStreet || th == hDist || th == hUnit)) {
         u32 t = nowMs();
         g_coverMs = t ? t : 1;
+        g_barShown = false;  // 1.6.36: 순정 카메라 경고는 막대 범위도 바꾼다 → 다음 틱에 보이기 + 범위(229)부터 다시
       }
     }"""
 
 
 DECL_OLD = "void onData(void *, void *is) {"
-DECL_NEW = "extern u16 hStreet, hDist, hUnit;  // MINI: hud_text_cover (정의는 아래)\nvoid onData(void *, void *is) {"
+DECL_NEW = "extern u16 hStreet, hDist, hUnit;  // MINI: hud_text_cover (정의는 아래)\nextern bool g_barShown;  // MINI: hud_bar (hudshapes.h)\nvoid onData(void *, void *is) {"
 
 
 def main():

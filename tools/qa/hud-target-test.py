@@ -13,7 +13,8 @@ hud-target-test.py — 목표 레이아웃 렌더러 변경(hud_target, hud_adas
   4. hud_oem_dist_off: 캔버스 거리가 켜져 있으면 BMW 고정 거리 글자를 빈 글자로 보낸다.
   5. hud_adas_cam_follow / hud_adas_cam_bar: 카메라 아이콘이 hud_box_nudge 만큼 움직이고 막대가 하나 더 그려진다.
   6. hud_lanes_free: 차선이 있어도 화살표가 줄지 않는다(그림 전체 높이 비교).
-  7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, 칸 안 좌표이며, 쌍을 번갈아 쓴다.
+  7. hud_lanes_strip: 차선이 그림 칸이 아니라 차선 칸(9/10, 184x17)에 그려지고, y 73..89(그림 칸 아래로 이어지는 좌표, hud_strip_y 0 이면
+     예전 칸 자기 좌표)이며, 쌍을 번갈아 쓴다.
      차선이 없으면 hud_strip_info 가 있을 때만 같은 칸에 정보 줄(다음 턴·도착시간·남은거리).
   9. hud_adas_gpssec: 구간단속을 GPS + 공공데이터(시점/종점·길이)만으로 진입·종료.
   10. hud_live_switches: hud_bar / hud_lanes_strip 를 재시작 없이 켜고 끈다(끄고 다시 켜면 막대 보이기부터).
@@ -48,6 +49,7 @@ def harness(root: Path) -> str:
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
                   "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);\n"
                   "  if (fkt == 0x204 && n >= 39) printf(\"VIS %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)p[38]);\n"
+                  "  if (fkt == 0x229 && n >= 54) printf(\"RANGE %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[46] << 8 | p[47]), (unsigned)p[52]);\n"
                   "  if (fkt == 0x210 && n > 39) { char t[80]; unsigned k = 0; for (unsigned i = 39; i + 1 < n && k < 79 && (p[i] || p[i + 1]); i += 2) t[k++] = (!p[i] && p[i + 1] < 0x80) ? (char)p[i + 1] : '?';\n"
                   "    t[k] = 0; printf(\"STR %u %s\\n\", (unsigned)(p[36] << 8 | p[37]), t); }")
     h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\nGuide guide(unsigned type", 1)
@@ -226,7 +228,7 @@ def main():
     pic_plain = [q for q in plain if q[5] in (5, 6)]
     pic_strip = [q for q in s0 if q[5] in (5, 6)]
     check('hud_lanes_strip: 차선이 차선 칸(9/10)에 그려짐', len(on_strip) > 0, f'{len(on_strip)}개')
-    check('hud_lanes_strip: 차선 칸 좌표가 184x17 안', all(0 <= q[1] and q[3] <= 184 and 0 <= q[2] and q[4] <= 17 for q in on_strip),
+    check('hud_lanes_strip: 차선 칸 좌표 x 0..184, y 73..90(그림 칸 아래로 이어지는 좌표)', all(0 <= q[1] and q[3] <= 184 and 73 <= q[2] and q[4] <= 90 for q in on_strip),
           str(sorted({(q[1], q[2], q[3], q[4]) for q in on_strip})[:3]))
     check('hud_lanes_strip: 그림 칸에서 차선이 빠짐', len(pic_strip) < len(pic_plain), f'그림 칸 {len(pic_plain)} → {len(pic_strip)}')
     h1 = {q[5] for q in strip[0] if q[5] in (9, 10)}
@@ -234,10 +236,14 @@ def main():
     check('hud_lanes_strip: 다음 그림은 차선 칸 반대쪽에', len(h1) == 1 and len(h2) == 1 and h1 != h2, f'{h1} → {h2}')
     info = by_handle({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     inf = [q for q in info if q[5] in (9, 10)]
-    check('hud_strip_info: 차선 없으면 정보 줄(다음 턴·도착·남은거리)', len(inf) >= 10 and all(0 <= q[1] and q[3] <= 184 and 0 <= q[2] and q[4] <= 17 for q in inf),
+    check('hud_strip_info: 차선 없으면 정보 줄(다음 턴·도착·남은거리)', len(inf) >= 10 and all(0 <= q[1] and q[3] <= 184 and 73 <= q[2] and q[4] <= 90 for q in inf),
           f'{len(inf)}개, x {min(q[1] for q in inf) if inf else 0}..{max(q[3] for q in inf) if inf else 0}')
     off = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     check('hud_lanes_strip 기본: 정보 줄 안 그림(hud_strip_info 없으면)', not [q for q in off if q[5] in (9, 10)])
+    old = by_handle({'hud_lanes_strip': '1', 'hud_strip_y': '0'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
+    oq = [q for q in old if q[5] in (9, 10)]
+    check('hud_strip_y 0: 예전처럼 칸 자기 좌표(y 0..17)', len(oq) > 0 and all(0 <= q[2] and q[4] <= 17 for q in oq),
+          str(sorted({(q[2], q[4]) for q in oq})[:3]))
     s9 = by_handle({'hud_lanes_strip': '0x0e 0x0f'}, ['mode 0', 'reread', 'round 2 1 4 1'])[0]
     check('hud_lanes_strip "<A> <B>": 지정한 칸 쌍', {q[5] for q in s9 if q[5] not in (5, 6)} <= {14, 15} and any(q[5] in (14, 15) for q in s9))
 
@@ -250,6 +256,12 @@ def main():
     check('hud_bar: 300m 에서 순정식 값 300, 끝 바이트 0', len(p300) == 1 and p300[0][0] == 22 and p300[0][1] == 300 and p300[0][2] == 0, str(p300))
     check('hud_bar: 500m 밖이면 막대 값 안 보냄', not pots({'hud_bar': '22'}, 800))
     check('hud_bar 없으면 막대 값 안 보냄', not pots({}, 500))
+    rig.switches({'hud_bar': '22'})
+    out = rig.run('mode 0', 'reread', 'round 2 1 0 0 Main 300', 'round 2 1 0 0 Main 250')
+    rg = [l for l in out if l.startswith('RANGE ')]
+    order = [l.split()[0] for l in out if l.startswith(('VIS 22 1', 'RANGE ', 'POT '))]
+    check('hud_bar: 보일 때 범위 0..500(229) 한 번, 보이기 → 범위 → 값 순서', rg == ['RANGE 22 500 1'] and order[:3] == ['VIS', 'RANGE', 'POT'],
+          f'{rg} {order[:4]}')
     p1 = pots({'hud_bar': '1'}, 300)
     check('hud_bar 1: 셋업 못 봤으면 0x16', len(p1) == 1 and p1[0][0] == 0x16, str(p1))
     rig.switches(dict(BASE))

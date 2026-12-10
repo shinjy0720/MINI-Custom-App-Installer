@@ -105,6 +105,7 @@ RRC_NEW = r'''// MINI: hud_live_switches — 실험 스위치(시작 때 readStr
 volatile bool g_liveChg;
 bool readLiveSwitches(bool init) {
   bool oStrip = g_strip, oBar = g_barOn, oFree = lanesFree(), oOem = g_adasOem, oInfo = g_stripInfoOff;
+  int oY0 = g_stripY0;
   u16 oA = g_stripA, oB = g_stripB, oBarH = g_barH;
   u32 bv[1];
   g_barOn = readSwitch("hud_bar", 0, 0);
@@ -139,18 +140,20 @@ bool readLiveSwitches(bool init) {
       g_stripVis = b;
     // 정보 줄은 hud_strip_info 가 있을 때만(1.6.29: 실차 HUD 재시작 의심으로 기본 끔)
     g_stripInfoOff = !readSwitch("hud_strip_info", 0, 0);
+    u32 yv = 0;  // 차선 칸 안 y 시작(기본 73, 0 = 칸 자기 좌표)
+    g_stripY0 = readNums("hud_strip_y", &yv, 1) == 1 && yv <= 200 ? (int)yv : 73;
   }
   if (!init && oBar && (!g_barOn || oBarH != g_barH) && g_barShown) {  // 거리 바를 끄거나 칸을 바꾸면 예전 칸을 숨김
     callHB(kSetVisibility, oBarH ? oBarH : hBar ? hBar : 0x16, 0);
     g_barShown = false;  // 다시 켜면 barUpdate 가 SetVisibility 1 부터
   }
   bool chg = oStrip != g_strip || oA != g_stripA || oB != g_stripB || oBar != g_barOn || oBarH != g_barH || oFree != lanesFree() ||
-             oOem != g_adasOem || oInfo != g_stripInfoOff;
+             oOem != g_adasOem || oInfo != g_stripInfoOff || oY0 != g_stripY0;
   if (g_log && (init || chg)) {
     char m[200];
     snprintf(m, sizeof m,
-             "CarPlayMenu: HUD: %s: lanes strip %u (%u/%u, info %u), lanes free %u, bar %u (handle %u), cameras on factory texts %u",
-             init ? "switches" : "switches re-read, applied without a restart", (u32)g_strip, (u32)g_stripA, (u32)g_stripB,
+             "CarPlayMenu: HUD: %s: lanes strip %u (%u/%u at y %d, info %u), lanes free %u, bar %u (handle %u), cameras on factory texts %u",
+             init ? "switches" : "switches re-read, applied without a restart", (u32)g_strip, (u32)g_stripA, (u32)g_stripB, g_stripY0,
              (u32)(g_strip && !g_stripInfoOff), (u32)lanesFree(), (u32)g_barOn, (u32)g_barH, (u32)g_adasOem);
     g_log(m);
   }

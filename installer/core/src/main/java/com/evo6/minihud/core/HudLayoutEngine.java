@@ -109,9 +109,12 @@ public final class HudLayoutEngine extends HuEngine {
     // ── 실험 칸(실차 시험용 스위치) ─────────────────────────────────────────
     /** 실험 스위치 켜기/끄기: hud_lanes_strip(차선 칸 9/10), hud_bar(거리 바 0x16), hud_strip_info(차선 칸 정보 줄). 다음 그림부터 반영. */
     public void setExperimental(String name, boolean on) throws IOException {
-        if (!name.equals("hud_lanes_strip") && !name.equals("hud_bar") && !name.equals("hud_strip_info") && !name.equals("hud_gps_log") && !name.equals("hud_calib"))
+        if (!name.equals("hud_lanes_strip") && !name.equals("hud_bar") && !name.equals("hud_strip_info") && !name.equals("hud_gps_log") && !name.equals("hud_calib")
+                && !name.equals("hud_strip_y"))
             throw new IOException("알 수 없는 실험 스위치: " + name);
         if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        // hud_strip_y: 차선 칸 안 y 시작. 켜기 = "0"(예전 칸 자기 좌표 y 0..16), 끄기 = 지움(기본 73, 그림 칸 아래로 이어지는 좌표)
+        if (name.equals("hud_strip_y")) { if (on) put(name, "0"); else rm(name); return; }
         flag(name, on);
     }
     /** 실험 스위치 상태 한 줄. */
@@ -120,7 +123,8 @@ public final class HudLayoutEngine extends HuEngine {
              + " · 거리 바: " + (exists("hud_bar") ? "켜짐" : "꺼짐")
              + " · 차선 칸 정보 줄: " + (exists("hud_strip_info") ? "켜짐" : "꺼짐")
              + " · 위치 기록: " + (exists("hud_gps_log") ? "켜짐" : "꺼짐")
-             + " · 눈금: " + (exists("hud_calib") ? "켜짐" : "꺼짐");
+             + " · 눈금: " + (exists("hud_calib") ? "켜짐" : "꺼짐")
+             + " · 차선 칸 좌표: " + (exists("hud_strip_y") ? "예전(y 0)" : "기본(y 73)");
     }
 
     // ── ADAS(과속카메라/제한속도, hud_adas) ──────────────────────────────────

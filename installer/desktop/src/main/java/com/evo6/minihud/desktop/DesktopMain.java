@@ -530,6 +530,8 @@ public class DesktopMain {
         expRow2.add(button("위치 기록 끄기", BTN, e -> onExp("hud_gps_log", false)));
         expRow2.add(button("눈금 켜기", BTN, e -> onExp("hud_calib", true)));
         expRow2.add(button("눈금 끄기", BTN, e -> onExp("hud_calib", false)));
+        expRow2.add(button("차선 칸 y 0", BTN, e -> onExp("hud_strip_y", true)));
+        expRow2.add(button("차선 칸 y 73", BTN, e -> onExp("hud_strip_y", false)));
         expRow2.add(button("상태 보기", BTN, e -> onExp(null, false)));
         expRow2.add(Box.createHorizontalGlue());
         root.add(expRow2);
