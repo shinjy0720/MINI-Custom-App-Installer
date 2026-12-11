@@ -48,6 +48,30 @@ int main(void) {
     assert(o.have_road_cur && !strcmp(o.road_cur, "A5"));
     assert(o.n_lanes == 1 && o.lane[0].n == 1 && o.lane[0].dir[0].shape == 4 && o.lane[0].dir[0].highlighted == 1);
 
+    /* two steps: steps[1] = the next maneuver; destination_distances[0] = remaining distance + ETA */
+    {
+        aa_nav_t x; memset(&x, 0, sizeof x);
+        buf m0; m0.n = 0; vfield(&m0, 1, 36);
+        buf s0; s0.n = 0; ld(&s0, 1, m0.b, m0.n);
+        buf m1; m1.n = 0; vfield(&m1, 1, 7);
+        buf r1; r1.n = 0; sfield(&r1, 1, "Ring");
+        buf s1; s1.n = 0; ld(&s1, 1, m1.b, m1.n); ld(&s1, 2, r1.b, r1.n);
+        buf st; st.n = 0; ld(&st, 1, s0.b, s0.n); ld(&st, 1, s1.b, s1.n);
+        aa_nav_feed(&x, 0x8006, st.b, st.n);
+        assert(x.have_maneuver && x.maneuver_type == 36);
+        assert(x.have_next && x.next_type == 7 && !strcmp(x.road_next2, "Ring"));
+        buf dv; dv.n = 0; vfield(&dv, 1, 4300); sfield(&dv, 2, "4.3"); vfield(&dv, 3, 2);
+        buf dd; dd.n = 0; ld(&dd, 1, dv.b, dv.n); sfield(&dd, 2, "15:07");
+        buf pos; pos.n = 0; ld(&pos, 2, dd.b, dd.n);
+        aa_nav_feed(&x, 0x8007, pos.b, pos.n);
+        assert(x.have_rem && !strcmp(x.rem_text, "4.3") && x.rem_unit == 2 && !strcmp(x.eta_text, "15:07"));
+        buf dd2; dd2.n = 0; ld(&dd2, 1, dv.b, dv.n); sfield(&dd2, 2, "tomorrow");   /* not a clock time: no ETA */
+        buf pos2; pos2.n = 0; ld(&pos2, 2, dd2.b, dd2.n);
+        aa_nav_t y; memset(&y, 0, sizeof y); aa_nav_feed(&y, 0x8007, pos2.b, pos2.n);
+        assert(y.have_rem && y.eta_text[0] == 0);
+        assert(!o.have_next);   /* one step only: no next */
+    }
+
     /* unknown id ignored; malformed body must not crash (truncated varint) */
     aa_nav_feed(&o, 0x9999, (const uint8_t*)"\x08", 1);
     { uint8_t bad[2] = { 0x08, 0xff }; aa_nav_t j; memset(&j, 0, sizeof j); aa_nav_feed(&j, 0x8003, bad, 2); }

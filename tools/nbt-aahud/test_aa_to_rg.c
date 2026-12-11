@@ -25,10 +25,17 @@ int main(void){
   assert(strstr(b,"maneuver_road::Hauptstr"));
   assert(strstr(b,"source::androidauto"));
   assert(strstr(b,"lanes::0/1000/0;2/1000/60"));   /* lane0 not-take straight; lane1 take right(60) */
-  /* a left turn maps to 1, slight-left to 49, uturn to 4, depart to 11, roundabout to 6, straight/unknown to 51 */
+  /* a left turn maps to 1, slight-left to 49, uturn to 4, depart to 11, roundabout to 6, straight/unknown to 3, name change to 5 */
   { aa_nav_t x; memset(&x,0,sizeof x); x.have_maneuver=1;
-    int map[][2]={{7,1},{5,49},{9,47},{11,4},{1,11},{25,13},{21,22},{32,6},{40,25},{2,51},{0,51},{34,6}};
+    int map[][2]={{7,1},{5,49},{9,47},{11,4},{1,11},{25,13},{21,22},{32,6},{40,12},{41,24},{42,25},{2,5},{0,3},{36,3},{34,6},{37,15}};
     for(unsigned i=0;i<sizeof map/sizeof map[0];i++){ x.maneuver_type=map[i][0]; char t[512]; aa_to_rg_text(&x,t,sizeof t);
       char want[32]; snprintf(want,sizeof want,"maneuver_type:n:%d\n",map[i][1]); assert(strstr(t,want)); } }
+  /* next step + remaining distance + ETA */
+  { aa_nav_t x; memset(&x,0,sizeof x); x.have_maneuver=1; x.maneuver_type=36;
+    x.have_next=1; x.next_type=7; strcpy(x.road_next2,"Ring");
+    x.have_rem=1; x.rem_unit=2; strcpy(x.rem_text,"4.3"); strcpy(x.eta_text,"15:07");
+    char t2[1024]; aa_to_rg_text(&x,t2,sizeof t2); printf("%s",t2);
+    assert(strstr(t2,"maneuver_type:n:3\n")); assert(strstr(t2,"next_maneuver_type:n:1\n")); assert(strstr(t2,"next_maneuver_road::Ring\n"));
+    assert(strstr(t2,"distance_remaining_string::4.3 km\n")); assert(strstr(t2,"eta_string::15:07\n")); }
   printf("AA-TO-RG OK\n"); return 0;
 }

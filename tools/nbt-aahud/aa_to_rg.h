@@ -17,8 +17,12 @@ extern int snprintf(char*, size_t, const char*, ...);
 
 /* androidx Maneuver.TYPE_* -> iAP2 RouteGuidanceManeuverType (hudshapes.h). */
 static int aa_man_to_iap2(int t) {
+    /* androidx.car.app.navigation.model.Maneuver.TYPE_* (the AA NavigationState step maneuver uses the same numbers) */
     switch (t) {
         case 1:  return 11;   /* DEPART            -> start marker        */
+        case 2:  return 5;    /* NAME_CHANGE       -> follow road (straight arrow) */
+        case 36: return 3;    /* STRAIGHT          -> straight ahead      */
+        case 0:  return 3;    /* UNKNOWN           -> straight ahead (an arrow, not the "change highway" picture) */
         case 7:  return 1;    /* TURN_NORMAL_LEFT  -> left                */
         case 8:  return 2;    /* TURN_NORMAL_RIGHT -> right               */
         case 5:  return 49;   /* TURN_SLIGHT_LEFT  -> slight left         */
@@ -29,14 +33,16 @@ static int aa_man_to_iap2(int t) {
         case 3:  case 25: return 13;       /* KEEP_LEFT / FORK_LEFT  -> fork left   */
         case 4:  case 26: return 14;       /* KEEP_RIGHT / FORK_RIGHT-> fork right  */
         case 13: case 15: case 17: case 19: case 27: return 9;   /* ON_RAMP_* / MERGE_LEFT  -> on-ramp/merge */
-        case 14: case 16: case 18: case 20: case 28: return 9;   /* ON_RAMP_* / MERGE_RIGHT -> on-ramp/merge */
+        case 14: case 16: case 18: case 20: case 28: case 29: return 9;   /* ON_RAMP_* / MERGE_RIGHT / MERGE -> on-ramp/merge */
         case 21: case 23: return 22;       /* OFF_RAMP_*_LEFT  -> highway exit left  */
         case 22: case 24: return 23;       /* OFF_RAMP_*_RIGHT -> highway exit right */
         case 30: case 31: case 32: case 33: case 34: case 35:
         case 43: case 44: case 45: case 46: return 6;    /* ROUNDABOUT_* -> roundabout enter (exit # not carried) */
-        case 39: case 41: return 24;       /* DESTINATION_LEFT  -> arrive left  (best-effort) */
-        case 40: case 42: return 25;       /* DESTINATION_RIGHT -> arrive right (best-effort) */
-        default: return 51;                /* NAME_CHANGE, STRAIGHT, FERRY, DESTINATION, unknown -> straight */
+        case 39: case 40: return 12;       /* DESTINATION / DESTINATION_STRAIGHT -> arrived */
+        case 41: return 24;                /* DESTINATION_LEFT  -> arrive left  */
+        case 42: return 25;                /* DESTINATION_RIGHT -> arrive right */
+        case 37: case 38: case 47: case 48: case 49: case 50: return 15;   /* FERRY_* -> ferry */
+        default: return 3;                 /* anything new -> straight ahead */
     }
 }
 
@@ -75,6 +81,18 @@ static int aa_to_rg_text(const aa_nav_t* o, char* b, size_t cap) {
             "maneuver_road::%s\nmaneuver_description::\nmaneuver_step_length:n:%u\n",
             (unsigned)aa_man_to_iap2(o->maneuver_type), o->have_road_next ? o->road_next : "",
             (unsigned)(o->have_dist ? o->dist_m : 0));
+    }
+    if (o->have_next && (size_t)k < cap) {   /* the step after this one (0x8006 steps[1]): hud.h's next-turn row / lanes strip */
+        k += snprintf(b + k, cap - (size_t)k,
+            "next_maneuver_index:n:1\nnext_maneuver_type:n:%u\nnext_maneuver_exit_angle:n:0\nnext_maneuver_driving_side:n:0\n"
+            "next_maneuver_step_length:n:0\nnext_maneuver_step_string::\nnext_maneuver_road::%s\n",
+            (unsigned)aa_man_to_iap2(o->next_type), o->road_next2);
+    }
+    if ((o->have_rem || o->eta_text[0]) && (size_t)k < cap) {
+        char rs2[32];
+        if (o->have_rem && o->rem_text[0]) snprintf(rs2, sizeof rs2, "%s %s", o->rem_text, aa_unit_label(o->rem_unit));
+        else rs2[0] = 0;
+        k += snprintf(b + k, cap - (size_t)k, "distance_remaining_string::%s\neta_string::%s\n", rs2, o->eta_text);
     }
     if (o->n_lanes > 0 && (size_t)k < cap) {
         k += snprintf(b + k, cap - (size_t)k, "lane_guidance_index:n:0\nlane_guidance_showing:n:1\nlanes::");
