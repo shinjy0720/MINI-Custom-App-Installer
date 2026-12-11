@@ -145,6 +145,7 @@ public class MainActivity extends Activity {
     private Button btnLockRequest;
     private volatile String pollingId;
     private volatile boolean busy;
+    private volatile String lastHuIp;   // 이번 실행에서 마지막으로 성공한 헤드유닛 IP(저장 안 함 — 끊겼다 다시 붙을 때 먼저 재시도)
     private volatile String lastError;   // 직전 비동기 작업 실패 사유(성공이면 null) — 대화형 흐름 제어용
 
     @Override protected void onCreate(Bundle b) {
@@ -2980,6 +2981,24 @@ public class MainActivity extends Activity {
             try { NetTools.open(net, typed, port, 3000).close(); return typed; }   // 열리기만 확인하고 바로 닫음
             catch (java.io.IOException e) { log("· " + typed + " 응답 없음(" + e.getMessage() + ") → 자동 탐색으로 다시 찾습니다."); }
         }
+        // 끊긴 뒤 다시 붙을 때: 지난 번 성공한 헤드유닛 IP 를 먼저 다시 시도(최대 ~20초). 헤드유닛이 재시작 중이면 SSH 가 잠깐
+        // 안 열리고 전체 스캔이 그 순간을 놓친다 — 보통 같은 IP 로 돌아온다(PC 프로그램과 같은 규칙).
+        final String last = lastHuIp;
+        if (typed.isEmpty() && last != null) {
+            log("· 지난 번 헤드유닛(" + last + ") 다시 시도… (최대 ~20초)");
+            Network lnet = NetTools.find(this, mode);
+            for (int i = 0; i < 5; i++) {
+                boolean open;
+                try { NetTools.open(lnet, last, port, 2500).close(); open = true; } catch (java.io.IOException e) { open = false; }
+                if (open && verifyHu(lnet, last, port, pw, kind)) {
+                    runOnUiThread(() -> ipField.setText(last));
+                    log("· 헤드유닛 찾음: " + last + " (지난 IP)");
+                    return last;
+                }
+                try { Thread.sleep(2500); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+            }
+            log("·   지난 IP 로 응답 없음 → 전체 탐색으로 넘어갑니다.");
+        }
         log("· 헤드유닛 IP 자동 탐색…");
         String ip = autoFindIp(mode, port, pw, kind);
         final String f = ip;
@@ -3067,6 +3086,7 @@ public class MainActivity extends Activity {
         log("· 접속: " + ip + ":" + port + (mode == NetTools.MODE_ETHERNET ? " (유선)" : " (무선)"));
         hu = HuShell.connect(ip, port, "root", pass == null ? "" : pass, NetTools.jsch(net, 15000), 20000);
         log("· SSH 연결됨.");
+        lastHuIp = ip;   // 끊겼다 다시 붙을 때 먼저 재시도(이번 실행 동안만)
         setConn(true);
         final String shown = ip;
         runOnUiThread(() -> ipField.setText(shown));  // 접속 중에는 지금 차량의 IP 를 보여 준다
