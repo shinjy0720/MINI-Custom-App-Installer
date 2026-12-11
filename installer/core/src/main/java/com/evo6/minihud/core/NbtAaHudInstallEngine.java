@@ -15,7 +15,9 @@ import java.util.List;
  *   로 돌려 자기 HUD 는 끈다. nbt-aad 를 재빌드하지 않고, QNX SDP 도 필요 없다(libaahud.so 는 clang freestanding).
  *
  * 자체완결: payload 가 렌더러(CarPlayMenu, carplay-advanced.sh)를 동봉하므로 CarPlay HUD 선설치가 필요 없다.
- *   실제 작업은 헤드유닛에서 install.sh(ksh)가 한다(래퍼 교체 + shim + 렌더러 멱등 설치). 완전 가역(uninstall).
+ *   실제 작업은 헤드유닛에서 install.sh(ksh)가 한다. nbt-aad 바이너리는 건드리지 않고 NBT-AAD 의 nbt-aad.env 에
+ *   LD_PRELOAD/NBT_HUDTERM 두 줄만 넣고 뺀다(수동 시작·자동시작·NBT-AAD 업데이트 후에도 유지, 수동/패키지 설치 모두).
+ *   렌더러는 HUD 고급설정과 공유: 없을 때만 설치하고, AA 가 설치한 경우에만 제거한다. 완전 가역(uninstall).
  *   실차 없이는 검증할 수 없다.
  */
 public final class NbtAaHudInstallEngine extends HuEngine {
@@ -61,7 +63,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
 
     /** payload 필수 파일 확인(워크플로 assemble 과 동일 집합). */
     public static void validate(File dir) throws IOException {
-        String[] top = { "libaahud.so", "nbt-aad", "install.sh" };
+        String[] top = { "libaahud.so", "install.sh" };
         for (String f : top)
             if (!new File(dir, f).isFile()) throw new IOException("payload 에 " + f + " 가 없습니다.");
         File rdr = new File(dir, "renderer");

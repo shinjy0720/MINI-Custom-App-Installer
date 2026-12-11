@@ -223,6 +223,10 @@ public final class InstallEngine extends HuEngine {
             }
         }
 
+        // 안드로이드 오토 HUD(nbt-aahud)가 먼저 렌더러를 깔아 뒀다면, 이제 HUD 고급설정이 렌더러를 인수한다
+        // (AA HUD 를 제거해도 렌더러는 남는다).
+        try { omap("rm -f " + q(SW_DIR + "/" + AA_RENDERER_MARK)); } catch (Exception ignored) {}
+
         say("설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.");
         return true;
     }
@@ -232,6 +236,12 @@ public final class InstallEngine extends HuEngine {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다.");
         detectNode();
+        // 안드로이드 오토 HUD(nbt-aahud)가 같은 렌더러로 그리고 있으면 지우지 않는다 — 지우면 AA HUD 가 조용히 꺼진다.
+        if (aaHudUsesRenderer()) {
+            say("안드로이드 오토 HUD 가 이 HUD 렌더러를 함께 쓰고 있어 되돌리기를 멈췄습니다.");
+            say("먼저 'Android Auto HUD' 를 제거한 뒤 다시 되돌리기 하세요. (AA HUD 를 제거하면 렌더러는 HUD 고급설정 소유로 남습니다)");
+            return false;
+        }
         HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
@@ -241,6 +251,18 @@ public final class InstallEngine extends HuEngine {
         try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}
         if (run.ok()) say("되돌리기 완료.");
         return run.ok();
+    }
+
+    /** nbt-aahud 가 렌더러 사용자로 등록돼 있나(install.sh 의 owner 표시). */
+    public static final String AA_OWNER_MARK = ".owner-aahud";
+    /** nbt-aahud 가 렌더러를 직접 설치했다는 표시(HUD 고급설정 설치 시 지워서 인수). */
+    public static final String AA_RENDERER_MARK = ".renderer-by-aahud";
+
+    private boolean aaHudUsesRenderer() throws IOException {
+        // 스위치 폴더 목록에서 표시 파일 이름을 정확히 찾는다(명령 문자열에 이름을 넣지 않아 출력과 헷갈릴 일이 없음).
+        HuShell.Result r = omap("ls -a " + q(SW_DIR));
+        for (String ln : r.text().split("\n")) if (ln.trim().equals(AA_OWNER_MARK)) return true;
+        return false;
     }
 
     /** 상태 조회(status). 설치 여부 확인용. */

@@ -1,7 +1,7 @@
 name: Build nbt-aahud release
 
 # Build libaahud.so (the Android-Auto-HUD shim) from source with clang+lld, freestanding for QNX ARMv7 — no QNX SDP,
-# no NBT-AAD rebuild. Package it with the wrapper + install script as mini-nbt-aahud-payload-*.zip.
+# no NBT-AAD rebuild. Package it with the install script (nbt-aad.env injection) + the shared HUD renderer as mini-nbt-aahud-payload-*.zip.
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
       version:
         description: "우리 버전 (예: 0.1.0)"
         required: true
-        default: "0.2.1"
+        default: "0.3.0"
 
 permissions:
   contents: write
@@ -39,8 +39,8 @@ jobs:
           echo "== aeabi(variable division) check =="
           if nm -u tools/nbt-aahud/out/libaahud.so | grep -iE 'aeabi.*div|__divsi|__udivsi'; then
             echo "variable division found"; exit 1; fi
-          echo "== exported interposer =="
-          nm -D tools/nbt-aahud/out/libaahud.so | grep -i SSL_read
+          echo "== exported interposers =="
+          for f in SSL_read SSL_new SSL_free; do nm -D tools/nbt-aahud/out/libaahud.so | grep -w "T $f" || { echo "missing $f"; exit 1; }; done
 
       - name: Host self-tests (parser / tap / translator)
         shell: bash
@@ -50,6 +50,9 @@ jobs:
           gcc -std=gnu99 -O2 test_aa_nav.c -o /tmp/t1 && /tmp/t1
           gcc -std=gnu99 -O2 test_aa_tap.c -o /tmp/t2 && /tmp/t2
           gcc -std=gnu99 -O2 test_aa_to_rg.c -o /tmp/t3 && /tmp/t3
+          : > /tmp/aahud-test-routeguidance
+          gcc -std=gnu99 -O2 -w test_aa_shim.c -o /tmp/t4 && /tmp/t4
+          bash -n install.sh
         continue-on-error: false
 
       - name: Bundle CarPlay HUD renderer (self-contained AA HUD install)
@@ -78,7 +81,6 @@ jobs:
           VER="${IN_VERSION}"
           rm -rf out && mkdir -p out/nbtaahud/renderer
           cp tools/nbt-aahud/out/libaahud.so out/nbtaahud/
-          cp tools/nbt-aahud/wrapper/nbt-aad out/nbtaahud/nbt-aad
           cp tools/nbt-aahud/install.sh out/nbtaahud/
           cp tools/nbt-aahud/README.md out/nbtaahud/
           cp -r renderer/. out/nbtaahud/renderer/
@@ -86,11 +88,12 @@ jobs:
           cat > out/nbtaahud/NOTICE.txt <<NOTICE
           nbt-aahud $VER — Android Auto HUD shim for the MINI Custom App Installer.
           libaahud.so is our own code (built freestanding with clang+lld). It attaches to the prebuilt NBT-AAD
-          daemon (nanaisu / Sq00ky, PolyForm Noncommercial) via LD_PRELOAD; NBT-AAD itself is not modified.
+          daemon (nanaisu / Sq00ky, PolyForm Noncommercial) via LD_PRELOAD set in NBT-AAD's own nbt-aad.env;
+          the nbt-aad binary is not modified or replaced.
           Not for sale.
           NOTICE
           cd out
-          need="libaahud.so nbt-aad install.sh README.md VERSION.txt NOTICE.txt renderer/carplay-advanced.sh renderer/libCarPlayMenu-hud.so"
+          need="libaahud.so install.sh README.md VERSION.txt NOTICE.txt renderer/carplay-advanced.sh renderer/libCarPlayMenu-hud.so"
           for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
           zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
           sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt

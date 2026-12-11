@@ -155,7 +155,6 @@ public final class EngineTranscript {
         // ---------------------------------------------------------------- NBT EVO AA HUD
         File nh = new File(tmp, "nbtaahud");
         put(new File(nh, "libaahud.so"), elf());
-        put(new File(nh, "nbt-aad"), "#!/bin/ksh\n");
         put(new File(nh, "install.sh"), "#!/bin/ksh\n");
         put(new File(nh, "README.md"), "r");
         put(new File(nh, "VERSION.txt"), "V0.2.0\n");

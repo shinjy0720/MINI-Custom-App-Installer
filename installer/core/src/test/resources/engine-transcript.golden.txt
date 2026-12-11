@@ -66,54 +66,56 @@
   $40 [t=180000 e=0 in=1:5feceb66ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
   $41 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
   · 레이아웃 기본값 적용 완료 (5개 스위치).
+  $42 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/.renderer-by-aahud'\''' 2>&1
   · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
   => true
 - status
-  $42 [t=60000 e=0] uname -s; uname -n
+  $43 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $44 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $44 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $45 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $46 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status' 2>&1
-  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $45 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $46 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status' 2>&1
+  $48 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   => 
 - enableDebugLog
-  $48 [t=60000 e=0] uname -s; uname -n
+  $49 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $49 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
-  $50 [t=60000 e=0] on -f hu-omap /bin/sh -c ': > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK' 2>&1
+  $50 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $51 [t=60000 e=0] on -f hu-omap /bin/sh -c ': > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK' 2>&1
   · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
   => true
 - fetchLog
-  $51 [t=60000 e=0] uname -s; uname -n
+  $52 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $52 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu.log'\'''
+  $53 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu.log'\'''
   · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
-  $53 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/iap/rghook.log'\'''
+  $54 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/iap/rghook.log'\'''
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $54 [t=60000 e=0] uname -s; uname -n
+  $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $55 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $56 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $56 [t=60000 e=0] uname -s; uname -n
+  $57 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $57 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $58 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls -a '\''/var/opt/hmi/data/rw/carplaymenu'\''' 2>&1
+  $59 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $58 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $59 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $60 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $61 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
   · 헤드유닛에서 되돌리기 실행 중…
-  $60 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
-  $61 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $62 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
+  $63 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $62 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $64 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine hu-omap
@@ -184,54 +186,56 @@
   $40 [t=180000 e=0 in=1:5feceb66ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
   $41 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
   · 레이아웃 기본값 적용 완료 (5개 스위치).
+  $42 [t=180000 e=0] rm -f '/var/opt/hmi/data/rw/carplaymenu/.renderer-by-aahud' 2>&1
   · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
   => true
 - status
-  $42 [t=60000 e=0] uname -s; uname -n
+  $43 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $43 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $44 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $44 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $45 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $46 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status 2>&1
-  $47 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $45 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $46 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $47 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status 2>&1
+  $48 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   => 
 - enableDebugLog
-  $48 [t=60000 e=0] uname -s; uname -n
+  $49 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $49 [t=180000 e=0] mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
-  $50 [t=60000 e=0] : > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK 2>&1
+  $50 [t=180000 e=0] mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $51 [t=60000 e=0] : > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK 2>&1
   · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
   => true
 - fetchLog
-  $51 [t=60000 e=0] uname -s; uname -n
+  $52 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $52 [t=120000 e=0] cat '/dev/shmem/carplaymenu.log'
+  $53 [t=120000 e=0] cat '/dev/shmem/carplaymenu.log'
   · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
-  $53 [t=120000 e=0] cat '/var/iap/rghook.log'
+  $54 [t=120000 e=0] cat '/var/iap/rghook.log'
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $54 [t=60000 e=0] uname -s; uname -n
+  $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $55 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $56 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $56 [t=60000 e=0] uname -s; uname -n
+  $57 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $57 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $58 [t=180000 e=0] ls -a '/var/opt/hmi/data/rw/carplaymenu' 2>&1
+  $59 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $58 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $59 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $60 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $61 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
   · 헤드유닛에서 되돌리기 실행 중…
-  $60 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
-  $61 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $62 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
+  $63 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $62 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $64 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine wrong node
@@ -387,51 +391,47 @@
   · 업로드: libaahud.so (64 바이트)
   $11 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
   $12 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $13 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $14 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $15 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  $16 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $13 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $14 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
   · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
-  $17 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $18 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $15 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $16 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 안드로이드 오토 HUD 설치 실행 중…
-  $19 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
+  $17 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
   ·   │ step 1
   ·   │ AA_OK
   => true
 - uninstall
-  $20 [t=60000 e=0] uname -s; uname -n
+  $18 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
-  $21 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
-  $22 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $23 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $24 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $25 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $26 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $27 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $28 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $29 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $19 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/renderer' 2>&1
+  $20 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $21 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $22 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $23 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $24 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $25 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $26 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $27 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
   · 업로드: libaahud.so (64 바이트)
-  $30 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $31 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $32 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $33 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/nbt-aad'\'''
-  $34 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
-  $35 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $28 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $29 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $30 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
+  $31 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/carplay-advanced.sh'\'''
   · 업로드: renderer/libCarPlayMenu-hud.so (64 바이트)
-  $36 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
-  $37 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $32 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
+  $33 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/renderer/libCarPlayMenu-hud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
-  $38 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
+  $34 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
   ·   │ step 1
   ·   │ AA_OK
   => true
 - reboot
   · 재부팅 명령 전송…
-  $39 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $35 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == GaugeInstallEngine hu-jacinto
