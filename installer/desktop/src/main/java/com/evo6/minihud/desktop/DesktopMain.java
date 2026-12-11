@@ -2381,13 +2381,13 @@ public class DesktopMain {
         a1.add(Box.createHorizontalGlue());
         root.add(a1);
         JPanel a2 = row();
-        a2.add(button("iDrive 메뉴 켜기(시험)", BTN, e -> onNahMenuOn()));
+        a2.add(button("iDrive 메뉴 켜기", BTN, e -> onNahMenuOn()));
         a2.add(button("iDrive 메뉴 끄기", WARN, e -> onNahMenuOff()));
         a2.add(Box.createHorizontalGlue());
         root.add(a2);
-        root.add(sub("'설치'는 HUD 그리기만 넣습니다. Android Auto 가 정상인 걸 확인한 뒤 'iDrive 메뉴 켜기'로 Connected 메뉴 'AA HUD 고급설정'을 따로 넣으세요. "
-                + "화면이 반복해서 꺼졌다 켜지면 'iDrive 메뉴 끄기' 또는 '제거'를 누르세요."));
-        root.add(sub("설치 후 Android Auto 를 다시 시작(또는 재부팅)하면 적용됩니다. 수동 시작·자동시작 모두 동작합니다. "
+        root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "
+                + "Android Auto 가 안 켜지거나 화면이 반복해서 꺼졌다 켜지면 '제거'를 누르세요."));
+        root.add(sub("수동 시작·자동시작 모두 동작합니다. "
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
 
         root.add(section("다른 기능과 함께 쓰기"));
