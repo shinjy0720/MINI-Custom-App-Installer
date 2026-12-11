@@ -2612,11 +2612,13 @@ public class DesktopMain {
         root.add(a3);
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
-        root.add(section("차선 칸·거리 바 (AA HUD 따로 저장)"));
+        root.add(section("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
         root.add(sub("iDrive 메뉴에 없는 실험 스위치라 CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. 'CarPlay 설정 가져오기'는 CarPlay HUD 고급설정의 스위치를 그대로 복사합니다."));
         JPanel x1 = row();
         x1.add(button("CarPlay HUD 설정 가져오기", OK, e -> onNahCopyCp()));
         x1.add(button("상태 보기", BTN, e -> onNahExp(null, false)));
+        x1.add(button("단속 카메라 켜기", BTN, e -> onNahCameras(true)));
+        x1.add(button("단속 카메라 끄기", BTN, e -> onNahCameras(false)));
         x1.add(Box.createHorizontalGlue());
         root.add(x1);
         JPanel x2 = row();
@@ -2706,7 +2708,13 @@ public class DesktopMain {
     private void onNahExp(String name, boolean on) {
         huTask("AA HUD 실험 스위치", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
             if (name != null) e.setExperimental(name, on);
-            log("· AA HUD: " + e.experimentalStatus());
+            log("· AA HUD: " + e.experimentalStatus() + " · 단속 카메라: " + (e.adasOn() ? "켜짐" : "꺼짐") + " · 카메라 DB: " + (e.adasDbPresent() ? "있음" : "없음"));
+        });
+    }
+
+    private void onNahCameras(boolean on) {
+        huTask("AA HUD 단속 카메라", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
+            log("· AA HUD: " + e.setCameras(on) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
         });
     }
 

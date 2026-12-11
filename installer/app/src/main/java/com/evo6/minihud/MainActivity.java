@@ -2298,7 +2298,7 @@ public class MainActivity extends Activity {
         nahPane.addView(cl);
 
         LinearLayout cx = card();
-        cx.addView(sectionLabel("차선 칸·거리 바 (AA HUD 따로 저장)"));
+        cx.addView(sectionLabel("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
         cx.addView(sub("차선 칸(9/10)·거리 바·차선 칸 정보 줄은 iDrive 메뉴에 없는 실험 스위치라, CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. "
                 + "'CarPlay 설정 가져오기'는 CarPlay HUD 고급설정의 스위치를 AA 쪽에 그대로 복사합니다(배운 핸들·디버그 표식은 빼고). 2초 안에 반영."));
         cx.addView(button("CarPlay HUD 설정 가져오기", OK, v -> onNahCopyCp()));
@@ -2308,6 +2308,8 @@ public class MainActivity extends Activity {
         cx.addView(button("거리 바 끄기", CARD2, v -> onNahExp("hud_bar", false)));
         cx.addView(button("차선 칸 정보 줄(남은 거리·도착) 켜기", CARD2, v -> onNahExp("hud_strip_info", true)));
         cx.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onNahExp("hud_strip_info", false)));
+        cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
+        cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
         cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));
         nahPane.addView(cx);
 
@@ -2383,7 +2385,13 @@ public class MainActivity extends Activity {
     private void onNahExp(String name, boolean on) {
         huTask("AA HUD 실험 스위치", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
             if (name != null) e.setExperimental(name, on);
-            log("· AA HUD: " + e.experimentalStatus());
+            log("· AA HUD: " + e.experimentalStatus() + " · 단속 카메라: " + (e.adasOn() ? "켜짐" : "꺼짐") + " · 카메라 DB: " + (e.adasDbPresent() ? "있음" : "없음"));
+        });
+    }
+
+    private void onNahCameras(boolean on) {
+        huTask("AA HUD 단속 카메라", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
+            log("· AA HUD: " + e.setCameras(on) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
         });
     }
 
