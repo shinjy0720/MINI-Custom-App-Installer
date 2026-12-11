@@ -14,7 +14,7 @@ done
 SH=$(command -v mksh || command -v bash)
 # payload stand-in
 for f in AaHudMenu.manifest AaHudMenu.xml AaHudMenu_ALL_Texts.zip libAaHudMenu.so; do echo "$f" > "$ST/AaHudMenu/$f"; done
-echo lib > "$ST/libaahud.so"; echo cam > "$ST/cameras.bin"
+echo lib > "$ST/libaahud.so"; echo cam > "$ST/cameras.bin"; cp "$HERE/aahud-defaults" "$ST/aahud-defaults"
 # the car: NBT-AAD hand + package install, a user env file, CarPlay HUD 고급설정 switches
 echo stock > "$R0/opt/aa/nbt-aad"; echo pkg > "$R0/var/opt/nbtapp/apps/com.github.sq00ky.android-auto/nbt-aad"
 printf 'NBT_AUDIO_BT=1\n  NBT_HUDTERM=on\n# memo\nNBT_CLUSTER=6wa\n' > "$R0/opt/aa/nbt-aad.env"; cp "$R0/opt/aa/nbt-aad.env" "$T/env.orig"
@@ -31,6 +31,10 @@ grep -x '#aahud-off#   NBT_HUDTERM=on' "$R0/opt/aa/nbt-aad.env" >/dev/null || fa
 [ -f "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu/libAaHudMenu.so" ] || fail "menu comes with install (0.5.0)"
 [ -f "$R0/var/opt/hmi/data/rw/aahudmenu/hud_guidance" ] && [ -f "$R0/var/opt/hmi/data/rw/aahudmenu/hud_car" ] || fail "settings seed"
 [ ! -f "$R0/var/opt/hmi/data/rw/aahudmenu/build.tab" ] || fail "non-switch copied"
+A=$R0/var/opt/hmi/data/rw/aahudmenu
+[ -f "$A/hud_lanes_strip" ] && [ -f "$A/hud_bar" ] && [ -f "$A/hud_adas" ] && [ -f "$A/hud_adas_oem" ] || fail "release defaults (strip, bar, cameras)"
+[ ! -f "$A/hud_zoned" ] && [ ! -f "$A/hud_canvas" ] || fail "a 0 default left a switch file"
+grep -x "5 4 5" "$A/hud_adas_colour" >/dev/null && grep -x "100" "$A/hud_arrow_scale" >/dev/null || fail "value defaults"
 run install                                         # again: idempotent, one block
 [ "$(grep -c '^LD_PRELOAD=' "$R0/opt/aa/nbt-aad.env")" = 1 ] || fail "block twice"
 run menu-on

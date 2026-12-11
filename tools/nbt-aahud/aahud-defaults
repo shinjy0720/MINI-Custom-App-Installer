@@ -1,0 +1,22 @@
+# AA HUD 고급설정 설치 기본값 — CarPlay HUD 고급설정 릴리스(v1.6.51 의 carplaymenu-defaults)와 같은 값.
+# 설치할 때마다 AA 설정 폴더(rw/aahudmenu)에 적용(CarPlay 설치와 같은 규칙: 켜고 끄는 스위치의 0 = 파일 지움).
+hud_zoned 0
+hud_eta_handles 0 0
+hud_eta_off 0
+hud_lanes_strip 1
+hud_strip_info 0
+hud_lanes_free 0
+hud_lanes_yield 0
+hud_bar 1
+hud_canvas 0
+hud_oem_dist_off 0
+hud_next_road_oem 0
+hud_glyph_lite 1
+hud_font_stroke 0
+hud_arrow_scale 100
+hud_box_nudge 0 0
+hud_divider 0 0 0 0
+hud_adas 1
+hud_adas_oem 1
+hud_adas_cam_follow 0
+hud_adas_colour 5 4 5

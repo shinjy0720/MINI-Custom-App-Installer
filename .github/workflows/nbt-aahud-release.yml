@@ -13,7 +13,7 @@ on:
       version:
         description: "우리 버전 (예: 0.4.0)"
         required: true
-        default: "0.5.2"
+        default: "0.5.3"
       upstream_zip:
         description: "업스트림 소스 zip 경로 (CarPlay HUD 릴리스와 같게)"
         required: true
@@ -89,7 +89,7 @@ jobs:
           rm -rf out/nbtaahud && mkdir -p out/nbtaahud
           cp out/aa/libaahud.so out/nbtaahud/
           cp -r out/aa/AaHudMenu out/nbtaahud/AaHudMenu
-          cp tools/nbt-aahud/install.sh tools/nbt-aahud/README.md out/nbtaahud/
+          cp tools/nbt-aahud/install.sh tools/nbt-aahud/README.md tools/nbt-aahud/aahud-defaults out/nbtaahud/
           if [ -s tools/adas/data/cameras.bin ]; then cp tools/adas/data/cameras.bin out/nbtaahud/cameras.bin; else python3 tools/adas/build_camera_db.py --demo --out out/nbtaahud/cameras.bin; fi
           [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/nbtaahud/LICENSE || true
           cp tools/art_pf/NOTICE-art.txt out/nbtaahud/
@@ -104,7 +104,7 @@ jobs:
           Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
           NOTICE
           cd out
-          need="libaahud.so install.sh README.md VERSION.txt NOTICE.txt cameras.bin AaHudMenu/AaHudMenu.manifest AaHudMenu/AaHudMenu.xml AaHudMenu/AaHudMenu_ALL_Texts.zip AaHudMenu/libAaHudMenu.so"
+          need="libaahud.so install.sh aahud-defaults README.md VERSION.txt NOTICE.txt cameras.bin AaHudMenu/AaHudMenu.manifest AaHudMenu/AaHudMenu.xml AaHudMenu/AaHudMenu_ALL_Texts.zip AaHudMenu/libAaHudMenu.so"
           for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
           zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
           sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt
