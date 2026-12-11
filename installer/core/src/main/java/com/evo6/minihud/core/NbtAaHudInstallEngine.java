@@ -55,6 +55,20 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         return runScript("uninstall", "제거");
     }
 
+    /** 설치 상태(install.sh status): 적용된 NBT-AAD 설치, shim, 렌더러 소유. */
+    public String status() throws IOException {
+        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다 — 상태확인에도 install.sh 가 필요합니다.");
+        File script = new File(dir, "install.sh");
+        if (!script.isFile()) throw new IOException("payload 에 install.sh 가 없습니다.");
+        detectNode();
+        // 상태확인은 install.sh 만 올린다(렌더러까지 올릴 필요 없음).
+        HuShell.Result mk = omap("mkdir -p " + STAGE);
+        if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
+        send(read(script), STAGE + "/install.sh", "install.sh", false);
+        HuShell.Result run = omap("AADIR=" + STAGE + " /bin/ksh " + STAGE + "/install.sh status");
+        return utf8(run);
+    }
+
     public boolean reboot() throws IOException {
         return new InstallEngine(hu, null, log).reboot();
     }

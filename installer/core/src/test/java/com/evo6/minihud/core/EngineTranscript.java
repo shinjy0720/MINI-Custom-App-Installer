@@ -167,6 +167,7 @@ public final class EngineTranscript {
             NbtAaHudInstallEngine e = new NbtAaHudInstallEngine(shell(f), nh, s -> w("  · " + s));
             step("validate", () -> { NbtAaHudInstallEngine.validate(nh); return "ok"; });
             step("install", e::install);
+            step("status", e::status);
             step("uninstall", e::uninstall);
             step("reboot", e::reboot);
         }
