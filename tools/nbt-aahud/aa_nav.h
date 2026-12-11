@@ -85,6 +85,37 @@ static void aa_copy(char* dst, size_t cap, const uint8_t* s, size_t n) {
     dst[k] = 0;
 }
 
+/* The arrival time as the HUD shows it ("15:07"): the first "H:MM"/"HH:MM" in the phone's text, 12-hour texts made 24-hour
+ * ("3:07 PM", "오후 3:07" -> 15:07; "12:30 AM", "오전 12:30" -> 0:30). Nothing usable: left empty. */
+static void aa_eta(const uint8_t* s, size_t n, char* out, size_t cap) {
+    out[0] = 0;
+    if (cap < 6 || n > 64) return;
+    int pm = 0, am = 0;
+    for (size_t i = 0; i + 1 < n; i++) {
+        if ((s[i] == 'P' || s[i] == 'p') && (s[i + 1] == 'M' || s[i + 1] == 'm')) pm = 1;
+        if ((s[i] == 'A' || s[i] == 'a') && (s[i + 1] == 'M' || s[i + 1] == 'm')) am = 1;
+        if (i + 5 < n && s[i] == 0xEC && s[i + 1] == 0x98 && s[i + 2] == 0xA4) {   /* "오" */
+            if (s[i + 3] == 0xED && s[i + 4] == 0x9B && s[i + 5] == 0x84) pm = 1;  /* "후" */
+            if (s[i + 3] == 0xEC && s[i + 4] == 0xA0 && s[i + 5] == 0x84) am = 1;  /* "전" */
+        }
+    }
+    for (size_t i = 0; i + 3 < n; i++) {
+        if (s[i] < '0' || s[i] > '9') continue;
+        size_t j = i; int h = 0;
+        while (j < n && j - i < 2 && s[j] >= '0' && s[j] <= '9') { h = h * 10 + (s[j] - '0'); j++; }
+        if (j + 2 >= n || s[j] != ':' || s[j + 1] < '0' || s[j + 1] > '5' || s[j + 2] < '0' || s[j + 2] > '9') { i = j; continue; }
+        if (j + 3 < n && s[j + 3] >= '0' && s[j + 3] <= '9') { i = j; continue; }
+        if (pm && h < 12) h += 12;
+        if (am && h == 12) h = 0;
+        if (h > 23) return;
+        size_t k = 0;
+        if (h >= 10) out[k++] = (char)('0' + h / 10);
+        out[k++] = (char)('0' + h % 10);
+        out[k++] = ':'; out[k++] = (char)s[j + 1]; out[k++] = (char)s[j + 2]; out[k] = 0;
+        return;
+    }
+}
+
 /* -- message parsers ----------------------------------------------------------------------------- */
 static void aa_parse_status(const uint8_t* b, size_t n, aa_nav_t* o) {
     uint64_t v; if (aa_scan(b, n, 1, 0, 0, 0, &v)) o->active = (int)v;
@@ -146,12 +177,8 @@ static void aa_parse_position(const uint8_t* b, size_t n, aa_nav_t* o) {
             if (aa_scan(ds, dsl, 2, 2, &dv, &dvl, 0)) { aa_copy(o->rem_text, AA_DIST_CAP, dv, dvl); o->have_rem = 1; }
             uint64_t u; if (aa_scan(ds, dsl, 3, 0, 0, 0, &u)) o->rem_unit = (int)u;
         }
-        const uint8_t* et; size_t etl;                         /* estimated_time_at_arrival: only a plain "H:MM"/"HH:MM" */
-        if (aa_scan(dd, ddl, 2, 2, &et, &etl, 0) && etl >= 4 && etl <= 5) {
-            int ok = 1; size_t c = 0;
-            for (size_t i = 0; i < etl; i++) { if (et[i] == ':') c++; else if (et[i] < '0' || et[i] > '9') ok = 0; }
-            if (ok && c == 1 && et[etl - 3] == ':') aa_copy(o->eta_text, sizeof o->eta_text, et, etl);
-        }
+        const uint8_t* et; size_t etl;                         /* eta (string, the phone's own format) */
+        if (aa_scan(dd, ddl, 2, 2, &et, &etl, 0)) aa_eta(et, etl, o->eta_text, sizeof o->eta_text);
     }
     const uint8_t* cr; size_t crl;
     if (aa_scan(b, n, 3, 2, &cr, &crl, 0)) {                   /* current_road { name } */

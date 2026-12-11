@@ -69,6 +69,13 @@ int main(void) {
         buf pos2; pos2.n = 0; ld(&pos2, 2, dd2.b, dd2.n);
         aa_nav_t y; memset(&y, 0, sizeof y); aa_nav_feed(&y, 0x8007, pos2.b, pos2.n);
         assert(y.have_rem && y.eta_text[0] == 0);
+        { char e[12];
+          aa_eta((const uint8_t*)"3:07 PM", strlen("3:07 PM"), e, sizeof e); assert(!strcmp(e, "15:07"));
+          aa_eta((const uint8_t*)"\xec\x98\xa4\xed\x9b\x84 3:07", strlen("\xec\x98\xa4\xed\x9b\x84 3:07"), e, sizeof e); assert(!strcmp(e, "15:07"));
+          aa_eta((const uint8_t*)"\xec\x98\xa4\xec\xa0\x84 12:30", strlen("\xec\x98\xa4\xec\xa0\x84 12:30"), e, sizeof e); assert(!strcmp(e, "0:30"));
+          aa_eta((const uint8_t*)"ETA 09:41", strlen("ETA 09:41"), e, sizeof e); assert(!strcmp(e, "9:41"));
+          aa_eta((const uint8_t*)"15:07", strlen("15:07"), e, sizeof e); assert(!strcmp(e, "15:07"));
+          aa_eta((const uint8_t*)"tomorrow", strlen("tomorrow"), e, sizeof e); assert(e[0] == 0); }
         assert(!o.have_next);   /* one step only: no next */
         /* a second state with fewer lanes replaces the first one's (no pile-up) */
         aa_nav_t z; memset(&z, 0, sizeof z);
