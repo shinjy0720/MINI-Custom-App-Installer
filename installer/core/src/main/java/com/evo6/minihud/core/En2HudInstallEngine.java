@@ -218,6 +218,11 @@ public final class En2HudInstallEngine extends HuEngine {
         return ok("test -f " + RUN_D + "/" + DROPIN + " -o -f " + ETC_D + "/" + DROPIN);
     }
 
+    /** hud-bridge.service 가 있는지(RAM 또는 영구 — 원작자 렌더러가 깔려 있는지). */
+    public boolean unitExists() throws IOException {
+        return ok("test -e /etc/systemd/system/hud-bridge.service -o -e /run/systemd/system/hud-bridge.service");
+    }
+
     /** hud-bridge.service 가 영구 설치인지(내 빌드도 같은 방식으로 맞춘다). */
     public boolean unitPersistent() throws IOException { return ok("test -e /etc/systemd/system/hud-bridge.service"); }
 
