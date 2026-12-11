@@ -11,7 +11,7 @@
 기본(파일 없음) = "120 1 16": 맨 위 1줄만 비움(17줄 꽉 채우면 위가 흐리게 비침, 12/10 실차), 조금 넓게.
 차선 칸 차선도 같은 높이(hud_art.py 기본 hud_strip_lane "1 16").
 예: "160 1 16" 더 넓게, "100 0 17" 꽉, "100 3 14" 예전과 같게.
-옆의 거리 숫자는 화살표 폭에 맞춰 자리가 밀린다. 나눗셈은 상수(100, kSimpleH)만.
+옆의 거리 숫자는 화살표 폭에 맞춰 자리가 밀리고, 높이도 화살표와 같은 줄을 꽉 채운다(기본 16줄 → 글꼴 17). 나눗셈은 상수(100, kSimpleH)만.
 
 사용법: python3 hud_strip_arrow.py <upstream_root>
 """
@@ -67,6 +67,16 @@ def main():
             "          sp[2 * m] = (short)((src[2 * m] * g_stripArrW + 50) / 100);\n"
             "          sp[2 * m + 1] = (short)(g_stripArrTop + (src[2 * m + 1] * g_stripArrH + art::px::kSimpleH / 2) / art::px::kSimpleH);\n",
             "points")
+    # 거리 숫자: 화살표와 같은 세로 범위를 꽉 채움(글꼴 90칸 상자: 숫자 y 8..85, k 는 5 부터 → 5..85 를 칸에)
+    t = sub(t, "    s16 sz = 13, tw = hfStrW(s, sz);\n    int wd = k >= 0 ? (art::px::kSimpleW[k]",
+            "    s16 sz = (s16)(g_stripArrH * 90 / 77);  // MINI: hud_strip_arrow — 숫자 높이 = 화살표 높이\n"
+            "    while (sz > 9 && (85 * sz + 45) / 90 - (5 * sz + 45) / 90 > g_stripArrH - 1)\n"
+            "      sz--;\n"
+            "    s16 tw = hfStrW(s, sz);\n"
+            "    int wd = k >= 0 ? (art::px::kSimpleW[k]", "text size")
+    t = sub(t, "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + 3 + ((14 - sz) >> 1)), sz);\n",
+            "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + g_stripArrTop - (5 * sz + 45) / 90), sz);  // MINI: hud_strip_arrow\n",
+            "text y")
     open(p, "w", encoding="utf-8").write(t)
     print("hud_strip_arrow: hud.h 패치 완료 (hud_strip_arrow)")
 

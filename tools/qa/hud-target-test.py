@@ -264,7 +264,7 @@ def main():
     off = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     nx = [q for q in off if q[5] in (9, 10)]
     check('hud_lanes_strip 기본(v1.6.46): 정보 줄 대신 다음 턴만(차선 화살표 + 거리), 다각형 10개 이하, y 74..89 (v1.6.53: 위 1줄 비우고 16줄)',
-          0 < len(nx) <= 10 and min(q[2] for q in nx) >= 74 and max(q[4] for q in nx) <= 89, f'{len(nx)}개')
+          0 < len(nx) <= 10 and min(q[2] for q in nx) >= 74 and max(q[4] for q in nx) <= 89, f'{len(nx)}개, y {min(q[2] for q in nx) if nx else 0}..{max(q[4] for q in nx) if nx else 0}')
     capped = by_handle({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     check('차선 칸 상한: 한 번에 다각형 10개를 넘겨 보내지 않음(HUD 재시작 방지)', len([q for q in capped if q[5] in (9, 10)]) <= 10,
           str(len([q for q in capped if q[5] in (9, 10)])))
