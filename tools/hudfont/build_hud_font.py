@@ -185,8 +185,8 @@ def icons():
     return {"\x01": (84, [q(clock)]), "\x02": (84, [q(flag)])}
 
 
-def build():
-    f = instancer.instantiateVariableFont(TTFont(FONT), {"wdth": 75, "wght": 800})
+def build(wght=800):
+    f = instancer.instantiateVariableFont(TTFont(FONT), {"wdth": 75, "wght": wght})
     # 가변 글꼴은 본체·꼬리 윤곽이 겹쳐 있다(6, 9 등) → 겹침을 합쳐 깨끗한 바깥/구멍 윤곽으로(skia-pathops 필요)
     from fontTools.ttLib.removeOverlaps import removeOverlaps
     removeOverlaps(f, glyphNames=[f.getBestCmap()[ord(c)] for c in CHARS])
@@ -225,7 +225,7 @@ def build():
     return table
 
 
-def emit(table, out):
+def emit(table, out, suffix="", wght=800):
     data, idx = [], {}
     for ch in table:
         adv, polys = table[ch]
@@ -236,14 +236,14 @@ def emit(table, out):
             for x, y in p:
                 assert 0 <= x <= 255 and 0 <= y <= 255, (ch, x, y)
                 data += [x, y]
-    lines = ["// 자동 생성(tools/hudfont/build_hud_font.py) — Roboto Condensed ExtraBold 외곽선(SIL OFL 1.1).",
+    lines = [f"// 자동 생성(tools/hudfont/build_hud_font.py --wght {wght}) — Roboto Condensed (wght {wght}) 외곽선(SIL OFL 1.1).",
              "// 격자: 숫자 윗선 y=8, 기준선 y=84 (기존 획 글리프와 같은 세로 기준). 글자: [간격][폴리곤 수]([점 수][x,y]*)*",
              "// 구멍은 폭 0 다리로 바깥 윤곽에 이은 키홀 단일 폴리곤(짝홀 채우기에 의존하지 않음).",
-             "static const u8 kHudFont[] = {"]
+             f"static const u8 kHudFont{suffix}[] = {{"]
     for i in range(0, len(data), 24):
         lines.append("  " + ", ".join(str(v) for v in data[i:i + 24]) + ",")
     lines.append("};")
-    lines.append("inline int hfIndex(char c) {")
+    lines.append(f"inline int hfIndex{suffix}(char c) {{")
     lines.append("  switch (c) {")
     for ch in table:
         lines.append(f"    case {ord(ch)}: return {idx[ch]};  // " + (repr(ch) if ch >= " " else ("clock" if ch == "\x01" else "flag")))
@@ -274,9 +274,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview")
+    ap.add_argument("--wght", type=int, default=800, help="굵기(가변 글꼴 wght, 기본 800 ExtraBold)")
+    ap.add_argument("--suffix", default="", help="표·함수 이름 뒤에 붙일 글자(예: L → kHudFontL, hfIndexL)")
     a = ap.parse_args()
-    t = build()
-    n = emit(t, a.out)
+    t = build(a.wght)
+    n = emit(t, a.out, a.suffix, a.wght)
     for ch in t:
         adv, polys = t[ch]
         print(f"  {ch!r}: 간격 {adv}, 폴리곤 {len(polys)}, 점 {[len(p) for p in polys]}")

@@ -11,12 +11,16 @@
 기본(파일 없음) = "120 1 16": 맨 위 1줄만 비움(17줄 꽉 채우면 위가 흐리게 비침, 12/10 실차), 조금 넓게.
 차선 칸 차선도 같은 높이(hud_art.py 기본 hud_strip_lane "1 16").
 예: "160 1 16" 더 넓게, "100 0 17" 꽉, "100 3 14" 예전과 같게.
-옆의 거리 숫자는 화살표 폭에 맞춰 자리가 밀리고, 높이도 화살표와 같은 줄을 꽉 채운다(기본 16줄 → 글꼴 17). 나눗셈은 상수(100, kSimpleH)만.
+옆의 거리 숫자는 화살표 폭에 맞춰 자리가 밀리고, 높이도 화살표와 같은 줄을 꽉 채운다(기본 16줄 → 글꼴 17).
+거리 숫자·k·m 은 얇은 글꼴(굵기 600, 굵기 800 은 17px 에서 0·8 구멍이 막힘). hud_strip_bold 있으면 예전 굵기. 나눗셈은 상수(100, kSimpleH)만.
 
 사용법: python3 hud_strip_arrow.py <upstream_root>
 """
 import os
 import sys
+from pathlib import Path
+
+LITE = (Path(__file__).resolve().parent.parent / "tools" / "hudfont" / "hudfont_lite.h").read_text(encoding="utf-8")
 
 
 def sub(text, old, new, what, count=1):
@@ -77,6 +81,26 @@ def main():
     t = sub(t, "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + 3 + ((14 - sz) >> 1)), sz);\n",
             "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + g_stripArrTop - (5 * sz + 45) / 90), sz);  // MINI: hud_strip_arrow\n",
             "text y")
+    # 거리 숫자 글꼴: 얇은 표(굵기 600). 굵기 800 은 17px 에서 0·8 구멍이 막히고 m 이 뭉개짐. hud_strip_bold 있으면 예전 굵기
+    t = sub(t, "bool g_fontStroke;   // MINI: hud_font_stroke",
+            "// MINI: hud_strip_arrow — 차선 칸 거리 숫자용 얇은 글꼴(tools/hudfont/hudfont_lite.h, --wght 600)\n" + LITE +
+            "bool g_hfLite;       // 켜져 있는 동안 hfDraw/hfAdv 가 얇은 표를 씀\n"
+            "bool g_stripBold;    // hud_strip_bold: 차선 칸 숫자도 굵은 표\n"
+            "inline const u8 *hfTab() { return g_hfLite ? kHudFontL : kHudFont; }\n"
+            "inline int hfIdx(char c) { return g_hfLite ? hfIndexL(c) : hfIndex(c); }\n"
+            "bool g_fontStroke;   // MINI: hud_font_stroke", "lite table")
+    t = sub(t, "return (s16)((kHudFont[hfIndex(c)] * size + 45) / 90); }",
+            "return (s16)((hfTab()[hfIdx(c)] * size + 45) / 90); }", "hfAdv")
+    t = sub(t, "  int i = hfIndex(c);\n  if (i < 0)\n    return;\n  const u8 *p = kHudFont + i + 1;",
+            "  int i = hfIdx(c);\n  if (i < 0)\n    return;\n  const u8 *p = hfTab() + i + 1;", "hfDraw")
+    t = sub(t, '  g_fontStroke = readSwitch("hud_font_stroke", 0, 0);',
+            '  g_fontStroke = readSwitch("hud_font_stroke", 0, 0);\n  g_stripBold = readSwitch("hud_strip_bold", 0, 0);  // MINI: hud_strip_arrow', "bold switch")
+    t = sub(t, "    s16 tw = hfStrW(s, sz);\n    int wd = k >= 0 ? (art::px::kSimpleW[k]",
+            "    g_hfLite = !g_stripBold;\n    s16 tw = hfStrW(s, sz);\n    g_hfLite = false;\n    int wd = k >= 0 ? (art::px::kSimpleW[k]", "lite width")
+    t = sub(t, "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + g_stripArrTop - (5 * sz + 45) / 90), sz);  // MINI: hud_strip_arrow\n",
+            "    g_hfLite = !g_stripBold;\n"
+            "    drawCanvasStr(hid, item, s, (s16)(x0 + wd + gap), (s16)(g_stripY0 + g_stripArrTop - (5 * sz + 45) / 90), sz);  // MINI: hud_strip_arrow\n"
+            "    g_hfLite = false;\n", "lite draw")
     open(p, "w", encoding="utf-8").write(t)
     print("hud_strip_arrow: hud.h 패치 완료 (hud_strip_arrow)")
 
