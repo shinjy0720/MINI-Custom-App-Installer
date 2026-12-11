@@ -70,6 +70,16 @@ int main(void) {
         aa_nav_t y; memset(&y, 0, sizeof y); aa_nav_feed(&y, 0x8007, pos2.b, pos2.n);
         assert(y.have_rem && y.eta_text[0] == 0);
         assert(!o.have_next);   /* one step only: no next */
+        /* a second state with fewer lanes replaces the first one's (no pile-up) */
+        aa_nav_t z; memset(&z, 0, sizeof z);
+        for (int round = 0; round < 3; round++) {
+            buf d0; d0.n = 0; vfield(&d0, 1, 1);
+            buf l0; l0.n = 0; ld(&l0, 1, d0.b, d0.n);
+            buf sx; sx.n = 0; ld(&sx, 1, m0.b, m0.n); ld(&sx, 3, l0.b, l0.n); if (round == 0) { ld(&sx, 3, l0.b, l0.n); ld(&sx, 3, l0.b, l0.n); }
+            buf stx; stx.n = 0; ld(&stx, 1, sx.b, sx.n);
+            aa_nav_feed(&z, 0x8006, stx.b, stx.n);
+            assert(z.n_lanes == (round == 0 ? 3 : 1));
+        }
     }
 
     /* unknown id ignored; malformed body must not crash (truncated varint) */

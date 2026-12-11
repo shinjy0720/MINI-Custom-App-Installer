@@ -132,6 +132,16 @@ send_oem(1, 0, 0x0042)
 wait_for(lambda: any(m["fkt"] == 0x204 and m["data"] == "001101" for m in tx()[n1:]), 8, "drawn again after the factory navigation")
 check(True, "yields to the factory navigation and comes back")
 
+# the menu switch "HUD 길안내 표시" off: the HUD is cleared; on again: drawn again
+n3 = len(tx())
+os.remove(os.path.join(SW, "hud_guidance"))
+wait_for(lambda: any(m["fkt"] == 0x204 and m["data"] == "001100" for m in tx()[n3:]), 8, "cleared when hud_guidance is off")
+n4 = len(tx())
+open(os.path.join(SW, "hud_guidance"), "w").close()
+send_rgd(iap2(0x5201, [tlv(1, b"\x01"), tlv(10, struct.pack(">I", 440)), tlv(11, s("440 m")), tlv(12, b"\x01"), tlv(13, b"\x00\x00")]))
+wait_for(lambda: any(m["fkt"] == 0x204 and m["data"] == "001101" for m in tx()[n4:]), 10, "drawn again when hud_guidance is on")
+check(True, "the menu switch hud_guidance turns the HUD off and on")
+
 # 3. the route ends
 n2 = len(tx())
 send_rgd(iap2(0x5201, [tlv(1, b"\x00")]))

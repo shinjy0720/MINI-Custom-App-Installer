@@ -138,6 +138,10 @@ uint16_t en2h_frame(void) {
   return hud::hFrame;
 }
 
+void en2h_enable(int on) {
+  hud::g_enabled = on ? 1 : 0;
+}
+
 void en2h_start(void) {
   if (__atomic_exchange_n(&g_en2Started, 1, __ATOMIC_ACQ_REL))
     return;

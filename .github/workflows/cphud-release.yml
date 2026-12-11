@@ -30,7 +30,7 @@ concurrency:
 
 env:
   UPSTREAM: cerary/mini-entrynav2-carplay-hud
-  PINNED: 409bd08b0ccb0eb5fa7f68a33b1d46145b189d7b
+  PINNED: 459a39beab343bfddbe206394cb545cf1e1c21a7  # 409bd08 은 원작자 저장소 히스토리 재작성으로 사라짐
 
 jobs:
   build:

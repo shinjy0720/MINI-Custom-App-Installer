@@ -72,6 +72,7 @@ void en2h_map(uint16_t frame, uint16_t street, uint16_t dist, uint16_t unit, uin
 void en2h_nav(int active);
 int en2h_shown(void);
 void en2h_start(void);
+void en2h_enable(int on);
 /* rghook.c (rg_core.c) */
 void rg_feed(unsigned mid, const unsigned char *p, unsigned n);
 void rg_reset(void);
@@ -120,10 +121,6 @@ static void elog(const char *fmt, ...) {
 /* ------------------------------------------------------------------ QNX-isms of hud.h / rghook.c */
 /* open() with QNX flag values (O_CREAT 0x100, O_TRUNC 0x200, O_APPEND 0x08, O_EXCL 0x400); Linux values pass as they are */
 int en2_qopen(const char *path, int f, ...) {
-  va_list ap;
-  va_start(ap, f);
-  int mode = va_arg(ap, int);
-  va_end(ap);
   int lf = f;
   if (f & (0x100 | 0x08)) {
     lf = f & 3;
@@ -136,7 +133,14 @@ int en2_qopen(const char *path, int f, ...) {
     if (f & 0x400)
       lf |= O_EXCL;
   }
-  return open(path, lf | O_CLOEXEC, (mode_t)(lf & O_CREAT ? mode : 0));
+  int mode = 0;
+  if (lf & O_CREAT) { /* the mode argument is only there with O_CREAT */
+    va_list ap;
+    va_start(ap, f);
+    mode = va_arg(ap, int);
+    va_end(ap);
+  }
+  return open(path, lf | O_CLOEXEC, (mode_t)mode);
 }
 int en2_pthread_create(int *id, const void *attr, void *(*fn)(void *), void *arg) {
   (void)attr;
@@ -845,7 +849,12 @@ int main(int argc, char **argv) {
       g_oem_refresh = t;
       en2h_nav(1);
     }
-    int man = 0, rs = record_state(&man);
+    static int man = 0, rs = -1;
+    static uint64_t last_rec;
+    if (t - last_rec >= 250 || (prc > 0 && (p[1].revents & POLLIN))) { /* the record: 4x a second, and after each message */
+      last_rec = t;
+      rs = record_state(&man);
+    }
     /* no message from the phone for 3 min while a route was on (a phone that went away without ending its route): hidden */
     if (!stale && rs >= 0 && g_last_rgd && t - g_last_rgd > 180000) {
       stale = 1;
@@ -853,7 +862,16 @@ int main(int argc, char **argv) {
       elog("route guidance: nothing from the phone for 3 min: the HUD is cleared");
       rs = -1;
     }
-    int enabled = sw_exists("hud_guidance");
+    static int enabled = 1;
+    static uint64_t last_sw;
+    if (t - last_sw >= 1000) { /* the menu switch "HUD 길안내 표시": once a second, also for hud.h (off = it clears the HUD) */
+      last_sw = t;
+      int e = sw_exists("hud_guidance");
+      if (e != enabled)
+        elog("HUD 길안내 표시: %s", e ? "켬" : "끔");
+      enabled = e;
+      en2h_enable(enabled);
+    }
     int active = enabled && man && (rs == 1 || rs == 2 || rs == 3 || rs == 4 || rs == 5 || rs == 6);
     if (active)
       inactive_since = 0;
