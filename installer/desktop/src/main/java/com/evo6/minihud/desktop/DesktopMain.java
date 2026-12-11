@@ -1945,7 +1945,7 @@ public class DesktopMain {
     private static final String SUB_ENTRY = "BMW/MINI EntryNav2(EntryEVO) 헤드유닛에 무선·유선 Android Auto(Jiraiya43)를 설치합니다. NBT·NBT Evo 미지원.";
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
     private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 렌더러(hud_bridge)를 함께 설치하므로 이 탭만으로 끝납니다(CarPlay HUD 선설치 불필요). 시험 단계.";
-    private static final String SUB_NAH = "NBT Evo 의 Android Auto(NBT-AAD) 길안내를 HUD 고급설정 렌더러로 HUD·계기판에 그립니다. "
+    private static final String SUB_NAH = "NBT Evo 의 Android Auto(NBT-AAD) 길안내를 HUD·계기판에 그립니다. iDrive Connected 메뉴에 'AA HUD 고급설정'이 생기고 설정은 따로 저장됩니다. "
             + "별개 플러그인: NBT-AAD 와 CarPlay HUD 고급설정은 그대로 두고 따로 설치·제거됩니다. 시험 단계.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
     private static final String CONN_EVO = "연결 방법 (NBT Evo · iDrive6): 유선 ENET 케이블(고정 IP 169.254.199.99) 또는 무선 Wi-Fi OBD. "
@@ -2351,7 +2351,7 @@ public class DesktopMain {
     private void buildNahPane(JPanel root) {
         root.add(section("Android Auto HUD (NBT Evo · 미니 커스텀)"));
         root.add(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·도로명·차선을 HUD·계기판에 띄웁니다. "
-                + "NBT-AAD 가 받는 길안내를 읽어 우리 HUD 고급설정 렌더러로 그립니다(6WA·6WB). '릴리스 불러오기'로 버전을 받고 고르세요."));
+                + "NBT-AAD 가 받는 길안내를 읽어, CarPlay HUD 고급설정과 같은 그리기 코드로 nbt-aad 안에서 직접 그립니다(6WA·6WB). CarPlay HUD 고급설정이 없어도 됩니다. '릴리스 불러오기'로 버전을 받고 고르세요."));
         JPanel relRow = row();
         nahReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         nahReleaseCombo.setMaximumSize(new Dimension(420, 36));
@@ -2372,15 +2372,15 @@ public class DesktopMain {
         a1.add(button("재부팅", ACCENT, e -> onNahReboot()));
         a1.add(Box.createHorizontalGlue());
         root.add(a1);
-        root.add(sub("설치 후 Android Auto 를 다시 시작(또는 재부팅)하면 적용됩니다. 수동 시작·자동시작 모두 동작합니다. "
+        root.add(sub("설치 후 재부팅하면 Connected 메뉴에 'AA HUD 고급설정'이 생기고 적용됩니다. 수동 시작·자동시작 모두 동작합니다. "
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
 
         root.add(section("다른 기능과 함께 쓰기"));
         root.add(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. "
                 + "NBT-AAD 를 업데이트해도 유지되고, 수동 설치·NBTApps 설치 모두 됩니다."));
-        root.add(sub("· CarPlay HUD 고급설정: 같은 렌더러를 함께 씁니다. 고급설정이 있으면 그대로 쓰고(레이아웃·옵션도 AA 에 적용), 없으면 렌더러를 함께 설치합니다. "
+        root.add(sub("· CarPlay HUD 고급설정: 아무 파일도 공유하지 않습니다. 메뉴 옵션은 같고, 처음 설치할 때 CarPlay 쪽 설정값으로 시작한 뒤 'AA HUD 고급설정'에 따로 저장됩니다. "
                 + "CarPlay 로 연결하면 CarPlay 안내, Android Auto 로 연결하면 AA 안내가 나옵니다."));
-        root.add(sub("· 둘 다 설치돼 있으면 CarPlay HUD 고급설정을 되돌리기 전에 이 탭에서 먼저 제거하세요(앱이 안내합니다)."));
+        root.add(sub("· 둘은 서로 의존하지 않아 어느 쪽을 먼저 설치·제거해도 됩니다. iDrive6 는 차가 앱(A4A) 코딩돼 있어야 Connected 메뉴가 보입니다(CarPlay HUD 고급설정과 같음)."));
         root.add(sub("· 크레딧: Android Auto 코어 NBT-AAD (c) 2026 nanaisu (Sq00ky) · PolyForm Noncommercial 1.0.0 (무료·판매 금지). shim(libaahud.so)은 미니 커스텀 자작 코드입니다."));
     }
 

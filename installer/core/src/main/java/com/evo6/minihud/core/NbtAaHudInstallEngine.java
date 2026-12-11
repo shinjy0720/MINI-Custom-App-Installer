@@ -7,22 +7,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * NBT EVO Android Auto HUD 설치/제거 엔진.
+ * NBT EVO Android Auto HUD(AA HUD 고급설정) 설치/제거 엔진.
  *
- * 구조: 프리빌드 nbt-aad 데몬에 libaahud.so 를 LD_PRELOAD 해서, 그 안의 SSL_read 를 후킹 → Android Auto
- *   채널10 길안내를 디코드 → carplay-advanced 가 읽는 /dev/shmem/carplaymenu-routeguidance 로 발행한다.
- *   그러면 (이 payload 가 함께 올리는) CarPlay HUD 렌더러가 그대로 그린다. nbt-aad 는 shadow(NBT_HUDTERM=log)
- *   로 돌려 자기 HUD 는 끈다. nbt-aad 를 재빌드하지 않고, QNX SDP 도 필요 없다(libaahud.so 는 clang freestanding).
+ * 구조: 프리빌드 nbt-aad 데몬에 libaahud.so 를 LD_PRELOAD 해서, 그 안의 SSL_read 를 후킹 → Android Auto 채널10 길안내를
+ *   디코드 → AA 전용 기록(/dev/shmem/aahud-routeguidance). libaahud.so 안에 CarPlay HUD 고급설정과 같은 그리기 코드(hud.h,
+ *   MINI 패치 전부, AA 사본)가 들어 있어 nbt-aad 안에서 직접 HUD 에 그린다(CarPlay 가 mm-ipod 안에서 그리는 것과 같은 구조).
+ *   iDrive Connected 메뉴에는 별도 플러그인 'AA HUD 고급설정'(Plugins/AaHudMenu)이 생기고, 설정은 rw/aahudmenu 에 따로 저장된다.
  *
- * 자체완결: payload 가 렌더러(CarPlayMenu, carplay-advanced.sh)를 동봉하므로 CarPlay HUD 선설치가 필요 없다.
- *   실제 작업은 헤드유닛에서 install.sh(ksh)가 한다. nbt-aad 바이너리는 건드리지 않고 NBT-AAD 의 nbt-aad.env 에
- *   LD_PRELOAD/NBT_HUDTERM 두 줄만 넣고 뺀다(수동 시작·자동시작·NBT-AAD 업데이트 후에도 유지, 수동/패키지 설치 모두).
- *   렌더러는 HUD 고급설정과 공유: 없을 때만 설치하고, AA 가 설치한 경우에만 제거한다. 완전 가역(uninstall).
- *   실차 없이는 검증할 수 없다.
+ * 무충돌: nbt-aad 바이너리는 건드리지 않고 NBT-AAD 의 nbt-aad.env 에 LD_PRELOAD/NBT_HUDTERM 두 줄만 넣고 뺀다(수동 시작·자동시작·
+ *   NBT-AAD 업데이트 후에도 유지, 수동/패키지 설치 모두). CarPlay HUD 고급설정과는 아무 파일도 공유하지 않는다(처음 설정값만 읽어
+ *   복사). 실제 작업은 헤드유닛에서 install.sh(ksh)가 한다. 완전 가역(uninstall). 실차 없이는 검증할 수 없다.
  */
 public final class NbtAaHudInstallEngine extends HuEngine {
 
-    /** hu-omap 업로드 폴더(작업 후 삭제하지 않음 — uninstall 도 같은 폴더의 install.sh/렌더러를 쓴다). */
+    /** hu-omap 업로드 폴더(작업 후 삭제하지 않음 — uninstall 도 같은 폴더의 install.sh 를 쓴다). */
     public static final String STAGE = "/fs/sda1/opt/mini-nbt-aahud-upload";
 
     private final File dir;      // Ota 가 푼 nbtaahud/ 폴더 (상태 조회는 null 가능)
@@ -55,13 +53,13 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         return runScript("uninstall", "제거");
     }
 
-    /** 설치 상태(install.sh status): 적용된 NBT-AAD 설치, shim, 렌더러 소유. */
+    /** 설치 상태(install.sh status): 적용된 NBT-AAD 설치, shim, iDrive 메뉴, 설정. */
     public String status() throws IOException {
         if (dir == null) throw new IOException("설치 파일(payload)이 없습니다 — 상태확인에도 install.sh 가 필요합니다.");
         File script = new File(dir, "install.sh");
         if (!script.isFile()) throw new IOException("payload 에 install.sh 가 없습니다.");
         detectNode();
-        // 상태확인은 install.sh 만 올린다(렌더러까지 올릴 필요 없음).
+        // 상태확인은 install.sh 만 올린다(메뉴 플러그인까지 올릴 필요 없음).
         HuShell.Result mk = omap("mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
         send(read(script), STAGE + "/install.sh", "install.sh", false);
@@ -80,15 +78,15 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         String[] top = { "libaahud.so", "install.sh" };
         for (String f : top)
             if (!new File(dir, f).isFile()) throw new IOException("payload 에 " + f + " 가 없습니다.");
-        File rdr = new File(dir, "renderer");
-        if (!new File(rdr, "carplay-advanced.sh").isFile() || !new File(rdr, "libCarPlayMenu-hud.so").isFile())
-            throw new IOException("payload 에 렌더러(renderer/)가 없습니다.");
+        File menu = new File(dir, "AaHudMenu");
+        for (String f : new String[]{ "AaHudMenu.manifest", "AaHudMenu.xml", "AaHudMenu_ALL_Texts.zip", "libAaHudMenu.so" })
+            if (!new File(menu, f).isFile()) throw new IOException("payload 에 iDrive 메뉴(AaHudMenu/" + f + ")가 없습니다.");
     }
 
-    /** payload 전체(렌더러 포함)를 STAGE 아래로 업로드. install.sh 는 AADIR=STAGE 로 이걸 읽는다. */
+    /** payload 전체(iDrive 메뉴 포함)를 STAGE 아래로 업로드. install.sh 는 AADIR=STAGE 로 이걸 읽는다. */
     private void stage() throws IOException {
         say("업로드 폴더 준비: " + STAGE);
-        HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE + "/renderer");
+        HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE + "/AaHudMenu");
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
         for (File f : listFiles(dir)) {
             String rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/');
@@ -113,7 +111,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
 
     private boolean runScript(String action, String label) throws IOException {
         say("헤드유닛에서 안드로이드 오토 HUD " + label + " 실행 중…");
-        // install.sh: #!/bin/ksh, S=${AADIR:-...}. AADIR 로 STAGE 를 가리키게 해서 렌더러까지 같은 폴더에서 읽게 한다.
+        // install.sh: #!/bin/ksh, S=${AADIR:-...}. AADIR 로 STAGE 를 가리키게 해서 메뉴 플러그인까지 같은 폴더에서 읽게 한다.
         HuShell.Result run = omap("AADIR=" + STAGE + " /bin/ksh " + STAGE + "/install.sh " + action);
         for (String ln : utf8(run).split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
         boolean ok = run.ok();

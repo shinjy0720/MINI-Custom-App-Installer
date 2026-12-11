@@ -8,10 +8,10 @@ import java.io.IOException;
  *
  * 우리 저장소의 nbt-aahud- 프리릴리스 zip(mini-nbt-aahud-payload-V&lt;버전&gt;.zip):
  *   nbtaahud/
- *     libaahud.so         ← nbt-aad 에 LD_PRELOAD(nbt-aad.env)되어 AA 길안내 → routeguidance 기록
+ *     libaahud.so         ← nbt-aad 에 LD_PRELOAD(nbt-aad.env): AA 길안내 읽기 + HUD 그리기(hud.h AA 사본)
  *     install.sh          ← 헤드유닛에서 설치/제거/상태(nbt-aad 바이너리는 건드리지 않음)
- *     renderer/           ← HUD 고급설정 렌더러(없을 때만 설치, 있으면 공유)
- *     README.md  NOTICE.txt  VERSION.txt
+ *     AaHudMenu/          ← iDrive Connected 메뉴 'AA HUD 고급설정'(설정은 rw/aahudmenu 에 따로)
+ *     cameras.bin  README.md  NOTICE.txt  VERSION.txt
  * NbtAaHudInstallEngine 은 nbtaahud/ 폴더(File)를 받는다.
  */
 public final class NbtAaHudPayload {

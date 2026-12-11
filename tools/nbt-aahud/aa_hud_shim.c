@@ -1,11 +1,12 @@
-/* aa_hud_shim.c - LD_PRELOAD shim for the prebuilt nbt-aad daemon (Android Auto -> our HUD renderer).
+/* aa_hud_shim.c - LD_PRELOAD shim for the prebuilt nbt-aad daemon (Android Auto -> the HUD, AA HUD 고급설정).
  *
  * nbt-aad decrypts each AA frame payload with SSL_read (src/aa_cryptor.cpp). We interpose SSL_read, and for each
  * returned plaintext that looks like an Android Auto channel-10 navigation message (a 2-byte big-endian id of
  * 0x8003/0x8006/0x8007 plus a structurally valid body), we parse it (aa_nav.h) and translate it (aa_to_rg.h) into
- * the carplay-advanced routeguidance record. Our HUD 고급설정 renderer (hud.h, 6WA+6WB) then draws Android Auto
- * guidance UNCHANGED. nbt-aad's own HUD output is left off (shadow mode, NBT_HUDTERM=log) so only our renderer owns
- * the HUDTerminal.
+ * a routeguidance record of our own (/dev/shmem/aahud-routeguidance). The HUD drawing code of the CarPlay HUD
+ * 고급설정 (hud.h, 6WA+6WB), built as an AA copy into this same library (aa_draw.cpp), runs inside nbt-aad and draws it:
+ * CarPlay's copy lives in mm-ipod for a CarPlay session, ours in nbt-aad for an Android Auto session. nbt-aad's own HUD
+ * output is left off (shadow mode, NBT_HUDTERM=log) so only ours owns the HUDTerminal.
  *
  * 무충돌 규칙
  *  - nbt-aad: every hook calls the real function first and returns its result untouched. Nothing is blocked,
@@ -13,8 +14,8 @@
  *  - children: LD_PRELOAD (set in nbt-aad.env) is inherited by what nbt-aad spawns (pfctl, LayerManagerControl,
  *    kombi-player...). The shim acts only when its process is nbt-aad (/proc/self/exefile); elsewhere every hook is a
  *    plain pass-through.
- *  - CarPlay HUD 고급설정: the routeguidance record is also CarPlay's (librghook). We only ever CLEAR a record that
- *    is ours (it carries "source::androidauto"); a CarPlay record is never touched.
+ *  - CarPlay HUD 고급설정: nothing is shared. Our record, switches (/var/opt/hmi/data/rw/aahudmenu), log and MOST client
+ *    name are our own; CarPlay's files are never opened. (A record is still only cleared when it is ours.)
  *  - stale arrow: SSL_new (a new AA session) and SSL_free (the session's teardown: phone unplugged, AA stopped) clear
  *    our record, and so does the shim's first call in a new nbt-aad (a daemon killed mid-route left one behind).
  *
@@ -37,7 +38,7 @@ extern long write(int, const void*, unsigned long);
 extern int  close(int);
 
 #ifndef RG_PPS
-#define RG_PPS         "/dev/shmem/carplaymenu-routeguidance"
+#define RG_PPS         "/dev/shmem/aahud-routeguidance"   /* our own record: hud.h's kPps in the AA copy (build-aa-variant.sh) */
 #endif
 #define RG_PPS_SIZE    2048
 #define O_RDONLY_      0x000
@@ -117,6 +118,9 @@ static void clear_ours(void) {
     write_record(&off);
 }
 
+/* The drawing (aa_draw.cpp: hud.h in this process). A weak reference: absent (a test build) = no drawing. */
+extern void aa_draw_kick(void) __attribute__((weak));
+
 static int on(void) {
     if (g_on < 0) {
         g_on = is_nbt_aad();
@@ -146,6 +150,7 @@ int SSL_read(SSL* ssl, void* buf, int num) {
             g_ssl = ssl;
             aa_nav_feed(&g_nav, id, p + 2, (size_t)ret - 2);
             write_record(&g_nav);
+            if (aa_draw_kick) aa_draw_kick();   /* once per daemon: starts hud.h (if the AA HUD 고급설정 switch is on) */
         }
     }
     return ret;

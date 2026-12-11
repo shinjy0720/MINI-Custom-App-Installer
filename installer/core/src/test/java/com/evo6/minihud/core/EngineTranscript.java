@@ -159,8 +159,10 @@ public final class EngineTranscript {
         put(new File(nh, "README.md"), "r");
         put(new File(nh, "VERSION.txt"), "V0.2.0\n");
         put(new File(nh, "NOTICE.txt"), "n");
-        put(new File(nh, "renderer/carplay-advanced.sh"), "#!/bin/sh\n");
-        put(new File(nh, "renderer/libCarPlayMenu-hud.so"), elf());
+        put(new File(nh, "AaHudMenu/AaHudMenu.manifest"), "<plugin/>");
+        put(new File(nh, "AaHudMenu/AaHudMenu.xml"), "<pluginApps/>");
+        put(new File(nh, "AaHudMenu/AaHudMenu_ALL_Texts.zip"), "PK");
+        put(new File(nh, "AaHudMenu/libAaHudMenu.so"), elf());
         for (String node : new String[]{"hu-jacinto"}) {
             w("== NbtAaHudInstallEngine " + node);
             Fake f = new Fake("QNX", node);

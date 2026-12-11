@@ -1,61 +1,63 @@
-# nbt-aahud — Android Auto 길안내를 NBT EVO HUD/계기판에 (별개 플러그인)
+# nbt-aahud — AA HUD 고급설정 (Android Auto 길안내를 NBT EVO HUD/계기판에)
 
-NBT-AAD(Sq00ky)의 Android Auto 길안내를 **우리 HUD 고급설정 렌더러**로 그립니다(6WA·6WB 포함).
-NBT-AAD 재빌드 없음, QNX SDP 없음.
+NBT-AAD(Sq00ky)의 Android Auto 길안내를 HUD·계기판(6WA·6WB)에 그립니다. iDrive **Connected 메뉴에 'AA HUD 고급설정'**이
+생기고, 옵션은 CarPlay HUD 고급설정과 같지만 **설정은 따로 저장**됩니다. NBT-AAD 재빌드 없음, QNX SDP 없음.
 
 ## 구조
 ```
 휴대폰 ─AA ch10─▶ nbt-aad (원작자 바이너리 그대로)
-                    └ LD_PRELOAD libaahud.so : SSL_read 에서 길안내만 읽음 → /dev/shmem/carplaymenu-routeguidance
-HUD 고급설정 렌더러(CarPlayMenu, hud.h) ──────▶ HUDTerminal (HUD에 그리는 건 이 하나뿐)
+                   └ LD_PRELOAD libaahud.so
+                       ├ aa_hud_shim.c : SSL_read 에서 길안내만 읽음 → /dev/shmem/aahud-routeguidance
+                       └ aa_draw.cpp   : CarPlay HUD 고급설정과 같은 hud.h(MINI 패치 전부, AA 사본)를 nbt-aad 안에서 실행 → HUDTerminal
+iDrive HMI ── Plugins/AaHudMenu ('AA HUD 고급설정', 메뉴만) ── 설정 → /var/opt/hmi/data/rw/aahudmenu/
 ```
-- `aa_nav.h` AA 채널 10(NavigationStatus/State/Position) 파서, `aa_to_rg.h` androidx → iAP2 변환,
-  `aa_hud_shim.c` 후킹(SSL_read / SSL_new / SSL_free), `aa_tap.h` 채널 짝짓기 경로(필요 시).
-- clang+lld freestanding 빌드(`build-nbt-aahud.sh`).
+CarPlay 는 같은 그리기 코드를 mm-ipod(CarPlay 세션) 안에서, AA 는 nbt-aad(AA 세션) 안에서 돌립니다. 둘은 동시에 연결되지 않으므로
+HUD 에 동시에 그리지 않습니다.
+
+## 빌드 (CI: `.github/workflows/nbt-aahud-release.yml`)
+1. `apply-hud-patches.sh <ROOT>` — 업스트림 소스에 `build-hud-release.yml` 과 **똑같은** MINI 패치 적용(그 워크플로의 패치 단계를 읽어 실행).
+2. 업스트림 `build.sh` + `patch/mini_menu.py` + `patch/ko_texts.py`.
+3. `build-aa-variant.sh <ROOT> <OUT>` — AA 사본:
+   - 경로·이름 치환: `rw/carplaymenu`→`rw/aahudmenu`, `/dev/shmem/carplaymenu*`→`/dev/shmem/aahud*`, `Plugins/CarPlayMenu`→`Plugins/AaHudMenu`,
+     `CarPlayMenu_create`→`AaHudMenu_create`, MOST 클라이언트 `CarPlayHud`→`AaHud`. 남은 CarPlay 경로가 있으면 빌드 실패.
+   - 메뉴 플러그인 `AaHudMenu`(cpm.cpp `CPM_HUD_ONLY` + `CPM_AA_MENU`): mm-ipod 바꿔치기(routeGuidanceOn/Off) 무력화, 연결 ID 205,
+     Connected 메뉴(state 50 / focus 7514), CarPlay 전용 줄(iDrive 조작·재시작·USB 업데이트·로그 복사) 제거, 이름 'AA HUD 고급설정',
+     'HUD에 Android Auto 길안내 표시'. `-Bsymbolic`(같은 코드의 CarPlayMenu 와 심볼이 섞이지 않게).
+   - `libaahud.so` = shim + aa_draw.cpp(hud.h).
 
 ## 충돌하지 않게 한 것
-**원작자 NBT-AAD 와**
-- nbt-aad 바이너리를 교체·수정하지 않습니다. NBT-AAD iDrive 앱은 nbt-aad 를 띄울 때(수동 시작·**자동시작** 모두
-  `launchDaemon()`) `nbt-aad.env` 의 `KEY=VALUE` 를 환경변수로 넘깁니다. install.sh 는 여기에 표시 블록만 넣고 뺍니다:
-  ```
-  # >>> aahud (MINI Custom App Installer: removed by AA HUD uninstall)
-  LD_PRELOAD=/var/opt/aahud/libaahud.so
-  NBT_HUDTERM=log
-  # <<< aahud
-  ```
-  수동 설치(`/opt/aa/nbt-aad.env`)·NBTApps 패키지(`/var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env`) 모두.
-  NBT-AAD 를 업데이트해도 유지되고, 사용자가 원래 넣어 둔 `NBT_HUDTERM`/`LD_PRELOAD` 줄은 잠시 주석 처리했다가 제거 때 그대로 돌려놓습니다.
-- `NBT_HUDTERM=log`: 원작자 HUD 그리기는 shadow(계산만, 전송 안 함). iDrive 의 'Turn arrows in cluster/HUD' 도 꺼 두길 권장.
-- shim 의 모든 후킹은 진짜 함수를 먼저 부르고 결과를 그대로 돌려줍니다(읽기만).
-- nbt-aad 가 띄우는 자식 프로세스(pfctl, kombi-player…)에도 LD_PRELOAD 가 넘어가지만, shim 은 `/proc/self/exefile` 이
-  nbt-aad 일 때만 동작합니다.
+**원작자 NBT-AAD 와** — nbt-aad 바이너리 교체·수정 없음. NBT-AAD iDrive 앱이 nbt-aad 를 띄울 때(수동 시작·**자동시작** 모두
+`launchDaemon()`) 읽는 `nbt-aad.env` 에 표시 블록만 넣고 뺍니다:
+```
+# >>> aahud (MINI Custom App Installer: removed by AA HUD uninstall)
+LD_PRELOAD=/var/opt/aahud/libaahud.so
+NBT_HUDTERM=log
+# <<< aahud
+```
+수동 설치(`/opt/aa/nbt-aad.env`)·NBTApps 패키지(`/var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env`) 모두, NBT-AAD 업데이트
+후에도 유지. 사용자의 `NBT_HUDTERM`/`LD_PRELOAD` 줄은 잠시 주석 처리했다가 제거 때 원복. `NBT_HUDTERM=log` 로 원작자 HUD 그리기는 shadow
+('Turn arrows in cluster/HUD' 도 꺼 두길 권장). shim 후킹은 진짜 함수를 먼저 부르고 결과 그대로, `/proc/self/exefile` 이 nbt-aad 일 때만 동작.
 
-**우리 CarPlay HUD 고급설정과**
-- 렌더러를 **공유**합니다(HUD에 두 프로그램이 동시에 그리지 않음). HUD 고급설정의 레이아웃·옵션이 AA 에도 그대로 적용.
-- 렌더러가 이미 있으면 그대로 쓰고, 없을 때만 동봉본을 설치(`.renderer-by-aahud` 표시).
-- AA HUD 제거: 렌더러는 AA HUD 가 설치했고 HUD 고급설정이 인수하지 않았을 때만 같이 제거.
-- HUD 고급설정 설치(앱): `.renderer-by-aahud` 를 지워 렌더러를 인수.
-- HUD 고급설정 되돌리기(앱): `.owner-aahud` 가 있으면 멈추고 "AA HUD 먼저 제거" 안내(지우면 AA HUD 가 조용히 꺼지므로).
-- routeguidance 기록은 CarPlay(librghook)와 같은 파일. shim 은 `source::androidauto` 가 붙은 **자기 기록만** 지우고,
-  CarPlay 기록은 절대 건드리지 않습니다. CarPlay 와 AA 는 동시에 연결되지 않으므로 번갈아 씁니다.
+**우리 CarPlay HUD 고급설정과** — 파일·이름을 하나도 공유하지 않습니다(그리기 코드는 같은 소스의 사본). CarPlay 의 `Plugins/CarPlayMenu`,
+`rw/carplaymenu`, mm-ipod 는 처음 설치 때 설정값을 **읽어 복사**하는 것 외엔 열지 않습니다. 어느 쪽을 먼저 설치·제거해도 됩니다.
 
-**남는 화살표 방지**: 새 AA 세션(SSL_new), 세션 종료(SSL_free: 폰 분리·AA 종료), 새 nbt-aad 시작 시 자기 기록을 비활성으로 바꿉니다.
+**남는 화살표 방지** — 새 AA 세션(SSL_new), 세션 종료(SSL_free), 새 nbt-aad 시작 때 기록을 비활성으로.
 
 ## 설치 / 제거 (헤드유닛, 앱이 SSH 로 실행)
 ```
-AADIR=<업로드 폴더> ksh install.sh install
-AADIR=<업로드 폴더> ksh install.sh uninstall [--purge-renderer]
-AADIR=<업로드 폴더> ksh install.sh status
+AADIR=<업로드 폴더> ksh install.sh install | uninstall | status
 ```
-설치 후 Android Auto 를 다시 시작(또는 헤드유닛 재시작)하면 적용. 옛 래퍼 방식(≤0.2.x, `nbt-aad.real`)이 있으면 자동으로 원본 복원.
+설치: `/var/opt/aahud/libaahud.so`, `Plugins/AaHudMenu/`, `rw/aahudmenu/`(처음이면 CarPlay 설정값 + `hud_guidance` 켜짐 + `cluster`),
+`cameras.bin`, env 블록. 재부팅하면 메뉴가 생기고 적용. 제거: 전부 삭제(CarPlay 쪽은 그대로). 옛 래퍼(≤0.2.x)·0.3.0 표시 자동 정리.
 
 ## 시험 (빌드 PC)
 ```
 gcc -std=gnu99 test_aa_nav.c && ./a.out ; gcc -std=gnu99 test_aa_tap.c && ./a.out ; gcc -std=gnu99 test_aa_to_rg.c && ./a.out
-: > /tmp/aahud-test-routeguidance; gcc -std=gnu99 -w test_aa_shim.c && ./a.out   # 무충돌 규칙
+: > /tmp/aahud-test-routeguidance; gcc -std=gnu99 -w test_aa_shim.c && ./a.out
 ```
 
 ## 실차에서 확인할 것
-- 렌더러가 CarPlay 세션 없이 routeguidance 기록만으로 그리는지.
-- SSL_read 내용 판별이 채널 10 만 정확히 잡는지(아니면 `aa_tap.h` 경로로 전환).
-- 회전 종류 매핑(로터리·목적지) 보정.
+- Connected 메뉴에 'AA HUD 고급설정'이 뜨는지(연결 ID 205, iDrive6 는 A4A 코딩 필요 — CarPlay HUD 고급설정과 같음).
+- nbt-aad 안의 그리기(MOST 클라이언트 'AaHud')가 HUD 에 그리는지: `/dev/shmem/aahud.log`.
+- SSL_read 내용 판별이 채널 10 만 정확히 잡는지(아니면 `aa_tap.h` 경로로), 회전 종류 매핑(로터리·목적지).
+- nbt-aad 가 강제 종료되면 마지막 그림이 남을 수 있음(CarPlay 쪽 watcher 같은 정리는 아직 없음).

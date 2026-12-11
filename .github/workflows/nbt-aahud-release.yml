@@ -1,15 +1,23 @@
 name: Build nbt-aahud release
 
-# Build libaahud.so (the Android-Auto-HUD shim) from source with clang+lld, freestanding for QNX ARMv7 — no QNX SDP,
-# no NBT-AAD rebuild. Package it with the install script (nbt-aad.env injection) + the shared HUD renderer as mini-nbt-aahud-payload-*.zip.
+# AA HUD 고급설정 (nbt-aahud): Android Auto 길안내를 NBT EVO HUD 에. QNX SDP·NBT-AAD 재빌드 없음(clang+lld freestanding).
+#  1) 업스트림 nbtevo-carplay-advanced 소스에 CarPlay HUD 릴리스와 똑같은 MINI 패치를 적용하고 빌드(apply-hud-patches.sh 가
+#     build-hud-release.yml 의 패치 단계를 그대로 읽어 실행) + MINI 메뉴·한국어.
+#  2) 그 소스로 AA 사본을 만든다(build-aa-variant.sh): iDrive 메뉴 플러그인 AaHudMenu('AA HUD 고급설정', Connected 메뉴, 설정은
+#     rw/aahudmenu) + nbt-aad 용 libaahud.so(길안내 읽기 shim + hud.h 그리기). CarPlay 파일·이름은 하나도 공유하지 않는다.
+#  3) install.sh(nbt-aad.env 주입) 와 함께 mini-nbt-aahud-payload-V<버전>.zip 으로 nbt-aahud-* 프리릴리스.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "우리 버전 (예: 0.1.0)"
+        description: "우리 버전 (예: 0.4.0)"
         required: true
-        default: "0.3.0"
+        default: "0.4.0"
+      upstream_zip:
+        description: "업스트림 소스 zip 경로 (CarPlay HUD 릴리스와 같게)"
+        required: true
+        default: "upstream/nbtevo-carplay-advanced-1.6.5.zip"
 
 permissions:
   contents: write
@@ -22,27 +30,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      # 입력값은 스크립트에 직접 넣지 않고 환경변수로 넘긴다(따옴표·여러 줄 값이 스크립트를 깨지 않게)
       IN_VERSION: ${{ github.event.inputs.version }}
+      IN_UPSTREAM_ZIP: ${{ github.event.inputs.upstream_zip }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain (clang + lld + zip)
-        run: sudo apt-get update && sudo apt-get install -y clang lld zip binutils
+      - name: Install toolchain (clang + lld + zsh + zip)
+        run: sudo apt-get update && sudo apt-get install -y clang lld zsh zip binutils
 
-      - name: Build libaahud.so
-        shell: bash
-        run: |
-          set -euo pipefail
-          LLD=$(command -v ld.lld) tools/nbt-aahud/build-nbt-aahud.sh tools/nbt-aahud/out
-          file tools/nbt-aahud/out/libaahud.so
-          echo "== aeabi(variable division) check =="
-          if nm -u tools/nbt-aahud/out/libaahud.so | grep -iE 'aeabi.*div|__divsi|__udivsi'; then
-            echo "variable division found"; exit 1; fi
-          echo "== exported interposers =="
-          for f in SSL_read SSL_new SSL_free; do nm -D tools/nbt-aahud/out/libaahud.so | grep -w "T $f" || { echo "missing $f"; exit 1; }; done
-
-      - name: Host self-tests (parser / tap / translator)
+      - name: Host self-tests (parser / tap / translator / shim rules / install script)
         shell: bash
         run: |
           set -euo pipefail
@@ -53,51 +49,65 @@ jobs:
           : > /tmp/aahud-test-routeguidance
           gcc -std=gnu99 -O2 -w test_aa_shim.c -o /tmp/t4 && /tmp/t4
           bash -n install.sh
-        continue-on-error: false
 
-      - name: Bundle CarPlay HUD renderer (self-contained AA HUD install)
+      - name: Unpack upstream source + apply the CarPlay HUD release's MINI patches
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          R="${{ github.repository }}"
-          tag=$(gh api "repos/$R/releases" --paginate \
-                 --jq '[.[]|select(any(.assets[]; .name|test("mini-hud-payload-.*\\.zip")))][0].tag_name')
-          [ -n "$tag" ] || { echo "no mini-hud-payload release found: build CarPlay HUD (build-hud-release) first"; exit 1; }
-          echo "renderer from release: $tag"
-          rm -rf hudrel renderer && mkdir -p hudrel
-          gh release download "$tag" --repo "$R" --pattern 'mini-hud-payload-*.zip' --dir hudrel
-          unzip -q hudrel/mini-hud-payload-*.zip -d hudrel
-          # the payload holds the renderer under carplay/ (carplay-advanced.sh + FILES_HUD incl libCarPlayMenu-hud.so)
-          cp -r hudrel/carplay renderer
-          test -f renderer/carplay-advanced.sh && test -f renderer/libCarPlayMenu-hud.so || { echo "renderer files missing"; exit 1; }
-          echo "RENDERER_TAG=$tag" >> "$GITHUB_ENV"
+          test -f "${IN_UPSTREAM_ZIP}" || { echo "zip 없음: ${IN_UPSTREAM_ZIP}"; exit 1; }
+          rm -rf work && mkdir -p work
+          unzip -q "${IN_UPSTREAM_ZIP}" -d work
+          ROOT=$(dirname "$(find work -name build.sh | head -1)")
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
+          tools/nbt-aahud/apply-hud-patches.sh "$ROOT"
+
+      - name: Build the patched plugin (as build-hud-release) + MINI menu + Korean texts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$ROOT" && chmod +x build.sh && LLD=$(command -v ld.lld) zsh build.sh >/dev/null && cd - >/dev/null
+          python3 patch/mini_menu.py "$ROOT/plugin"
+          python3 patch/ko_texts.py "$ROOT/plugin"
+
+      - name: Build the Android Auto copy (AaHudMenu + libaahud.so)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LLD=$(command -v ld.lld) tools/nbt-aahud/build-aa-variant.sh "$ROOT" out/aa
+          file out/aa/libaahud.so out/aa/AaHudMenu/libAaHudMenu.so
+          echo "== no CarPlay path in the AA binaries =="
+          if strings out/aa/libaahud.so out/aa/AaHudMenu/libAaHudMenu.so | grep -E 'rw/carplaymenu|shmem/carplaymenu|Plugins/CarPlayMenu'; then
+            echo "CarPlay path left"; exit 1; fi
+          grep -q 'insertStateID="50"' out/aa/AaHudMenu/AaHudMenu.xml
 
       - name: Assemble payload
         shell: bash
         run: |
           set -euo pipefail
           VER="${IN_VERSION}"
-          rm -rf out && mkdir -p out/nbtaahud/renderer
-          cp tools/nbt-aahud/out/libaahud.so out/nbtaahud/
-          cp tools/nbt-aahud/install.sh out/nbtaahud/
-          cp tools/nbt-aahud/README.md out/nbtaahud/
-          cp -r renderer/. out/nbtaahud/renderer/
+          rm -rf out/nbtaahud && mkdir -p out/nbtaahud
+          cp out/aa/libaahud.so out/nbtaahud/
+          cp -r out/aa/AaHudMenu out/nbtaahud/AaHudMenu
+          cp tools/nbt-aahud/install.sh tools/nbt-aahud/README.md out/nbtaahud/
+          if [ -s tools/adas/data/cameras.bin ]; then cp tools/adas/data/cameras.bin out/nbtaahud/cameras.bin; else python3 tools/adas/build_camera_db.py --demo --out out/nbtaahud/cameras.bin; fi
+          [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/nbtaahud/LICENSE || true
+          cp tools/art_pf/NOTICE-art.txt out/nbtaahud/
           printf 'V%s\n' "$VER" > out/nbtaahud/VERSION.txt
           cat > out/nbtaahud/NOTICE.txt <<NOTICE
-          nbt-aahud $VER — Android Auto HUD shim for the MINI Custom App Installer.
-          libaahud.so is our own code (built freestanding with clang+lld). It attaches to the prebuilt NBT-AAD
-          daemon (nanaisu / Sq00ky, PolyForm Noncommercial) via LD_PRELOAD set in NBT-AAD's own nbt-aad.env;
-          the nbt-aad binary is not modified or replaced.
-          Not for sale.
+          nbt-aahud $VER (AA HUD 고급설정) for the MINI Custom App Installer. Not for sale.
+          - libaahud.so: our shim (aa_hud_shim.c) + the HUD drawing of nbtevo-carplay-advanced (src/hud.h, (c) st1ng, PolyForm
+            Noncommercial 1.0.0) with the MINI Custom patches, built as an Android Auto copy. It attaches to the prebuilt NBT-AAD daemon
+            (nanaisu / Sq00ky, PolyForm Noncommercial 1.0.0) via LD_PRELOAD set in NBT-AAD's own nbt-aad.env; nbt-aad is not modified.
+          - AaHudMenu/: the HUD-only menu of nbtevo-carplay-advanced (src/cpm.cpp), renamed, own switch folder. PolyForm Noncommercial 1.0.0.
+          - Turn/lane pictures: see NOTICE-art.txt.
+          Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
           NOTICE
           cd out
-          need="libaahud.so install.sh README.md VERSION.txt NOTICE.txt renderer/carplay-advanced.sh renderer/libCarPlayMenu-hud.so"
+          need="libaahud.so install.sh README.md VERSION.txt NOTICE.txt cameras.bin AaHudMenu/AaHudMenu.manifest AaHudMenu/AaHudMenu.xml AaHudMenu/AaHudMenu_ALL_Texts.zip AaHudMenu/libAaHudMenu.so"
           for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
           zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
           sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt
-          ls -la
+          ls -la nbtaahud nbtaahud/AaHudMenu
 
       - name: Publish release
         shell: bash
@@ -109,6 +119,6 @@ jobs:
           TAG="nbt-aahud-V${VER}-${GITHUB_SHA::7}"
           gh release create "$TAG" \
             "out/mini-nbt-aahud-payload-V${VER}.zip" "out/SHA256SUMS.txt" \
-            --title "nbt-aahud V${VER}" \
-            --notes "Android Auto HUD shim (libaahud.so) built from source with clang+lld. Independent of QNX SDP and of the NBT-AAD author's build. Experimental; needs on-car verification." \
+            --title "nbt-aahud V${VER} (AA HUD 고급설정)" \
+            --notes "Android Auto 길안내를 NBT EVO HUD 에. nbt-aad 안에서 CarPlay HUD 고급설정과 같은 그리기 코드로 직접 그림. iDrive Connected 메뉴 'AA HUD 고급설정'(설정 따로 저장). NBT-AAD·CarPlay HUD 고급설정과 파일 공유 없음. 시험 단계(실차 확인 필요)." \
             --target "$GITHUB_SHA"

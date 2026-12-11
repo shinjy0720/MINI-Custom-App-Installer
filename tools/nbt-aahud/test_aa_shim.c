@@ -1,12 +1,14 @@
 /* Host test for aa_hud_shim.c's no-conflict rules (gcc on the build host; the real target is QNX ARM).
  *  1) nav plaintext from SSL_read -> our record (source::androidauto), nbt-aad's data returned untouched
  *  2) SSL_free (session over) -> our record turns inactive (no stale arrow)
- *  3) a CarPlay record (librghook, no source::androidauto) is NEVER overwritten by a clear
+ *  3) a record that is not ours (no source::androidauto) is NEVER overwritten by a clear
  *  4) non-nav plaintext (other channels) leaves the record alone
  * dlsym is redirected to fakes standing in for OpenSSL. */
 #define RG_PPS "/tmp/aahud-test-routeguidance"
 #define dlsym test_dlsym
 void* test_dlsym(void*, const char*);
+static int kicks;
+void aa_draw_kick(void) { kicks++; }
 #include "aa_hud_shim.c"
 #include <assert.h>
 #include <stdio.h>
@@ -68,6 +70,7 @@ int main(void) {
       pb b; b.n = 0; ld(&b, 1, st.b, st.n); pb m; msg(&m, 0x8006, &b); feed(s, &m); }
     get_record(rec);
     assert(strstr(rec, "source::androidauto") && strstr(rec, "route_state:n:1") && strstr(rec, "Gangnam-daero"));
+    assert(kicks >= 1);                                          /* the drawing was started on navigation */
 
     /* 2) session teardown -> inactive record, real SSL_free still called */
     SSL_free(s);
