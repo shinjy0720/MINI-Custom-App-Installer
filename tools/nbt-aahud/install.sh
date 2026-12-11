@@ -222,6 +222,14 @@ do_uninstall(){
   say "제거 완료. 원작자 nbt-aad 와 CarPlay HUD 고급설정은 손대지 않은 상태입니다."
 }
 
+show_tail(){   # show_tail <file> <n>: its last n lines (no tail on the head unit: a ring of n lines in a while read)
+  [ -f "$1" ] || { say "$1: 없음"; return 0; }
+  say "── $1 (마지막 $2줄) ──"
+  { i=0; while IFS= read -r line || [ -n "$line" ]; do eval "r$((i % $2))=\$line"; i=$((i+1)); done
+    k=0; [ $i -gt $2 ] && k=$((i - $2))
+    while [ $k -lt $i ]; do eval "echo \"  \$r$((k % $2))\""; k=$((k+1)); done; } < "$1"
+}
+
 do_status(){
   T=$(targets)
   for t in $T; do
@@ -235,12 +243,15 @@ do_status(){
     if [ -f "$SW/hud_guidance" ]; then say "설정: HUD에 Android Auto 길안내 표시 = 켜짐"; else say "설정: HUD에 Android Auto 길안내 표시 = 꺼짐"; fi
   else say "설정 폴더: 없음"; fi
   [ -f "$HAND_APP/nbt-aad.real" ] && say "옛 래퍼 방식 흔적 있음(설치/제거 시 정리됨)"
-  if [ -f $R0/dev/shmem/aahud.log ]; then   # the last 5 lines (no tail on the head unit)
-    say "최근 로그(/dev/shmem/aahud.log):"
-    l1= l2= l3= l4= l5=
-    while IFS= read -r line || [ -n "$line" ]; do l1=$l2; l2=$l3; l3=$l4; l4=$l5; l5=$line; done < $R0/dev/shmem/aahud.log
-    for l in "$l1" "$l2" "$l3" "$l4" "$l5"; do [ -n "$l" ] && echo "  $l"; done
-  fi
+  # ---- 진단: Android Auto 가 안 켜질 때(재부팅하면 RAM 로그가 지워지므로, AA 를 켜 본 직후 재부팅 전에) ----
+  if pidin 2>/dev/null | grep nbt-aad >/dev/null 2>&1; then say "nbt-aad: 실행 중"; else say "nbt-aad: 실행 중 아님"; fi
+  for t in $T; do
+    conf=${t#*:}
+    if [ -f "$conf/nbt-aad.env" ]; then say "$conf/nbt-aad.env:"; while IFS= read -r line || [ -n "$line" ]; do echo "  $line"; done < "$conf/nbt-aad.env"; fi
+  done
+  show_tail "$R0/dev/shmem/aahud.log" 20
+  show_tail "$R0/dev/shmem/nbt-aad-app.log" 40
+  show_tail "$R0/dev/shmem/nbt-aad.log" 80
   return 0
 }
 
