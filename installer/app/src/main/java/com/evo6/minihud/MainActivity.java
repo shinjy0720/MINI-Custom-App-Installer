@@ -2298,7 +2298,7 @@ public class MainActivity extends Activity {
         nahPane.addView(cl);
 
         LinearLayout cx = card();
-        cx.addView(sectionLabel("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
+        cx.addView(sectionLabel("차선·다음 턴 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
         cx.addView(sub("차선 칸(9/10)·거리 바·차선 칸 정보 줄은 iDrive 메뉴에 없는 실험 스위치라, CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. "
                 + "아래 버튼은 CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라는 전국 DB 를 설치 파일에서 올리고, 위치는 순정 내비 GPS). "
                 + "CarPlay HUD 도 쓴다면 'CarPlay 설정 가져오기'로 그쪽 스위치를 그대로 복사할 수 있습니다(배운 핸들·디버그 표식·데모 좌표는 빼고). 2초 안에 반영."));
@@ -2307,8 +2307,6 @@ public class MainActivity extends Activity {
         cx.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onNahExp("hud_lanes_strip", false)));
         cx.addView(button("거리 바 켜기", CARD2, v -> onNahExp("hud_bar", true)));
         cx.addView(button("거리 바 끄기", CARD2, v -> onNahExp("hud_bar", false)));
-        cx.addView(button("차선 칸 정보 줄(남은 거리·도착) 켜기", CARD2, v -> onNahExp("hud_strip_info", true)));
-        cx.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onNahExp("hud_strip_info", false)));
         cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
         cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
         cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));

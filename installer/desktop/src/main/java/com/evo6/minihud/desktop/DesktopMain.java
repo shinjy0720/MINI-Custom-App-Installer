@@ -2626,8 +2626,6 @@ public class DesktopMain {
         x2.add(button("차선 칸 끄기", BTN, e -> onNahExp("hud_lanes_strip", false)));
         x2.add(button("거리 바 켜기", BTN, e -> onNahExp("hud_bar", true)));
         x2.add(button("거리 바 끄기", BTN, e -> onNahExp("hud_bar", false)));
-        x2.add(button("정보 줄 켜기", BTN, e -> onNahExp("hud_strip_info", true)));
-        x2.add(button("정보 줄 끄기", BTN, e -> onNahExp("hud_strip_info", false)));
         x2.add(Box.createHorizontalGlue());
         root.add(x2);
         root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "

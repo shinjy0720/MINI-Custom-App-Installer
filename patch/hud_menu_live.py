@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-차 메뉴(CarPlay HUD 고급설정 / AA HUD 고급설정)에 실험 칸 스위치 4줄을 넣는다 — 앱 없이 iDrive 에서 켜고 끄기.
+차 메뉴(CarPlay HUD 고급설정 / AA HUD 고급설정)에 실험 칸 스위치 3줄을 넣는다 — 앱 없이 iDrive 에서 켜고 끄기.
 
-  차선·다음 턴 칸(9/10)          → 파일 hud_lanes_strip  (있으면 켬, 값 "1")
+  차선·다음 턴 칸(9/10)          → 파일 hud_lanes_strip  (있으면 켬, 값 "1") — 9/10 은 차선, 차선 없으면 다음 턴만
   거리 바                         → 파일 hud_bar
   단속 카메라(과속·구간)          → 파일 hud_adas
-  차선 칸에 남은 거리·도착 시간   → 파일 hud_strip_info
+남은 거리·도착 시간은 도로명 줄에 나오며 메뉴의 기존 'ETA 보기'(hud_eta_off)가 켜고 끈다(차선 칸 정보 줄 hud_strip_info 는 쓰지 않음).
 
-체크 = 파일 있음 = 켬(hud_menu_opts 의 반대 줄들과 달리 inv 아님). 렌더러가 다시 읽는다: hud_lanes_strip·hud_bar·hud_strip_info 는
+체크 = 파일 있음 = 켬(hud_menu_opts 의 반대 줄들과 달리 inv 아님). 렌더러가 다시 읽는다: hud_lanes_strip·hud_bar 는
 2초마다(readLiveSwitches), hud_adas 는 그림마다 — 그래서 재시작 없이 바로(live). 릴리스 설치 기본값(carplaymenu-defaults,
 AA 는 aahud-defaults)이 켜 두는 것과 같은 스위치다.
 
 hud_menu_opts.py 다음에 적용(그 Option.inv 를 쓴다): src/cpm.cpp, plugin/CarPlayMenu.xml, src/texts.py.
 HUD 전용 메뉴(build.sh)와 AA HUD 고급설정 메뉴(tools/nbt-aahud/build-aa-variant.sh)도 이 XML 에서 나오므로 함께 들어간다.
-ids: action 270/274/278/282, model +1, textModel +2, checkbox +3 (261 까지 사용 중). 텍스트 id 45~48.
+ids: action 270/274/278, model +1, textModel +2, checkbox +3 (261 까지 사용 중). 텍스트 id 45~47.
 
 사용법: python3 hud_menu_live.py <upstream_root>
 """
@@ -25,7 +25,6 @@ ROWS = [  # enum, file, action, label, text id, stub
     ("OPT_STRIP", "hud_lanes_strip", 270, "Lanes or next turn below the arrow", 45, "onStrip"),
     ("OPT_BAR", "hud_bar", 274, "Distance bar", 46, "onBar"),
     ("OPT_ADAS", "hud_adas", 278, "Speed cameras", 47, "onAdas"),
-    ("OPT_STRIPINFO", "hud_strip_info", 282, "Remaining distance and arrival below", 48, "onStripInfo"),
 ]
 
 
@@ -52,7 +51,7 @@ def patch_cpm(path):
                       % (r[1], r[2], r[2] + 1, r[3]) for r in ROWS), "g_options")
     t = sub(t, "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD || i == OPT_FAST || i == OPT_SCROLL ||\n",
             "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD || i == OPT_FAST || i == OPT_SCROLL ||\n"
-            "         i == OPT_STRIP || i == OPT_BAR || i == OPT_ADAS || i == OPT_STRIPINFO ||\n", "inHudMenu")
+            "         i == OPT_STRIP || i == OPT_BAR || i == OPT_ADAS ||\n", "inHudMenu")
     t = sub(t, "  if (g_options[i].inv) {  // hud_menu_opts: the HUD reads these files every 5 s (hud_offnavi offOptRead)\n",
             "  if (g_options[i].inv || g_options[i].live) {  // hud_menu_opts / hud_menu_live: the HUD reads these files again by itself\n",
             "toggle")
