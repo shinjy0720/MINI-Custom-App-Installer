@@ -179,6 +179,23 @@ install_cameras(){
   return 0
 }
 
+# The CarPlay HUD 고급설정 release's install defaults (aahud-defaults in the payload: lanes strip, distance bar, cameras …), applied at
+# every install as the CarPlay installer does (InstallEngine: carplaymenu-defaults). A "0" for an on/off switch removes the file
+# (the renderer reads "exists = on"); anything else is the file's content.
+FLAGS=" hud_canvas hud_zoned hud_lanes_yield hud_lanes_free hud_lanes_large hud_lane_pref_off hud_oem_dist_off hud_glyph_lite hud_eta_off hud_next hud_street_ruler hud_comma hud_convex hud_blink hud_adas hud_adas_cam_follow hud_adas_over_fill hud_font_stroke hud_lanes_strip hud_bar hud_adas_oem hud_strip_info_off hud_strip_info hud_gps_log hud_calib "
+apply_defaults(){
+  [ -f "$S/aahud-defaults" ] || return 0
+  n=0
+  while read -r name val || [ -n "$name" ]; do
+    case "$name" in ""|\#*) continue ;; *[!A-Za-z0-9_]*) continue ;; esac
+    [ -n "$val" ] || val=1
+    isflag=0; case "$FLAGS" in *" $name "*) isflag=1 ;; esac
+    if [ "$val" = 0 ] && [ $isflag = 1 ]; then rm -f "$SW/$name"; else put "$val" > "$SW/$name"; fi
+    n=$((n+1))
+  done < "$S/aahud-defaults"
+  say "기본값 적용(CarPlay HUD 고급설정 릴리스와 같음: 차선 칸·거리 바·단속 카메라 등): ${n}개"
+}
+
 do_install(){
   [ -f "$S/libaahud.so" ] || die "payload 에 libaahud.so 가 없습니다."
   T=$(targets); [ -n "$T" ] || die "NBT-AAD(Android Auto)가 설치돼 있지 않습니다. Android Auto 탭에서 먼저 설치하세요."
@@ -190,6 +207,7 @@ do_install(){
   diff "$S/libaahud.so" "$LIB" >/dev/null 2>&1 || die "libaahud.so 검증 실패"
   install_menu                      # 0.5.0: the menu comes with install again (0.4.3-0.4.4: separate step until checked on a car)
   seed_settings
+  apply_defaults
   install_cameras
   for t in $T; do
     conf=${t#*:}; mkdir -p "$conf" 2>/dev/null; rw_for "$conf"

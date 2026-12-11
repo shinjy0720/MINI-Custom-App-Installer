@@ -52,6 +52,16 @@ s = s.replace(old_off, "void routeGuidanceOff() {\n#ifdef CPM_AA_MENU\n  return;
 open(p, "w").write(s)
 PY
 
+# ---- 2b. Android Auto gives no distance between turns: the lanes strip's "next turn" (no lanes) shows the arrow without it ---------
+python3 - "$W/src/hud.h" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "if (!cal && !g.nl && g_stripInfoOff && g_stripNext && g.hasNext && g.nStr[0]) {"
+assert s.count(old) == 1, "drawStrip's next-turn condition not found (upstream/MINI patch changed): update build-aa-variant.sh"
+s = s.replace(old, "if (!cal && !g.nl && g_stripInfoOff && g_stripNext && g.hasNext) {  // AA: no step distance -> the arrow alone")
+open(p, "w").write(s)
+PY
+
 # ---- 3. build: the menu plugin and the nbt-aad library ------------------------------------------------------------------------------
 CF=(-target armv7-none-eabi -march=armv7-a -mfloat-abi=soft -ffreestanding -fPIC -Os -mno-unaligned-access -fno-exceptions -fno-rtti -nostdlib -Wno-everything)
 # -Bsymbolic: the HMI loads this plugin next to CarPlayMenu, built from the same code with the same symbol names; each library must call

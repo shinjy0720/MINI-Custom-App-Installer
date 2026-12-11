@@ -10,7 +10,7 @@ on:
       version:
         description: "우리 버전 (예: 1.6.17) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.21"
+        default: "1.6.52-musthav"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -205,6 +205,10 @@ jobs:
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
         run: python3 patch/hud_menu_opts.py "$ROOT"
+
+      - name: Menu rows for the lanes strip, distance bar, speed cameras, strip info (차 메뉴에서 켜고 끄기, hud_menu_live)
+        shell: bash
+        run: python3 patch/hud_menu_live.py "$ROOT"
 
       - name: USB update script test (USB 업데이트 스크립트 PC 시험 — mksh)
         shell: bash
