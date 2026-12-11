@@ -150,11 +150,49 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         buildUi();
+        // 연결 유지 알림(KeepAliveService)을 보이게: Android 13+ 는 알림 권한을 한 번 묻는다(거절해도 연결 유지는 동작)
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !getSharedPreferences("minihud", MODE_PRIVATE).getBoolean("asked_notif", false)) {
+            getSharedPreferences("minihud", MODE_PRIVATE).edit().putBoolean("asked_notif", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        updateKeepAlive();   // 백그라운드에선 서비스를 새로 못 띄우므로, 화면에 돌아오면 다시 맞춘다
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
         closeSession();
+        KeepAliveService.stop(this);
+    }
+
+    // ------------------------------------------------------------------ 연결 유지(화면 꺼짐·앱 전환)
+
+    private boolean keepAliveOn, screenOnHeld;
+
+    /** 연결돼 있거나 작업 중이면 KeepAliveService(포그라운드 서비스 + CPU/Wi-Fi 잠금 + OBD Wi-Fi 유지), 작업 중이면 화면도 켜 둔다. */
+    private void updateKeepAlive() {
+        runOnUiThread(() -> {
+            HuShell x = hu;
+            boolean connected = x != null && x.alive();
+            boolean need = busy || connected;
+            if (need && !keepAliveOn) {
+                KeepAliveService.start(this, busy ? "작업 중 — 화면이 꺼져도 계속됩니다" : "헤드유닛 연결 유지 중");
+                keepAliveOn = true;
+            } else if (!need && keepAliveOn) {
+                KeepAliveService.stop(this);
+                keepAliveOn = false;
+            }
+            if (busy != screenOnHeld) {
+                if (busy) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                screenOnHeld = busy;
+            }
+        });
     }
 
     // ------------------------------------------------------------------ UI
@@ -474,6 +512,20 @@ public class MainActivity extends Activity {
         logHead.addView(btnLogCopy);
         logHead.addView(btnLogSave);
         c5.addView(logHead);
+        // 파일 받기·올리기 진행(안심주행 등): 평소엔 숨김, 전송 중에만 "받는 중 12.3 / 20.1 MB (61%)" + 막대
+        progBox = new LinearLayout(this);
+        progBox.setOrientation(LinearLayout.VERTICAL);
+        progBox.setVisibility(View.GONE);
+        progText = new TextView(this);
+        progText.setTextColor(TEXT);
+        progText.setTextSize(13f);
+        progBar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progBar.setMax(1000);
+        progBox.addView(progText);
+        progBox.addView(progBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pbl.topMargin = dp(6);
+        c5.addView(progBox, pbl);
         logView = new TextView(this);
         logView.setTextColor(TEXT);
         logView.setTextSize(12.5f);
@@ -1360,7 +1412,7 @@ public class MainActivity extends Activity {
             safety = new SafetyEngine(new SafetyEngine.Ui() {
                 public void log(String line) { MainActivity.this.log(line); }
                 public void step(String title) { MainActivity.this.log("── " + title); }
-                public void progress(String label, long done, long total) { }
+                public void progress(String label, long done, long total) { showProgress(label, done, total); }
                 public boolean confirm(String message) {
                     final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
                     final boolean[] r = {false};
@@ -2977,6 +3029,7 @@ public class MainActivity extends Activity {
             if (connDot != null && connDot.getBackground() instanceof android.graphics.drawable.GradientDrawable)
                 ((android.graphics.drawable.GradientDrawable) connDot.getBackground()).setColor(on ? OK : BAD);
         });
+        updateKeepAlive();
     }
 
     /** 2.5초마다 세션이 살아있는지 확인해 원 색을 갱신. */
@@ -3050,6 +3103,7 @@ public class MainActivity extends Activity {
         }
         busy = true; lastError = null;
         refreshButtons();
+        updateKeepAlive();   // 작업 시작(화면에서 누른 순간): 연결 유지 + 화면 켜 둠
         new Thread(() -> {
             try {
                 task.run();
@@ -3058,7 +3112,9 @@ public class MainActivity extends Activity {
                 log("✗ " + what + " 실패: " + lastError);
             } finally {
                 busy = false;
+                hideProgress();
                 runOnUiThread(this::refreshButtons);
+                updateKeepAlive();
             }
         }, "minihud-" + what).start();
     }
@@ -3084,6 +3140,44 @@ public class MainActivity extends Activity {
                 b.setAlpha(busy ? 0.5f : 1f);
             }
         });
+    }
+
+    // ------------------------------------------------------------------ 전송 진행 표시
+
+    private LinearLayout progBox;
+    private TextView progText;
+    private android.widget.ProgressBar progBar;
+    private volatile long progLastMs;
+    private volatile String progLabel;
+
+    private static String mb(long b) { return String.format(java.util.Locale.US, "%.1f", b / 1048576.0); }
+
+    /** 받기·올리기 진행. 화면 갱신은 0.2초에 한 번(끝은 바로). 끝나면 로그에 한 줄 남기고 막대를 숨긴다. */
+    private void showProgress(final String label, final long done, final long total) {
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean end = total > 0 && done >= total;
+        if (!end && label.equals(progLabel) && now - progLastMs < 200) return;
+        progLastMs = now; progLabel = label;
+        final String t = total > 0
+                ? String.format(java.util.Locale.US, "%s  %s / %s MB (%d%%)", label, mb(done), mb(total), (int) (done * 100 / total))
+                : String.format(java.util.Locale.US, "%s  %s MB", label, mb(done));
+        final int p = total > 0 ? (int) Math.min(1000, done * 1000 / total) : 0;
+        runOnUiThread(() -> {
+            if (progBox == null) return;
+            progBox.setVisibility(View.VISIBLE);
+            progText.setText(t);
+            progBar.setIndeterminate(total <= 0);
+            progBar.setProgress(p);
+        });
+        if (end) {
+            log("· " + label + " 완료 (" + mb(total) + " MB)");
+            progLabel = null;
+            hideProgress();
+        }
+    }
+
+    private void hideProgress() {
+        runOnUiThread(() -> { if (progBox != null) progBox.setVisibility(View.GONE); });
     }
 
     private void log(final String s) {

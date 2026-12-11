@@ -598,7 +598,15 @@ public class DesktopMain {
         logBtns.add(Box.createHorizontalStrut(8));
         logBtns.add(button("로그 지우기", BTN, e -> { if (logArea != null) logArea.setText(""); }));
         logBtns.add(Box.createHorizontalGlue());
-        logSection.add(logBtns, BorderLayout.SOUTH);
+        // 파일 받기·올리기 진행(안심주행 등): 평소엔 숨김, 전송 중에만 "받는 중 12.3 / 20.1 MB (61%)"
+        progBar = new JProgressBar(0, 1000);
+        progBar.setStringPainted(true);
+        progBar.setVisible(false);
+        JPanel logSouth = new JPanel(new BorderLayout(0, 6));
+        logSouth.setOpaque(false);
+        logSouth.add(progBar, BorderLayout.NORTH);
+        logSouth.add(logBtns, BorderLayout.CENTER);
+        logSection.add(logSouth, BorderLayout.SOUTH);
         logSection.setPreferredSize(new Dimension(360, 500));
         logSection.setMinimumSize(new Dimension(300, 200));
 
@@ -1407,7 +1415,7 @@ public class DesktopMain {
             safety = new SafetyEngine(new SafetyEngine.Ui() {
                 public void log(String line) { DesktopMain.this.log(line); }
                 public void step(String title) { DesktopMain.this.log("── " + title); }
-                public void progress(String label, long done, long total) { }
+                public void progress(String label, long done, long total) { showProgress(label, done, total); }
                 public boolean confirm(String message) {
                     final boolean[] r = {false};
                     try { SwingUtilities.invokeAndWait(() -> r[0] =
@@ -3150,7 +3158,10 @@ public class DesktopMain {
         new Thread(() -> {
             try { task.run(); }
             catch (Exception e) { lastError = e.getMessage() == null ? e.toString() : e.getMessage(); log("✗ " + what + " 실패: " + lastError); }
-            finally { busy = false; SwingUtilities.invokeLater(this::refresh); }
+            finally {
+                busy = false; progLabel = null;
+                SwingUtilities.invokeLater(() -> { if (progBar != null) progBar.setVisible(false); refresh(); });   // 중간에 실패해도 막대는 숨김
+            }
         }, "minihud-" + what).start();
     }
 
@@ -3166,6 +3177,37 @@ public class DesktopMain {
                     btnNbtPrefetch, btnNbtGwSearch, btnNbtRestart, btnNbtUninstall, btnNbtStatus, btnUpdate,
                     btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryReboot, btnEntryUninstall, btnEntryStatus}) b.setEnabled(!busy);
         });
+    }
+
+    // --- 전송 진행 표시 ---
+    private JProgressBar progBar;
+    private volatile long progLastMs;
+    private volatile String progLabel;
+
+    private static String mb(long b) { return String.format(java.util.Locale.US, "%.1f", b / 1048576.0); }
+
+    /** 받기·올리기 진행. 화면 갱신은 0.2초에 한 번(끝은 바로). 끝나면 로그에 한 줄 남기고 막대를 숨긴다. */
+    private void showProgress(String label, long done, long total) {
+        long now = System.currentTimeMillis();
+        boolean end = total > 0 && done >= total;
+        if (!end && label.equals(progLabel) && now - progLastMs < 200) return;
+        progLastMs = now; progLabel = label;
+        final String t = total > 0
+                ? String.format(java.util.Locale.US, "%s  %s / %s MB (%d%%)", label, mb(done), mb(total), (int) (done * 100 / total))
+                : String.format(java.util.Locale.US, "%s  %s MB", label, mb(done));
+        final int p = total > 0 ? (int) Math.min(1000, done * 1000 / total) : 0;
+        SwingUtilities.invokeLater(() -> {
+            if (progBar == null) return;
+            progBar.setVisible(true);
+            progBar.setIndeterminate(total <= 0);
+            progBar.setValue(p);
+            progBar.setString(t);
+        });
+        if (end) {
+            log("· " + label + " 완료 (" + mb(total) + " MB)");
+            progLabel = null;
+            SwingUtilities.invokeLater(() -> { if (progBar != null) progBar.setVisible(false); });
+        }
     }
 
     private void log(String s) {

@@ -5,6 +5,11 @@ on:
     branches: [main, master]
     paths: ['installer/**', '.github/workflows/installer-apk.yml']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "공개 릴리스로 올리기(앱 자동 업데이트). false = 빌드만 확인"
+        required: false
+        default: "true"
 
 # 빌드마다 공개 릴리스 app-android-v2.0.<패치>-<빌드> 로 올린다 → 앱이 로그인 없이 확인·받아서 스스로 업데이트.
 # 고정 서명 키(Secrets)로 서명된 빌드만 올린다(키가 다르면 기존 앱 위에 업데이트 설치가 안 됨). 최신 3개만 남김.
@@ -88,7 +93,7 @@ jobs:
           sha256sum out/*.apk | tee out/SHA256SUMS-apk.txt
 
       - name: Publish app update (app-android-v2.0.P-<빌드>)
-        if: ${{ env.KEYSTORE_B64 != '' }}
+        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-android-v${{ env.APP_VER }}-${{ github.run_number }}
@@ -100,7 +105,7 @@ jobs:
           files: installer/out/*
 
       - name: Keep only the latest 3 Android app releases
-        if: ${{ env.KEYSTORE_B64 != '' }}
+        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
