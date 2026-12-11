@@ -69,14 +69,14 @@ jobs:
             echo "저장소 변수 없음: AccessConfig.java 에 적힌 값 사용"; grep -E "URL|PUBKEY" "$f"
           fi
 
-      # 표시 버전 3.0.<패치>: 패치 = 실행 번호 - 66 (3.0.0 부터). 태그 끝에는 실행 번호를 남긴다
+      # 표시 버전 3.1.<패치>: 패치 = 실행 번호 - 168 (3.1.0 부터; 3.0.x 는 실행 번호 - 66). 태그 끝에는 실행 번호를 남긴다
       # (예: app-android-v3.0.0-66) — 예전 앱은 태그의 마지막 숫자(실행 번호)로 새 버전을 판단하므로 계속 업데이트된다.
       - name: App version
         shell: bash
         run: |
-          P=$((GITHUB_RUN_NUMBER - 66)); [ $P -lt 0 ] && P=0
-          echo "APP_VER=3.0.$P" >> "$GITHUB_ENV"
-          echo "앱 버전 3.0.$P (빌드 $GITHUB_RUN_NUMBER)"
+          P=$((GITHUB_RUN_NUMBER - 168)); [ $P -lt 0 ] && P=0   # 3.1.0 부터(사용자 결정 2026-12-11). 업데이트 비교는 태그 끝 빌드 번호라 이름과 무관
+          echo "APP_VER=3.1.$P" >> "$GITHUB_ENV"
+          echo "앱 버전 3.1.$P (빌드 $GITHUB_RUN_NUMBER)"
 
       - name: Build release APK
         working-directory: installer
