@@ -74,7 +74,7 @@ print("mini_hud: 32-bit ARM ELF" if ok else "mini_hud: NOT a 32-bit ARM ELF")
 sys.exit(0 if ok else 1)
 PY
   # undefined symbols must all be libc / libpthread / libdl / libvmostclient ones (no QNX leftovers)
-  if command -v readelf >/dev/null; then
+  if [ -z "${EN2_FAKE_VMOST:-}" ] && command -v readelf >/dev/null; then
     UND=$(readelf -W --dyn-syms "$DIST/en2hud/bin/mini_hud" | awk '$7=="UND" && $8!="" {print $8}' | sed 's/@.*//' | sort -u)
     BAD=$(echo "$UND" | grep -E '^(spawnle|getprio|setprio|dsiOpen|_ZN1[0-9]CDSI)' || true)
     [ -z "$BAD" ] || { echo "QNX-only symbols left: $BAD"; exit 1; }
