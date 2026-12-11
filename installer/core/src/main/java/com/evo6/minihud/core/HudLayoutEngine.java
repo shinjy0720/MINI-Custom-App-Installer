@@ -159,13 +159,17 @@ public final class HudLayoutEngine extends HuEngine {
 
     /**
      * 단속 카메라(ADAS) 켜기/끄기 — 데모 좌표 없이(위치는 순정 내비 GPS). 켤 때 이 폴더에 카메라 DB(cameras.bin)가 없으면
-     * CarPlay 폴더의 것을 복사한다(AA HUD 설치가 넣지만, 예전 설치에는 없을 수 있음). 상태 한 줄을 돌려준다.
+     * db(앱이 받아 둔 설치 파일의 전국 DB)를 올리고, 그것도 없으면 CarPlay 폴더의 것을 복사한다 — CarPlay HUD 없이 Android Auto HUD
+     * 만 깐 차도 이것만으로 된다. 상태 한 줄을 돌려준다.
      */
-    public String setCameras(boolean on) throws IOException {
+    public String setCameras(boolean on, byte[] db) throws IOException {
         if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 설치하세요.");
         if (on) {
-            if (!exists("cameras.bin") && !dir.equals(DIR) && sw("test -f " + q(DIR + "cameras.bin")).ok())
-                sw("cp " + q(DIR + "cameras.bin") + " " + q(dir + "cameras.bin"));
+            if (!exists("cameras.bin")) {
+                if (db != null && db.length >= 64) { say("카메라 DB 가 없어 설치 파일의 전국 DB 를 올립니다…"); pushCameraDb(db); }
+                else if (!dir.equals(DIR) && sw("test -f " + q(DIR + "cameras.bin")).ok())
+                    sw("cp " + q(DIR + "cameras.bin") + " " + q(dir + "cameras.bin"));
+            }
             put("hud_adas", "1");
         } else {
             rm("hud_adas");

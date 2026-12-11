@@ -2613,7 +2613,7 @@ public class DesktopMain {
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         root.add(section("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
-        root.add(sub("iDrive 메뉴에 없는 실험 스위치라 CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. 'CarPlay 설정 가져오기'는 CarPlay HUD 고급설정의 스위치를 그대로 복사합니다."));
+        root.add(sub("iDrive 메뉴에 없는 실험 스위치라 AA 쪽엔 따로 켭니다. CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라 DB 는 설치 파일에서). CarPlay HUD 도 쓰면 'CarPlay 설정 가져오기'로 그대로 복사."));
         JPanel x1 = row();
         x1.add(button("CarPlay HUD 설정 가져오기", OK, e -> onNahCopyCp()));
         x1.add(button("상태 보기", BTN, e -> onNahExp(null, false)));
@@ -2713,8 +2713,13 @@ public class DesktopMain {
     }
 
     private void onNahCameras(boolean on) {
-        huTask("AA HUD 단속 카메라", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
-            log("· AA HUD: " + e.setCameras(on) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
+        // 켤 때는 받아 둔 AA HUD 설치 파일(인터넷 없으면 캐시)의 전국 카메라 DB 를 준비 — CarPlay HUD 없이 AA HUD 만 깐 차도 되게
+        huTask("AA HUD 단속 카메라", on ? this::ensureNahPayloadOrCached : null, KIND_EVO,
+                h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
+            byte[] db = null;
+            java.io.File f = on && nahDir != null ? new java.io.File(nahDir, "cameras.bin") : null;
+            if (f != null && f.isFile()) db = java.nio.file.Files.readAllBytes(f.toPath());
+            log("· AA HUD: " + e.setCameras(on, db) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
         });
     }
 
