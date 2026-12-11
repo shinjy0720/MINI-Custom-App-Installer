@@ -13,8 +13,8 @@
 #     CarPlay 의 Plugins/CarPlayMenu, rw/carplaymenu, mm-ipod 는 읽기만(처음 설정값 복사) 하고 절대 쓰지 않는다.
 #     CarPlay 와 Android Auto 는 동시에 연결되지 않으므로 HUD 에 동시에 그리는 일도 없다.
 #  3) 옛 방식 정리: ≤0.2.x 래퍼(nbt-aad.real), 0.3.0 의 렌더러 공유 표시(.owner-aahud / .renderer-by-aahud).
-#  4) 헤드유닛(QNX)엔 awk·sed·tail 이 없다(실차 2026-12-11). 이 스크립트는 ksh 내장 기능 + pidin/slay/df/mount/cp/mv/rm/
-#     mkdir/chmod/diff/grep(단순 검색) 만 쓴다. 줄 처리는 전부 while read.
+#  4) 헤드유닛(QNX)엔 awk·sed·tail 이 없다(실차 2026-12-11). 이 스크립트는 ksh 내장 기능(print -r, while read; printf 없음)
+#     + pidin/slay/df/mount/cp/mv/rm/mkdir/chmod/diff/grep(단순 검색) 만 쓴다.
 set -u
 S=${AADIR:-/dev/shmem/aahud-stage}       # staged payload: libaahud.so, install.sh, AaHudMenu/, cameras.bin
 R0=${AAHUD_TEST_ROOT:-}                  # tests only (test_install_hu.sh): a folder standing in for /
@@ -33,6 +33,8 @@ TAG_END='# <<< aahud'
 DIS='#aahud-off# '                       # prefix for a user's own NBT_HUDTERM / LD_PRELOAD line we parked
 MENU_FILES="AaHudMenu.manifest AaHudMenu.xml AaHudMenu_ALL_Texts.zip libAaHudMenu.so"
 
+# One line, exactly as given: ksh's own print -r (QNX ksh / mksh have no printf); bash (PC tests) has no print → echo.
+if (print -r -- x) >/dev/null 2>&1; then put(){ print -r -- "$1"; }; else put(){ echo "$1"; }; fi
 say(){ echo "aa-hud: $*"; }
 die(){ echo "aa-hud: ERROR: $*" >&2; exit 1; }
 stop_aad(){ if pidin 2>/dev/null | grep nbt-aad >/dev/null 2>&1; then slay -f nbt-aad >/dev/null 2>&1; sleep 1; fi; }
@@ -81,7 +83,7 @@ env_strip(){   # env_strip <file>: our block out, parked user lines back. Edits 
     if [ "$skip" = 1 ]; then [ "$line" = "$TAG_END" ] && skip=0; continue; fi
     if [ "$line" = "$TAG_BEGIN" ]; then skip=1; continue; fi
     if is_parked "$line"; then line=${line#"$DIS"}; fi
-    printf '%s\n' "$line" >> "$tmp"; keep=1
+    put "$line" >> "$tmp"; keep=1
   done < "$f"
   cat "$tmp" > "$f" && rm -f "$tmp"     # cat >: keeps the file (no rename across links/perms)
   [ "$keep" = 1 ] || rm -f "$f"         # we created it and nothing else is in it: remove
@@ -96,10 +98,10 @@ env_add(){     # env_add <file>: park a user's NBT_HUDTERM / LD_PRELOAD, append 
     while IFS= read -r line || [ -n "$line" ]; do
       if is_user_hook "$line"; then line="$DIS$line"; fi
       case "$line" in "#"*) ;; *=*) n=$((n+1));; esac
-      printf '%s\n' "$line" >> "$tmp"
+      put "$line" >> "$tmp"
     done < "$f"
   fi
-  printf '%s\n' "$TAG_BEGIN" "LD_PRELOAD=$LIB" "NBT_HUDTERM=log" "$TAG_END" >> "$tmp"
+  { put "$TAG_BEGIN"; put "LD_PRELOAD=$LIB"; put "NBT_HUDTERM=log"; put "$TAG_END"; } >> "$tmp"
   [ "$n" -le 63 ] || { rm -f "$tmp"; die "$f: 설정 줄이 63개를 넘습니다(NBT-AAD 한도)."; }
   cat "$tmp" > "$f" && rm -f "$tmp"
   env_has "$f" || die "$f 검증 실패(LD_PRELOAD 줄 없음)."
