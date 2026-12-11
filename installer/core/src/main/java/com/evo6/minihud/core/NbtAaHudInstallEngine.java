@@ -86,6 +86,74 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         return utf8(run);
     }
 
+    // ------------------------------------------------------------------ 로그 수집 (payload 필요 없음 — 헤드유닛 명령만, 읽기 전용)
+
+    private static final String SW = "/var/opt/hmi/data/rw/aahudmenu";
+
+    /**
+     * 'HUD 디버그 로그' 켜기: 설정 폴더 hud_debug 에 새 표식을 쓴다 → AA 그리기(hud.h)가 5초 안에 HUD 통신을 자세히(최대 5000줄)
+     * /dev/shmem/aahud.log 에 남긴다. 표식이 바뀔 때마다 한도가 새로 시작된다.
+     */
+    public void debugOn() throws IOException {
+        detectNode();
+        String tok = "cap" + (System.currentTimeMillis() / 1000);
+        HuShell.Result r = omap("test -d " + SW + " || { echo '@nosw'; exit 1; }; echo " + tok + " > " + SW + "/hud_debug && echo '@ok'", 60000);
+        if (utf8(r).contains("@nosw")) throw new IOException("설정 폴더(" + SW + ")가 없습니다 — 먼저 Android Auto HUD 를 설치하세요.");
+        if (!utf8(r).contains("@ok")) throw new IOException("hud_debug 쓰기 실패: " + utf8(r));
+        say("HUD 디버그 로그 켬 (" + tok + ") — 이제 Android Auto 로 연결해 길안내를 켜고 문제 장면을 재현한 뒤 '로그 수집'을 누르세요.");
+        say("※ 로그는 메모리(/dev/shmem)에 있어서 헤드유닛을 재부팅하면 지워집니다. 재부팅 전에 수집하세요.");
+    }
+
+    public void debugOff() throws IOException {
+        detectNode();
+        omap("rm -f " + SW + "/hud_debug", 60000);
+        say("HUD 디버그 로그 끔.");
+    }
+
+    /**
+     * Android Auto HUD 진단 묶음: 설치 상태, nbt-aad 실행 여부, nbt-aad.env, 설정 스위치 값, 길안내 기록, 로그 3개 전체.
+     * QNX 헤드유닛에 있는 명령(cat·ls·pidin·grep)만 쓰고 아무것도 바꾸지 않는다.
+     */
+    public String collectLogs() throws IOException {
+        detectNode();
+        StringBuilder b = new StringBuilder(64 * 1024);
+        b.append("=== MINI Custom App Installer — Android Auto HUD 로그 수집 ===\n");
+        b.append("수집 시각(휴대폰/PC): ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append('\n');
+        section(b, "헤드유닛", "uname -a; date; ls -l /dev/shmem/aahud* /dev/shmem/nbt-aad* 2>&1", 64 * 1024);
+        section(b, "nbt-aad 프로세스", "pidin 2>/dev/null | grep -i nbt-aad", 32 * 1024);
+        section(b, "설치 파일", "ls -l /var/opt/aahud " + RW_MENU + " 2>&1", 32 * 1024);
+        section(b, "nbt-aad.env (수동 설치 /opt/aa)", "cat /opt/aa/nbt-aad.env 2>&1", 32 * 1024);
+        section(b, "nbt-aad.env (NBTApps 패키지)", "cat /var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env 2>&1", 32 * 1024);
+        section(b, "AA HUD 설정 스위치 (" + SW + ")",
+                "if [ -d " + SW + " ]; then for f in " + SW + "/*; do case $f in *.bin|*.zip|*.so) echo \"$f (바이너리)\";; "
+                        + "*) v=$(cat \"$f\" 2>/dev/null); echo \"${f##*/} = $v\";; esac; done; else echo '설정 폴더 없음'; fi", 64 * 1024);
+        section(b, "길안내 기록 /dev/shmem/aahud-routeguidance", "cat /dev/shmem/aahud-routeguidance 2>&1", 16 * 1024);
+        section(b, "AA HUD 그리기 로그 /dev/shmem/aahud.log", "cat /dev/shmem/aahud.log 2>&1", 2 * 1024 * 1024);
+        section(b, "NBT-AAD 앱 로그 /dev/shmem/nbt-aad-app.log", "cat /dev/shmem/nbt-aad-app.log 2>&1", 1024 * 1024);
+        section(b, "nbt-aad 로그 /dev/shmem/nbt-aad.log", "cat /dev/shmem/nbt-aad.log 2>&1", 3 * 1024 * 1024);
+        b.append("\n=== 끝 ===\n");
+        return b.toString();
+    }
+
+    private static final String RW_MENU = "/var/opt/hmi/data/rw/Plugins/AaHudMenu";
+
+    /** 한 구역: 명령 출력(NUL 은 빼고), 너무 길면 끝부분만. */
+    private void section(StringBuilder b, String title, String cmd, int cap) {
+        b.append("\n----- ").append(title).append(" -----\n");
+        try {
+            HuShell.Result r = omap(cmd, 180000);
+            String s = utf8(r).replace("\u0000", "");
+            if (s.length() > cap) {
+                b.append("(앞부분 ").append(String.format("%,d", s.length() - cap)).append("자 생략 — 끝 ").append(String.format("%,d", cap)).append("자)\n");
+                s = s.substring(s.length() - cap);
+            }
+            b.append(s.isEmpty() ? "(비어 있음)\n" : s);
+            if (!s.endsWith("\n")) b.append('\n');
+        } catch (IOException e) {
+            b.append("(읽기 실패: ").append(e.getMessage()).append(")\n");
+        }
+    }
+
     public boolean reboot() throws IOException {
         return new InstallEngine(hu, null, log).reboot();
     }

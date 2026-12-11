@@ -1,0 +1,147 @@
+name: Build en2hud release (EntryNav2 HUD 고급설정)
+
+# EntryNav2 HUD 고급설정 (mini_hud): NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드를 EntryNav2(리눅스 ARMv7)용으로.
+#  1) 업스트림 nbtevo-carplay-advanced 소스에 CarPlay HUD 릴리스와 똑같은 MINI 패치를 적용(apply-hud-patches.sh).
+#  2) 그 hud.h/rghook.c 를 EntryNav2 전송(OEM libvmostclient, cerary 의 실차 확인 순서)으로 빌드(tools/en2hud/build-en2hud.sh).
+#     OEM 라이브러리는 넣지 않는다(심볼 스텁 링크, 실행 시 헤드유닛 /usr/local/lib).
+#  3) 호스트 시험: 가짜 vmostd + HUD(test/fake_vmost.c)로 길안내 → 인스턴스 생성·그림·글자·순정 내비 양보·해제·종료까지 확인.
+#  4) mini-en2hud-payload-V<버전>.zip 으로 en2hud-* 프리릴리스(앱의 'EntryNav2 CarPlay HUD' 탭 ③에서 설치).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "우리 버전 (예: 0.1.0)"
+        required: true
+        default: "0.1.0"
+      upstream_zip:
+        description: "업스트림 소스 zip 경로 (CarPlay HUD 릴리스와 같게)"
+        required: true
+        default: "upstream/nbtevo-carplay-advanced-1.6.5.zip"
+      publish:
+        description: "릴리스 발행 (false = 빌드·시험만)"
+        required: true
+        default: "true"
+  push:  # 브랜치에서 고치면 빌드·시험만(발행 안 함)
+    branches-ignore: [main]
+    paths: ['tools/en2hud/**', '.github/workflows/en2hud-release.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: en2hud
+  cancel-in-progress: false
+
+env:
+  CERARY: cerary/mini-entrynav2-carplay-hud
+  CERARY_PINNED: 459a39beab343bfddbe206394cb545cf1e1c21a7
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IN_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+      IN_UPSTREAM_ZIP: ${{ github.event.inputs.upstream_zip || 'upstream/nbtevo-carplay-advanced-1.6.5.zip' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Check version
+        shell: bash
+        run: |
+          case "$IN_VERSION" in *[!0-9.]*|"") echo "버전은 숫자.숫자.숫자: $IN_VERSION"; exit 1 ;; esac
+
+      - name: Clone cerary (vmost API header)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone "https://github.com/$CERARY" cerary
+          git -C cerary checkout "$CERARY_PINNED"
+
+      - name: Unpack upstream source + apply the CarPlay HUD release's MINI patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "${IN_UPSTREAM_ZIP}" || { echo "zip 없음: ${IN_UPSTREAM_ZIP}"; exit 1; }
+          rm -rf work && mkdir -p work
+          unzip -q "${IN_UPSTREAM_ZIP}" -d work
+          ROOT=$(dirname "$(find work -name build.sh | head -1)")
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
+          tools/nbt-aahud/apply-hud-patches.sh "$ROOT"
+
+      - name: Host test (fake vmostd + HUD)
+        shell: bash
+        run: |
+          set -euo pipefail
+          T=$(mktemp -d)
+          mkdir -p "$T/tmp" "$T/sw"
+          EN2_SW_DIR="$T/sw" EN2_TMP_DIR="$T/tmp" EN2_FAKE_VMOST="$PWD/tools/en2hud/test/fake_vmost.c" \
+            bash tools/en2hud/build-en2hud.sh "$ROOT" cerary "$T/dist" test native
+          timeout 180 python3 tools/en2hud/test/run_test.py "$T/dist/en2hud/bin/mini_hud" "$T/sw" "$T/tmp"
+
+      - name: ARM test (the car's target, glibc, under qemu)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q && sudo apt-get install -y -q qemu-user libc6-armhf-cross >/dev/null
+          T=$(mktemp -d)
+          mkdir -p "$T/tmp" "$T/sw"
+          EN2_SW_DIR="$T/sw" EN2_TMP_DIR="$T/tmp" EN2_FAKE_VMOST="$PWD/tools/en2hud/test/fake_vmost.c" \
+            bash tools/en2hud/build-en2hud.sh "$ROOT" cerary "$T/dist" test
+          B="$T/dist/en2hud/bin"
+          mv "$B/mini_hud" "$B/mini_hud.arm"
+          printf '#!/bin/sh\nexec qemu-arm -L /usr/arm-linux-gnueabihf %s "$@"\n' "$B/mini_hud.arm" > "$B/mini_hud"
+          chmod +x "$B/mini_hud"
+          timeout 300 python3 tools/en2hud/test/run_test.py "$B/mini_hud" "$T/sw" "$T/tmp"
+
+      - name: Build for EntryNav2 (ARMv7, stub link)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf out && mkdir -p out
+          bash tools/en2hud/build-en2hud.sh "$ROOT" cerary out "V${IN_VERSION}"
+          if strings out/en2hud/bin/mini_hud | grep -E 'rw/carplaymenu|/dev/shmem/'; then echo "NBT path left"; exit 1; fi
+
+      - name: Assemble payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${IN_VERSION}"
+          printf 'V%s\n' "$VER" > out/en2hud/VERSION.txt
+          cp tools/en2hud/README.md out/en2hud/
+          [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/en2hud/LICENSE || true
+          cp tools/art_pf/NOTICE-art.txt out/en2hud/
+          cat > out/en2hud/NOTICE.txt <<NOTICE
+          en2hud $VER (EntryNav2 HUD 고급설정) for the MINI Custom App Installer. Not for sale.
+          - mini_hud: the HUD drawing of nbtevo-carplay-advanced (src/hud.h, src/rghook.c, (c) st1ng, PolyForm Noncommercial 1.0.0)
+            with the MINI Custom patches, on our EntryNav2 transport (tools/en2hud). The HUD set-up sequence and OpTypes follow
+            cerary's hud_bridge (mini-entrynav2-carplay-hud @ $CERARY_PINNED, PolyForm Noncommercial 1.0.0).
+          - OEM libraries (libvmost*) NOT included: linked against symbol-only stubs, loaded from the head unit's /usr/local/lib.
+          - Turn/lane pictures: see NOTICE-art.txt.
+          Required Notice: CarPlay->OEM MOST HUD core (c) 2026 cerary (https://github.com/$CERARY)
+          NOTICE
+          cd out
+          zip -r -q "mini-en2hud-payload-V${VER}.zip" en2hud
+          sha256sum "mini-en2hud-payload-V${VER}.zip" | tee SHA256SUMS.txt
+          ls -la en2hud en2hud/bin
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish != 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER="${IN_VERSION}"
+          TAG="en2hud-V${VER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" \
+            "out/mini-en2hud-payload-V${VER}.zip" "out/SHA256SUMS.txt" \
+            --prerelease \
+            --title "en2hud V${VER} (EntryNav2 HUD 고급설정)" \
+            --notes "NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드(화살표 그림·글자·배치·차선)를 EntryNav2 HUD 에. cerary 렌더러(hud_bridge) 자리에서 돌고, 제거하면 cerary 렌더러로 돌아감. 앱의 'EntryNav2 CarPlay HUD' 탭 ③에서 RAM 설치로 먼저 시험. 시험 단계(실차 확인 전)." \
+            --target "$GITHUB_SHA"

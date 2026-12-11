@@ -119,7 +119,7 @@ public final class Ota {
     public static final String AA_KOMBI = "kombi-player";
 
     /** 어느 제품의 payload 인지. */
-    public enum Product { HUD, AA, NBT, ENTRY, APP, GAUGE, CPHUD, AAHUD, NBTAAHUD }
+    public enum Product { HUD, AA, NBT, ENTRY, APP, GAUGE, CPHUD, AAHUD, NBTAAHUD, EN2HUD }
 
     /** EntryNav2 CarPlay HUD(cerary) 릴리스 태그 접두사(예: cphud-409bd08). HUD 목록에서는 빠진다. */
     public static final String CPHUD_TAG_PREFIX = "cphud-";
@@ -129,6 +129,9 @@ public final class Ota {
 
     /** NBT EVO Android Auto HUD(nbt-aad 에 LD_PRELOAD 하는 자작 shim) 릴리스 태그 접두사(예: nbt-aahud-V0.2.0-abc1234). HUD 목록에서 빠진다. */
     public static final String NBTAAHUD_TAG_PREFIX = "nbt-aahud-";
+
+    /** EntryNav2 HUD 고급설정(NBT 플러그인 hud.h 를 EntryNav2 용으로 빌드한 mini_hud) 릴리스 태그 접두사(예: en2hud-V0.1.0-abc1234). HUD 목록에서 빠진다. */
+    public static final String EN2HUD_TAG_PREFIX = "en2hud-";
 
     /** 앱 자체 업데이트 릴리스 태그 접두사(예: app-android-v1.0.57). 설치 payload 목록에서는 빠진다. */
     public static final String APP_TAG_PREFIX = "app-";
@@ -145,7 +148,7 @@ public final class Ota {
      *  - APP_ANDROID / APP_PC : 이 앱 자체의 업데이트(APK / Windows zip) — 로그인 없이 공개 릴리스에서 받음
      */
     public enum Source {
-        OURS(Product.HUD, OWNER, REPO, null, AA_TAG_PREFIX + "|" + APP_TAG_PREFIX + "|" + GAUGE_TAG_PREFIX + "|" + CPHUD_TAG_PREFIX + "|" + AAHUD_TAG_PREFIX + "|" + NBTAAHUD_TAG_PREFIX, "mini-hud-payload"),
+        OURS(Product.HUD, OWNER, REPO, null, AA_TAG_PREFIX + "|" + APP_TAG_PREFIX + "|" + GAUGE_TAG_PREFIX + "|" + CPHUD_TAG_PREFIX + "|" + AAHUD_TAG_PREFIX + "|" + NBTAAHUD_TAG_PREFIX + "|" + EN2HUD_TAG_PREFIX, "mini-hud-payload"),
         UPSTREAM(Product.HUD, "bugfinderx", "Carplay-advanced-installer", "UpdateFileOnly", null, null),  // "Update File Only" 라인만
         AA_OURS(Product.AA, OWNER, REPO, AA_TAG_PREFIX, null, "mini-aa-payload"),
         AA_OFFICIAL(Product.AA, "Sq00ky", "Supra-iDrive6-Android-Auto", null, null, null),
@@ -161,7 +164,9 @@ public final class Ota {
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
         AAHUD(Product.AAHUD, OWNER, REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
-        NBTAAHUD(Product.NBTAAHUD, OWNER, REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload");
+        NBTAAHUD(Product.NBTAAHUD, OWNER, REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
+        // EntryNav2 HUD 고급설정: 우리 저장소의 en2hud- 프리릴리스(mini_hud: NBT 플러그인 그리기 코드의 EntryNav2 빌드)
+        EN2HUD(Product.EN2HUD, OWNER, REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload");
         public final Product product;
         public final String owner, repo, tagPrefix, excludePrefix, zipPrefix;   // excludePrefix: '|' 로 여러 개
         Source(Product p, String o, String r, String tp, String ex, String zp) {

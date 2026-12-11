@@ -104,6 +104,10 @@ public class MainActivity extends Activity {
     private Spinner cphudReleaseSpinner;
     private Button btnCpLoad, btnCpPrefetch, btnCpInstallRam, btnCpVerify, btnCpTestDraw, btnCpPersist, btnCpUninstall, btnCpReboot, btnCpStatus;
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
+    private Spinner en2ReleaseSpinner;
+    private RadioButton rbCpCerary, rbCpMine;
+    private volatile List<Ota.Release> en2Releases = new ArrayList<>();
+    private final java.util.Map<String, CheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
     private Spinner aahudReleaseSpinner;
@@ -1817,6 +1821,33 @@ public class MainActivity extends Activity {
         c1.addView(sub("인터넷 될 때 미리 받아두면 차에서 인터넷 없이도 설치됩니다. zip 은 SHA-256, 실행 파일은 32비트 ARM 인지 다시 확인합니다."));
         cphudPane.addView(c1);
 
+        LinearLayout cr = card();
+        cr.addView(sectionLabel("렌더러 고르기 — HUD 에 그리는 프로그램"));
+        RadioGroup rg = new RadioGroup(this);
+        rg.setOrientation(LinearLayout.VERTICAL);
+        rbCpCerary = radio("원작자 빌드 (cerary hud_bridge · 실차 확인됨)");
+        rbCpMine = radio("내 빌드 (HUD 고급설정 · NBT Evo 와 같은 화면 · 시험)");
+        for (RadioButton rb : new RadioButton[]{rbCpCerary, rbCpMine}) {
+            rb.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rb.setId(View.generateViewId());
+            rg.addView(rb);
+        }
+        boolean mineSaved = "mine".equals(getSharedPreferences("minihud", MODE_PRIVATE).getString("cphud_renderer", "cerary"));
+        rg.check(mineSaved ? rbCpMine.getId() : rbCpCerary.getId());
+        rg.setOnCheckedChangeListener((g, id) -> getSharedPreferences("minihud", MODE_PRIVATE).edit()
+                .putString("cphud_renderer", id == rbCpMine.getId() ? "mine" : "cerary").apply());
+        cr.addView(rg);
+        cr.addView(sub("내 빌드 버전 (en2hud) — 내 빌드를 고를 때만 씁니다:"));
+        en2ReleaseSpinner = new Spinner(this);
+        setReleaseNames(en2ReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
+        cr.addView(en2ReleaseSpinner);
+        cr.addView(button("내 빌드 릴리스 불러오기", CARD2, v -> onEn2LoadReleases()));
+        cr.addView(button("내 빌드 미리 받기 (캐시)", CARD2, v -> onEn2Prefetch()));
+        cr.addView(button("이미 설치된 차: 고른 렌더러로 바꾸기", OK, v -> onCpApplyRenderer()));
+        cr.addView(sub("아래 ①②의 설치는 고른 렌더러로 합니다. 원작자 렌더러는 언제나 함께 깔리고, 내 빌드는 그 자리에서 돌다가 문제가 생기면 자동으로 원작자 렌더러로 돌아갑니다. "
+                + "이미 설치된 차는 '고른 렌더러로 바꾸기'만 누르면 몇 초 안에 바뀝니다."));
+        cphudPane.addView(cr);
+
         LinearLayout c2 = card();
         c2.addView(sectionLabel("① 먼저 시험 설치 (안전 · 재부팅하면 원복)"));
         btnCpInstallRam = button("RAM 설치", OK, v -> onCpInstallRam());
@@ -1842,6 +1873,30 @@ public class MainActivity extends Activity {
         c3.addView(sub("'영구 설치'는 루트를 잠깐 쓰기 가능으로 바꿔 /opt/hud-port 와 /etc/systemd/system 에 옮겨 재부팅해도 유지합니다(시작 전 확인 두 항목 체크 필요). "
                 + "CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정으로 되돌아가는 안전장치가 들어 있습니다. '복구'는 이 앱이 설치한 파일만 지우고 순정으로 되돌립니다."));
         cphudPane.addView(c3);
+
+        LinearLayout c5 = card();
+        c5.addView(sectionLabel("내 빌드 설정 (몇 초 안에 반영 · 재시작 불필요)"));
+        en2Toggles.clear();
+        for (String[] tg : com.evo6.minihud.core.En2HudInstallEngine.TOGGLES) {
+            if (tg[0].equals("renderer-off")) continue;   // 렌더러 고르기에서
+            CheckBox cb = check(tg[1]);
+            en2Toggles.put(tg[0], cb);
+            c5.addView(cb);
+        }
+        c5.addView(button("현재 설정 불러오기", CARD2, v -> onEn2ReadSettings()));
+        c5.addView(button("설정 적용", OK, v -> onEn2ApplySettings()));
+        c5.addView(button("내 빌드만 제거 (원작자 렌더러로)", WARN, v -> onEn2Uninstall()));
+        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다(위치·나침반 화면은 EntryNav2 에서 꺼짐)."));
+        cphudPane.addView(c5);
+
+        LinearLayout cl = card();
+        cl.addView(sectionLabel("로그 수집 (문제 생겼을 때)"));
+        cl.addView(button("① 디버그 로그 켜기 (내 빌드)", CARD2, v -> onCpDebugOn()));
+        cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onCpCollectLogs()));
+        cl.addView(button("디버그 로그 끄기", CARD2, v -> onCpDebugOff()));
+        cl.addView(sub("폰에서 길안내를 켜고 문제 장면을 재현한 뒤, 재부팅하기 전에 ② 를 누르세요. 원작자·내 빌드 공통으로 서비스 상태·drop-in·설치 파일·지금 렌더러·"
+                + "원작자 렌더러 로그(메모리)·내 빌드 로그·설정·systemd 기록을 한 파일로 다운로드 폴더에 저장합니다(읽기만 함)."));
+        cphudPane.addView(cl);
 
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
@@ -1884,9 +1939,60 @@ public class MainActivity extends Activity {
         huTask(what, needPayloadFirst ? this::ensureCpHudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), job::run);
     }
 
-    private void onCpInstallRam() {
-        cpTask("EntryNav2 HUD RAM 설치", true, e -> e.installRam(ensureCpHudPayload()));
+    private boolean cpMine() { return rbCpMine != null && rbCpMine.isChecked(); }
+
+    /** 설치 준비: 원작자 payload + (내 빌드를 골랐으면) 내 빌드 payload. */
+    private void prepCpInstall() throws Exception {
+        ensureCpHudPayload();
+        if (cpMine()) ensureEn2Payload();
     }
+
+    /** 원작자 렌더러를 깐 다음 고른 렌더러로 맞춘다. */
+    private void cpAfterInstall(boolean mine, boolean persist) throws Exception {
+        com.evo6.minihud.core.En2HudInstallEngine en2 = new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log);
+        if (mine) {
+            log("· 내 빌드(HUD 고급설정)를 원작자 렌더러 자리에 넣습니다…");
+            if (persist) en2.installPersistent(en2Payload); else en2.installRam(en2Payload);
+            en2.useRenderer(true);
+        } else if (en2.isInstalled()) {
+            en2.useRenderer(false);
+        }
+    }
+
+    private void onCpInstallRam() {
+        final boolean mine = cpMine();
+        huTask("EntryNav2 HUD RAM 설치" + (mine ? " (내 빌드)" : ""), this::prepCpInstall, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), e -> { e.installRam(ensureCpHudPayload()); cpAfterInstall(mine, false); });
+    }
+
+    private void onCpApplyRenderer() {
+        final boolean mine = cpMine();
+        huTask("렌더러 바꾸기 → " + (mine ? "내 빌드" : "원작자"), mine ? this::ensureEn2Payload : null, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.En2HudInstallEngine(h, this::log), e -> {
+                    if (mine && !e.isInstalled()) {
+                        boolean persist = e.unitPersistent();
+                        log("· 내 빌드가 아직 없어 설치합니다 (" + (persist ? "영구" : "RAM") + " — 원작자 설치 방식에 맞춤)…");
+                        if (persist) e.installPersistent(en2Payload); else e.installRam(en2Payload);
+                    }
+                    if (mine || e.isInstalled()) e.useRenderer(mine);
+                    else log("· 이미 원작자 렌더러입니다.");
+                });
+    }
+
+    private void onCpDebugOn() { en2Task("HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
+
+    private void onCpDebugOff() { en2Task("HUD 디버그 로그 끄기", false, e -> e.debugOff()); }
+
+    private void onCpCollectLogs() {
+        en2Task("EntryNav2 HUD 로그 수집", false, e -> {
+            log("· EntryNav2 CarPlay HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
+            String s = e.collectLogs();
+            String where = saveToDownloads("cp-hud-entrynav2-log-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8"));
+            log("· 로그 저장 (" + String.format("%,d", s.length()) + "자): " + where);
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
+
 
     private void onCpVerify() {
         cpTask("EntryNav2 HUD 검증", false, e -> {
@@ -1900,10 +2006,14 @@ public class MainActivity extends Activity {
 
     private void onCpPersist() {
         if (!ck1.isChecked() || !ck2.isChecked()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
-        cpTask("EntryNav2 HUD 영구 설치", true, e -> e.installPersistent(ensureCpHudPayload()));
+        final boolean mine = cpMine();
+        huTask("EntryNav2 HUD 영구 설치" + (mine ? " (내 빌드)" : ""), this::prepCpInstall, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), e -> { e.installPersistent(ensureCpHudPayload()); cpAfterInstall(mine, true); });
     }
 
-    private void onCpUninstall() { cpTask("EntryNav2 HUD 복구", false, e -> e.uninstall()); }
+    private void onCpUninstall() {
+        cpTask("EntryNav2 HUD 복구", false, e -> { new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log).uninstallIfPresent(); e.uninstall(); });
+    }
 
     private void onCpReboot() { cpTask("EntryNav2 HUD 재부팅", false, e -> e.reboot()); }
 
@@ -1911,6 +2021,89 @@ public class MainActivity extends Activity {
         cpTask("EntryNav2 HUD 상태", false, e -> {
             log("· EntryNav2 HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+            com.evo6.minihud.core.En2HudInstallEngine en2 = new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log);
+            if (en2.isInstalled()) {
+                log("· 내 빌드(HUD 고급설정):");
+                for (String ln : en2.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+            } else log("  │ 내 빌드: 설치 안 됨 (렌더러: 원작자)");
+        });
+    }
+
+    // ---- EntryNav2 HUD 고급설정 (mini_hud: NBT 플러그인의 hud.h 를 EntryNav2 용으로)
+
+    private void onEn2LoadReleases() {
+        if (busy) return;
+        bg("HUD 고급설정 릴리스", () -> {
+            log("· EntryNav2 HUD 고급설정 릴리스 (en2hud-*)");
+            List<Ota.Release> rs = Ota.listReleases(Ota.Source.EN2HUD, this::log);
+            this.en2Releases = rs;
+            final String[] names = new String[Math.max(1, rs.size())];
+            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
+            runOnUiThread(() -> setReleaseNames(en2ReleaseSpinner, names));
+        });
+    }
+
+    private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
+
+    private void ensureEn2Payload() throws Exception {
+        try {
+            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseSpinner != null ? en2ReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.EN2HUD, this::log);
+            en2Payload = com.evo6.minihud.core.En2HudPayload.ensure(r, cacheDir(), this::log);
+        } catch (Exception e) {
+            com.evo6.minihud.core.En2HudPayload c = com.evo6.minihud.core.En2HudPayload.latestCached(cacheDir(), this::log);
+            if (c == null) throw new Exception(e.getMessage() + " — 받아 둔 버전도 없습니다. 인터넷 될 때 '미리 받기'를 먼저 누르세요.");
+            log("· 고른 버전을 받지 못해 받아 둔 버전으로 진행합니다: " + c.version);
+            en2Payload = c;
+        }
+    }
+
+    private void onEn2Prefetch() {
+        if (busy) return;
+        bg("HUD 고급설정 미리받기", () -> { ensureEn2Payload(); log("· 미리 받기 완료 — 이제 인터넷 없이도 설치할 수 있습니다."); });
+    }
+
+    private interface En2Job { void run(com.evo6.minihud.core.En2HudInstallEngine e) throws Exception; }
+
+    private void en2Task(String what, boolean needPayload, En2Job job) {
+        huTask(what, needPayload ? this::ensureEn2Payload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2HudInstallEngine(h, this::log), job::run);
+    }
+
+    private void onEn2InstallRam() { en2Task("HUD 고급설정 RAM 설치", true, e -> e.installRam(en2Payload)); }
+
+    private void onEn2Persist() {
+        if (!ck1.isChecked() || !ck2.isChecked()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
+        en2Task("HUD 고급설정 영구 설치", true, e -> e.installPersistent(en2Payload));
+    }
+
+    private void onEn2Uninstall() { en2Task("HUD 고급설정 제거", false, e -> e.uninstall()); }
+
+    private void onEn2Status() {
+        en2Task("HUD 고급설정 상태", false, e -> {
+            log("· EntryNav2 HUD 고급설정 상태:");
+            for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    private void onEn2ReadSettings() {
+        en2Task("HUD 고급설정 설정 불러오기", false, e -> {
+            java.util.Map<String, Boolean> m = e.readToggles();
+            if (m.isEmpty()) { log("· 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            runOnUiThread(() -> { for (java.util.Map.Entry<String, Boolean> en : m.entrySet()) { CheckBox cb = en2Toggles.get(en.getKey()); if (cb != null) cb.setChecked(en.getValue()); } });
+            log("· 현재 설정을 불러왔습니다.");
+        });
+    }
+
+    private void onEn2ApplySettings() {
+        final java.util.Map<String, Boolean> want = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, CheckBox> en : en2Toggles.entrySet()) want.put(en.getKey(), en.getValue().isChecked());
+        en2Task("HUD 고급설정 설정 적용", false, e -> {
+            java.util.Map<String, Boolean> cur = e.readToggles();
+            if (cur.isEmpty()) { log("· 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            int n = 0;
+            for (java.util.Map.Entry<String, Boolean> w : want.entrySet())
+                if (!w.getValue().equals(cur.get(w.getKey()))) { e.setToggle(w.getKey(), w.getValue()); n++; }
+            log(n == 0 ? "· 바뀐 설정이 없습니다." : "· 설정 " + n + "개를 적용했습니다.");
         });
     }
 
@@ -2056,6 +2249,16 @@ public class MainActivity extends Activity {
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
         nahPane.addView(c2);
 
+        LinearLayout cl = card();
+        cl.addView(sectionLabel("로그 수집 (문제 생겼을 때)"));
+        cl.addView(button("① 디버그 로그 켜기", CARD2, v -> onNahDebugOn()));
+        cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onNahCollectLogs()));
+        cl.addView(button("디버그 로그 끄기", CARD2, v -> onNahDebugOff()));
+        cl.addView(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면(안 뜸·잘못 뜸·화면 꺼짐 등)을 재현하고, 재부팅하기 전에 ② 를 누르세요. "
+                + "설치 상태·nbt-aad 실행 여부·nbt-aad.env·설정값·길안내 기록·로그 3개(aahud.log, nbt-aad-app.log, nbt-aad.log)를 한 파일로 다운로드 폴더에 저장합니다. "
+                + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
+        nahPane.addView(cl);
+
         LinearLayout c3 = card();
         c3.addView(sectionLabel("다른 기능과 함께 쓰기"));
         c3.addView(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. NBT-AAD 를 업데이트해도 유지되고, 수동 설치·NBTApps 설치 모두 됩니다."));
@@ -2124,6 +2327,20 @@ public class MainActivity extends Activity {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
+
+    private void onNahDebugOn() { nahTask("AA HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
+
+    private void onNahDebugOff() { nahTask("AA HUD 디버그 로그 끄기", false, e -> e.debugOff()); }
+
+    private void onNahCollectLogs() {
+        nahTask("AA HUD 로그 수집", false, e -> {
+            log("· Android Auto HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
+            String s = e.collectLogs();
+            String where = saveToDownloads("aa-hud-log-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8"));
+            log("· AA HUD 로그 저장 (" + String.format("%,d", s.length()) + "자): " + where);
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
 
     private void onNahStatus() {
         nahTask("Android Auto HUD 상태", true, true, e -> {

@@ -1,0 +1,94 @@
+package com.evo6.minihud.core;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/**
+ * "EntryNav2 HUD 고급설정"(en2hud) payload 받기 + 캐시. 안드로이드·PC 공용.
+ *
+ * 우리 저장소의 en2hud- 프리릴리스 zip(mini-en2hud-payload-V&lt;버전&gt;.zip):
+ * <pre>
+ *   en2hud/
+ *     bin/mini_hud     ← NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드(hud.h + MINI 패치)를 EntryNav2 용으로 빌드한 렌더러
+ *     VERSION.txt  LICENSE  NOTICE.txt  README.md
+ * </pre>
+ * mini_hud 는 cerary hud_bridge 자리에서 돈다(hud-bridge.service 에 drop-in). 32비트 ARM ELF 인지 다시 확인한다.
+ */
+public final class En2HudPayload {
+
+    public final String version;
+    public final byte[] miniHud;
+
+    private En2HudPayload(String version, byte[] miniHud) { this.version = version; this.miniHud = miniHud; }
+
+    private static File dir(Ota.Release r, File cacheRoot) { return new File(cacheRoot, "EN2HUD_" + AaPayload.safe(r.tag)); }
+
+    public static boolean isCached(Ota.Release r, File cacheRoot) { return new File(dir(r, cacheRoot), ".done").isFile(); }
+
+    /** 선택 릴리스의 payload 를 cacheRoot/EN2HUD_&lt;태그&gt;/ 에 받아(있으면 재사용) 읽고 검증한다. */
+    public static En2HudPayload ensure(Ota.Release r, File cacheRoot, Ota.Log log) throws IOException {
+        if (r.payloadUrl == null)
+            throw new IOException("이 릴리스에 설치 zip(mini-en2hud-payload-…zip)이 없습니다. 다른 버전을 고르세요.");
+        File base = dir(r, cacheRoot), done = new File(base, ".done"), unz = new File(base, "u");
+        if (!done.isFile() || !unz.isDirectory()) {
+            AaPayload.deleteRec(base);
+            if (!base.mkdirs() && !base.isDirectory()) throw new IOException("폴더를 만들 수 없습니다: " + base);
+            say(log, "EntryNav2 HUD 고급설정 다운로드: " + r.tag);
+            byte[] zip = Ota.download(r, log);          // sha256(자산) 또는 SHA256SUMS.txt 로 검증
+            Ota.unzipTo(zip, unz, log);
+            //noinspection ResultOfMethodCallIgnored
+            done.createNewFile();
+        } else {
+            say(log, "캐시 사용: " + r.tag + " (다운로드 생략)");
+        }
+        return load(unz, log);
+    }
+
+    /** 받아 둔 payload 중 가장 높은 버전(없으면 null) — 인터넷 없이(OBD Wi-Fi 만) 설치·상태확인할 때. */
+    public static En2HudPayload latestCached(File cacheRoot, Ota.Log log) {
+        File[] ds = cacheRoot == null ? null : cacheRoot.listFiles();
+        if (ds == null) return null;
+        File best = null; long bestV = -1;
+        for (File d : ds) {
+            if (!d.isDirectory() || !d.getName().startsWith("EN2HUD_") || !new File(d, ".done").isFile()) continue;
+            long v = NbtAaHudPayload.versionOf(d.getName());
+            if (v > bestV) { bestV = v; best = d; }
+        }
+        if (best == null) return null;
+        try { return load(new File(best, "u"), log); } catch (IOException e) { return null; }
+    }
+
+    static En2HudPayload load(File root, Ota.Log log) throws IOException {
+        File d = find(root);
+        if (d == null) throw new IOException("payload 에 en2hud/bin/mini_hud 가 없습니다.");
+        byte[] b = Files.readAllBytes(new File(d, "bin/mini_hud").toPath());
+        checkArmElf(b);
+        File vf = new File(d, "VERSION.txt");
+        String ver = vf.isFile() ? new String(Files.readAllBytes(vf.toPath()), StandardCharsets.UTF_8).trim() : "en2hud";
+        say(log, "EntryNav2 HUD 고급설정 " + ver + ": mini_hud " + (b.length / 1024) + " KB (32비트 ARM 확인)");
+        return new En2HudPayload(ver, b);
+    }
+
+    static File find(File root) {
+        File direct = new File(root, "en2hud");
+        if (new File(direct, "bin/mini_hud").isFile()) return direct;
+        if (new File(root, "bin/mini_hud").isFile()) return root;
+        File[] kids = root.listFiles();
+        if (kids != null) for (File k : kids) if (k.isDirectory()) {
+            File n = new File(k, "en2hud");
+            if (new File(n, "bin/mini_hud").isFile()) return n;
+        }
+        return null;
+    }
+
+    static void checkArmElf(byte[] d) throws IOException {
+        if (d.length < 20 || d[0] != 0x7f || d[1] != 'E' || d[2] != 'L' || d[3] != 'F')
+            throw new IOException("mini_hud 가 ELF 실행 파일이 아닙니다.");
+        boolean arm32le = d[4] == 1 && d[5] == 1 && (d[18] & 0xff) == 40 && d[19] == 0;
+        if (!arm32le) throw new IOException("mini_hud 가 헤드유닛용(32비트 ARM) 프로그램이 아닙니다.");
+    }
+
+    private static void say(Ota.Log log, String s) { if (log != null) log.line(s); }
+}
