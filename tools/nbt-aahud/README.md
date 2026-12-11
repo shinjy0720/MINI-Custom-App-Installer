@@ -54,6 +54,7 @@ AADIR=<업로드 폴더> ksh install.sh install | uninstall | status
 ```
 gcc -std=gnu99 test_aa_nav.c && ./a.out ; gcc -std=gnu99 test_aa_tap.c && ./a.out ; gcc -std=gnu99 test_aa_to_rg.c && ./a.out
 : > /tmp/aahud-test-routeguidance; gcc -std=gnu99 -w test_aa_shim.c && ./a.out
+./test_install_hu.sh   # install.sh 를 헤드유닛 명령만으로(awk·sed·tail 없음, mksh) 임시 루트에서 설치→상태→제거
 ```
 
 곡 제목: hud.h 의 곡 줄(HUD 효과 '곡 바뀔 때 제목')에 CarPlay 처럼 AA 곡이 나옵니다(aa_song = rg_song 과 같은 규칙: 세션 첫 곡은 표시 안 함,

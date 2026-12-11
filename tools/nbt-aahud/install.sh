@@ -13,18 +13,21 @@
 #     CarPlay 의 Plugins/CarPlayMenu, rw/carplaymenu, mm-ipod 는 읽기만(처음 설정값 복사) 하고 절대 쓰지 않는다.
 #     CarPlay 와 Android Auto 는 동시에 연결되지 않으므로 HUD 에 동시에 그리는 일도 없다.
 #  3) 옛 방식 정리: ≤0.2.x 래퍼(nbt-aad.real), 0.3.0 의 렌더러 공유 표시(.owner-aahud / .renderer-by-aahud).
+#  4) 헤드유닛(QNX)엔 awk·sed·tail 이 없다(실차 2026-12-11). 이 스크립트는 ksh 내장 기능 + pidin/slay/df/mount/cp/mv/rm/
+#     mkdir/chmod/diff/grep(단순 검색) 만 쓴다. 줄 처리는 전부 while read.
 set -u
 S=${AADIR:-/dev/shmem/aahud-stage}       # staged payload: libaahud.so, install.sh, AaHudMenu/, cameras.bin
-HOME_D=/var/opt/aahud                    # the shim
+R0=${AAHUD_TEST_ROOT:-}                  # tests only (test_install_hu.sh): a folder standing in for /
+HOME_D=$R0/var/opt/aahud                    # the shim
 LIB=$HOME_D/libaahud.so
-RW=/var/opt/hmi/data/rw
+RW=$R0/var/opt/hmi/data/rw
 MENU=$RW/Plugins/AaHudMenu               # the iDrive plugin "AA HUD 고급설정"
 SW=$RW/aahudmenu                         # its switches (what the AA drawing reads)
 CP_SW=$RW/carplaymenu                    # CarPlay HUD 고급설정's switches: only READ, once, as the first AA values
 PKG_ID=com.github.sq00ky.android-auto
-HAND_APP=/opt/aa                         # hand install: daemon + conf dir
-PKG_APP=/var/opt/nbtapp/apps/$PKG_ID     # NBTApps package: daemon
-PKG_CONF=/var/opt/nbtapp/data/$PKG_ID    # NBTApps package: conf dir
+HAND_APP=$R0/opt/aa                         # hand install: daemon + conf dir
+PKG_APP=$R0/var/opt/nbtapp/apps/$PKG_ID     # NBTApps package: daemon
+PKG_CONF=$R0/var/opt/nbtapp/data/$PKG_ID    # NBTApps package: conf dir
 TAG_BEGIN='# >>> aahud (MINI Custom App Installer: removed by AA HUD uninstall)'
 TAG_END='# <<< aahud'
 DIS='#aahud-off# '                       # prefix for a user's own NBT_HUDTERM / LD_PRELOAD line we parked
@@ -36,62 +39,90 @@ stop_aad(){ if pidin 2>/dev/null | grep nbt-aad >/dev/null 2>&1; then slay -f nb
 
 # ---- read-only partitions (hand install: /opt/aa) -------------------------------------------------------------
 MP_DONE=""
+mount_of(){   # mount_of <dir>: the mount point holding <dir> (df -P line 2, last column), as AaInstallEngine/carplay-advanced.sh do
+  out=$(df -P "$1" 2>/dev/null); n=0; mp=
+  while read -r a b c d e f; do n=$((n+1)); if [ $n -eq 2 ]; then mp=$f; fi; done <<DFEND
+$out
+DFEND
+  case "$mp" in /*) ;; *) mp=/fs/sda0 ;; esac   # /opt/aa is /fs/sda0/opt/aa (the NBT-AAD install guide remounts /fs/sda0)
+  echo "$mp"
+}
+can_write(){ t="$1/.aahud-wtest.$$"; if ( : > "$t" ) 2>/dev/null; then rm -f "$t"; return 0; fi; return 1; }
 rw_for(){   # rw_for <dir>: make the partition holding <dir> writable (once), verify by writing
-  d=$1; t="$d/.aahud-wtest.$$"
-  if ( : > "$t" ) 2>/dev/null; then rm -f "$t"; return 0; fi
-  mp=$(df "$d" 2>/dev/null | tail -1 | awk '{print $NF}'); [ -n "$mp" ] || mp=/opt
-  mount -o remount rw "$mp" 2>/dev/null && say "remounted $mp read-write."
-  MP_DONE="$MP_DONE $mp"
-  ( : > "$t" ) 2>/dev/null && rm -f "$t" && return 0
+  d=$1
+  can_write "$d" && return 0
+  for mp in $(mount_of "$d") /fs/sda0 /net/hu-omap/fs/sda0; do
+    if mount -o remount rw "$mp" 2>/dev/null; then say "쓰기 모드: $mp"; MP_DONE="$MP_DONE $mp"; fi
+    can_write "$d" && return 0
+  done
   die "$d 에 쓸 수 없습니다(읽기전용). 헤드유닛 상태 확인 필요."
 }
 ro_back(){ for mp in $MP_DONE; do mount -o remount ro "$mp" 2>/dev/null; done; MP_DONE=""; return 0; }
 
 # ---- which NBT-AAD installs are on this unit: "<daemon dir>:<conf dir>" -----------------------------------------
 targets(){
-  [ -f "$HAND_APP/nbt-aad" ] || [ -f "$HAND_APP/nbt-aad.real" ] && echo "$HAND_APP:$HAND_APP"
-  [ -f "$PKG_APP/nbt-aad" ] && echo "$PKG_APP:$PKG_CONF"
+  if [ -f "$HAND_APP/nbt-aad" ] || [ -f "$HAND_APP/nbt-aad.real" ]; then echo "$HAND_APP:$HAND_APP"; fi
+  if [ -f "$PKG_APP/nbt-aad" ]; then echo "$PKG_APP:$PKG_CONF"; fi
   return 0
 }
 
-# ---- env file block ---------------------------------------------------------------------------------------------
+# ---- env file block (while read only: no awk/sed on the head unit) ------------------------------------------------
+is_parked(){ case "$1" in "$DIS"*) return 0;; esac; return 1; }
+is_user_hook(){   # a user's own NBT_HUDTERM= / LD_PRELOAD= line (leading blanks allowed)
+  l=$1
+  while :; do case "$l" in " "*|"	"*) l=${l#?};; *) break;; esac; done
+  case "$l" in NBT_HUDTERM=*|NBT_HUDTERM" "*|LD_PRELOAD=*|LD_PRELOAD" "*) return 0;; esac; return 1
+}
 env_strip(){   # env_strip <file>: our block out, parked user lines back. Edits in place.
   f=$1; [ -f "$f" ] || return 0
-  tmp="$f.aahud.$$"
-  awk -v b="$TAG_BEGIN" -v e="$TAG_END" -v p="$DIS" '
-    $0 == b { skip = 1; next }
-    skip && $0 == e { skip = 0; next }
-    skip { next }
-    index($0, p) == 1 { print substr($0, length(p) + 1); next }
-    { print }' "$f" > "$tmp" || { rm -f "$tmp"; return 1; }
+  tmp="$f.aahud.$$"; skip=0; keep=0
+  : > "$tmp" || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [ "$skip" = 1 ]; then [ "$line" = "$TAG_END" ] && skip=0; continue; fi
+    if [ "$line" = "$TAG_BEGIN" ]; then skip=1; continue; fi
+    if is_parked "$line"; then line=${line#"$DIS"}; fi
+    printf '%s\n' "$line" >> "$tmp"; keep=1
+  done < "$f"
   cat "$tmp" > "$f" && rm -f "$tmp"     # cat >: keeps the file (no rename across links/perms)
-  [ -s "$f" ] || rm -f "$f"             # we created it and nothing else is in it: remove
+  [ "$keep" = 1 ] || rm -f "$f"         # we created it and nothing else is in it: remove
   return 0
 }
 env_add(){     # env_add <file>: park a user's NBT_HUDTERM / LD_PRELOAD, append our block
   f=$1
   env_strip "$f"
-  tmp="$f.aahud.$$"
-  { if [ -f "$f" ]; then
-      awk -v p="$DIS" '/^[ \t]*(NBT_HUDTERM|LD_PRELOAD)[ \t]*=/ { print p $0; next } { print }' "$f"
-    fi
-    echo "$TAG_BEGIN"
-    echo "LD_PRELOAD=$LIB"
-    echo "NBT_HUDTERM=log"
-    echo "$TAG_END"
-  } > "$tmp" || { rm -f "$tmp"; return 1; }
-  n=$(grep -c '=' "$tmp")
+  tmp="$f.aahud.$$"; n=2
+  : > "$tmp" || return 1
+  if [ -f "$f" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      if is_user_hook "$line"; then line="$DIS$line"; fi
+      case "$line" in "#"*) ;; *=*) n=$((n+1));; esac
+      printf '%s\n' "$line" >> "$tmp"
+    done < "$f"
+  fi
+  printf '%s\n' "$TAG_BEGIN" "LD_PRELOAD=$LIB" "NBT_HUDTERM=log" "$TAG_END" >> "$tmp"
   [ "$n" -le 63 ] || { rm -f "$tmp"; die "$f: 설정 줄이 63개를 넘습니다(NBT-AAD 한도)."; }
   cat "$tmp" > "$f" && rm -f "$tmp"
-  grep -x "LD_PRELOAD=$LIB" "$f" >/dev/null 2>&1 || die "$f 검증 실패(LD_PRELOAD 줄 없음)."
+  env_has "$f" || die "$f 검증 실패(LD_PRELOAD 줄 없음)."
 }
-env_has(){ [ -f "$1" ] && grep -x "LD_PRELOAD=$LIB" "$1" >/dev/null 2>&1; }
+env_has(){     # our LD_PRELOAD line is in <file>
+  [ -f "$1" ] || return 1
+  while IFS= read -r line || [ -n "$line" ]; do [ "$line" = "LD_PRELOAD=$LIB" ] && return 0; done < "$1"
+  return 1
+}
+env_touched(){ # our block or a parked line is in <file>
+  [ -f "$1" ] || return 1
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ "$line" = "$TAG_BEGIN" ] && return 0
+    is_parked "$line" && return 0
+  done < "$1"
+  return 1
+}
 
 # ---- earlier nbt-aahud versions -----------------------------------------------------------------------------------
 unwrap_legacy(){   # ≤0.2.x: /opt/aa/nbt-aad was a shell wrapper, the stock binary nbt-aad.real
   a=$HAND_APP
   [ -f "$a/nbt-aad.real" ] || return 0
-  if grep -- 'libaahud.so' "$a/nbt-aad" >/dev/null 2>&1 || [ ! -f "$a/nbt-aad" ]; then
+  if grep 'libaahud.so' "$a/nbt-aad" >/dev/null 2>&1 || [ ! -f "$a/nbt-aad" ]; then
     rw_for "$a"
     rm -f "$a/nbt-aad" && mv "$a/nbt-aad.real" "$a/nbt-aad" || die "옛 래퍼를 원본 nbt-aad 로 되돌리지 못했습니다."
     rm -f "$a/libaahud.so" "$a/aa-hud-off"
@@ -128,9 +159,9 @@ seed_settings(){   # first install only: start from the CarPlay HUD 고급설정
     for f in "$CP_SW"/*; do
       [ -f "$f" ] || continue
       b=${f##*/}
-      case "$b" in *.pbw|*.log|*.bak|cameras.bin|debug_log|hud_debug|touch_log|ctl_log|.*) continue ;; esac
-      sz=$(ls -l "$f" 2>/dev/null | awk '{print $5}')
-      [ -n "$sz" ] && [ "$sz" -le 4096 ] || continue      # switches are tiny; nothing big is a switch
+      case "$b" in
+        *.pbw|*.log|*.bak|*.tab|*.zip|*.so|*.bin|*.txt|debug_log|hud_debug|touch_log|ctl_log|.*) continue ;;   # not switches
+      esac
       cp "$f" "$SW/$b" 2>/dev/null && n=$((n+1))
     done
   fi
@@ -169,7 +200,7 @@ do_uninstall(){
   stop_aad
   for t in $(targets); do
     conf=${t#*:}
-    if [ -f "$conf/nbt-aad.env" ] && grep -e "$TAG_BEGIN" -e "^$DIS" "$conf/nbt-aad.env" >/dev/null 2>&1; then
+    if env_touched "$conf/nbt-aad.env"; then
       rw_for "$conf"; env_strip "$conf/nbt-aad.env"; say "정리: $conf/nbt-aad.env"
     fi
   done
@@ -178,7 +209,7 @@ do_uninstall(){
   rm -f "$LIB"; rmdir "$HOME_D" 2>/dev/null
   if [ -d "$MENU" ]; then rm -rf "$MENU" && say "iDrive 메뉴 'AA HUD 고급설정' 제거(다음 HMI 시작부터 사라짐)."; fi
   if [ -d "$SW" ]; then rm -rf "$SW" && say "AA HUD 설정 폴더 제거: $SW"; fi
-  rm -f /dev/shmem/aahud-routeguidance /dev/shmem/aahud.log /dev/shmem/aahud-hudcmd /dev/shmem/aahud-pos 2>/dev/null
+  rm -f $R0/dev/shmem/aahud-routeguidance $R0/dev/shmem/aahud.log $R0/dev/shmem/aahud-hudcmd $R0/dev/shmem/aahud-pos 2>/dev/null
   ro_back
   for t in $(targets); do env_has "${t#*:}/nbt-aad.env" && die "${t#*:}/nbt-aad.env 에 아직 shim 줄이 남아 있습니다."; done
   [ -d "$MENU" ] && die "$MENU 를 지우지 못했습니다."
@@ -186,18 +217,24 @@ do_uninstall(){
 }
 
 do_status(){
-  for t in $(targets); do
+  T=$(targets)
+  for t in $T; do
     d=${t%%:*}; conf=${t#*:}
     if env_has "$conf/nbt-aad.env"; then say "$d: AA HUD 적용됨 ($conf/nbt-aad.env)"; else say "$d: AA HUD 미적용"; fi
   done
-  [ -n "$(targets)" ] || say "NBT-AAD 없음"
-  [ -f "$LIB" ] && say "shim(그리기 포함): $LIB" || say "shim: 없음"
-  [ -f "$MENU/libAaHudMenu.so" ] && say "iDrive 메뉴 'AA HUD 고급설정': 설치됨" || say "iDrive 메뉴: 없음"
+  [ -n "$T" ] || say "NBT-AAD 없음"
+  if [ -f "$LIB" ]; then say "shim(그리기 포함): $LIB"; else say "shim: 없음"; fi
+  if [ -f "$MENU/libAaHudMenu.so" ]; then say "iDrive 메뉴 'AA HUD 고급설정': 설치됨"; else say "iDrive 메뉴: 없음"; fi
   if [ -d "$SW" ]; then
-    [ -f "$SW/hud_guidance" ] && say "설정: HUD에 Android Auto 길안내 표시 = 켜짐" || say "설정: HUD에 Android Auto 길안내 표시 = 꺼짐"
+    if [ -f "$SW/hud_guidance" ]; then say "설정: HUD에 Android Auto 길안내 표시 = 켜짐"; else say "설정: HUD에 Android Auto 길안내 표시 = 꺼짐"; fi
   else say "설정 폴더: 없음"; fi
   [ -f "$HAND_APP/nbt-aad.real" ] && say "옛 래퍼 방식 흔적 있음(설치/제거 시 정리됨)"
-  [ -f /dev/shmem/aahud.log ] && { say "최근 로그(/dev/shmem/aahud.log):"; tail -5 /dev/shmem/aahud.log 2>/dev/null; }
+  if [ -f $R0/dev/shmem/aahud.log ]; then   # the last 5 lines (no tail on the head unit)
+    say "최근 로그(/dev/shmem/aahud.log):"
+    l1= l2= l3= l4= l5=
+    while IFS= read -r line || [ -n "$line" ]; do l1=$l2; l2=$l3; l3=$l4; l4=$l5; l5=$line; done < $R0/dev/shmem/aahud.log
+    for l in "$l1" "$l2" "$l3" "$l4" "$l5"; do [ -n "$l" ] && echo "  $l"; done
+  fi
   return 0
 }
 
