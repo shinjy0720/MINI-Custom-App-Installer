@@ -150,6 +150,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // GitHub 다운로드: OBD Wi-Fi(인터넷 없음)에 붙어 있어도 인터넷 되는 네트워크(모바일 데이터)로
+        com.evo6.minihud.core.Ota.opener = NetTools.internetOpener(getApplicationContext());
         buildUi();
         // 연결 유지 알림(KeepAliveService)을 보이게: Android 13+ 는 알림 권한을 한 번 묻는다(거절해도 연결 유지는 동작)
         if (android.os.Build.VERSION.SDK_INT >= 33
@@ -169,6 +171,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
         closeSession();
         KeepAliveService.stop(this);
+        NetTools.releaseCellular(getApplicationContext());
     }
 
     // ------------------------------------------------------------------ 연결 유지(화면 꺼짐·앱 전환)
@@ -2090,26 +2093,40 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** 상태확인·제거·메뉴 끄기: 고른 버전을 못 받으면(인터넷 없음) 받아 둔 버전 중 최신으로 한다. */
+    private java.io.File ensureNahPayloadOrCached() throws Exception {
+        try { return ensureNahPayload(); }
+        catch (Exception e) {
+            java.io.File c = com.evo6.minihud.core.NbtAaHudPayload.latestCached(cacheDir());
+            if (c == null) throw new Exception(e.getMessage() + " — 받아 둔 버전도 없습니다. 휴대폰을 인터넷에 연결한 상태에서 '미리 받기'를 먼저 누르세요.");
+            log("· 고른 버전을 받지 못해(" + e.getMessage() + ") 받아 둔 버전으로 진행합니다: " + c.getParentFile().getParentFile().getName().replace("NBTAAHUD_", ""));
+            nahDir = c;
+            return c;
+        }
+    }
+
     private interface NahJob { void run(com.evo6.minihud.core.NbtAaHudInstallEngine e) throws Exception; }
 
     /** needPayload: 설치·제거·상태는 payload(install.sh)가 필요 — 먼저 받아 두고 그 폴더로 엔진을 만든다. */
-    private void nahTask(String what, boolean needPayload, NahJob job) {
-        huTask(what, needPayload ? this::ensureNahPayload : null, KIND_EVO,
+    private void nahTask(String what, boolean needPayload, NahJob job) { nahTask(what, needPayload, false, job); }
+
+    private void nahTask(String what, boolean needPayload, boolean cachedOk, NahJob job) {
+        huTask(what, needPayload ? (cachedOk ? this::ensureNahPayloadOrCached : this::ensureNahPayload) : null, KIND_EVO,
                 h -> new com.evo6.minihud.core.NbtAaHudInstallEngine(h, needPayload ? nahDir : null, this::log), job::run);
     }
 
     private void onNahInstall() { nahTask("Android Auto HUD 설치", true, e -> e.install()); }
 
-    private void onNahUninstall() { nahTask("Android Auto HUD 제거", true, e -> e.uninstall()); }
+    private void onNahUninstall() { nahTask("Android Auto HUD 제거", true, true, e -> e.uninstall()); }
 
     private void onNahReboot() { nahTask("Android Auto HUD 재부팅", false, e -> e.reboot()); }
 
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
-    private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, e -> e.menuOff()); }
+    private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
 
     private void onNahStatus() {
-        nahTask("Android Auto HUD 상태", true, e -> {
+        nahTask("Android Auto HUD 상태", true, true, e -> {
             log("· Android Auto HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
         });

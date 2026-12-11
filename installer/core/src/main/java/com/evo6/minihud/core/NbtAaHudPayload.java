@@ -46,6 +46,31 @@ public final class NbtAaHudPayload {
         return d;
     }
 
+    /**
+     * 받아 둔 payload 중 가장 높은 버전의 nbtaahud/ 폴더(없으면 null). 인터넷이 없을 때(휴대폰이 OBD Wi-Fi 에만 붙음) 상태확인·제거·
+     * 메뉴 끄기는 이것으로 한다 — install.sh 가 하는 정리는 버전과 상관없이 같다.
+     */
+    public static File latestCached(File cacheRoot) {
+        File[] ds = cacheRoot == null ? null : cacheRoot.listFiles();
+        if (ds == null) return null;
+        File best = null; long bestV = -1;
+        for (File d : ds) {
+            if (!d.isDirectory() || !d.getName().startsWith("NBTAAHUD_") || !new File(d, ".done").isFile()) continue;
+            File n = find(new File(d, "u"));
+            if (n == null || !new File(n, "install.sh").isFile()) continue;
+            long v = versionOf(d.getName());
+            if (v > bestV) { bestV = v; best = n; }
+        }
+        return best;
+    }
+
+    /** "NBTAAHUD_nbt-aahud-V0.4.3-26a3e43" → 0.4.3 를 비교용 숫자로(못 읽으면 0). */
+    static long versionOf(String name) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("V(\\d+)\\.(\\d+)\\.(\\d+)").matcher(name);
+        if (!m.find()) return 0;
+        return Long.parseLong(m.group(1)) * 1_000_000L + Long.parseLong(m.group(2)) * 1_000L + Long.parseLong(m.group(3));
+    }
+
     /** install.sh 가 있는 nbtaahud 폴더(최대 2단계 아래). */
     static File find(File root) {
         File direct = new File(root, "nbtaahud");

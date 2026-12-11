@@ -60,8 +60,13 @@ public final class Ota {
 
     // ---------------------------------------------------------------- HTTP
 
+    /** 연결을 여는 방법(안드로이드: 휴대폰이 인터넷 없는 OBD Wi-Fi 에 붙어 있으면 모바일 데이터로). null = 기본 경로. */
+    public interface Opener { java.net.URLConnection open(URL u) throws IOException; }
+    public static volatile Opener opener;
+
     private static HttpURLConnection open(String url) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        Opener o = opener;
+        HttpURLConnection c = (HttpURLConnection) (o != null ? o.open(new URL(url)) : new URL(url).openConnection());
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setInstanceFollowRedirects(true);

@@ -68,6 +68,67 @@ final class NetTools {
         return r;
     }
 
+    // ---------------------------------------------------------------- 인터넷(GitHub 다운로드)
+    // 휴대폰이 인터넷 없는 OBD Wi-Fi 에 붙어 있으면 그게 기본 네트워크가 되어 github.com 이름도 못 찾는다(실차 2026-12-11:
+    // "Unable to resolve host github.com"). 다운로드만은 인터넷이 확인된 네트워크(보통 모바일 데이터)로 보낸다. 그런 네트워크가
+    // 떠 있지 않으면 모바일 데이터를 한 번 요청해 앱이 켜져 있는 동안 붙잡는다(CHANGE_NETWORK_STATE).
+    private static volatile Network cellular;
+    private static ConnectivityManager.NetworkCallback cellularCb;
+
+    static com.evo6.minihud.core.Ota.Opener internetOpener(final Context c) {
+        return u -> {
+            Network n = internetNetwork(c);
+            return n != null ? n.openConnection(u) : u.openConnection();
+        };
+    }
+
+    private static boolean hasInternet(NetworkCapabilities nc) {
+        return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    /** null = 기본 경로로(기본 네트워크에 인터넷이 있거나, 대안이 없음). */
+    static Network internetNetwork(Context c) {
+        ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        Network def = cm.getActiveNetwork();
+        if (def != null && hasInternet(cm.getNetworkCapabilities(def))) return null;
+        for (Network n : cm.getAllNetworks())
+            if (hasInternet(cm.getNetworkCapabilities(n))) return n;
+        Network cell = cellular;
+        if (cell != null && cm.getNetworkCapabilities(cell) != null) return cell;
+        return requestCellular(cm, 8000);
+    }
+
+    private static volatile long cellularRetryAt;   // 모바일 데이터가 없을 때 매 요청마다 8초씩 기다리지 않게
+
+    private static synchronized Network requestCellular(ConnectivityManager cm, long waitMs) {
+        if (cellular != null) return cellular;
+        if (System.currentTimeMillis() < cellularRetryAt) return null;
+        final java.util.concurrent.CountDownLatch got = new java.util.concurrent.CountDownLatch(1);
+        try {
+            if (cellularCb == null) {
+                cellularCb = new ConnectivityManager.NetworkCallback() {
+                    @Override public void onAvailable(Network n) { cellular = n; got.countDown(); }
+                    @Override public void onLost(Network n) { if (n.equals(cellular)) cellular = null; }
+                };
+                cm.requestNetwork(new android.net.NetworkRequest.Builder()
+                        .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), cellularCb);
+            }
+            got.await(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Exception ignored) {}
+        if (cellular == null) cellularRetryAt = System.currentTimeMillis() + 60000;
+        return cellular;
+    }
+
+    static void releaseCellular(Context c) {
+        try {
+            if (cellularCb != null)
+                ((ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(cellularCb);
+        } catch (Exception ignored) {}
+        cellularCb = null; cellular = null;
+    }
+
     static Socket open(Network n, String host, int port, int timeoutMs) throws IOException {
         Socket s = n != null ? n.getSocketFactory().createSocket() : new Socket();
         try {
