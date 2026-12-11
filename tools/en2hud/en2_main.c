@@ -52,6 +52,7 @@
 #define RGD_SOCK EN2_TMP "carplay_rgd.sock"
 #define OEM_SOCK EN2_TMP "hud_oem_obs.sock"
 #define STATE_FILE EN2_TMP "minihud.state"
+#define SHIM_LOG_SOCK EN2_TMP "hud_log_ingest.sock" /* cerary carplay-shim's log lines (hud_bridge did this too) */
 
 #define HUD_FB 0x82
 #define HUD_INST 0x00
@@ -744,6 +745,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   int oem = bind_dgram(OEM_SOCK);
+  int shimlog = bind_dgram(SHIM_LOG_SOCK);
   int rc = vmostConnect(on_msg, 0, 0);
   if (rc != 0) {
     elog("vmostConnect failed: %d (%s)", rc, vmostErrToString(rc));
@@ -766,7 +768,7 @@ int main(int argc, char **argv) {
   int stale = 0;
   unsigned bad_runs = 0;
   while (g_run) {
-    struct pollfd p[4];
+    struct pollfd p[5];
     int np = 0;
     p[np].fd = g_vfd;
     p[np++].events = POLLIN;
@@ -774,8 +776,15 @@ int main(int argc, char **argv) {
     p[np++].events = POLLIN;
     p[np].fd = g_wake[0];
     p[np++].events = POLLIN;
+    int ioem = -1, ishim = -1;
     if (oem >= 0) {
+      ioem = np;
       p[np].fd = oem;
+      p[np++].events = POLLIN;
+    }
+    if (shimlog >= 0) {
+      ishim = np;
+      p[np].fd = shimlog;
       p[np++].events = POLLIN;
     }
     int prc = poll(p, (nfds_t)np, 100);
@@ -806,7 +815,20 @@ int main(int argc, char **argv) {
         while (read(g_wake[0], c, sizeof c) > 0) {
         }
       }
-      if (oem >= 0 && np > 3 && (p[3].revents & POLLIN)) {
+      if (ishim >= 0 && (p[ishim].revents & POLLIN)) {
+        char b[601];
+        for (int k = 0; k < 64; k++) {
+          ssize_t n = recv(shimlog, b, sizeof b - 1, MSG_DONTWAIT);
+          if (n <= 0)
+            break;
+          while (n > 0 && (b[n - 1] == '\n' || b[n - 1] == '\r'))
+            n--;
+          b[n] = 0;
+          if (n > 0)
+            elog("[SHIM] %s", b);
+        }
+      }
+      if (ioem >= 0 && (p[ioem].revents & POLLIN)) {
         OemEvent e;
         for (int k = 0; k < 64; k++) {
           ssize_t n = recv(oem, &e, sizeof e, MSG_DONTWAIT);
@@ -872,6 +894,10 @@ int main(int argc, char **argv) {
   if (oem >= 0) {
     close(oem);
     unlink(OEM_SOCK);
+  }
+  if (shimlog >= 0) {
+    close(shimlog);
+    unlink(SHIM_LOG_SOCK);
   }
   unlink(RG_REC);
   unlink(STATE_FILE);

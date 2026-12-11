@@ -211,6 +211,100 @@ public final class En2HudInstallEngine extends HuEngine {
         return m;
     }
 
+    // ------------------------------------------------------------------ 렌더러 고르기 (원작자 cerary / 내 빌드)
+
+    /** 내 빌드(mini_hud) drop-in 이 깔려 있는지(RAM 또는 영구). */
+    public boolean isInstalled() throws IOException {
+        return ok("test -f " + RUN_D + "/" + DROPIN + " -o -f " + ETC_D + "/" + DROPIN);
+    }
+
+    /** hud-bridge.service 가 영구 설치인지(내 빌드도 같은 방식으로 맞춘다). */
+    public boolean unitPersistent() throws IOException { return ok("test -e /etc/systemd/system/hud-bridge.service"); }
+
+    /** 깔린 상태에서 렌더러만 바꾸기: true = 내 빌드, false = 원작자(cerary). renderer-off 파일 하나 + 재시작. */
+    public void useRenderer(boolean mine) throws IOException {
+        if (mine) run("rm -f " + SW + "/renderer-off");
+        else run("mkdir -p " + SW + " && : > " + SW + "/renderer-off");
+        restartRenderer();
+        String now = "";
+        for (int i = 0; i < 8; i++) {
+            try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+            now = !text(run("pidof mini_hud; true")).isEmpty() ? "mini_hud" : !text(run("pidof hud_bridge; true")).isEmpty() ? "hud_bridge" : "";
+            if (now.equals(mine ? "mini_hud" : "hud_bridge")) break;
+        }
+        say("렌더러: " + (now.equals("mini_hud") ? "내 빌드(HUD 고급설정, mini_hud)" : now.equals("hud_bridge") ? "원작자 빌드(cerary hud_bridge)" : "아직 안 보임 — 상태확인으로 확인하세요"));
+    }
+
+    /** 복구 전에: 깔려 있으면 지운다(없으면 조용히). */
+    public void uninstallIfPresent() {
+        try { if (isInstalled() || ok("test -e " + PERSIST_BIN + " -o -d " + SW)) uninstall(); }
+        catch (IOException e) { say("  (내 빌드 정리 건너뜀: " + e.getMessage() + ")"); }
+    }
+
+    /** HUD 디버그 로그(내 빌드): hud_debug 에 새 표식 → mini_hud 가 HUD 통신을 자세히(최대 5000줄). */
+    public void debugOn() throws IOException {
+        String tok = "cap" + (System.currentTimeMillis() / 1000);
+        HuShell.Result r = run("mkdir -p " + SW + " && echo " + tok + " > " + SW + "/hud_debug");
+        if (!r.ok()) throw new IOException("hud_debug 쓰기 실패: " + text(r));
+        say("HUD 디버그 로그 켬 (" + tok + ", 내 빌드에 적용) — 폰에서 길안내를 켜고 문제 장면을 재현한 뒤 '로그 수집'을 누르세요.");
+        say("※ 로그는 메모리(/tmp)에 있어 재부팅하면 지워집니다. 재부팅 전에 수집하세요.");
+    }
+
+    public void debugOff() throws IOException {
+        run("rm -f " + SW + "/hud_debug");
+        say("HUD 디버그 로그 끔.");
+    }
+
+    /**
+     * EntryNav2 CarPlay HUD 진단 묶음(원작자 빌드·내 빌드 공통, 읽기 전용): 시스템, 서비스 상태, drop-in, 설치 파일, 지금 렌더러,
+     * cerary 렌더러 로그(hud_probe --stream-logs 로 64KB 메모리 링을 3초 받음), 내 빌드 상태·로그·디코더 로그·설정, systemd 기록.
+     */
+    public String collectLogs() throws IOException {
+        StringBuilder b = new StringBuilder(64 * 1024);
+        b.append("=== MINI Custom App Installer — EntryNav2 CarPlay HUD 로그 수집 ===\n");
+        b.append("수집 시각(휴대폰/PC): ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append('\n');
+        section(b, "헤드유닛", "uname -a; head -n 3 /etc/version 2>/dev/null; date; uptime", 16 * 1024);
+        section(b, "지금 도는 렌더러", "pidof mini_hud >/dev/null && echo 'mini_hud (내 빌드)'; pidof hud_bridge >/dev/null && echo 'hud_bridge (원작자)'; "
+                + "ls -l /tmp/carplay_rgd.sock /tmp/hud_oem_obs.sock /tmp/hud_log.sock 2>&1; echo \"시작 횟수(내 빌드): $(wc -l 2>/dev/null < " + TRIES + ")\"; "
+                + "echo \"CARPLAY shim 시도: $(wc -l 2>/dev/null < /tmp/.hud_shim_tries)\"; echo \"apnl6 shim 시도: $(wc -l 2>/dev/null < /tmp/.hud_apnl6_tries)\"", 16 * 1024);
+        section(b, "서비스 상태", "systemctl --no-pager status hud-bridge.service CARPLAY.service apnl6.service 2>&1 | head -n 80", 32 * 1024);
+        section(b, "drop-in / 유닛", "for f in /run/systemd/system/hud-bridge.service /etc/systemd/system/hud-bridge.service "
+                + RUN_D + "/" + DROPIN + " " + ETC_D + "/" + DROPIN + " /run/systemd/system/CARPLAY.service.d/hud-shim.conf "
+                + "/etc/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf "
+                + "/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf; do [ -f \"$f\" ] && { echo \"## $f\"; cat \"$f\"; }; done; true", 32 * 1024);
+        section(b, "설치 파일", "ls -l " + PORT + " /tmp/mini_hud /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/hud_probe 2>&1; "
+                + "cat " + PORT + "/.version " + MANIFEST + " 2>/dev/null", 16 * 1024);
+        section(b, "원작자 렌더러 로그 (hud_bridge 메모리 링, 3초)",
+                "P=" + PORT + "/hud_probe; [ -x $P ] || P=/tmp/hud_probe; if pidof hud_bridge >/dev/null && [ -x $P ]; then "
+                        + "LD_LIBRARY_PATH=" + LIB + " $P --stream-logs > /tmp/.cphud-logcap 2>&1 & p=$!; sleep 3; kill $p 2>/dev/null; "
+                        + "cat /tmp/.cphud-logcap; rm -f /tmp/.cphud-logcap; else echo '(hud_bridge 가 안 돌거나 hud_probe 없음)'; fi", 256 * 1024);
+        section(b, "내 빌드 상태 " + STATE, "cat " + STATE + " 2>&1", 8 * 1024);
+        section(b, "내 빌드 설정 " + SW, "if [ -d " + SW + " ]; then for f in " + SW + "/*; do v=$(head -c 80 \"$f\" 2>/dev/null); echo \"${f##*/} = $v\"; done; "
+                + "else echo '설정 폴더 없음'; fi", 16 * 1024);
+        section(b, "내 빌드 길안내 기록 /tmp/minihud-routeguidance", "cat /tmp/minihud-routeguidance 2>&1", 8 * 1024);
+        section(b, "내 빌드 로그 " + LOG, "cat " + LOG + " 2>&1", 1024 * 1024);
+        section(b, "내 빌드 디코더 로그 /tmp/minihud-rg.log", "cat /tmp/minihud-rg.log 2>&1", 512 * 1024);
+        section(b, "systemd 기록 (이번 부팅, hud-bridge·CARPLAY·apnl6)",
+                "journalctl -b --no-pager -u hud-bridge.service -u CARPLAY.service -u apnl6.service 2>&1 | tail -n 400", 128 * 1024);
+        b.append("\n=== 끝 ===\n");
+        return b.toString();
+    }
+
+    private void section(StringBuilder b, String title, String cmd, int cap) {
+        b.append("\n----- ").append(title).append(" -----\n");
+        try {
+            String s = text(run(cmd)).replace("\u0000", "");
+            if (s.length() > cap) {
+                b.append("(앞부분 ").append(String.format("%,d", s.length() - cap)).append("자 생략)\n");
+                s = s.substring(s.length() - cap);
+            }
+            b.append(s.isEmpty() ? "(비어 있음)\n" : s);
+            if (!s.endsWith("\n")) b.append('\n');
+        } catch (IOException e) {
+            b.append("(읽기 실패: ").append(e.getMessage()).append(")\n");
+        }
+    }
+
     // ------------------------------------------------------------------ 상태
 
     public String status() throws IOException {

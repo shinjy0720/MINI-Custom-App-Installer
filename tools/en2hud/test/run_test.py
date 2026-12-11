@@ -139,6 +139,13 @@ wait_for(lambda: sum(1 for m in tx() if m["fkt"] == 0x203) >= 8, 30, "the instan
 check(True, "instances released after the route (the terminal back to the factory navigation)")
 check(not any(m["fkt"] in (0x21D, 0x21E) for m in tx()[n2:]), "nothing drawn without a route (no position screen / compass)")
 
+# carplay-shim's log lines go into mini_hud's log
+c = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+c.sendto(b"shim says hello\n", os.path.join(TMP, "hud_log_ingest.sock"))
+c.close()
+time.sleep(0.5)
+check("[SHIM] shim says hello" in open(os.path.join(TMP, "minihud.log")).read(), "carplay-shim log lines kept in minihud.log")
+
 # 4. stop
 proc.send_signal(signal.SIGTERM)
 rc = proc.wait(10)

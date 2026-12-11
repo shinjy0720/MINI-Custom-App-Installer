@@ -66,6 +66,7 @@ public class DesktopMain {
     private JButton btnCpLoad, btnCpPrefetch, btnCpInstallRam, btnCpVerify, btnCpTestDraw, btnCpPersist, btnCpUninstall, btnCpReboot, btnCpStatus;
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
     private JComboBox<String> en2ReleaseCombo;
+    private JRadioButton rbCpCerary, rbCpMine;
     private volatile List<Ota.Release> en2Releases = new ArrayList<>();
     private final java.util.Map<String, JCheckBox> en2Toggles = new java.util.LinkedHashMap<>();
     private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
@@ -2144,6 +2145,35 @@ public class DesktopMain {
         root.add(relRow);
         root.add(sub("인터넷 될 때 미리 받아두면 차에서 인터넷 없이도 설치됩니다. zip 은 SHA-256, 실행 파일은 32비트 ARM 인지 다시 확인합니다."));
 
+        root.add(section("렌더러 고르기 — HUD 에 그리는 프로그램"));
+        JPanel rr = row();
+        rbCpCerary = radio("원작자 빌드 (cerary · 실차 확인됨)");
+        rbCpMine = radio("내 빌드 (HUD 고급설정 · NBT Evo 와 같은 화면 · 시험)");
+        ButtonGroup rgp = new ButtonGroup();
+        rgp.add(rbCpCerary); rgp.add(rbCpMine);
+        java.util.prefs.Preferences rp = java.util.prefs.Preferences.userRoot().node("minihud-installer");
+        if ("mine".equals(rp.get("cphud_renderer", "cerary"))) rbCpMine.setSelected(true); else rbCpCerary.setSelected(true);
+        java.awt.event.ItemListener rl = ev -> { if (ev.getStateChange() == java.awt.event.ItemEvent.SELECTED) rp.put("cphud_renderer", rbCpMine.isSelected() ? "mine" : "cerary"); };
+        rbCpCerary.addItemListener(rl); rbCpMine.addItemListener(rl);
+        rr.add(rbCpCerary); rr.add(rbCpMine); rr.add(Box.createHorizontalGlue());
+        root.add(rr);
+        JPanel e0 = row();
+        en2ReleaseCombo = new JComboBox<>(new String[]{"(내 빌드 릴리스 불러오기를 누르세요)"});
+        en2ReleaseCombo.setMaximumSize(new Dimension(420, 36));
+        en2ReleaseCombo.setPreferredSize(new Dimension(420, 34));
+        e0.add(en2ReleaseCombo);
+        e0.add(Box.createHorizontalStrut(8));
+        e0.add(button("내 빌드 릴리스 불러오기", BTN, e -> onEn2LoadReleases()));
+        e0.add(Box.createHorizontalStrut(6));
+        e0.add(button("미리 받기(캐시)", BTN, e -> onEn2Prefetch()));
+        e0.add(Box.createHorizontalGlue());
+        root.add(e0);
+        JPanel e1 = row();
+        e1.add(button("이미 설치된 차: 고른 렌더러로 바꾸기", OK, e -> onCpApplyRenderer()));
+        e1.add(Box.createHorizontalGlue());
+        root.add(e1);
+        root.add(sub("아래 ①②의 설치는 고른 렌더러로 합니다. 원작자 렌더러는 언제나 함께 깔리고, 내 빌드는 그 자리에서 돌다가 문제가 생기면 자동으로 원작자 렌더러로 돌아갑니다."));
+
         root.add(section("① 먼저 시험 설치 (안전 · 재부팅하면 원복)"));
         JPanel a1 = row();
         btnCpInstallRam = button("RAM 설치", OK, e -> onCpInstallRam());
@@ -2167,30 +2197,10 @@ public class DesktopMain {
         root.add(sub("'영구 설치'는 루트를 잠깐 쓰기 가능으로 바꿔 /opt/hud-port 와 /etc/systemd/system 에 옮겨 재부팅해도 유지합니다(시작 전 확인 두 항목 체크 필요). "
                 + "CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정으로 되돌아가는 안전장치가 들어 있습니다. '복구'는 이 앱이 설치한 파일만 지우고 순정으로 되돌립니다."));
 
-        root.add(section("③ HUD 고급설정 — NBT Evo 와 같은 화면 (시험)"));
-        root.add(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드(화살표 그림·글자·배치·차선)를 EntryNav2 에서 씁니다. 위 ①②로 CarPlay HUD 를 먼저 설치한 뒤, "
-                + "그 렌더러 자리에 넣습니다(제거하면 cerary 렌더러로 돌아감). 아직 실차 확인 전이라 'RAM 설치'로 먼저 시험하세요."));
-        JPanel e0 = row();
-        en2ReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
-        en2ReleaseCombo.setMaximumSize(new Dimension(420, 36));
-        en2ReleaseCombo.setPreferredSize(new Dimension(420, 34));
-        e0.add(en2ReleaseCombo);
-        e0.add(Box.createHorizontalStrut(8));
-        e0.add(button("릴리스 불러오기", BTN, e -> onEn2LoadReleases()));
-        e0.add(Box.createHorizontalStrut(6));
-        e0.add(button("미리 받기(캐시)", BTN, e -> onEn2Prefetch()));
-        e0.add(Box.createHorizontalGlue());
-        root.add(e0);
-        JPanel e1 = row();
-        e1.add(button("RAM 설치", OK, e -> onEn2InstallRam()));
-        e1.add(button("영구 설치", OK, e -> onEn2Persist()));
-        e1.add(button("제거(cerary 로)", WARN, e -> onEn2Uninstall()));
-        e1.add(button("상태확인(로그)", BTN, e -> onEn2Status()));
-        e1.add(Box.createHorizontalGlue());
-        root.add(e1);
-        root.add(sub("설정 (몇 초 안에 반영 · 재시작 불필요):"));
+        root.add(section("내 빌드 설정 (몇 초 안에 반영 · 재시작 불필요)"));
         en2Toggles.clear();
         for (String[] tg : com.evo6.minihud.core.En2HudInstallEngine.TOGGLES) {
+            if (tg[0].equals("renderer-off")) continue;
             JCheckBox cb = check(tg[1]);
             en2Toggles.put(tg[0], cb);
             root.add(cb);
@@ -2198,10 +2208,18 @@ public class DesktopMain {
         JPanel e2 = row();
         e2.add(button("현재 설정 불러오기", BTN, e -> onEn2ReadSettings()));
         e2.add(button("설정 적용", OK, e -> onEn2ApplySettings()));
+        e2.add(button("내 빌드만 제거", WARN, e -> onEn2Uninstall()));
         e2.add(Box.createHorizontalGlue());
         root.add(e2);
-        root.add(sub("· 한 부팅에 5번 넘게 다시 시작되면(오류 반복) 자동으로 cerary 렌더러로 돌아갑니다. 순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. "
-                + "길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다(위치·나침반 화면은 EntryNav2 에서 꺼짐)."));
+
+        root.add(section("로그 수집 (문제 생겼을 때)"));
+        JPanel e3 = row();
+        e3.add(button("① 디버그 로그 켜기(내 빌드)", BTN, e -> onCpDebugOn()));
+        e3.add(button("② 로그 수집(파일 저장)", OK, e -> onCpCollectLogs()));
+        e3.add(button("디버그 로그 끄기", BTN, e -> onCpDebugOff()));
+        e3.add(Box.createHorizontalGlue());
+        root.add(e3);
+        root.add(sub("폰에서 길안내를 켜고 문제 장면을 재현한 뒤, 재부팅하기 전에 ② 를 누르세요. 원작자·내 빌드 공통 진단을 한 파일로 다운로드 폴더에 저장합니다(읽기만 함)."));
 
         root.add(section("알아둘 것"));
         root.add(sub("· BMW/MINI EntryNav2(EntryEVO) 전용 — CarPlay(/usr/local/bin/CARPLAY)와 OEM 라이브러리(/usr/local/lib/libvmost*)가 있어야 하며, 연결하면 확인 후 없으면 중단합니다. NBT·NBT Evo 미지원."));
@@ -2243,9 +2261,61 @@ public class DesktopMain {
         huTask(what, needPayloadFirst ? this::ensureCpHudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), job::run);
     }
 
-    private void onCpInstallRam() {
-        cpTask("EntryNav2 HUD RAM 설치", true, e -> e.installRam(ensureCpHudPayload()));
+    private boolean cpMine() { return rbCpMine != null && rbCpMine.isSelected(); }
+
+    /** 설치 준비: 원작자 payload + (내 빌드를 골랐으면) 내 빌드 payload. */
+    private void prepCpInstall() throws Exception {
+        ensureCpHudPayload();
+        if (cpMine()) ensureEn2Payload();
     }
+
+    /** 원작자 렌더러를 깐 다음 고른 렌더러로 맞춘다. */
+    private void cpAfterInstall(boolean mine, boolean persist) throws Exception {
+        com.evo6.minihud.core.En2HudInstallEngine en2 = new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log);
+        if (mine) {
+            log("· 내 빌드(HUD 고급설정)를 원작자 렌더러 자리에 넣습니다…");
+            if (persist) en2.installPersistent(en2Payload); else en2.installRam(en2Payload);
+            en2.useRenderer(true);
+        } else if (en2.isInstalled()) {
+            en2.useRenderer(false);
+        }
+    }
+
+    private void onCpInstallRam() {
+        final boolean mine = cpMine();
+        huTask("EntryNav2 HUD RAM 설치" + (mine ? " (내 빌드)" : ""), this::prepCpInstall, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), e -> { e.installRam(ensureCpHudPayload()); cpAfterInstall(mine, false); });
+    }
+
+    private void onCpApplyRenderer() {
+        final boolean mine = cpMine();
+        huTask("렌더러 바꾸기 → " + (mine ? "내 빌드" : "원작자"), mine ? this::ensureEn2Payload : null, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.En2HudInstallEngine(h, this::log), e -> {
+                    if (mine && !e.isInstalled()) {
+                        boolean persist = e.unitPersistent();
+                        log("· 내 빌드가 아직 없어 설치합니다 (" + (persist ? "영구" : "RAM") + " — 원작자 설치 방식에 맞춤)…");
+                        if (persist) e.installPersistent(en2Payload); else e.installRam(en2Payload);
+                    }
+                    if (mine || e.isInstalled()) e.useRenderer(mine);
+                    else log("· 이미 원작자 렌더러입니다.");
+                });
+    }
+
+    private void onCpDebugOn() { en2Task("HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
+
+    private void onCpDebugOff() { en2Task("HUD 디버그 로그 끄기", false, e -> e.debugOff()); }
+
+    private void onCpCollectLogs() {
+        en2Task("EntryNav2 HUD 로그 수집", false, e -> {
+            log("· EntryNav2 CarPlay HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
+            String s = e.collectLogs();
+            File f = new File(downloadsDir(), "cp-hud-entrynav2-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+            java.nio.file.Files.write(f.toPath(), s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            log("· 로그 저장 (" + String.format("%,d", s.length()) + "자): " + f.getAbsolutePath());
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
+
 
     private void onCpVerify() {
         cpTask("EntryNav2 HUD 검증", false, e -> {
@@ -2261,10 +2331,14 @@ public class DesktopMain {
 
     private void onCpPersist() {
         if (!ck1.isSelected() || !ck2.isSelected()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
-        cpTask("EntryNav2 HUD 영구 설치", true, e -> e.installPersistent(ensureCpHudPayload()));
+        final boolean mine = cpMine();
+        huTask("EntryNav2 HUD 영구 설치" + (mine ? " (내 빌드)" : ""), this::prepCpInstall, KIND_ENTRY,
+                h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), e -> { e.installPersistent(ensureCpHudPayload()); cpAfterInstall(mine, true); });
     }
 
-    private void onCpUninstall() { cpTask("EntryNav2 HUD 복구", false, e -> e.uninstall()); }
+    private void onCpUninstall() {
+        cpTask("EntryNav2 HUD 복구", false, e -> { new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log).uninstallIfPresent(); e.uninstall(); });
+    }
 
     private void onCpReboot() { cpTask("EntryNav2 HUD 재부팅", false, e -> e.reboot()); }
 
@@ -2272,6 +2346,11 @@ public class DesktopMain {
         cpTask("EntryNav2 HUD 상태", false, e -> {
             log("· EntryNav2 HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+            com.evo6.minihud.core.En2HudInstallEngine en2 = new com.evo6.minihud.core.En2HudInstallEngine(hu, this::log);
+            if (en2.isInstalled()) {
+                log("· 내 빌드(HUD 고급설정):");
+                for (String ln : en2.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+            } else log("  │ 내 빌드: 설치 안 됨 (렌더러: 원작자)");
         });
     }
 
