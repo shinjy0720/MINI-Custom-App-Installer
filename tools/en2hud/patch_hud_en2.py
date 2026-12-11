@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""patch_hud_en2.py <src dir> — the EntryNav2 copy of the patched plugin source (build-en2hud.sh's step 2).
+
+hud.h:
+  * request()/dsiOpen() under HUD_VMOST go to en2_main.c's libvmostclient transport (en2_request / en2_open);
+  * hud_lanes_strip "1" on EntryNav2 means our own 1./2.LaneGuidance instances (g_en2LaneA/B), not NBT's 9/10;
+  * the distance bar's NBT fallback handle 0x16 is no handle of ours on EntryNav2 (maybe the factory navigation's): 0 = no call.
+Every edit must match exactly once (or the counted number of times): a changed upstream fails the build instead of drawing wrong.
+"""
+import pathlib
+import sys
+
+src = pathlib.Path(sys.argv[1])
+h = src / "hud.h"
+t = h.read_text(encoding="utf-8")
+
+
+def once(old, new, count=1):
+    global t
+    n = t.count(old)
+    if n != count:
+        sys.exit(f"patch_hud_en2: expected {count}x, found {n}x: {old[:70]!r}")
+    t = t.replace(old, new)
+
+
+once("bool request(u32 id, const Buf &p) {  // only with the client connected; serialised by g_lock\n",
+     "bool request(u32 id, const Buf &p) {  // only with the client connected; serialised by g_lock\n"
+     "#ifdef HUD_VMOST\n  return en2_request(id, p.b, p.n) != 0;  // EntryNav2: libvmostclient (en2_main.c)\n#endif\n")
+once("bool dsiOpen() {\n",
+     "bool dsiOpen() {\n#ifdef HUD_VMOST\n  return en2_open() != 0;  // EntryNav2: connected by en2_main.c\n#endif\n")
+once("  } else if (sn == 1 && sv[0] == 1) {\n    st = true;\n    a = 9;\n    b = 10;\n  }",
+     "  } else if (sn == 1 && sv[0] == 1) {\n    st = true;\n    a = 9;\n    b = 10;\n"
+     "#ifdef HUD_VMOST\n    if (g_en2LaneA && g_en2LaneB) {  // EntryNav2: our 1./2.LaneGuidance instances\n"
+     "      a = g_en2LaneA;\n      b = g_en2LaneB;\n    }\n#endif\n  }")
+once("bool readLiveSwitches(bool init) {\n",
+     "#ifdef HUD_VMOST\nu16 g_en2LaneA, g_en2LaneB;  // EntryNav2: the lane strip instances en2_main.c created (en2h_map)\n#endif\n"
+     "bool readLiveSwitches(bool init) {\n")
+once("    g_registered = 1;\n    lock();\n    S.setNotif(g_cli, kAttrCommState);\n    unlock();\n",
+     "    g_registered = 1;\n#ifndef HUD_VMOST  // EntryNav2: no DSI client to subscribe\n    lock();\n    S.setNotif(g_cli, kAttrCommState);\n"
+     "    unlock();\n#endif\n")
+once("  bool y = readSwitch(\"hud_cam_yield_off\", 0, 0);\n  static bool said;\n",
+     "  bool y = readSwitch(\"hud_cam_yield_off\", 0, 0);\n"
+     "#ifdef HUD_VMOST  // EntryNav2: no factory position / GPS on our MOST client, no song: nothing to show without a route\n"
+     "  a = c = s = false;\n#endif\n  static bool said;\n")
+n16 = t.count("hBar ? hBar : 0x16")
+if n16 < 4:
+    sys.exit(f"patch_hud_en2: the bar fallback 0x16 found {n16}x (4 expected)")
+t = t.replace("hBar ? hBar : 0x16", "hBar ? hBar : HUD_BAR_FALLBACK")
+once("  u16 h = g_barH ? g_barH : hBar ? hBar : HUD_BAR_FALLBACK;\n  AdasView v;\n",
+     "  u16 h = g_barH ? g_barH : hBar ? hBar : HUD_BAR_FALLBACK;\n  if (!h)  // EntryNav2: no bar instance of ours\n    return;\n"
+     "  AdasView v;\n")
+once("namespace hud {\n\ntypedef unsigned char u8;",
+     "#ifndef HUD_BAR_FALLBACK\n#ifdef HUD_VMOST\n#define HUD_BAR_FALLBACK 0  // EntryNav2: no bar of ours (callHB skips 0)\n"
+     "#else\n#define HUD_BAR_FALLBACK 0x16\n#endif\n#endif\nnamespace hud {\n\ntypedef unsigned char u8;")
+h.write_text(t, encoding="utf-8")
+print(f"patch_hud_en2: hud.h patched ({n16} bar fallbacks)")

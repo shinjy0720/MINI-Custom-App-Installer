@@ -104,6 +104,9 @@ public class MainActivity extends Activity {
     private Spinner cphudReleaseSpinner;
     private Button btnCpLoad, btnCpPrefetch, btnCpInstallRam, btnCpVerify, btnCpTestDraw, btnCpPersist, btnCpUninstall, btnCpReboot, btnCpStatus;
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
+    private Spinner en2ReleaseSpinner;
+    private volatile List<Ota.Release> en2Releases = new ArrayList<>();
+    private final java.util.Map<String, CheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
     private Spinner aahudReleaseSpinner;
@@ -1843,6 +1846,32 @@ public class MainActivity extends Activity {
                 + "CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정으로 되돌아가는 안전장치가 들어 있습니다. '복구'는 이 앱이 설치한 파일만 지우고 순정으로 되돌립니다."));
         cphudPane.addView(c3);
 
+        LinearLayout c5 = card();
+        c5.addView(sectionLabel("③ HUD 고급설정 — NBT Evo 와 같은 화면 (시험)"));
+        c5.addView(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드(화살표 그림·글자·배치·차선)를 EntryNav2 에서 씁니다. 위 ①②로 CarPlay HUD 를 먼저 설치한 뒤, "
+                + "그 렌더러 자리에 넣습니다(제거하면 cerary 렌더러로 돌아감). 아직 실차 확인 전이라 'RAM 설치'로 먼저 시험하세요."));
+        en2ReleaseSpinner = new Spinner(this);
+        setReleaseNames(en2ReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
+        c5.addView(en2ReleaseSpinner);
+        c5.addView(button("릴리스 불러오기 (en2hud)", CARD2, v -> onEn2LoadReleases()));
+        c5.addView(button("미리 받기 (캐시)", CARD2, v -> onEn2Prefetch()));
+        c5.addView(button("RAM 설치 (재부팅하면 원래대로)", OK, v -> onEn2InstallRam()));
+        c5.addView(button("영구 설치", OK, v -> onEn2Persist()));
+        c5.addView(button("제거 (cerary 렌더러로)", WARN, v -> onEn2Uninstall()));
+        c5.addView(button("상태확인 (로그 포함)", CARD2, v -> onEn2Status()));
+        c5.addView(sectionLabel("설정 (몇 초 안에 반영 · 재시작 불필요)"));
+        en2Toggles.clear();
+        for (String[] tg : com.evo6.minihud.core.En2HudInstallEngine.TOGGLES) {
+            CheckBox cb = check(tg[1]);
+            en2Toggles.put(tg[0], cb);
+            c5.addView(cb);
+        }
+        c5.addView(button("현재 설정 불러오기", CARD2, v -> onEn2ReadSettings()));
+        c5.addView(button("설정 적용", OK, v -> onEn2ApplySettings()));
+        c5.addView(sub("· 한 부팅에 5번 넘게 다시 시작되면(오류 반복) 자동으로 cerary 렌더러로 돌아갑니다. 순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. "
+                + "길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다(위치·나침반 화면은 EntryNav2 에서 꺼짐)."));
+        cphudPane.addView(c5);
+
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
         c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용 — CarPlay(/usr/local/bin/CARPLAY)와 OEM 라이브러리(/usr/local/lib/libvmost*)가 있어야 하며, 연결하면 확인 후 없으면 중단합니다. NBT·NBT Evo 미지원."));
@@ -1911,6 +1940,84 @@ public class MainActivity extends Activity {
         cpTask("EntryNav2 HUD 상태", false, e -> {
             log("· EntryNav2 HUD 상태:");
             for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    // ---- EntryNav2 HUD 고급설정 (mini_hud: NBT 플러그인의 hud.h 를 EntryNav2 용으로)
+
+    private void onEn2LoadReleases() {
+        if (busy) return;
+        bg("HUD 고급설정 릴리스", () -> {
+            log("· EntryNav2 HUD 고급설정 릴리스 (en2hud-*)");
+            List<Ota.Release> rs = Ota.listReleases(Ota.Source.EN2HUD, this::log);
+            this.en2Releases = rs;
+            final String[] names = new String[Math.max(1, rs.size())];
+            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
+            runOnUiThread(() -> setReleaseNames(en2ReleaseSpinner, names));
+        });
+    }
+
+    private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
+
+    private void ensureEn2Payload() throws Exception {
+        try {
+            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseSpinner != null ? en2ReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.EN2HUD, this::log);
+            en2Payload = com.evo6.minihud.core.En2HudPayload.ensure(r, cacheDir(), this::log);
+        } catch (Exception e) {
+            com.evo6.minihud.core.En2HudPayload c = com.evo6.minihud.core.En2HudPayload.latestCached(cacheDir(), this::log);
+            if (c == null) throw new Exception(e.getMessage() + " — 받아 둔 버전도 없습니다. 인터넷 될 때 '미리 받기'를 먼저 누르세요.");
+            log("· 고른 버전을 받지 못해 받아 둔 버전으로 진행합니다: " + c.version);
+            en2Payload = c;
+        }
+    }
+
+    private void onEn2Prefetch() {
+        if (busy) return;
+        bg("HUD 고급설정 미리받기", () -> { ensureEn2Payload(); log("· 미리 받기 완료 — 이제 인터넷 없이도 설치할 수 있습니다."); });
+    }
+
+    private interface En2Job { void run(com.evo6.minihud.core.En2HudInstallEngine e) throws Exception; }
+
+    private void en2Task(String what, boolean needPayload, En2Job job) {
+        huTask(what, needPayload ? this::ensureEn2Payload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2HudInstallEngine(h, this::log), job::run);
+    }
+
+    private void onEn2InstallRam() { en2Task("HUD 고급설정 RAM 설치", true, e -> e.installRam(en2Payload)); }
+
+    private void onEn2Persist() {
+        if (!ck1.isChecked() || !ck2.isChecked()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
+        en2Task("HUD 고급설정 영구 설치", true, e -> e.installPersistent(en2Payload));
+    }
+
+    private void onEn2Uninstall() { en2Task("HUD 고급설정 제거", false, e -> e.uninstall()); }
+
+    private void onEn2Status() {
+        en2Task("HUD 고급설정 상태", false, e -> {
+            log("· EntryNav2 HUD 고급설정 상태:");
+            for (String ln : e.status().split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
+        });
+    }
+
+    private void onEn2ReadSettings() {
+        en2Task("HUD 고급설정 설정 불러오기", false, e -> {
+            java.util.Map<String, Boolean> m = e.readToggles();
+            if (m.isEmpty()) { log("· 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            runOnUiThread(() -> { for (java.util.Map.Entry<String, Boolean> en : m.entrySet()) { CheckBox cb = en2Toggles.get(en.getKey()); if (cb != null) cb.setChecked(en.getValue()); } });
+            log("· 현재 설정을 불러왔습니다.");
+        });
+    }
+
+    private void onEn2ApplySettings() {
+        final java.util.Map<String, Boolean> want = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, CheckBox> en : en2Toggles.entrySet()) want.put(en.getKey(), en.getValue().isChecked());
+        en2Task("HUD 고급설정 설정 적용", false, e -> {
+            java.util.Map<String, Boolean> cur = e.readToggles();
+            if (cur.isEmpty()) { log("· 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            int n = 0;
+            for (java.util.Map.Entry<String, Boolean> w : want.entrySet())
+                if (!w.getValue().equals(cur.get(w.getKey()))) { e.setToggle(w.getKey(), w.getValue()); n++; }
+            log(n == 0 ? "· 바뀐 설정이 없습니다." : "· 설정 " + n + "개를 적용했습니다.");
         });
     }
 
