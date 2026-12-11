@@ -31,7 +31,7 @@ public final class HudLayoutEngine extends HuEngine {
     public int copySwitchesFrom(String srcDir) throws IOException {
         if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 설치하세요.");
         if (!sw("test -d " + q(srcDir)).ok()) throw new IOException("가져올 폴더가 없습니다: " + srcDir);
-        HuShell.Result r = sw("n=0; for f in " + srcDir + "*; do b=${f##*/}; case $b in hud_handles*|hud_debug|hud_texts_seen|hud_tx_found|*.log|*.so|*.zip|*.bak|*.tab|'*') ;; "
+        HuShell.Result r = sw("n=0; for f in " + srcDir + "*; do b=${f##*/}; case $b in hud_handles*|hud_debug|hud_adas_gps|hud_adas_test|hud_texts_seen|hud_tx_found|*.log|*.so|*.zip|*.bak|*.tab|'*') ;; "
                 + "*) [ -f \"$f\" ] && cp \"$f\" " + q(dir) + " && n=$((n+1)) ;; esac; done; echo \"@copied $n\"");
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("@copied (\\d+)").matcher(text(r));
         if (!m.find()) throw new IOException("복사 실패: " + text(r));
@@ -156,6 +156,27 @@ public final class HudLayoutEngine extends HuEngine {
         if (!on) rm("hud_adas_gps");  // 데모 좌표가 남아 카메라 경고가 길안내를 계속 덮던 것(실차 2026-12-10)
     }
     public boolean adasOn() throws IOException { return exists("hud_adas"); }
+
+    /**
+     * 단속 카메라(ADAS) 켜기/끄기 — 데모 좌표 없이(위치는 순정 내비 GPS). 켤 때 이 폴더에 카메라 DB(cameras.bin)가 없으면
+     * db(앱이 받아 둔 설치 파일의 전국 DB)를 올리고, 그것도 없으면 CarPlay 폴더의 것을 복사한다 — CarPlay HUD 없이 Android Auto HUD
+     * 만 깐 차도 이것만으로 된다. 상태 한 줄을 돌려준다.
+     */
+    public String setCameras(boolean on, byte[] db) throws IOException {
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 설치하세요.");
+        if (on) {
+            if (!exists("cameras.bin")) {
+                if (db != null && db.length >= 64) { say("카메라 DB 가 없어 설치 파일의 전국 DB 를 올립니다…"); pushCameraDb(db); }
+                else if (!dir.equals(DIR) && sw("test -f " + q(DIR + "cameras.bin")).ok())
+                    sw("cp " + q(DIR + "cameras.bin") + " " + q(dir + "cameras.bin"));
+            }
+            put("hud_adas", "1");
+        } else {
+            rm("hud_adas");
+        }
+        rm("hud_adas_gps");   // 앱 데모 좌표가 남아 있으면 실제 위치 대신 쓰지 않게
+        return "단속 카메라 " + (exists("hud_adas") ? "켜짐" : "꺼짐") + " · 카메라 DB " + (exists("cameras.bin") ? "있음" : "없음(카메라 경고 안 뜸)");
+    }
     public boolean adasDbPresent() throws IOException { return exists("cameras.bin"); }
 
     /** ADAS 켜기 + 좌표 미설정 시 데모 좌표(서울 북향) 주입 → 실차에서 그리기 동작을 바로 확인(= "A 해보기"). */
