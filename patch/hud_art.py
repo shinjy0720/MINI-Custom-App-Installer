@@ -230,7 +230,7 @@ char artLaneWay(int a) {
 char artMerge(char w) { return w == 'x' ? 'l' : w == 'y' ? 'r' : w; }  // 살짝 꺾임은 꺾임으로
 // 차선 칸(hid)에 차선을 그 빌드의 HUD 차선 칸 그림으로(lcHud): 차선마다 한 방향, 22 px 간격, 칸 가운데, y 는 g_stripY0(73) 부터.
 // 권장 차선이 있으면 그 차선만 밝게, 없으면 한 방향뿐인 갈 수 있는 차선을 밝게, 그것도 없으면 갈 수 있는 차선 모두. 나머지 흐리게.
-int g_laneTop = 3, g_laneH = 14;  // MINI: 차선 칸 차선의 세로 범위(칸 안, 17줄 중)
+int g_laneTop = 1, g_laneH = 16;  // MINI: 차선 칸 차선의 세로 범위(칸 안, 17줄 중)
 void artStripLanes(u16 hid, const Guide &g) {
   {
     int a = 0, b = 0;
@@ -238,8 +238,8 @@ void artStripLanes(u16 hid, const Guide &g) {
       g_laneTop = a;
       g_laneH = b;
     } else {
-      g_laneTop = 3;
-      g_laneH = 14;
+      g_laneTop = 1;
+      g_laneH = 16;
     }
   }
   u32 nl = g.nl > 8 ? 8 : g.nl;
@@ -310,7 +310,7 @@ void artStripLanes(u16 hid, const Guide &g) {
       bool mx = lht && k == 3;  // 좌측통행: 유턴을 오른쪽으로
       for (u32 j = 0; j < pc.n; j++) {
         const art::Pic &q = art::px::kSimplePoly[pc.at + j];
-        // 실차(12/10): 17줄을 꽉 채우면 위쪽(화살표 끝)이 흐리게 비친다 → 칸 안 top..top+h 로 줄여 그림(hud_strip_lane "top h", 기본 3 14)
+        // 실차(12/10): 17줄을 꽉 채우면 위쪽(화살표 끝)이 흐리게 비친다 → 칸 안 top..top+h 로 줄여 그림(hud_strip_lane "top h", 기본 3 14 → v1.6.53 부터 1 16: 14줄은 찌그러져 보임)
         static short sp[2 * kPolyPts];
         u32 qn = q.n > kPolyPts ? kPolyPts : q.n;
         const short *src = art::px::kPtsS + 2 * q.at;
