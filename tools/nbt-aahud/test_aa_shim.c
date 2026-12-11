@@ -84,7 +84,29 @@ int main(void) {
     SSL_free(s);
     get_record(rec); assert(!strcmp(rec, carplay));
 
+    /* 5) now playing: first song of a session not a change, a new song is (seq++), a fragment cut in the album art still gives
+          title + artist, nav's 0x8003 (varint) never counts as a song */
+    {
+        char t[128], a[128]; unsigned seq = 99;
+        s = SSL_new((SSL_CTX*)0);
+        assert(aa_song(t, a, sizeof t, &seq) == 0);
+        pb b; b.n = 0; ld(&b, 1, (const uint8_t*)"Hype Boy", 8); ld(&b, 2, (const uint8_t*)"NewJeans", 8);
+        pb m; msg(&m, 0x8003, &b); feed(s, &m);
+        unsigned seq0; assert(aa_song(t, a, sizeof t, &seq0) == 1 && !strcmp(t, "Hype Boy") && !strcmp(a, "NewJeans"));
+        /* same song again: no change */
+        feed(s, &m); unsigned seq1; aa_song(t, a, sizeof t, &seq1); assert(seq1 == seq0);
+        /* next song, a FIRST fragment: album art (field 4) declared 5000 bytes, only 3 present */
+        pb c; c.n = 0; ld(&c, 1, (const uint8_t*)"Ditto", 5); ld(&c, 2, (const uint8_t*)"NewJeans", 8);
+        key(&c, 4, 2); vput(&c, 5000); c.b[c.n++] = 0xff; c.b[c.n++] = 0xd8; c.b[c.n++] = 0xff;
+        pb m2; msg(&m2, 0x8003, &c); feed(s, &m2);
+        unsigned seq2; assert(aa_song(t, a, sizeof t, &seq2) == 1 && !strcmp(t, "Ditto") && seq2 == seq0 + 1);
+        /* nav status 0x8003 (field 1 varint) is not a song */
+        pb n; n.n = 0; vf(&n, 1, 1); pb m3; msg(&m3, 0x8003, &n); feed(s, &m3);
+        unsigned seq3; aa_song(t, a, sizeof t, &seq3); assert(seq3 == seq2 && !strcmp(t, "Ditto"));
+        SSL_free(s);
+    }
+
     remove(RG_PPS);
-    printf("AA-SHIM OK (nav->record, teardown clears ours, CarPlay record untouched, pass-through intact)\n");
+    printf("AA-SHIM OK (nav->record, teardown clears ours, CarPlay record untouched, pass-through intact, now playing)\n");
     return 0;
 }

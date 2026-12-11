@@ -7,7 +7,7 @@ NBT-AAD(Sq00ky)의 Android Auto 길안내를 HUD·계기판(6WA·6WB)에 그립�
 ```
 휴대폰 ─AA ch10─▶ nbt-aad (원작자 바이너리 그대로)
                    └ LD_PRELOAD libaahud.so
-                       ├ aa_hud_shim.c : SSL_read 에서 길안내만 읽음 → /dev/shmem/aahud-routeguidance
+                       ├ aa_hud_shim.c : SSL_read 에서 길안내(ch10)와 지금 재생 곡(ch12 0x8003 제목·가수) 읽음 → /dev/shmem/aahud-routeguidance, aa_song()
                        └ aa_draw.cpp   : CarPlay HUD 고급설정과 같은 hud.h(MINI 패치 전부, AA 사본)를 nbt-aad 안에서 실행 → HUDTerminal
 iDrive HMI ── Plugins/AaHudMenu ('AA HUD 고급설정', 메뉴만) ── 설정 → /var/opt/hmi/data/rw/aahudmenu/
 ```
@@ -56,8 +56,12 @@ gcc -std=gnu99 test_aa_nav.c && ./a.out ; gcc -std=gnu99 test_aa_tap.c && ./a.ou
 : > /tmp/aahud-test-routeguidance; gcc -std=gnu99 -w test_aa_shim.c && ./a.out
 ```
 
+곡 제목: hud.h 의 곡 줄(HUD 효과 '곡 바뀔 때 제목')에 CarPlay 처럼 AA 곡이 나옵니다(aa_song = rg_song 과 같은 규칙: 세션 첫 곡은 표시 안 함,
+바뀌면 표시). 길안내 0x8003(첫 필드 숫자)과 곡 0x8003(첫 필드 문자열)은 첫 바이트로 구분, 앨범 이미지로 잘린 조각에서도 제목·가수를 읽습니다.
+
 ## 실차에서 확인할 것
 - Connected 메뉴에 'AA HUD 고급설정'이 뜨는지(연결 ID 205, iDrive6 는 A4A 코딩 필요 — CarPlay HUD 고급설정과 같음).
 - nbt-aad 안의 그리기(MOST 클라이언트 'AaHud')가 HUD 에 그리는지: `/dev/shmem/aahud.log`.
 - SSL_read 내용 판별이 채널 10 만 정확히 잡는지(아니면 `aa_tap.h` 경로로), 회전 종류 매핑(로터리·목적지).
 - nbt-aad 가 강제 종료되면 마지막 그림이 남을 수 있음(CarPlay 쪽 watcher 같은 정리는 아직 없음).
+- 곡이 바뀔 때 HUD 에 제목이 나오는지(휴대폰 음악 앱이 메타데이터를 보내야 함).

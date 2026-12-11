@@ -139,6 +139,68 @@ static int nav_looks(uint16_t id, const uint8_t* b, unsigned long n) {
     return 0;   /* legacy 0x8004/0x8005 only via aa_tap (fd-correlated) */
 }
 
+/* ---- now playing (AA media channel 12, 0x8003 MediaPlaybackMetadata {1 song, 2 artist, 3 album, 4 album art, ...}) ------------
+ * For hud.h's song line (hud_offnavi "Song title on change"), the same rules as CarPlay's rg_song (rghook.c): the last title/artist
+ * kept, seq++ when either changes, the session's first song not counted as a change. Nav's 0x8003 (NavigationStatus) starts with a
+ * varint field 1 (key 0x08); the media one with a string field 1 (key 0x0a): that tells them apart. A message with album art arrives
+ * in fragments; song and artist come first, so the first fragment is read leniently up to where it is cut. */
+#define NP_CAP 128
+static struct { char title[NP_CAP], artist[NP_CAP]; unsigned seq, known; } g_np;
+static volatile int g_npLock;
+static void np_lock(void) { while (__atomic_test_and_set(&g_npLock, __ATOMIC_ACQUIRE)) {} }
+static void np_unlock(void) { __atomic_clear(&g_npLock, __ATOMIC_RELEASE); }
+static void np_copy(char* d, unsigned cap, const uint8_t* s, unsigned long n) {
+    unsigned i = 0;
+    for (; i < n && i + 1 < cap && s[i]; i++) d[i] = (char)s[i];
+    d[i] = 0;
+}
+static int np_same(const char* a, const char* b) {
+    unsigned i = 0;
+    for (; a[i] && a[i] == b[i]; i++) {}
+    return a[i] == b[i];
+}
+/* body = the bytes after the 2-byte id. Returns 1 when it was media metadata with a title. */
+static int media_meta(const uint8_t* b, unsigned long n) {
+    if (n < 2 || b[0] != 0x0a) return 0;          /* field 1, length-delimited */
+    char t[NP_CAP], a[NP_CAP];
+    t[0] = a[0] = 0;
+    unsigned long i = 0;
+    while (i < n) {
+        uint64_t key, len;
+        size_t p = i;
+        if (!aa_rd_varint(b, (size_t)n, &p, &key)) break;
+        int f = (int)(key >> 3), w = (int)(key & 7);
+        if (w == 0) { uint64_t v; if (!aa_rd_varint(b, (size_t)n, &p, &v)) break; i = p; continue; }
+        if (w != 2) break;
+        if (!aa_rd_varint(b, (size_t)n, &p, &len)) break;
+        unsigned long avail = n - p, take = len < avail ? (unsigned long)len : avail;
+        if (f == 1) np_copy(t, sizeof t, b + p, take);
+        else if (f == 2) np_copy(a, sizeof a, b + p, take);
+        if (len > avail) break;                     /* cut here (a fragment): what came before is kept */
+        i = p + (unsigned long)len;
+    }
+    if (!t[0]) return 0;
+    np_lock();
+    if (!np_same(t, g_np.title) || !np_same(a, g_np.artist)) {
+        np_copy(g_np.title, NP_CAP, (const uint8_t*)t, NP_CAP);
+        np_copy(g_np.artist, NP_CAP, (const uint8_t*)a, NP_CAP);
+        if (g_np.known) g_np.seq++;
+        g_np.known = 1;
+    }
+    np_unlock();
+    return 1;
+}
+/* hud.h's g_song (aa_draw.cpp). 1 = a song is known. */
+int aa_song(char* title, char* artist, unsigned cap, unsigned* seq) {
+    np_lock();
+    np_copy(title, cap, (const uint8_t*)g_np.title, NP_CAP);
+    np_copy(artist, cap, (const uint8_t*)g_np.artist, NP_CAP);
+    *seq = g_np.seq;
+    int k = g_np.known != 0;
+    np_unlock();
+    return k;
+}
+
 /* ---- hooks: real call first, result untouched ---------------------------------------------------------------- */
 int SSL_read(SSL* ssl, void* buf, int num) {
     if (!real_ssl_read) real_ssl_read = (ssl_read_fn)dlsym(RTLD_NEXT, "SSL_read");
@@ -151,6 +213,8 @@ int SSL_read(SSL* ssl, void* buf, int num) {
             aa_nav_feed(&g_nav, id, p + 2, (size_t)ret - 2);
             write_record(&g_nav);
             if (aa_draw_kick) aa_draw_kick();   /* once per daemon: starts hud.h (if the AA HUD 고급설정 switch is on) */
+        } else if (id == 0x8003) {
+            media_meta(p + 2, (unsigned long)ret - 2);
         }
     }
     return ret;
@@ -159,7 +223,10 @@ int SSL_read(SSL* ssl, void* buf, int num) {
 SSL* SSL_new(SSL_CTX* ctx) {
     if (!real_ssl_new) real_ssl_new = (ssl_new_fn)dlsym(RTLD_NEXT, "SSL_new");
     SSL* s = real_ssl_new ? real_ssl_new(ctx) : 0;
-    if (s && on()) { g_ssl = 0; clear_ours(); }     /* a new AA session starts with no arrow */
+    if (s && on()) {                                  /* a new AA session starts with no arrow and no song */
+        g_ssl = 0; clear_ours();
+        np_lock(); g_np.title[0] = g_np.artist[0] = 0; g_np.known = 0; np_unlock();
+    }
     return s;
 }
 

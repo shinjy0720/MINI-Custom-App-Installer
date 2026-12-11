@@ -22,6 +22,7 @@ void *dlopen(const char *, int);
 void *dlsym(void *, const char *);
 }
 #include "hud.h"
+extern "C" int aa_song(char *title, char *artist, unsigned cap, unsigned *seq);  // aa_hud_shim.c: AA's now playing (channel 12)
 
 extern "C" {  // clang's EABI helpers for aligned block copies; QNX's libc.so.3 does not export them
 __attribute__((visibility("hidden"))) void __aeabi_memcpy8(void *d, const void *s, __SIZE_TYPE__ n) { memcpy(d, s, n); }
@@ -120,6 +121,7 @@ extern "C" void aa_draw_kick(void) {
     return;
   hud::g_log = logLine;
   hud::g_debug = debugLog;
+  hud::g_song = aa_song;  // the song line (hud_offnavi "Song title on change"), as rghud.cpp does with CarPlay's rg_song
   char b[96];
   snprintf(b, sizeof b, "aahud: Android Auto directions on the MOST HUDTerminal, from nbt-aad (pid %d)", getpid());
   logLine(b);
