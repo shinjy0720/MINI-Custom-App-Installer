@@ -59,7 +59,7 @@ public final class En2HudInstallEngine extends HuEngine {
                 + "ExecStart=/bin/sh -c 'M=" + RAM_BIN + "; [ -x \"$M\" ] || M=" + PERSIST_BIN + "; "
                 + "n=$(wc -l 2>/dev/null < " + TRIES + "); case \"$n\" in \"\"|*[!0-9]*) n=0 ;; esac; "
                 + "if [ -x \"$M\" ] && [ ! -f " + SW + "/renderer-off ] && [ \"$n\" -lt 5 ]; then echo 1 >> " + TRIES + "; exec \"$M\"; fi; "
-                + "for o in " + PORT + "/hud_bridge /tmp/hud_bridge; do [ -x \"$o\" ] && exec \"$o\"; done; exit 1'\n";
+                + "for o in /tmp/hud_bridge " + PORT + "/hud_bridge; do [ -x \"$o\" ] && exec \"$o\"; done; exit 1'\n";
     }
 
     // ------------------------------------------------------------------ 확인
@@ -112,6 +112,7 @@ public final class En2HudInstallEngine extends HuEngine {
         if (!ok("mkdir -p " + RUN_D)) throw new IOException(RUN_D + " 생성 실패.");
         putText(dropin(), RUN_D + "/" + DROPIN);
         seedSettings();
+        run("rm -f " + SW + "/renderer-off");   // 커스텀을 깔면 커스텀으로(원작자 쪽에서 꺼 둔 표식 정리)
         restartRenderer();
         return afterStart(p.version);
     }
@@ -137,6 +138,7 @@ public final class En2HudInstallEngine extends HuEngine {
         }
         run("rm -f " + RUN_D + "/" + DROPIN + " " + RAM_BIN + "; rmdir " + RUN_D + " 2>/dev/null; true");
         seedSettings();
+        run("rm -f " + SW + "/renderer-off");
         restartRenderer();
         return afterStart(p.version);
     }

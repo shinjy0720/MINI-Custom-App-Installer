@@ -102,6 +102,8 @@ static void aa_parse_state(const uint8_t* b, size_t n, aa_nav_t* o) {
         }
     }
     if (!aa_scan(b, n, 1, 2, &step, &sl, 0)) return;           /* steps[0] */
+    /* a new state replaces the step's fields (lanes used to pile up across messages: after 8 the old ones stayed) */
+    o->have_maneuver = 0; o->have_road_next = 0; o->road_next[0] = 0; o->n_lanes = 0;
     const uint8_t* mv; size_t ml;
     if (aa_scan(step, sl, 1, 2, &mv, &ml, 0)) {                /* maneuver */
         uint64_t t; if (aa_scan(mv, ml, 1, 0, 0, 0, &t)) { o->have_maneuver = 1; o->maneuver_type = (int)t; }

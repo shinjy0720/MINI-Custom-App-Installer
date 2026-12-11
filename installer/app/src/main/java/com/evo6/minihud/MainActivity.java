@@ -2101,12 +2101,12 @@ public class MainActivity extends Activity {
     }
 
     private void onEn2InstallRam() {
-        en2Task("커스텀 RAM 설치", true, e -> { en2EnsureBase(e, false); e.installRam(en2Payload); e.useRenderer(true); });
+        en2Task("커스텀 RAM 설치", true, e -> { en2EnsureBase(e, false); e.installRam(en2Payload); });
     }
 
     private void onEn2Persist() {
         if (!ck1.isChecked() || !ck2.isChecked()) { log("· 영구 설치 전 '시작 전 확인' 두 항목에 모두 체크하세요."); return; }
-        en2Task("커스텀 영구 설치", true, e -> { en2EnsureBase(e, true); e.installPersistent(en2Payload); e.useRenderer(true); });
+        en2Task("커스텀 영구 설치", true, e -> { en2EnsureBase(e, true); e.installPersistent(en2Payload); });
     }
 
     private void onEn2Uninstall() { en2Task("커스텀 제거", false, e -> e.uninstall()); }
