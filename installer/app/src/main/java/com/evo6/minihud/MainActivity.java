@@ -104,9 +104,8 @@ public class MainActivity extends Activity {
     private Spinner cphudReleaseSpinner;
     private Button btnCpLoad, btnCpPrefetch, btnCpInstallRam, btnCpVerify, btnCpTestDraw, btnCpPersist, btnCpUninstall, btnCpReboot, btnCpStatus;
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
-    private Spinner en2ReleaseSpinner;
-    private RadioButton rbCpCerary, rbCpMine;
-    private volatile List<Ota.Release> en2Releases = new ArrayList<>();
+    private volatile List<Ota.Release> en2Releases = new ArrayList<>();   // 내 빌드(en2hud-*)만
+    private volatile List<Ota.Release> cerReleases = new ArrayList<>();   // 원작자(cphud-*)만 — cphudReleases 는 둘을 합친 목록
     private final java.util.Map<String, CheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
@@ -1808,9 +1807,10 @@ public class MainActivity extends Activity {
 
     private void buildCpHudPane() {
         LinearLayout c1 = card();
-        c1.addView(sectionLabel("EntryNav2 CarPlay HUD (cerary)"));
+        c1.addView(sectionLabel("EntryNav2 CarPlay HUD"));
         c1.addView(sub("CarPlay 길안내(티맵·카카오내비·애플지도 등)의 방향·거리·차선을 EntryNav2 순정 계기판/HUD 에 그려줍니다. "
-                + "'릴리스 불러오기'로 버전을 받고 고르세요. 맨 위가 최신이며 [프리릴리스]로 올라옵니다."));
+                + "'릴리스 불러오기' 후 목록에서 고르세요 — [원작자] 는 cerary 빌드(실차 확인됨), [내 빌드] 는 HUD 고급설정(NBT Evo 와 같은 화면, 시험)입니다. "
+                + "고른 릴리스로 설치되고, [내 빌드] 는 원작자 렌더러 자리에서 돌다가 문제가 생기면 자동으로 원작자 렌더러로 돌아갑니다."));
         cphudReleaseSpinner = new Spinner(this);
         setReleaseNames(cphudReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(cphudReleaseSpinner);
@@ -1818,35 +1818,11 @@ public class MainActivity extends Activity {
         btnCpPrefetch = button("미리 받기 (캐시)", CARD2, v -> onCpPrefetch());
         c1.addView(btnCpLoad);
         c1.addView(btnCpPrefetch);
-        c1.addView(sub("인터넷 될 때 미리 받아두면 차에서 인터넷 없이도 설치됩니다. zip 은 SHA-256, 실행 파일은 32비트 ARM 인지 다시 확인합니다."));
+        c1.addView(button("이미 설치된 차: 고른 릴리스로 렌더러 바꾸기", OK, v -> onCpApplyRenderer()));
+        c1.addView(sub("인터넷 될 때 미리 받아두면 차에서 인터넷 없이도 설치됩니다. zip 은 SHA-256, 실행 파일은 32비트 ARM 인지 다시 확인합니다. "
+                + "이미 설치된 차는 목록에서 고른 뒤 '렌더러 바꾸기'만 누르면 몇 초 안에 바뀝니다."));
         cphudPane.addView(c1);
 
-        LinearLayout cr = card();
-        cr.addView(sectionLabel("렌더러 고르기 — HUD 에 그리는 프로그램"));
-        RadioGroup rg = new RadioGroup(this);
-        rg.setOrientation(LinearLayout.VERTICAL);
-        rbCpCerary = radio("원작자 빌드 (cerary hud_bridge · 실차 확인됨)");
-        rbCpMine = radio("내 빌드 (HUD 고급설정 · NBT Evo 와 같은 화면 · 시험)");
-        for (RadioButton rb : new RadioButton[]{rbCpCerary, rbCpMine}) {
-            rb.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            rb.setId(View.generateViewId());
-            rg.addView(rb);
-        }
-        boolean mineSaved = "mine".equals(getSharedPreferences("minihud", MODE_PRIVATE).getString("cphud_renderer", "cerary"));
-        rg.check(mineSaved ? rbCpMine.getId() : rbCpCerary.getId());
-        rg.setOnCheckedChangeListener((g, id) -> getSharedPreferences("minihud", MODE_PRIVATE).edit()
-                .putString("cphud_renderer", id == rbCpMine.getId() ? "mine" : "cerary").apply());
-        cr.addView(rg);
-        cr.addView(sub("내 빌드 버전 (en2hud) — 내 빌드를 고를 때만 씁니다:"));
-        en2ReleaseSpinner = new Spinner(this);
-        setReleaseNames(en2ReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
-        cr.addView(en2ReleaseSpinner);
-        cr.addView(button("내 빌드 릴리스 불러오기", CARD2, v -> onEn2LoadReleases()));
-        cr.addView(button("내 빌드 미리 받기 (캐시)", CARD2, v -> onEn2Prefetch()));
-        cr.addView(button("이미 설치된 차: 고른 렌더러로 바꾸기", OK, v -> onCpApplyRenderer()));
-        cr.addView(sub("아래 ①②의 설치는 고른 렌더러로 합니다. 원작자 렌더러는 언제나 함께 깔리고, 내 빌드는 그 자리에서 돌다가 문제가 생기면 자동으로 원작자 렌더러로 돌아갑니다. "
-                + "이미 설치된 차는 '고른 렌더러로 바꾸기'만 누르면 몇 초 안에 바뀝니다."));
-        cphudPane.addView(cr);
 
         LinearLayout c2 = card();
         c2.addView(sectionLabel("① 먼저 시험 설치 (안전 · 재부팅하면 원복)"));
@@ -1910,18 +1886,56 @@ public class MainActivity extends Activity {
     private void onCpLoadReleases() {
         if (busy) return;
         bg("EntryNav2 HUD 릴리스", () -> {
-            log("· EntryNav2 HUD 릴리스 (cphud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.CPHUD, this::log);
-            this.cphudReleases = rs;
-            final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
-            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
-            runOnUiThread(() -> setReleaseNames(cphudReleaseSpinner, names));
+            log("· EntryNav2 HUD 릴리스 (원작자 cphud-* + 내 빌드 en2hud-*)");
+            List<Ota.Release> cer = new ArrayList<>(), mine = new ArrayList<>();
+            try { cer = Ota.listReleases(Ota.Source.CPHUD, this::log); } catch (Exception ex) { log("· 원작자 릴리스 목록 실패: " + ex.getMessage()); }
+            try { mine = Ota.listReleases(Ota.Source.EN2HUD, this::log); } catch (Exception ex) { log("· 내 빌드 릴리스 목록 실패: " + ex.getMessage()); }
+            List<Ota.Release> all = new ArrayList<>(cer);
+            all.addAll(mine);
+            this.cerReleases = cer;
+            this.en2Releases = mine;
+            this.cphudReleases = all;
+            final String[] names = new String[Math.max(1, all.size())];
+            if (all.isEmpty()) names[0] = "(릴리스 없음)";
+            else for (int i = 0; i < all.size(); i++) {
+                boolean m = isEn2(all.get(i));
+                boolean first = m ? i == cer.size() : i == 0;
+                names[i] = (m ? "[내 빌드] " : "[원작자] ") + all.get(i).label() + (first ? "  (최신)" : "");
+            }
+            boolean wantMine = "mine".equals(getSharedPreferences("minihud", MODE_PRIVATE).getString("cphud_renderer", "cerary"));
+            final int sel = wantMine && !mine.isEmpty() ? cer.size() : 0;
+            runOnUiThread(() -> {
+                setReleaseNames(cphudReleaseSpinner, names);
+                if (sel < names.length) cphudReleaseSpinner.setSelection(sel);
+                cphudReleaseSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override public void onItemSelected(android.widget.AdapterView<?> a, View v, int pos, long id) {
+                        Ota.Release r = cpSelected();
+                        if (r != null) getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("cphud_renderer", isEn2(r) ? "mine" : "cerary").apply();
+                    }
+                    @Override public void onNothingSelected(android.widget.AdapterView<?> a) { }
+                });
+            });
         });
     }
 
+    private static boolean isEn2(Ota.Release r) { return r != null && r.tag != null && r.tag.startsWith(Ota.EN2HUD_TAG_PREFIX); }
+
+    /** 목록에서 고른 릴리스(원작자 또는 내 빌드), 없으면 null. */
+    private Ota.Release cpSelected() {
+        List<Ota.Release> all = cphudReleases;
+        int i = cphudReleaseSpinner != null ? cphudReleaseSpinner.getSelectedItemPosition() : -1;
+        return all != null && i >= 0 && i < all.size() ? all.get(i) : null;
+    }
+
+    /** 원작자 payload: [원작자]를 골랐으면 그것, [내 빌드]를 골랐으면 원작자 최신(내 빌드는 그 위에서 돈다). */
     private com.evo6.minihud.core.CpHudPayload ensureCpHudPayload() throws Exception {
-        Ota.Release r = Ota.pickOrLatest(cphudReleases, cphudReleaseSpinner != null ? cphudReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.CPHUD, this::log);
+        Ota.Release sel = cpSelected();
+        Ota.Release r;
+        if (sel != null && !isEn2(sel)) { r = sel; log("· 선택한 릴리스: " + r.tag); }
+        else {
+            if (sel != null) log("· 내 빌드를 골라 원작자 렌더러는 최신으로 함께 깝니다.");
+            r = Ota.pickOrLatest(cerReleases, cerReleases.isEmpty() ? -1 : 0, Ota.Source.CPHUD, this::log);
+        }
         return com.evo6.minihud.core.CpHudPayload.ensure(r, cacheDir(), this::log);
     }
 
@@ -1929,6 +1943,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         bg("EntryNav2 HUD 미리받기", () -> {
             ensureCpHudPayload();
+            if (cpMine()) ensureEn2Payload();
             log("· 미리 받기 완료 — 이제 인터넷 없이도 설치할 수 있습니다.");
         });
     }
@@ -1939,7 +1954,11 @@ public class MainActivity extends Activity {
         huTask(what, needPayloadFirst ? this::ensureCpHudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.CpHudInstallEngine(h, this::log), job::run);
     }
 
-    private boolean cpMine() { return rbCpMine != null && rbCpMine.isChecked(); }
+    /** 고른 릴리스가 내 빌드인지(목록을 아직 안 불러왔으면 지난번 선택). */
+    private boolean cpMine() {
+        Ota.Release r = cpSelected();
+        return r != null ? isEn2(r) : "mine".equals(getSharedPreferences("minihud", MODE_PRIVATE).getString("cphud_renderer", "cerary"));
+    }
 
     /** 설치 준비: 원작자 payload + (내 빌드를 골랐으면) 내 빌드 payload. */
     private void prepCpInstall() throws Exception {
@@ -1967,7 +1986,7 @@ public class MainActivity extends Activity {
 
     private void onCpApplyRenderer() {
         final boolean mine = cpMine();
-        huTask("렌더러 바꾸기 → " + (mine ? "내 빌드" : "원작자"), mine ? this::ensureEn2Payload : null, KIND_ENTRY,
+        huTask("렌더러 바꾸기 → " + (mine ? "내 빌드" : "원작자 (cerary)"), mine ? this::ensureEn2Payload : null, KIND_ENTRY,
                 h -> new com.evo6.minihud.core.En2HudInstallEngine(h, this::log), e -> {
                     if (mine && !e.isInstalled()) {
                         boolean persist = e.unitPersistent();
@@ -2031,24 +2050,14 @@ public class MainActivity extends Activity {
 
     // ---- EntryNav2 HUD 고급설정 (mini_hud: NBT 플러그인의 hud.h 를 EntryNav2 용으로)
 
-    private void onEn2LoadReleases() {
-        if (busy) return;
-        bg("HUD 고급설정 릴리스", () -> {
-            log("· EntryNav2 HUD 고급설정 릴리스 (en2hud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.EN2HUD, this::log);
-            this.en2Releases = rs;
-            final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
-            else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
-            runOnUiThread(() -> setReleaseNames(en2ReleaseSpinner, names));
-        });
-    }
+    private void onEn2LoadReleases() { onCpLoadReleases(); }   // 목록은 하나(원작자 + 내 빌드)
 
     private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
 
     private void ensureEn2Payload() throws Exception {
         try {
-            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseSpinner != null ? en2ReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.EN2HUD, this::log);
+            Ota.Release sel = cpSelected();
+            Ota.Release r = sel != null && isEn2(sel) ? sel : Ota.pickOrLatest(en2Releases, en2Releases.isEmpty() ? -1 : 0, Ota.Source.EN2HUD, this::log);
             en2Payload = com.evo6.minihud.core.En2HudPayload.ensure(r, cacheDir(), this::log);
         } catch (Exception e) {
             com.evo6.minihud.core.En2HudPayload c = com.evo6.minihud.core.En2HudPayload.latestCached(cacheDir(), this::log);
