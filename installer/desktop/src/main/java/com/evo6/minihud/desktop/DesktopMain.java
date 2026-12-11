@@ -831,7 +831,7 @@ public class DesktopMain {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
             case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY};
-            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_EN2, TAB_AAHUD};
+            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_AAHUD};
             default:         return new int[0];
         }
     }
@@ -849,8 +849,8 @@ public class DesktopMain {
             case TAB_NBT:   return "NBT AA/CP";
             case TAB_ENTRY: return "EntryNav2 AA";
             case TAB_GAUGE: return "iDrive 게이지";
-            case TAB_CPHUD: return "EntryNav2 CarPlay HUD (원작자)";
-            case TAB_EN2:   return "EntryNav2 CarPlay HUD (커스텀)";
+            case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
+            case TAB_EN2:   return "EntryNav2 CarPlay HUD";
             case TAB_AAHUD: return "EntryNav2 Android Auto HUD";
             case TAB_NAH:   return "Android Auto HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
@@ -1800,7 +1800,8 @@ public class DesktopMain {
         int[] fs = carFeatures(curCar);
         for (int i = 0; i < fs.length; i++) {
             final int idx = fs[i];
-            JButton b = button(featureName(idx), idx == curTab ? ACCENT : BTN, e -> selectFeature(idx));
+            boolean on = idx == curTab || (idx == TAB_CPHUD && curTab == TAB_EN2);   // 원작자/커스텀은 한 기능
+            JButton b = button(featureName(idx), on ? ACCENT : BTN, e -> selectFeature(idx == TAB_CPHUD ? cpHudTab() : idx));
             featureBar.add(b);
             featureBar.add(Box.createHorizontalStrut(6));
         }
@@ -2135,7 +2136,30 @@ public class DesktopMain {
 
     // ------------------------------------------------------------------ EntryNav2 HUD 탭 (CarPlay 길안내, cerary)
 
+    private int cpHudTab() {
+        return "custom".equals(java.util.prefs.Preferences.userRoot().node("minihud-installer").get("cphud_src", "cerary")) ? TAB_EN2 : TAB_CPHUD;
+    }
+
+    /** 맨 위 '빌드 고르기': 원작자(cerary) / 커스텀(HUD 고급설정). 고르면 그 밑 릴리스·설치 화면이 바뀐다. */
+    private void addCpSource(JPanel root, boolean custom) {
+        root.add(section("빌드 고르기"));
+        JPanel r = row();
+        r.add(button("원작자 빌드 (cerary)", custom ? BTN : ACCENT, e -> cpSwitchSource(false)));
+        r.add(Box.createHorizontalStrut(6));
+        r.add(button("커스텀 빌드 (HUD 고급설정)", custom ? ACCENT : BTN, e -> cpSwitchSource(true)));
+        r.add(Box.createHorizontalGlue());
+        root.add(r);
+        root.add(sub(custom ? "커스텀: NBT Evo 'HUD 고급설정'과 같은 화면. 원작자 렌더러를 바탕으로 함께 깔고 그 자리에서 돕니다. 시험 단계."
+                : "원작자: cerary 빌드 그대로(실차 확인됨)."));
+    }
+
+    private void cpSwitchSource(boolean custom) {
+        java.util.prefs.Preferences.userRoot().node("minihud-installer").put("cphud_src", custom ? "custom" : "cerary");
+        selectFeature(custom ? TAB_EN2 : TAB_CPHUD);
+    }
+
     private void buildCpHudPane(JPanel root) {
+        addCpSource(root, false);
         root.add(section("EntryNav2 CarPlay HUD (cerary)"));
         root.add(sub("CarPlay 길안내(티맵·카카오내비·애플지도 등)의 방향·거리·차선을 EntryNav2 순정 계기판/HUD 에 그려줍니다. "
                 + "'릴리스 불러오기'로 버전을 받고 고르세요. 맨 위가 최신이며 [프리릴리스]로 올라옵니다."));
@@ -2277,6 +2301,7 @@ public class DesktopMain {
     // ---- EntryNav2 CarPlay HUD 커스텀 탭 (mini_hud: NBT Evo 'HUD 고급설정' 그리기 코드의 EntryNav2 빌드)
 
     private void buildEn2Pane(JPanel root) {
+        addCpSource(root, true);
         root.add(section("EntryNav2 CarPlay HUD — 커스텀 (HUD 고급설정)"));
         root.add(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드로 HUD 에 그립니다. 우리 저장소의 en2hud- 릴리스입니다. 원작자 렌더러(cerary)를 바탕으로 함께 깔고 "
                 + "그 자리에서 돌며, 문제가 생기면(한 부팅에 5번 재시작) 자동으로 원작자 렌더러로 돌아갑니다."));

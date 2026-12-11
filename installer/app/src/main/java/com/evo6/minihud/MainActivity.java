@@ -907,7 +907,7 @@ public class MainActivity extends Activity {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
             case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY};
-            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_EN2, TAB_AAHUD};
+            case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_AAHUD};
             default:         return new int[0];
         }
     }
@@ -925,8 +925,8 @@ public class MainActivity extends Activity {
             case TAB_NBT:   return "NBT AA/CP";
             case TAB_ENTRY: return "EntryNav2 AA";
             case TAB_GAUGE: return "iDrive 게이지";
-            case TAB_CPHUD: return "EntryNav2 CarPlay HUD (원작자)";
-            case TAB_EN2:   return "EntryNav2 CarPlay HUD (커스텀)";
+            case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
+            case TAB_EN2:   return "EntryNav2 CarPlay HUD";
             case TAB_AAHUD: return "EntryNav2 Android Auto HUD";
             case TAB_NAH:   return "Android Auto HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
@@ -1006,7 +1006,8 @@ public class MainActivity extends Activity {
         rowB.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < fs.length; i++) {
             final int idx = fs[i];
-            Button b = button(featureName(idx), idx == curTab ? ACCENT : CARD2, v -> selectTab(idx));
+            boolean on = idx == curTab || (idx == TAB_CPHUD && curTab == TAB_EN2);   // 원작자/커스텀은 한 기능
+            Button b = button(featureName(idx), on ? ACCENT : CARD2, v -> selectTab(idx == TAB_CPHUD ? cpHudTab() : idx));
             b.setTextSize(13f); b.setSingleLine(true);
             b.setPadding(dp(4), dp(10), dp(4), dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -1300,7 +1301,7 @@ public class MainActivity extends Activity {
             if (idx == TAB_SAFETY) {
                 cs[i] = ch("CarPlay 안심주행 패치", () -> { selectTab(idx); convSafetyStart(); });
             } else {
-                cs[i] = ch(featureName(idx) + " 설치", () -> { selectTab(idx); convLoadRelease(); });
+                cs[i] = ch(featureName(idx) + " 설치", () -> { selectTab(idx == TAB_CPHUD ? cpHudTab() : idx); convLoadRelease(); });
             }
         }
         cs[fs.length] = ch("처음으로", this::showHome);
@@ -1818,7 +1819,39 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ EntryNav2 HUD 탭 (CarPlay 길안내, cerary)
 
+    /** EntryNav2 CarPlay HUD 기능을 열 때: 지난번 고른 빌드(원작자/커스텀) 쪽. */
+    private int cpHudTab() {
+        return "custom".equals(getSharedPreferences("minihud", MODE_PRIVATE).getString("cphud_src", "cerary")) ? TAB_EN2 : TAB_CPHUD;
+    }
+
+    /** 맨 위 '빌드 고르기': 원작자(cerary) / 커스텀(HUD 고급설정). 고르면 그 밑 릴리스·설치 화면이 바뀐다. */
+    private LinearLayout cpSourceCard(boolean custom) {
+        LinearLayout c = card();
+        c.addView(sectionLabel("빌드 고르기"));
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        Button bo = button("원작자 빌드 (cerary)", custom ? CARD2 : ACCENT, v -> cpSwitchSource(false));
+        Button bc = button("커스텀 빌드 (HUD 고급설정)", custom ? ACCENT : CARD2, v -> cpSwitchSource(true));
+        for (Button b : new Button[]{bo, bc}) {
+            b.setTextSize(12.5f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = b == bo ? dp(4) : 0;
+            b.setLayoutParams(lp);
+            r.addView(b);
+        }
+        c.addView(r);
+        c.addView(sub(custom ? "커스텀: NBT Evo 'HUD 고급설정'과 같은 화면(화살표 그림·글자·배치·차선). 원작자 렌더러를 바탕으로 함께 깔고 그 자리에서 돕니다. 시험 단계."
+                : "원작자: cerary 빌드 그대로(실차 확인됨)."));
+        return c;
+    }
+
+    private void cpSwitchSource(boolean custom) {
+        getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("cphud_src", custom ? "custom" : "cerary").apply();
+        selectTab(custom ? TAB_EN2 : TAB_CPHUD);
+    }
+
     private void buildCpHudPane() {
+        cphudPane.addView(cpSourceCard(false));
         LinearLayout c1 = card();
         c1.addView(sectionLabel("EntryNav2 CarPlay HUD (cerary)"));
         c1.addView(sub("CarPlay 길안내(티맵·카카오내비·애플지도 등)의 방향·거리·차선을 EntryNav2 순정 계기판/HUD 에 그려줍니다. "
@@ -1958,6 +1991,7 @@ public class MainActivity extends Activity {
     // ---- EntryNav2 CarPlay HUD 커스텀 탭 (mini_hud: NBT Evo 'HUD 고급설정' 그리기 코드의 EntryNav2 빌드)
 
     private void buildEn2Pane() {
+        en2Pane.addView(cpSourceCard(true));
         LinearLayout c1 = card();
         c1.addView(sectionLabel("EntryNav2 CarPlay HUD — 커스텀 (HUD 고급설정)"));
         c1.addView(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드로 HUD 에 그립니다(화살표 그림·글자·배치·차선). 우리 저장소의 en2hud- 릴리스입니다. "
