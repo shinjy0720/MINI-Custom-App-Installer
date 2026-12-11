@@ -2593,6 +2593,22 @@ public class DesktopMain {
         root.add(a3);
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
+        root.add(section("차선 칸·거리 바 (AA HUD 따로 저장)"));
+        root.add(sub("iDrive 메뉴에 없는 실험 스위치라 CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. 'CarPlay 설정 가져오기'는 CarPlay HUD 고급설정의 스위치를 그대로 복사합니다."));
+        JPanel x1 = row();
+        x1.add(button("CarPlay HUD 설정 가져오기", OK, e -> onNahCopyCp()));
+        x1.add(button("상태 보기", BTN, e -> onNahExp(null, false)));
+        x1.add(Box.createHorizontalGlue());
+        root.add(x1);
+        JPanel x2 = row();
+        x2.add(button("차선 칸 켜기", BTN, e -> onNahExp("hud_lanes_strip", true)));
+        x2.add(button("차선 칸 끄기", BTN, e -> onNahExp("hud_lanes_strip", false)));
+        x2.add(button("거리 바 켜기", BTN, e -> onNahExp("hud_bar", true)));
+        x2.add(button("거리 바 끄기", BTN, e -> onNahExp("hud_bar", false)));
+        x2.add(button("정보 줄 켜기", BTN, e -> onNahExp("hud_strip_info", true)));
+        x2.add(button("정보 줄 끄기", BTN, e -> onNahExp("hud_strip_info", false)));
+        x2.add(Box.createHorizontalGlue());
+        root.add(x2);
         root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "
                 + "Android Auto 가 안 켜지거나 화면이 반복해서 꺼졌다 켜지면 '제거'를 누르세요."));
         root.add(sub("수동 시작·자동시작 모두 동작합니다. "
@@ -2667,6 +2683,21 @@ public class DesktopMain {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
+
+    private void onNahExp(String name, boolean on) {
+        huTask("AA HUD 실험 스위치", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
+            if (name != null) e.setExperimental(name, on);
+            log("· AA HUD: " + e.experimentalStatus());
+        });
+    }
+
+    private void onNahCopyCp() {
+        huTask("CarPlay HUD 설정 → AA HUD", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
+            int n = e.copySwitchesFrom(com.evo6.minihud.core.HudLayoutEngine.DIR);
+            log("· CarPlay HUD 고급설정의 스위치 " + n + "개를 AA HUD 로 복사했습니다(2초 안에 반영).");
+            log("· AA HUD: " + e.experimentalStatus());
+        });
+    }
 
     private void onNahDebugOn() { nahTask("AA HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
 

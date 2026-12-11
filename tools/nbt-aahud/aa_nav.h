@@ -37,6 +37,9 @@ typedef struct {
     int have_dist, dist_m, dist_unit; char dist_text[AA_DIST_CAP];  /* metres / display value / unit  */
     int n_lanes;
     struct { int n; aa_lane_dir dir[AA_MAX_DIRS]; } lane[AA_MAX_LANES];
+    int have_next, next_type; char road_next2[AA_ROAD_CAP];          /* 0x8006 steps[1]: the maneuver after this one */
+    int have_rem, rem_unit; char rem_text[AA_DIST_CAP];               /* 0x8007 destination_distances[0].distance  */
+    char eta_text[12];                                                /* its estimated_time_at_arrival, if "HH:MM"  */
 } aa_nav_t;
 
 /* -- protobuf primitives (standard wire format) ------------------------------------------------- */
@@ -88,6 +91,16 @@ static void aa_parse_status(const uint8_t* b, size_t n, aa_nav_t* o) {
 }
 static void aa_parse_state(const uint8_t* b, size_t n, aa_nav_t* o) {
     const uint8_t* step; size_t sl;
+    {   /* steps[1]: the next maneuver (type + road), when the phone sends more than one step */
+        size_t sp = 0; const uint8_t* s0; size_t s0l; const uint8_t* s1; size_t s1l;
+        o->have_next = 0; o->road_next2[0] = 0;
+        if (aa_next(b, n, &sp, 1, 2, &s0, &s0l, 0) && aa_next(b, n, &sp, 1, 2, &s1, &s1l, 0)) {
+            const uint8_t* m1; size_t m1l; uint64_t t1;
+            if (aa_scan(s1, s1l, 1, 2, &m1, &m1l, 0) && aa_scan(m1, m1l, 1, 0, 0, 0, &t1)) { o->have_next = 1; o->next_type = (int)t1; }
+            const uint8_t* r1; size_t r1l; const uint8_t* nm1; size_t nm1l;
+            if (aa_scan(s1, s1l, 2, 2, &r1, &r1l, 0) && aa_scan(r1, r1l, 1, 2, &nm1, &nm1l, 0)) aa_copy(o->road_next2, AA_ROAD_CAP, nm1, nm1l);
+        }
+    }
     if (!aa_scan(b, n, 1, 2, &step, &sl, 0)) return;           /* steps[0] */
     const uint8_t* mv; size_t ml;
     if (aa_scan(step, sl, 1, 2, &mv, &ml, 0)) {                /* maneuver */
@@ -121,6 +134,21 @@ static void aa_parse_position(const uint8_t* b, size_t n, aa_nav_t* o) {
             const uint8_t* dv; size_t dvl;
             if (aa_scan(ds, dsl, 2, 2, &dv, &dvl, 0)) { aa_copy(o->dist_text, AA_DIST_CAP, dv, dvl); o->have_dist = 1; }
             uint64_t u; if (aa_scan(ds, dsl, 3, 0, 0, 0, &u)) o->dist_unit = (int)u;
+        }
+    }
+    const uint8_t* dd; size_t ddl;
+    if (aa_scan(b, n, 2, 2, &dd, &ddl, 0)) {                   /* destination_distances[0] */
+        const uint8_t* ds; size_t dsl;
+        if (aa_scan(dd, ddl, 1, 2, &ds, &dsl, 0)) {            /* distance { meters, display_value, display_units } */
+            const uint8_t* dv; size_t dvl;
+            if (aa_scan(ds, dsl, 2, 2, &dv, &dvl, 0)) { aa_copy(o->rem_text, AA_DIST_CAP, dv, dvl); o->have_rem = 1; }
+            uint64_t u; if (aa_scan(ds, dsl, 3, 0, 0, 0, &u)) o->rem_unit = (int)u;
+        }
+        const uint8_t* et; size_t etl;                         /* estimated_time_at_arrival: only a plain "H:MM"/"HH:MM" */
+        if (aa_scan(dd, ddl, 2, 2, &et, &etl, 0) && etl >= 4 && etl <= 5) {
+            int ok = 1; size_t c = 0;
+            for (size_t i = 0; i < etl; i++) { if (et[i] == ':') c++; else if (et[i] < '0' || et[i] > '9') ok = 0; }
+            if (ok && c == 1 && et[etl - 3] == ':') aa_copy(o->eta_text, sizeof o->eta_text, et, etl);
         }
     }
     const uint8_t* cr; size_t crl;

@@ -13,9 +13,30 @@ import java.io.IOException;
  */
 public final class HudLayoutEngine extends HuEngine {
     public static final String DIR = "/var/opt/hmi/data/rw/carplaymenu/";
+    /** AA HUD 고급설정(nbt-aahud)의 스위치 폴더 — 같은 스위치 이름, 따로 저장. */
+    public static final String AA_DIR = "/var/opt/hmi/data/rw/aahudmenu/";
+
+    private final String dir;
 
     public HudLayoutEngine(ShellExec hu) { this(hu, null); }
-    public HudLayoutEngine(ShellExec hu, Log log) { super(hu, log, 120000); }
+    public HudLayoutEngine(ShellExec hu, Log log) { this(hu, log, DIR); }
+    public HudLayoutEngine(ShellExec hu, Log log, String dir) { super(hu, log, 120000); this.dir = dir; }
+
+    private String what() { return dir.equals(AA_DIR) ? "AA HUD(aahudmenu)" : "carplaymenu"; }
+
+    /**
+     * 다른 스위치 폴더(예: CarPlay 의 carplaymenu)의 설정을 이 폴더로 그대로 복사한다. 그 폴더만의 것(배운 핸들, 디버그 표식,
+     * 전송 방식 기록, 로그, 플러그인 파일)은 빼고. 이 폴더에만 있는 스위치는 남는다. 복사한 개수를 돌려준다.
+     */
+    public int copySwitchesFrom(String srcDir) throws IOException {
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 설치하세요.");
+        if (!sw("test -d " + q(srcDir)).ok()) throw new IOException("가져올 폴더가 없습니다: " + srcDir);
+        HuShell.Result r = sw("n=0; for f in " + srcDir + "*; do b=${f##*/}; case $b in hud_handles*|hud_debug|hud_texts_seen|hud_tx_found|*.log|*.so|*.zip|*.bak|*.tab|'*') ;; "
+                + "*) [ -f \"$f\" ] && cp \"$f\" " + q(dir) + " && n=$((n+1)) ;; esac; done; echo \"@copied $n\"");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("@copied (\\d+)").matcher(text(r));
+        if (!m.find()) throw new IOException("복사 실패: " + text(r));
+        return Integer.parseInt(m.group(1));
+    }
 
     /** 스위치 폴더 쪽(hu-omap)에서 실행. 노드는 처음 한 번만 확인. */
     private HuShell.Result sw(String inner) throws IOException {
@@ -25,13 +46,13 @@ public final class HudLayoutEngine extends HuEngine {
 
     /** 헤드유닛에 carplaymenu 스위치 폴더가 있는지(=플러그인 설치됨) */
     public boolean available() throws IOException {
-        return sw("test -d " + q(DIR)).ok();
+        return sw("test -d " + q(dir)).ok();
     }
 
     /** 모델을 스위치 파일로 적용. size≤0 또는 꺼짐은 파일 삭제. */
     public void apply(HudLayout m) throws IOException {
         m.clampAll();
-        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 CarPlay HUD 플러그인을 설치하세요.");
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 CarPlay HUD 플러그인을 설치하세요.");
         flag("hud_canvas", m.canvas);
         flag("hud_zoned", m.zoned);
         flag("hud_lanes_yield", m.lanesYield);
@@ -103,7 +124,7 @@ public final class HudLayoutEngine extends HuEngine {
     /** 임의 바이트를 스위치 폴더의 파일로 업로드(업로드 후 다시 읽어 바이트 일치 검증). cameras.bin 같은 바이너리에도 사용. */
     private void putBytes(String name, byte[] data) throws IOException {
         ensureEvoNode();
-        putAtomic(data, DIR + name, "0644", data.length > 64 * 1024 ? 300000 : 120000);   // 큰 DB 는 넉넉히
+        putAtomic(data, dir + name, "0644", data.length > 64 * 1024 ? 300000 : 120000);   // 큰 DB 는 넉넉히
     }
 
     // ── 실험 칸(실차 시험용 스위치) ─────────────────────────────────────────
@@ -112,7 +133,7 @@ public final class HudLayoutEngine extends HuEngine {
         if (!name.equals("hud_lanes_strip") && !name.equals("hud_bar") && !name.equals("hud_strip_info") && !name.equals("hud_gps_log") && !name.equals("hud_calib")
                 && !name.equals("hud_strip_y"))
             throw new IOException("알 수 없는 실험 스위치: " + name);
-        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
         // hud_strip_y: 차선 칸 안 y 시작. 켜기 = "0"(예전 칸 자기 좌표 y 0..16), 끄기 = 지움(기본 73, 그림 칸 아래로 이어지는 좌표)
         if (name.equals("hud_strip_y")) { if (on) put(name, "0"); else rm(name); return; }
         flag(name, on);
@@ -130,7 +151,7 @@ public final class HudLayoutEngine extends HuEngine {
     // ── ADAS(과속카메라/제한속도, hud_adas) ──────────────────────────────────
     /** ADAS 오버레이 on/off (hud_adas 스위치 존재 여부). 플러그인이 2초 안에 반영. */
     public void setAdas(boolean on) throws IOException {
-        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
         flag("hud_adas", on);
         if (!on) rm("hud_adas_gps");  // 데모 좌표가 남아 카메라 경고가 길안내를 계속 덮던 것(실차 2026-12-10)
     }
@@ -139,7 +160,7 @@ public final class HudLayoutEngine extends HuEngine {
 
     /** ADAS 켜기 + 좌표 미설정 시 데모 좌표(서울 북향) 주입 → 실차에서 그리기 동작을 바로 확인(= "A 해보기"). */
     public void enableAdasDemo() throws IOException {
-        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
         put("hud_adas", "1");
         if (!exists("hud_adas_gps")) put("hud_adas_gps", "3756650 12697800 0 60");  // 데모(서울 북향) 890m 제한60
         say("ADAS 켜짐 — 좌표가 없으면 데모(서울)로 표지가 한 번 뜹니다. 실데이터는 신호 캡쳐 후.");
@@ -153,22 +174,22 @@ public final class HudLayoutEngine extends HuEngine {
 
     /** 카메라 DB(cameras.bin)를 스위치 폴더에 올린다(렌더러가 거기서 읽음). 설치 엔진이 못 올렸을 때 앱에서 직접 쓰는 경로. */
     public void pushCameraDb(byte[] db) throws IOException {
-        if (!available()) throw new IOException("carplaymenu 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
+        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
         if (db == null || db.length < 64) throw new IOException("cameras.bin 이 비었거나 너무 작습니다.");
         putBytes("cameras.bin", db);
         say("과속카메라 DB 적용 완료 (" + db.length + " bytes)");
     }
 
     private void rm(String name) throws IOException {
-        sw("rm -f " + q(DIR + name));
+        sw("rm -f " + q(dir + name));
     }
 
     private boolean exists(String name) throws IOException {
-        return sw("test -f " + q(DIR + name)).ok();
+        return sw("test -f " + q(dir + name)).ok();
     }
 
     private String cat(String name) throws IOException {
-        HuShell.Result r = sw("cat " + q(DIR + name) + " 2>/dev/null; true");
+        HuShell.Result r = sw("cat " + q(dir + name) + " 2>/dev/null; true");
         return r.text();
     }
 
