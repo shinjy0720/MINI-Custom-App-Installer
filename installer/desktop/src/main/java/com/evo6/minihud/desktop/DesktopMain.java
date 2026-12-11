@@ -2502,6 +2502,15 @@ public class DesktopMain {
         a2.add(button("iDrive 메뉴 끄기", WARN, e -> onNahMenuOff()));
         a2.add(Box.createHorizontalGlue());
         root.add(a2);
+        root.add(section("로그 수집 (문제 생겼을 때)"));
+        JPanel a3 = row();
+        a3.add(button("① 디버그 로그 켜기", BTN, e -> onNahDebugOn()));
+        a3.add(button("② 로그 수집(파일 저장)", OK, e -> onNahCollectLogs()));
+        a3.add(button("디버그 로그 끄기", BTN, e -> onNahDebugOff()));
+        a3.add(Box.createHorizontalGlue());
+        root.add(a3);
+        root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
+                + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "
                 + "Android Auto 가 안 켜지거나 화면이 반복해서 꺼졌다 켜지면 '제거'를 누르세요."));
         root.add(sub("수동 시작·자동시작 모두 동작합니다. "
@@ -2576,6 +2585,21 @@ public class DesktopMain {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
+
+    private void onNahDebugOn() { nahTask("AA HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
+
+    private void onNahDebugOff() { nahTask("AA HUD 디버그 로그 끄기", false, e -> e.debugOff()); }
+
+    private void onNahCollectLogs() {
+        nahTask("AA HUD 로그 수집", false, e -> {
+            log("· Android Auto HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
+            String s = e.collectLogs();
+            File f = new File(downloadsDir(), "aa-hud-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+            java.nio.file.Files.write(f.toPath(), s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            log("· AA HUD 로그 저장 (" + String.format("%,d", s.length()) + "자): " + f.getAbsolutePath());
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
 
     private void onNahStatus() {
         nahTask("Android Auto HUD 상태", true, true, e -> {

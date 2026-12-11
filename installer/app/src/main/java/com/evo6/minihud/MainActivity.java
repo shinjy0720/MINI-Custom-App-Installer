@@ -2163,6 +2163,16 @@ public class MainActivity extends Activity {
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
         nahPane.addView(c2);
 
+        LinearLayout cl = card();
+        cl.addView(sectionLabel("로그 수집 (문제 생겼을 때)"));
+        cl.addView(button("① 디버그 로그 켜기", CARD2, v -> onNahDebugOn()));
+        cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onNahCollectLogs()));
+        cl.addView(button("디버그 로그 끄기", CARD2, v -> onNahDebugOff()));
+        cl.addView(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면(안 뜸·잘못 뜸·화면 꺼짐 등)을 재현하고, 재부팅하기 전에 ② 를 누르세요. "
+                + "설치 상태·nbt-aad 실행 여부·nbt-aad.env·설정값·길안내 기록·로그 3개(aahud.log, nbt-aad-app.log, nbt-aad.log)를 한 파일로 다운로드 폴더에 저장합니다. "
+                + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
+        nahPane.addView(cl);
+
         LinearLayout c3 = card();
         c3.addView(sectionLabel("다른 기능과 함께 쓰기"));
         c3.addView(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. NBT-AAD 를 업데이트해도 유지되고, 수동 설치·NBTApps 설치 모두 됩니다."));
@@ -2231,6 +2241,20 @@ public class MainActivity extends Activity {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
+
+    private void onNahDebugOn() { nahTask("AA HUD 디버그 로그 켜기", false, e -> e.debugOn()); }
+
+    private void onNahDebugOff() { nahTask("AA HUD 디버그 로그 끄기", false, e -> e.debugOff()); }
+
+    private void onNahCollectLogs() {
+        nahTask("AA HUD 로그 수집", false, e -> {
+            log("· Android Auto HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
+            String s = e.collectLogs();
+            String where = saveToDownloads("aa-hud-log-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8"));
+            log("· AA HUD 로그 저장 (" + String.format("%,d", s.length()) + "자): " + where);
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
 
     private void onNahStatus() {
         nahTask("Android Auto HUD 상태", true, true, e -> {
