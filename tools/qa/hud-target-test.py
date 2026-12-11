@@ -263,8 +263,8 @@ def main():
           f'{len(inf)}개, x {min(q[1] for q in inf) if inf else 0}..{max(q[3] for q in inf) if inf else 0}')
     off = by_handle({'hud_lanes_strip': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     nx = [q for q in off if q[5] in (9, 10)]
-    check('hud_lanes_strip 기본(v1.6.46): 정보 줄 대신 다음 턴만(차선 화살표 + 거리), 다각형 10개 이하, y 76..89',
-          0 < len(nx) <= 10 and min(q[2] for q in nx) >= 76 and max(q[4] for q in nx) <= 89, f'{len(nx)}개')
+    check('hud_lanes_strip 기본(v1.6.46): 정보 줄 대신 다음 턴만(차선 화살표 + 거리), 다각형 10개 이하, y 74..89 (v1.6.53: 위 1줄 비우고 16줄)',
+          0 < len(nx) <= 10 and min(q[2] for q in nx) >= 74 and max(q[4] for q in nx) <= 89, f'{len(nx)}개, y {min(q[2] for q in nx) if nx else 0}..{max(q[4] for q in nx) if nx else 0}')
     capped = by_handle({'hud_lanes_strip': '1', 'hud_strip_info': '1'}, ['mode 0', 'reread', 'round 2 1 0 0'])[0]
     check('차선 칸 상한: 한 번에 다각형 10개를 넘겨 보내지 않음(HUD 재시작 방지)', len([q for q in capped if q[5] in (9, 10)]) <= 10,
           str(len([q for q in capped if q[5] in (9, 10)])))
@@ -561,7 +561,7 @@ def main():
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', 'round 2 1 4 1')
     sp = [l.split() for l in out if l.startswith('POLY ') and l.split()[-1] in ('9', '10')]
     cols = {l.split()[2] for l in out if l.startswith('COL ') and l.split()[1] in ('9', '10')}
-    check('차선 칸 차선: y 76..89 안(위쪽 흐린 줄 피함)', sp and min(int(q[3]) for q in sp) >= 76 and max(int(q[5]) for q in sp) <= 89,
+    check('차선 칸 차선: y 74..89 안(맨 위 1줄 비움, v1.6.53)', sp and min(int(q[3]) for q in sp) >= 74 and max(int(q[5]) for q in sp) <= 89,
           str([(q[3], q[5]) for q in sp][:4]))
     check('차선 칸 차선: 추천 차선은 색 5(낮 초록·밤 주황), 나머지 회색 3', '5' in cols and '3' in cols, str(cols))
     rig.switches({})
