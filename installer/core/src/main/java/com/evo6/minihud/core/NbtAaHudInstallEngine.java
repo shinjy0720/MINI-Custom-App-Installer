@@ -53,16 +53,35 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         return runScript("uninstall", "제거");
     }
 
-    /** 설치 상태(install.sh status): 적용된 NBT-AAD 설치, shim, iDrive 메뉴, 설정. */
-    public String status() throws IOException {
-        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다 — 상태확인에도 install.sh 가 필요합니다.");
+    /** iDrive Connected 메뉴 'AA HUD 고급설정'(AaHudMenu) 넣기 — 0.4.3: AA 가 정상인 걸 확인한 뒤 따로. */
+    public boolean menuOn() throws IOException {
+        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다.");
+        validate(dir);
+        detectNode();
+        stage();
+        return runScript("menu-on", "iDrive 메뉴 켜기");
+    }
+
+    /** iDrive 메뉴만 빼기(HUD 그리기는 그대로). install.sh 만 올린다. */
+    public boolean menuOff() throws IOException {
+        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다.");
+        stageScriptOnly();
+        return runScript("menu-off", "iDrive 메뉴 끄기");
+    }
+
+    private void stageScriptOnly() throws IOException {
         File script = new File(dir, "install.sh");
         if (!script.isFile()) throw new IOException("payload 에 install.sh 가 없습니다.");
         detectNode();
-        // 상태확인은 install.sh 만 올린다(메뉴 플러그인까지 올릴 필요 없음).
         HuShell.Result mk = omap("mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
         send(read(script), STAGE + "/install.sh", "install.sh", false);
+    }
+
+    /** 설치 상태(install.sh status): 적용된 NBT-AAD 설치, shim, iDrive 메뉴, 설정. */
+    public String status() throws IOException {
+        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다 — 상태확인에도 install.sh 가 필요합니다.");
+        stageScriptOnly();   // 상태확인은 install.sh 만 올린다(메뉴 플러그인까지 올릴 필요 없음)
         HuShell.Result run = omap("AADIR=" + STAGE + " /bin/ksh " + STAGE + "/install.sh status");
         return utf8(run);
     }

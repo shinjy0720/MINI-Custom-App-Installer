@@ -1,6 +1,8 @@
 #!/bin/ksh
 # nbt-aahud (AA HUD 고급설정) install/uninstall on the NBT EVO head unit (the app pipes this over SSH, AADIR=<stage>).
-#   install.sh install     : shim (+ HUD drawing) for nbt-aad, the iDrive menu "AA HUD 고급설정", its settings folder
+#   install.sh install     : shim (+ HUD drawing) for nbt-aad and its settings folder (the iDrive menu is a separate step)
+#   install.sh menu-on     : the iDrive menu "AA HUD 고급설정" (Plugins/AaHudMenu) — 0.4.3: opt-in until checked on a car
+#   install.sh menu-off    : the menu out again (the drawing stays)
 #   install.sh uninstall   : all of it out again
 #   install.sh status      : what is installed
 #
@@ -186,7 +188,8 @@ do_install(){
   mkdir -p "$HOME_D" || die "$HOME_D 를 만들 수 없습니다."
   cp "$S/libaahud.so" "$LIB.new" && chmod 755 "$LIB.new" && mv -f "$LIB.new" "$LIB" || die "libaahud.so 복사 실패"
   diff "$S/libaahud.so" "$LIB" >/dev/null 2>&1 || die "libaahud.so 검증 실패"
-  install_menu
+  # 0.4.3: the iDrive menu is its own step (menu-on) until it is checked on a car; a menu an earlier version put in goes out
+  if [ -d "$MENU" ]; then rm -rf "$MENU" && say "iDrive 메뉴는 이제 따로 켭니다('iDrive 메뉴 켜기'): 이전 버전의 메뉴는 뺐습니다."; fi
   seed_settings
   install_cameras
   for t in $T; do
@@ -194,7 +197,8 @@ do_install(){
     env_add "$conf/nbt-aad.env"; say "적용: $conf/nbt-aad.env"
   done
   ro_back
-  say "설치 완료. 헤드유닛을 재시작하면 Connected 메뉴에 'AA HUD 고급설정'이 생기고, Android Auto 길안내가 HUD 에 나옵니다."
+  say "설치 완료. Android Auto 를 다시 시작(또는 헤드유닛 재시작)하면 길안내가 HUD 에 나옵니다."
+  say "iDrive Connected 메뉴 'AA HUD 고급설정'은 AA 가 정상인 것을 확인한 뒤 'iDrive 메뉴 켜기'로 따로 넣으세요."
   say "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(켜도 shadow 로 막지만 권장)."
 }
 
@@ -240,9 +244,22 @@ do_status(){
   return 0
 }
 
+do_menu_on(){
+  [ -f "$LIB" ] || die "먼저 '설치'를 하세요(AA HUD 가 없습니다)."
+  install_menu
+  [ -d "$SW" ] || seed_settings
+  say "헤드유닛을 재시작하면 Connected 메뉴에 'AA HUD 고급설정'이 생깁니다. 화면이 반복해서 꺼졌다 켜지면 'iDrive 메뉴 끄기'를 누르세요."
+}
+do_menu_off(){
+  if [ -d "$MENU" ]; then rm -rf "$MENU" || die "$MENU 를 지우지 못했습니다."; say "iDrive 메뉴 'AA HUD 고급설정'을 뺐습니다(다음 HMI 시작부터). HUD 그리기는 그대로입니다."
+  else say "iDrive 메뉴가 설치돼 있지 않습니다."; fi
+}
+
 case "${1:-}" in
   install)   do_install ;;
+  menu-on)   do_menu_on ;;
+  menu-off)  do_menu_off ;;
   uninstall) do_uninstall ;;
   status)    do_status ;;
-  *) die "usage: install.sh install|uninstall|status" ;;
+  *) die "usage: install.sh install|menu-on|menu-off|uninstall|status" ;;
 esac

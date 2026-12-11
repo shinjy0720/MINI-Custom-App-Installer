@@ -6,7 +6,11 @@
  * dlsym is redirected to fakes standing in for OpenSSL. */
 #define RG_PPS "/tmp/aahud-test-routeguidance"
 #define dlsym test_dlsym
+#define dlopen test_dlopen
 void* test_dlsym(void*, const char*);
+static int fake_lib;
+static const char* opened;
+void* test_dlopen(const char* n, int f) { (void)f; opened = n; return &fake_lib; }   /* the shim must open libssl itself */
 static int kicks;
 void aa_draw_kick(void) { kicks++; }
 #include "aa_hud_shim.c"
@@ -22,7 +26,7 @@ static SSL* fake_new(SSL_CTX* c) { (void)c; return (SSL*)&fake_obj; }
 static int freed;
 static void fake_free(SSL* s) { (void)s; freed++; }
 void* test_dlsym(void* h, const char* n) {
-    (void)h;
+    if (h != &fake_lib) return 0;                      /* RTLD_NEXT-style lookups get nothing, as on QNX */
     if (!strcmp(n, "SSL_read")) return (void*)fake_read;
     if (!strcmp(n, "SSL_new"))  return (void*)fake_new;
     if (!strcmp(n, "SSL_free")) return (void*)fake_free;
@@ -106,6 +110,7 @@ int main(void) {
         SSL_free(s);
     }
 
+    assert(opened && !strcmp(opened, "libssl.so.2"));   /* the real SSL_* came from nbt-aad's libssl */
     remove(RG_PPS);
     printf("AA-SHIM OK (nav->record, teardown clears ours, CarPlay record untouched, pass-through intact, now playing)\n");
     return 0;

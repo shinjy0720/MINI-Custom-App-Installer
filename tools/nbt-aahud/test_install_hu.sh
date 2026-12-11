@@ -28,11 +28,19 @@ run install
 grep -x "LD_PRELOAD=$R0/var/opt/aahud/libaahud.so" "$R0/opt/aa/nbt-aad.env" >/dev/null || fail "hand env block"
 grep -x "NBT_HUDTERM=log" "$R0/var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env" >/dev/null || fail "package env block"
 grep -x '#aahud-off#   NBT_HUDTERM=on' "$R0/opt/aa/nbt-aad.env" >/dev/null || fail "user NBT_HUDTERM not parked"
-[ -f "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu/libAaHudMenu.so" ] || fail "menu plugin"
+[ ! -e "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu" ] || fail "menu must not come with install (0.4.3: menu-on)"
 [ -f "$R0/var/opt/hmi/data/rw/aahudmenu/hud_guidance" ] && [ -f "$R0/var/opt/hmi/data/rw/aahudmenu/hud_car" ] || fail "settings seed"
 [ ! -f "$R0/var/opt/hmi/data/rw/aahudmenu/build.tab" ] || fail "non-switch copied"
 run install                                         # again: idempotent, one block
 [ "$(grep -c '^LD_PRELOAD=' "$R0/opt/aa/nbt-aad.env")" = 1 ] || fail "block twice"
+run menu-on
+[ -f "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu/libAaHudMenu.so" ] || fail "menu-on"
+run menu-off
+[ ! -e "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu" ] || fail "menu-off"
+run menu-on
+run install                                         # install again: the menu goes out (opt-in only)
+[ ! -e "$R0/var/opt/hmi/data/rw/Plugins/AaHudMenu" ] || fail "install keeps an old menu"
+run menu-on
 run status
 grep 'AA HUD 적용됨' "$T/out" >/dev/null || fail "status"
 run uninstall

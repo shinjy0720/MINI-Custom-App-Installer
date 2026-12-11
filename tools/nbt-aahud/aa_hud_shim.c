@@ -29,9 +29,9 @@
 typedef struct ssl_st SSL;
 typedef struct ssl_ctx_st SSL_CTX;
 extern void* dlsym(void*, const char*);
-#ifndef RTLD_NEXT
-#define RTLD_NEXT ((void*)-1L)
-#endif
+extern void* dlopen(const char*, int);
+/* QNX has no useful RTLD_NEXT (rghook.c says so too; car 2026-12-11: dlsym(RTLD_NEXT) gave nothing, our SSL_read returned -1
+ * and Android Auto never got its TLS up). The real OpenSSL functions are looked up on libssl's own handle instead. */
 extern int  open(const char*, int, ...);
 extern long read(int, void*, unsigned long);
 extern long write(int, const void*, unsigned long);
@@ -48,6 +48,18 @@ extern int  close(int);
 typedef int   (*ssl_read_fn)(SSL*, void*, int);
 typedef SSL*  (*ssl_new_fn)(SSL_CTX*);
 typedef void  (*ssl_free_fn)(SSL*);
+/* nbt-aad's NEEDED is libssl.so.2 (RPATH /opt/mm/lib:/lib:/usr/lib); dlopen of a loaded library returns its handle. Never our own
+ * function (no recursion). */
+static void* real_sym(const char* name, void* self) {
+    static const char* const libs[] = { "libssl.so.2", "libssl.so", "/usr/lib/libssl.so.2", "/lib/libssl.so.2",
+                                        "/opt/mm/lib/libssl.so.2", 0 };
+    for (int i = 0; libs[i]; i++) {
+        void* h = dlopen(libs[i], 2 /* RTLD_NOW */);
+        void* f = h ? dlsym(h, name) : 0;
+        if (f && f != self) return f;
+    }
+    return 0;
+}
 static ssl_read_fn real_ssl_read = 0;
 static ssl_new_fn  real_ssl_new  = 0;
 static ssl_free_fn real_ssl_free = 0;
@@ -203,7 +215,7 @@ int aa_song(char* title, char* artist, unsigned cap, unsigned* seq) {
 
 /* ---- hooks: real call first, result untouched ---------------------------------------------------------------- */
 int SSL_read(SSL* ssl, void* buf, int num) {
-    if (!real_ssl_read) real_ssl_read = (ssl_read_fn)dlsym(RTLD_NEXT, "SSL_read");
+    if (!real_ssl_read) real_ssl_read = (ssl_read_fn)real_sym("SSL_read", (void*)SSL_read);
     int ret = real_ssl_read ? real_ssl_read(ssl, buf, num) : -1;
     if (ret > 2 && buf && on()) {
         const uint8_t* p = (const uint8_t*)buf;
@@ -221,7 +233,7 @@ int SSL_read(SSL* ssl, void* buf, int num) {
 }
 
 SSL* SSL_new(SSL_CTX* ctx) {
-    if (!real_ssl_new) real_ssl_new = (ssl_new_fn)dlsym(RTLD_NEXT, "SSL_new");
+    if (!real_ssl_new) real_ssl_new = (ssl_new_fn)real_sym("SSL_new", (void*)SSL_new);
     SSL* s = real_ssl_new ? real_ssl_new(ctx) : 0;
     if (s && on()) {                                  /* a new AA session starts with no arrow and no song */
         g_ssl = 0; clear_ours();
@@ -231,7 +243,7 @@ SSL* SSL_new(SSL_CTX* ctx) {
 }
 
 void SSL_free(SSL* ssl) {
-    if (!real_ssl_free) real_ssl_free = (ssl_free_fn)dlsym(RTLD_NEXT, "SSL_free");
+    if (!real_ssl_free) real_ssl_free = (ssl_free_fn)real_sym("SSL_free", (void*)SSL_free);
     if (ssl && on() && (ssl == g_ssl || !g_ssl)) { g_ssl = 0; clear_ours(); }   /* session over: arrow off */
     if (real_ssl_free) real_ssl_free(ssl);
 }
