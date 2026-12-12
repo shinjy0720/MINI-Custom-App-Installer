@@ -12,7 +12,8 @@
  *   yield   the factory navigation (apnl6) has priority: cerary's apnl6-hud-shim reports its HUD calls on /tmp/hud_oem_obs.sock; while
  *           it shows anything our frame is hidden and hud.h waits (its "BMW navigation draws" rule), then redraws.
  *   session the HUD instances are held only while a route is on (as cerary): created when guidance starts, released ~12 s after it
- *           ended and the picture was cleared, so the factory navigation has the terminal to itself otherwise.
+ *           ended and the picture was cleared, so the factory navigation has the terminal to itself otherwise. Test switch
+ *           hud_en2_idle: held without a route too, for hud.h's no-route screen (drive time, hud_offart picture, song).
  * Logs: /tmp/minihud.log (this file and hud.h), /tmp/minihud-rg.log (the decoder). RAM only.
  * Credits: HUD set-up / transport research (c) 2026 cerary (mini-entrynav2-carplay-hud, PolyForm Noncommercial 1.0.0);
  *          hud.h / rghook.c st1ng/nbtevo-carplay-advanced (PolyForm Noncommercial 1.0.0) with the MINI patches.
@@ -76,6 +77,7 @@ void en2h_enable(int on);
 /* rghook.c (rg_core.c) */
 void rg_feed(unsigned mid, const unsigned char *p, unsigned n);
 void rg_reset(void);
+void rg_np(const unsigned char *p, unsigned n);
 
 /* ------------------------------------------------------------------ time, log */
 static uint64_t now_ms(void) {
@@ -675,6 +677,9 @@ static void on_rgd(const uint8_t *b, ssize_t n) {
   } else if (mid == 0x5203) { /* StopRouteGuidanceUpdates */
     elog("route guidance: stopped");
     rg_reset();
+  } else if (mid == 0x5001) { /* NowPlayingUpdate: the no-route song line (hud_en2_idle), if a shim forwards it */
+    rg_np(b + 6, (unsigned)(n - 6));
+    return;
   } else if (mid == 0x5201 || mid == 0x5202 || mid == 0x5204) {
     g_rx[mid & 3]++;
     rg_feed(mid, b + 6, (unsigned)(n - 6));
@@ -862,7 +867,7 @@ int main(int argc, char **argv) {
       elog("route guidance: nothing from the phone for 3 min: the HUD is cleared");
       rs = -1;
     }
-    static int enabled = 1;
+    static int enabled = 1, idle_sw = 0;
     static uint64_t last_sw;
     if (t - last_sw >= 1000) { /* the menu switch "HUD 길안내 표시": once a second, also for hud.h (off = it clears the HUD) */
       last_sw = t;
@@ -871,8 +876,13 @@ int main(int argc, char **argv) {
         elog("HUD 길안내 표시: %s", e ? "켬" : "끔");
       enabled = e;
       en2h_enable(enabled);
+      int i = sw_exists("hud_en2_idle"); /* 시험: 경로 없어도 HUD 를 잡고 경로 없을 때 화면(주행 시간·그림·곡) */
+      if (i != idle_sw)
+        elog("경로 없을 때 화면(hud_en2_idle): %s", i ? "켬" : "끔");
+      idle_sw = i;
     }
-    int active = enabled && man && (rs == 1 || rs == 2 || rs == 3 || rs == 4 || rs == 5 || rs == 6);
+    int route = enabled && man && (rs == 1 || rs == 2 || rs == 3 || rs == 4 || rs == 5 || rs == 6);
+    int active = route || (enabled && idle_sw); /* hud_en2_idle: the session is held without a route too */
     if (active)
       inactive_since = 0;
     else if (!inactive_since)
@@ -898,8 +908,8 @@ int main(int argc, char **argv) {
       char s[300];
       snprintf(s, sizeof s,
                "version=%s\nsession=%d\nhud_dev=%04x\nself=%04x\nroute_state=%d\nmaneuver=%d\nguidance_switch=%d\noem_active=%d\n"
-               "rx_5201=%u\nrx_5202=%u\nrx_5204=%u\nqueue_drops=%u\nshown=%d\n",
-               EN2_VERSION, g_open, g_dev, g_self, rs, man, enabled, g_oem_n, g_rx[1], g_rx[2], g_rx[0], g_qdrop, en2h_shown());
+               "rx_5201=%u\nrx_5202=%u\nrx_5204=%u\nqueue_drops=%u\nshown=%d\nidle=%d\n",
+               EN2_VERSION, g_open, g_dev, g_self, rs, man, enabled, g_oem_n, g_rx[1], g_rx[2], g_rx[0], g_qdrop, en2h_shown(), idle_sw);
       write_state(s);
     }
   }

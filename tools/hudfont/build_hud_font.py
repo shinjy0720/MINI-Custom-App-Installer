@@ -26,6 +26,8 @@ FONT = "/usr/share/fonts/truetype/google-fonts/ofl/roboto/Roboto[wdth,wght].ttf"
 CHARS = "0123456789.:km"
 TOP, BASE = 8, 84            # 숫자 윗선/기준선(격자)
 TRACK = 0.93                 # 글자 간격 배율(오른쪽 끝 영역에 들어가도록 약간 좁힘, 잉크는 안 겹침)
+WDTH = 75                    # --wdth: 75 Condensed, 100 보통
+EXTRA = 0                    # --extra: 글자 사이에 더할 간격(격자 단위, 90 = 글자 크기)
 TOL = 0.8                    # 단순화 허용오차(격자 단위)
 MAXPTS = 96
 
@@ -186,7 +188,7 @@ def icons():
 
 
 def build(wght=800):
-    f = instancer.instantiateVariableFont(TTFont(FONT), {"wdth": 75, "wght": wght})
+    f = instancer.instantiateVariableFont(TTFont(FONT), {"wdth": WDTH, "wght": wght})
     # 가변 글꼴은 본체·꼬리 윤곽이 겹쳐 있다(6, 9 등) → 겹침을 합쳐 깨끗한 바깥/구멍 윤곽으로(skia-pathops 필요)
     from fontTools.ttLib.removeOverlaps import removeOverlaps
     removeOverlaps(f, glyphNames=[f.getBestCmap()[ord(c)] for c in CHARS])
@@ -219,7 +221,7 @@ def build(wght=800):
             if len(p) > MAXPTS:
                 raise SystemExit(f"{ch}: 점 {len(p)} > {MAXPTS}")
             polys.append(p)
-        adv = int(round(g.width * s * TRACK))
+        adv = int(round(g.width * s * TRACK)) + EXTRA
         table[ch] = (adv, polys)
     table.update(icons())
     return table
@@ -236,7 +238,7 @@ def emit(table, out, suffix="", wght=800):
             for x, y in p:
                 assert 0 <= x <= 255 and 0 <= y <= 255, (ch, x, y)
                 data += [x, y]
-    lines = [f"// 자동 생성(tools/hudfont/build_hud_font.py --wght {wght}) — Roboto Condensed (wght {wght}) 외곽선(SIL OFL 1.1).",
+    lines = [f"// 자동 생성(tools/hudfont/build_hud_font.py --wght {wght} --wdth {WDTH} --extra {EXTRA}) — Roboto (wdth {WDTH}, wght {wght}) 외곽선(SIL OFL 1.1).",
              "// 격자: 숫자 윗선 y=8, 기준선 y=84 (기존 획 글리프와 같은 세로 기준). 글자: [간격][폴리곤 수]([점 수][x,y]*)*",
              "// 구멍은 폭 0 다리로 바깥 윤곽에 이은 키홀 단일 폴리곤(짝홀 채우기에 의존하지 않음).",
              f"static const u8 kHudFont{suffix}[] = {{"]
@@ -276,7 +278,14 @@ if __name__ == "__main__":
     ap.add_argument("--preview")
     ap.add_argument("--wght", type=int, default=800, help="굵기(가변 글꼴 wght, 기본 800 ExtraBold)")
     ap.add_argument("--suffix", default="", help="표·함수 이름 뒤에 붙일 글자(예: L → kHudFontL, hfIndexL)")
+    ap.add_argument("--extra", type=int, default=0, help="글자 사이에 더할 간격(격자 단위; 크기 17 에서 11 ≈ 2픽셀)")
+    ap.add_argument("--wdth", type=int, default=75, help="폭(가변 글꼴 wdth, 기본 75 Condensed, 100 보통)")
+    ap.add_argument("--chars", default=None, help="글자 목록(기본 0123456789.:km)")
     a = ap.parse_args()
+    if a.chars:
+        CHARS = a.chars
+    EXTRA = a.extra
+    WDTH = a.wdth
     t = build(a.wght)
     n = emit(t, a.out, a.suffix, a.wght)
     for ch in t:

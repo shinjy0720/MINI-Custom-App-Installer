@@ -55,7 +55,7 @@ def harness(root: Path) -> str:
                   "  if (fkt == 0x229 && n >= 54) printf(\"RANGE %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[46] << 8 | p[47]), (unsigned)p[52]);\n"
                   "  if (fkt == 0x210 && n > 39) { char t[80]; unsigned k = 0; for (unsigned i = 39; i + 1 < n && k < 79 && (p[i] || p[i + 1]); i += 2) t[k++] = (!p[i] && p[i + 1] < 0x80) ? (char)p[i + 1] : '?';\n"
                   "    t[k] = 0; printf(\"STR %u %s\\n\", (unsigned)(p[36] << 8 | p[37]), t); }")
-    h = h.replace("Guide guide(unsigned type", "char g_dsOv[32];\n"
+    h = h.replace("Guide guide(unsigned type", "char g_dsOv[32], t_nexts[32];\n"
                   "char t_songT[128], t_songA[128]; unsigned t_songSeq;\n"
                   "int t_song(char *t, char *a, unsigned cap, unsigned *seq) { snprintf(t, cap, \"%s\", t_songT); snprintf(a, cap, \"%s\", t_songA); *seq = t_songSeq; return t_songSeq != 0; }\n"
                   "Guide guide(unsigned type", 1)
@@ -65,6 +65,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "blinkon")) g_blinkOn = true;\n'
                   '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
                   '    else if (!strcmp(cmd, "offadas")) { if (offAdasWanted()) offAdasRound(0); else offStep(0); }\n'
+                  '    else if (!strcmp(cmd, "offopt")) offOptRead();\n'
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
@@ -85,10 +86,11 @@ def harness(root: Path) -> str:
                   '      snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); FILE *f = fopen(path, "w"); if (f) { fprintf(f, "%s\\n", v); fclose(f); } }\n'
                   '    else if (!strcmp(cmd, "unsw")) { char nm[64] = "", path[200]; sscanf(line, "%*s %63s", nm); snprintf(path, sizeof path, HUD_SWITCHES "%s", nm); remove(path); }\n'
                   '    else if (!strcmp(cmd, "dists")) { g_dsOv[0] = 0; sscanf(line, "%*s %31[^\\n]", g_dsOv); }\n'
+                  '    else if (!strcmp(cmd, "nexts")) { t_nexts[0] = 0; sscanf(line, "%*s %31[^\\n]", t_nexts); }\n'
                   '    else if (!strcmp(cmd, "pacing")) g_pacing = a;')
     h = h.replace('      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;',
                   '      Guide g = guide(a, b, 0, c, d, road[0] ? road : "Main");\n      if (e) g.dist = e;\n'
-                  '      strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km"); strcpy(g.nStr, "1.4km"); g.hasNext = true; g.nType = 1;\n'
+                  '      strcpy(g.etaS, "16:32"); strcpy(g.remS, "4.3km"); strcpy(g.nStr, t_nexts[0] ? t_nexts : "1.4km"); g.hasNext = true; g.nType = 1;\n'
                   '      strcpy(g.nRoad, "Gangnam-daero");\n'
                   '      if (g_dsOv[0]) strcpy(g.distS, g_dsOv);\n'
                   '      printf("BEGIN\\n");')
@@ -516,6 +518,56 @@ def main():
     check('나침반: c17 이 5초 끊겨도 회색 안 됨, 10초 넘으면 회색', len(cl) == 2 and 'GPS lost' not in cl[0] and 'GPS lost' in cl[1], str(cl))
     old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
     check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
+    # v1.6.59: 차선 칸 다음 턴 거리(얇은 글꼴 굵기 400, 넓은 간격): 1 km 미만·이상 모두 다각형 10개·800 바이트 안, 칸 안
+    for ds, dv in (('850 m', 850), ('50 m', 50), ('1.4 km', 1400), ('12.5 km', 12500), ('999 m', 999)):
+        rig.switches({'hud_lanes_strip': '1'})
+        out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', f'nexts {ds}', 'dists 400 m', 'round 2 1 0 0 Main 400')
+        ps = [[int(v) for v in l.split()[1:7]] for l in out if l.startswith('POLY ') and int(l.split()[6]) in (9, 10)]
+        held = any('held back' in l for l in out)
+        check(f'차선 칸 다음 턴 {ds}: 다각형 {len(ps)}개 ≤ 10, 잘림 없음, x 0..184',
+              0 < len(ps) <= 10 and not held and min(p[1] for p in ps) >= 0 and max(p[3] for p in ps) <= 184, f'{ps[:2]} held {held}')
+
+    # v1.6.59: 경로 없을 때 그림(hud_offart): 그림 칸만 글자 그림(흰 4), 아래 방위띠는 그대로
+    def offart(v):
+        sw = {'hud_lanes_strip': '1'}
+        if v is not None:
+            sw['hud_offart'] = v
+        rig.switches(sw)
+        return rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    def bufs(out):
+        n = {}
+        for l in out:
+            if l.startswith('POLY '):
+                h = int(l.split()[6])
+                n[h] = n.get(h, 0) + 1
+        return n
+    base = bufs(offart(None))
+    for v, want in (('1', 60), ('2', 74), ('3', 102)):
+        out = offart(v)
+        n = bufs(out)
+        pic = max((c for h, c in n.items() if h in (5, 6)), default=0)
+        strip = sum(c for h, c in n.items() if h in (9, 10))
+        cols = [l for l in out if l.startswith(('COL 5 ', 'COL 6 '))]
+        check(f'hud_offart {v}: 그림 칸 글자 그림 {want}조각(흰 4), 방위띠는 나침반 그대로',
+              pic == want and 'COL 5 4' in cols + ['COL 6 4'] and strip == sum(c for h, c in base.items() if h in (9, 10)) and strip > 0,
+              f'{n} {cols[:3]}')
+    n = bufs(offart('9'))
+    check('hud_offart 범위 밖(9): 나침반', n == base, f'{n} {base}')
+    # v1.6.59: 아래 칸 hud_offstrip 1 = NOT NORMAL(73조각), 방위띠 글자(가장 큰 조각)와 같은 높이, 그림 칸은 그대로(나침반)
+    def stripys(out):
+        return [(int(l.split()[3]), int(l.split()[5])) for l in out if l.startswith('POLY ') and int(l.split()[6]) in (9, 10)]
+    rig.switches({'hud_lanes_strip': '1'})
+    b0 = stripys(rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep'))
+    letter = max(b0, key=lambda r: r[1] - r[0]) if b0 else (0, 0)
+    rig.switches({'hud_lanes_strip': '1', 'hud_offstrip': '1'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    n = bufs(out)
+    ys = stripys(out)
+    check('hud_offstrip 1: 아래 칸 NOT NORMAL 9조각(글자 하나 = 다각형 하나, 칸 상한 안), 방위띠 글자와 같은 높이, 그림 칸 그대로',
+          n.get(5, 0) + n.get(6, 0) == base.get(5, 0) + base.get(6, 0) and sum(c for h, c in n.items() if h in (9, 10)) == 9
+          and not any('held back' in l for l in out)
+          and ys and (min(a for a, b in ys), max(b for a, b in ys)) == letter, f'{n} {letter} {ys[:3]}')
+
     # v1.6.58: 경로 없을 때 단속 화면이 끝나 위치 화면(offStep)으로 가면 글자 칸 색을 기본(4)으로 되돌림
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 1100', 'offadas',

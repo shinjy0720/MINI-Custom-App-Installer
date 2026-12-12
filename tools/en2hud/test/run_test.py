@@ -8,6 +8,7 @@ What a car would show is checked on the MOST calls mini_hud sends (FAKE_LOG):
      (AddPolygon on a picture buffer), the street and distance texts set, the frame shown — all through the packetizer;
   2. the factory navigation shows something (apnl6 shim event) → our frame hidden at once, then drawn again after it left;
   3. the route ends → the HUD cleared, ~12 s later the instances released (the factory navigation gets the terminal back);
+     3b. the test switch hud_en2_idle → the session held without a route: the MINI picture and the drive time; off → released;
   4. SIGTERM → a clean exit (0) with the shadows deregistered.
 """
 import os
@@ -148,6 +149,21 @@ send_rgd(iap2(0x5201, [tlv(1, b"\x00")]))
 wait_for(lambda: sum(1 for m in tx() if m["fkt"] == 0x203) >= 8, 30, "the instances released after the route")
 check(True, "instances released after the route (the terminal back to the factory navigation)")
 check(not any(m["fkt"] in (0x21D, 0x21E) for m in tx()[n2:]), "nothing drawn without a route (no position screen / compass)")
+
+# 3b. 시험 스위치 hud_en2_idle: 경로 없어도 HUD 를 잡고 경로 없을 때 화면(주행 시간, hud_offart 그림); 끄면 돌려줌
+n5 = len(tx())
+open(os.path.join(SW, "hud_offart"), "w").write("1\n")
+open(os.path.join(SW, "hud_en2_idle"), "w").close()
+wait_for(lambda: sum(1 for m in tx()[n5:] if m["fkt"] in (0x21D, 0x21E)) >= 40, 20, "the MINI picture drawn without a route")
+T5 = tx()[n5:]
+check(any(m["fkt"] == 0x204 and m["data"] == "001101" for m in T5), "idle: the frame shown without a route")
+check(any(m["fkt"] == 0x210 and "0:0".encode("utf-16-be").hex() in m["data"] for m in T5), "idle: the drive time on the distance text")
+check("hud_en2_idle" in open(os.path.join(TMP, "minihud.log")).read(), "idle: logged")
+n6 = len(tx())
+os.remove(os.path.join(SW, "hud_en2_idle"))
+wait_for(lambda: sum(1 for m in tx()[n6:] if m["fkt"] == 0x203) >= 8, 40, "idle off: the instances released")
+check(True, "hud_en2_idle off: the terminal back to the factory navigation")
+os.remove(os.path.join(SW, "hud_offart"))
 
 # carplay-shim's log lines go into mini_hud's log
 c = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
