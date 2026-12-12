@@ -355,6 +355,33 @@ def main():
     check('카메라: 시속 15 미만에선 새 안내 시작 안 함(그래서 멀어짐도 없음)', not any('moving away' in l for l in out),
           str([l for l in out if 'camera' in l][-3:]))
 
+    # 9-1b. v1.6.56: 순정 모양 카메라 아이콘(작은 것 20조각, 97..119 × 3..25 정사각형) + 경고 중 글자 칸 주황(hud_cam_text)
+    def camrun(sw):
+        base = {'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3757050 12697800 0 50'}
+        base.update(sw)
+        rig.switches(base)
+        return rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0 Main 2000',
+                       'sw hud_adas_gps 3757080 12697800 0 50', 'clock 2000', 'round 2 1 0 0 Main 1900',
+                       'sw hud_adas_gps 3757020 12697800 0 50', 'clock 3000', 'round 2 1 0 0 Main 1800')
+    out = camrun({})
+    seg, on = [], False
+    for l in out:
+        if l == 'COL 5 11':
+            on = True
+        elif on and l.startswith('POLY '):
+            seg.append([int(v) for v in l.split()[1:6]])
+        elif on and seg:
+            break
+    box = (min(p[1] for p in seg), min(p[2] for p in seg), max(p[3] for p in seg), max(p[4] for p in seg)) if seg else None
+    check('hud_cam_icon: 작은 카메라 20조각, 97..119 × 3..25 안(정사각형)', len(seg) == 20 and box == (97, 3, 119, 25), f'{len(seg)} {box}')
+    cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ', 'STR 2 '))]
+    first = cols[:4]
+    check('hud_cam_text: 경고 시작 때 2·3·4번 칸 색 11, 그다음 글자', first == ['COL 2 11', 'COL 3 11', 'COL 4 11', 'STR 2 60 km/h'], str(first))
+    back = [l for l in cols if l.endswith(' 4') and l.startswith('COL')]
+    check('hud_cam_text: 경고 끝나면 4번(흰)으로 되돌리고 도로명 다시', back == ['COL 2 4', 'COL 3 4', 'COL 4 4'] and cols[-1] == 'STR 2 Main', str(cols))
+    out = camrun({'hud_cam_text': '0'})
+    check('hud_cam_text 0: 글자 칸 색은 안 보냄', not any(l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ')) for l in out))
+
     # 9-2. 재생 시험: hud_adas_test 면 cameras-test.bin(데모)을 읽는다 — 진짜 cameras.bin 은 없어도 됨
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_test': '1', 'hud_adas_gps': '3759970 12697800 0 90'})
     sw = rig.dir / 'sw'
