@@ -6,7 +6,8 @@ MINI v1.6.50: 단속카메라 아이콘(hud_cam_icon), 색은 주황. v1.6.56: �
 예전: v1.6.44 렌즈 구멍 사각형 → v1.6.50 단속카메라 표지(빛 다섯 줄). 이제 순정 아이콘처럼 둥근 네모 테두리 안 캠코더
 (선 그림). 다각형은 모두 볼록 사각형(구멍·오목 없음 — 이 HUD 에서 키홀은 안 보였음).
 크기: 폭 = 높이 = w(길안내 중 작은 것 97,3 폭 22 / 목적지 없을 때 큰 것 36,12 폭 48).
-색: 스위치 hud_cam_colour "<번호>"(기본 11. 예전 2 는 MINI 실차에서 낮·밤 초록(2026-12-12 사진); 11 은 PirouetteFlip 6WB HUD 실측 낮·밤 주황).
+색(v1.6.57): 속도를 안 넘으면 hud_cam_ok_colour(기본 2 초록), 넘으면(카메라: 지금 속도, 구간: 평균) hud_cam_colour.
+구간 평균 숫자도 안 넘으면 초록. 넘을 때 색: 스위치 hud_cam_colour "<번호>"(기본 11. 예전 2 는 MINI 실차에서 낮·밤 초록(2026-12-12 사진); 11 은 PirouetteFlip 6WB HUD 실측 낮·밤 주황).
 
 사용법: python3 hud_cam_icon.py <src_dir>
 """
@@ -42,6 +43,20 @@ u8 camColour() {
   u32 c[1];
   return readNums("hud_cam_colour", c, 1) >= 1 && c[0] < 32 ? (u8)c[0] : 11;
 }
+// MINI: hud_cam_icon v1.6.57 — 속도를 안 넘으면 초록(hud_cam_ok_colour, 기본 2: MINI 실차 낮·밤 초록), 넘으면 주황(hud_cam_colour)
+u8 camOkColour() {
+  u32 c[1];
+  return readNums("hud_cam_ok_colour", c, 1) >= 1 && c[0] < 32 ? (u8)c[0] : 2;
+}
+// 카메라(om 1): 지금 속도가 제한을 넘음(v.over) / 구간단속(om 2): 평균이 제한을 넘음
+bool adasOver(const AdasView &v, int om) {
+  if (om == 2)
+    return v.secAvg > 0 && v.secLimit > 0 && v.secAvg > v.secLimit;
+  return v.over != 0;
+}
+u8 adasStateColour(const AdasView &v, int om) {
+  return adasOver(v, om) ? camColour() : camOkColour();
+}
 '''
 
 
@@ -61,13 +76,17 @@ def main():
     old = "callHB(kSetFillColor, buf, (u8)cWarn);\n      adasCamRects(buf, item, 97, 3, 22);"
     if t.count(old) != 1:
         raise SystemExit("[hud_cam_icon] 앵커 small %d회" % t.count(old))
-    t = t.replace(old, "callHB(kSetFillColor, buf, camColour());  // MINI: hud_cam_icon — 주황\n      adasCamRects(buf, item, 97, 3, 22);")
+    t = t.replace(old, "callHB(kSetFillColor, buf, adasStateColour(v, om));  // MINI: hud_cam_icon — 안 넘으면 초록, 넘으면 주황\n      adasCamRects(buf, item, 97, 3, 22);")
     old = "callHB(kSetFillColor, buf, (u8)cWarn);\n    adasCamRects(buf, item, 36, 16, 48);"
     if t.count(old) != 1:
         raise SystemExit("[hud_cam_icon] 앵커 big %d회" % t.count(old))
-    t = t.replace(old, "callHB(kSetFillColor, buf, camColour());  // MINI: hud_cam_icon — 주황(정사각형 48: y 12..60)\n    adasCamRects(buf, item, 36, 12, 48);")
+    t = t.replace(old, "callHB(kSetFillColor, buf, adasStateColour(v, om));  // MINI: hud_cam_icon — 안 넘으면 초록, 넘으면 주황(정사각형 48: y 12..60)\n    adasCamRects(buf, item, 36, 12, 48);")
+    old = "callHB(kSetFillColor, buf, (u8)(over ? cWarn : cNum));\n      adasStr(buf, item, av,"
+    if t.count(old) != 1:
+        raise SystemExit("[hud_cam_icon] 앵커 평균 %d회" % t.count(old))
+    t = t.replace(old, "callHB(kSetFillColor, buf, (u8)(over ? cWarn : camOkColour()));  // MINI: 평균 안 넘으면 초록\n      adasStr(buf, item, av,")
     open(p, "w", encoding="utf-8").write(t)
-    print("[hud_cam_icon] 적용: 단속카메라 모양 아이콘, 색 hud_cam_colour(기본 11)")
+    print("[hud_cam_icon] 적용: 단속카메라 아이콘, 넘으면 hud_cam_colour(11) / 안 넘으면 hud_cam_ok_colour(2)")
 
 
 if __name__ == "__main__":
