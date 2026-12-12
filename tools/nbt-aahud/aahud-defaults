@@ -1,5 +1,5 @@
 # AA HUD 고급설정 설치 기본값 — CarPlay HUD 고급설정 릴리스(v1.6.51 의 carplaymenu-defaults)와 같은 값.
-# v1.6.55: 카메라·제한속도 색 11(다른 BMW HUD 실측 기록에서 낮·밤 모두 주황; 2·5 는 이 차에서 초록). CarPlay 릴리스도 이 파일을 기본값으로 씀.
+# v1.6.57: 단속 중 속도 안 넘으면 hud_cam_ok_colour(2 초록), 넘으면 11(주황). v1.6.55: 카메라·제한속도 색 11(다른 BMW HUD 실측 기록에서 낮·밤 모두 주황; 2·5 는 이 차에서 초록). CarPlay 릴리스도 이 파일을 기본값으로 씀.
 # 설치할 때마다 AA 설정 폴더(rw/aahudmenu)에 적용(CarPlay 설치와 같은 규칙: 켜고 끄는 스위치의 0 = 파일 지움).
 hud_zoned 0
 hud_eta_handles 0 0
@@ -22,3 +22,4 @@ hud_adas_oem 1
 hud_adas_cam_follow 0
 hud_adas_colour 11 4 11
 hud_cam_colour 11
+hud_cam_ok_colour 2

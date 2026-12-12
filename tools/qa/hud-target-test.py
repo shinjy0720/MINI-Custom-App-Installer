@@ -355,30 +355,36 @@ def main():
     check('카메라: 시속 15 미만에선 새 안내 시작 안 함(그래서 멀어짐도 없음)', not any('moving away' in l for l in out),
           str([l for l in out if 'camera' in l][-3:]))
 
-    # 9-1b. v1.6.56: 순정 모양 카메라 아이콘(작은 것 20조각, 97..119 × 3..25 정사각형) + 경고 중 글자 칸 주황(hud_cam_text)
-    def camrun(sw):
-        base = {'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': '3757050 12697800 0 50'}
+    # 9-1b. v1.6.56: 순정 모양 카메라 아이콘(작은 것 20조각, 97..119 × 3..25 정사각형) + 경고 중 글자 칸 색(hud_cam_text)
+    #       v1.6.57: 속도를 안 넘으면 초록(2), 넘으면 주황(11) — 아이콘·글자 칸 모두
+    def camrun(sw, kmh=50):
+        base = {'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_gps': f'3757050 12697800 0 {kmh}'}
         base.update(sw)
         rig.switches(base)
         return rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 0 0 Main 2000',
-                       'sw hud_adas_gps 3757080 12697800 0 50', 'clock 2000', 'round 2 1 0 0 Main 1900',
-                       'sw hud_adas_gps 3757020 12697800 0 50', 'clock 3000', 'round 2 1 0 0 Main 1800')
+                       f'sw hud_adas_gps 3757080 12697800 0 {kmh}', 'clock 2000', 'round 2 1 0 0 Main 1900',
+                       f'sw hud_adas_gps 3757020 12697800 0 {kmh}', 'clock 3000', 'round 2 1 0 0 Main 1800')
+    def camicon(out, col):
+        seg, on = [], False
+        for l in out:
+            if l == f'COL 5 {col}':
+                on, seg = True, []
+            elif on and l.startswith('POLY '):
+                seg.append([int(v) for v in l.split()[1:6]])
+            elif on and seg:
+                break
+        return seg
     out = camrun({})
-    seg, on = [], False
-    for l in out:
-        if l == 'COL 5 11':
-            on = True
-        elif on and l.startswith('POLY '):
-            seg.append([int(v) for v in l.split()[1:6]])
-        elif on and seg:
-            break
+    seg = camicon(out, 2)
     box = (min(p[1] for p in seg), min(p[2] for p in seg), max(p[3] for p in seg), max(p[4] for p in seg)) if seg else None
-    check('hud_cam_icon: 작은 카메라 20조각, 97..119 × 3..25 안(정사각형)', len(seg) == 20 and box == (97, 3, 119, 25), f'{len(seg)} {box}')
+    check('hud_cam_icon: 작은 카메라 20조각, 97..119 × 3..25 안(정사각형), 제한 안 넘으면 초록 2', len(seg) == 20 and box == (97, 3, 119, 25), f'{len(seg)} {box}')
     cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ', 'STR 2 '))]
-    first = cols[:4]
-    check('hud_cam_text: 경고 시작 때 2·3·4번 칸 색 11, 그다음 글자', first == ['COL 2 11', 'COL 3 11', 'COL 4 11', 'STR 2 60 km/h'], str(first))
+    check('hud_cam_text: 안 넘을 때 2·3·4번 칸 초록 2, 그다음 글자', cols[:4] == ['COL 2 2', 'COL 3 2', 'COL 4 2', 'STR 2 60 km/h'], str(cols[:4]))
     back = [l for l in cols if l.endswith(' 4') and l.startswith('COL')]
     check('hud_cam_text: 경고 끝나면 4번(흰)으로 되돌리고 도로명 다시', back == ['COL 2 4', 'COL 3 4', 'COL 4 4'] and cols[-1] == 'STR 2 Main', str(cols))
+    out = camrun({}, 90)
+    cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 '))]
+    check('넘으면(시속 90 > 60): 카메라 아이콘·글자 칸 주황 11', len(camicon(out, 11)) == 20 and cols[:3] == ['COL 2 11', 'COL 3 11', 'COL 4 11'], str(cols[:3]))
     out = camrun({'hud_cam_text': '0'})
     check('hud_cam_text 0: 글자 칸 색은 안 보냄', not any(l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ')) for l in out))
 

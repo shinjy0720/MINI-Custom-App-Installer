@@ -5,7 +5,7 @@ MINI v1.6.56: 단속 경고 중 글자 칸(2번 도로명 = "50 km/h", 3·4번 �
 hud_cam_icon 다음에 적용(camColour() 사용).
 
 글자 칸 색은 기록이 없다(글자 칸은 HUD 내장 글꼴). 그림 칸과 같은 SetFillColor(0x21B)를 글자 칸 핸들에 보내 보는 시험:
-- 경고(카메라·구간단속)가 시작되면 2·3·4번 칸에 0x21B <hud_cam_colour> → 글자를 다시 보냄(색이 다음 글자부터 먹을 수 있어서).
+- 경고(카메라·구간단속) 중 2·3·4번 칸에 0x21B: 속도를 안 넘으면 hud_cam_ok_colour(2 초록), 넘으면 hud_cam_colour(11 주황), 바뀔 때마다 → 글자를 다시 보냄(색이 다음 글자부터 먹을 수 있어서).
 - 경고가 끝나면 0x21B <되돌릴 색> → 글자 다시 보냄.
 스위치 hud_cam_text "<켜기 0/1> <되돌릴 색>" (기본 "1 4": 켬, 끝나면 4번 = MINI 흰 글자). "0" 이면 아무것도 안 보냄.
 글자 칸이 0x21B 를 거부하면(ErrorAck) 그냥 흰 글자 그대로라 손해 없음.
@@ -16,20 +16,21 @@ import os
 import sys
 
 HELPER = r'''// MINI: hud_cam_text — 단속 경고 중 글자 칸(도로명·거리·단위) 색. 스위치 hud_cam_text "<켜기> <되돌릴 색>"(기본 1 4).
-bool g_camTextOn = false;
+// v1.6.57: 속도를 안 넘으면 초록, 넘으면 주황(adasStateColour) — 바뀔 때마다 다시 보냄
+u8 g_camTextCol = 0;  // 0 = 경고 아님(기본 글자색)
 // 바뀌면 true(글자를 다시 보내야 함)
-bool camTextColour(int om) {
+bool camTextColour(int om, const AdasView &v) {
   u32 c[2];
   int n = readNums("hud_cam_text", c, 2);
   bool en = n < 1 || c[0] != 0;
-  bool want = en && om != 0;
-  if (want == g_camTextOn)
+  u8 want = en && om != 0 ? adasStateColour(v, om) : 0;
+  if (want == g_camTextCol)
     return false;
-  u8 col = want ? camColour() : (u8)(n >= 2 && c[1] < 32 ? c[1] : 4);
+  u8 col = want ? want : (u8)(n >= 2 && c[1] < 32 ? c[1] : 4);
   callHB(kSetFillColor, hStreet, col);
   callHB(kSetFillColor, hDist, col);
   callHB(kSetFillColor, hUnit, col);
-  g_camTextOn = want;
+  g_camTextCol = want;
   return true;
 }
 '''
@@ -39,7 +40,7 @@ OLD_OM = """    int om = adasOemMode(ov);
     if (om) {
       g_oemGuide = gIn;"""
 NEW_OM = """    int om = adasOemMode(ov);
-    if (camTextColour(om)) {  // MINI: hud_cam_text — 색이 바뀌면 글자 칸 셋 다 다시 보냄
+    if (camTextColour(om, ov)) {  // MINI: hud_cam_text — 색이 바뀌면 글자 칸 셋 다 다시 보냄
       g_lastRoad[0] = '\\x7f';
       g_lastNum[0] = '\\x7f';
       g_lastUnit[0] = '\\x7f';
@@ -58,7 +59,7 @@ def main():
         return
     if t.count(ANCHOR_FN) != 1 or t.count(OLD_OM) != 1:
         raise SystemExit("[hud_cam_text] 앵커 showRound %d / om %d" % (t.count(ANCHOR_FN), t.count(OLD_OM)))
-    if "u8 camColour()" not in t:
+    if "u8 adasStateColour(" not in t:
         raise SystemExit("[hud_cam_text] hud_cam_icon 먼저")
     for v in ("g_lastRoad[", "g_lastNum[", "g_lastUnit["):
         if v not in t:
