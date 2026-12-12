@@ -10,7 +10,7 @@ on:
       version:
         description: "우리 버전 (예: 1.6.17) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.58-musthav"
+        default: "1.6.59-musthav"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -213,6 +213,10 @@ jobs:
       - name: Menu rows for the lanes strip, distance bar, speed cameras, strip info (차 메뉴에서 켜고 끄기, hud_menu_live)
         shell: bash
         run: python3 patch/hud_menu_live.py "$ROOT"
+
+      - name: Picture without a route menu (경로 없음 > 나침반 / MINI / MINI S / MINI JCW, hud_offart)
+        shell: bash
+        run: python3 patch/hud_offart.py "$ROOT"
 
       - name: Lanes strip next-turn arrow size (차선 칸 다음 턴 화살표 크기, hud_strip_arrow)
         shell: bash

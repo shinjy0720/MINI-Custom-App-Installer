@@ -65,6 +65,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "blinkon")) g_blinkOn = true;\n'
                   '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
                   '    else if (!strcmp(cmd, "offadas")) { if (offAdasWanted()) offAdasRound(0); else offStep(0); }\n'
+                  '    else if (!strcmp(cmd, "offopt")) offOptRead();\n'
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
@@ -516,6 +517,33 @@ def main():
     check('나침반: c17 이 5초 끊겨도 회색 안 됨, 10초 넘으면 회색', len(cl) == 2 and 'GPS lost' not in cl[0] and 'GPS lost' in cl[1], str(cl))
     old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
     check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
+    # v1.6.59: 경로 없을 때 그림(hud_offart): 그림 칸만 글자 그림(흰 4), 아래 방위띠는 그대로
+    def offart(v):
+        sw = {'hud_lanes_strip': '1'}
+        if v is not None:
+            sw['hud_offart'] = v
+        rig.switches(sw)
+        return rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    def bufs(out):
+        n = {}
+        for l in out:
+            if l.startswith('POLY '):
+                h = int(l.split()[6])
+                n[h] = n.get(h, 0) + 1
+        return n
+    base = bufs(offart(None))
+    for v, want in (('1', 60), ('2', 74), ('3', 102)):
+        out = offart(v)
+        n = bufs(out)
+        pic = max((c for h, c in n.items() if h in (5, 6)), default=0)
+        strip = sum(c for h, c in n.items() if h in (9, 10))
+        cols = [l for l in out if l.startswith(('COL 5 ', 'COL 6 '))]
+        check(f'hud_offart {v}: 그림 칸 글자 그림 {want}조각(흰 4), 방위띠는 나침반 그대로',
+              pic == want and 'COL 5 4' in cols + ['COL 6 4'] and strip == sum(c for h, c in base.items() if h in (9, 10)) and strip > 0,
+              f'{n} {cols[:3]}')
+    n = bufs(offart('9'))
+    check('hud_offart 범위 밖(9): 나침반', n == base, f'{n} {base}')
+
     # v1.6.58: 경로 없을 때 단속 화면이 끝나 위치 화면(offStep)으로 가면 글자 칸 색을 기본(4)으로 되돌림
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 1100', 'offadas',
