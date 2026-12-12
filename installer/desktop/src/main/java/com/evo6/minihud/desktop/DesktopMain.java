@@ -2355,6 +2355,12 @@ public class DesktopMain {
             String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
             r3b.add(button(nm, BTN, e -> en2Task("경로 없을 때 그림: " + nm, false, x -> x.setOffArt(kk))));
         }
+        r3b.add(new JLabel("  아래 칸: "));
+        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
+            final int kk = k;
+            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
+            r3b.add(button(nm, BTN, e -> en2Task("경로 없을 때 아래 칸: " + nm, false, x -> x.setOffStrip(kk))));
+        }
         r3b.add(Box.createHorizontalGlue());
         root.add(r3b);
         root.add(sub("'경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림·곡 제목을 그립니다. EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반은 안 나옵니다."));

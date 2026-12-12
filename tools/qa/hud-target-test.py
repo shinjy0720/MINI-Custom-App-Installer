@@ -543,6 +543,19 @@ def main():
               f'{n} {cols[:3]}')
     n = bufs(offart('9'))
     check('hud_offart 범위 밖(9): 나침반', n == base, f'{n} {base}')
+    # v1.6.59: 아래 칸 hud_offstrip 1 = NOT NORMAL(73조각), 방위띠 글자(가장 큰 조각)와 같은 높이, 그림 칸은 그대로(나침반)
+    def stripys(out):
+        return [(int(l.split()[3]), int(l.split()[5])) for l in out if l.startswith('POLY ') and int(l.split()[6]) in (9, 10)]
+    rig.switches({'hud_lanes_strip': '1'})
+    b0 = stripys(rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep'))
+    letter = max(b0, key=lambda r: r[1] - r[0]) if b0 else (0, 0)
+    rig.switches({'hud_lanes_strip': '1', 'hud_offstrip': '1'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    n = bufs(out)
+    ys = stripys(out)
+    check('hud_offstrip 1: 아래 칸 NOT NORMAL 73조각(방위띠 글자와 같은 높이), 그림 칸 나침반 그대로',
+          n.get(5, 0) + n.get(6, 0) == base.get(5, 0) + base.get(6, 0) and sum(c for h, c in n.items() if h in (9, 10)) == 73
+          and ys and (min(a for a, b in ys), max(b for a, b in ys)) == letter, f'{n} {letter} {ys[:3]}')
 
     # v1.6.58: 경로 없을 때 단속 화면이 끝나 위치 화면(offStep)으로 가면 글자 칸 색을 기본(4)으로 되돌림
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})

@@ -47,11 +47,14 @@ once("  bool y = readSwitch(\"hud_cam_yield_off\", 0, 0);\n  static bool said;\n
 # EntryNav2: 나침반·방위띠는 GPS 가 있을 때만(없으면 그림 칸은 글자 그림만, 방위띠 없음)
 once("  if (!g_optCompass) {\n    cmpClear();\n    return;\n  }\n  if (g_offArtDirty) {",
      "  if (!g_optCompass) {\n    cmpClear();\n    return;\n  }\n"
-     "#ifdef HUD_VMOST\n  if (!g_offArt && !gpsRecent()) {  // EntryNav2: no GPS, no compass\n    cmpClear();\n    return;\n  }\n#endif\n"
+     "#ifdef HUD_VMOST\n  if (!g_offArt && !g_offStrip && !gpsRecent()) {  // EntryNav2: no GPS, nothing to draw\n    cmpClear();\n    return;\n  }\n#endif\n"
      "  if (g_offArtDirty) {")
 once("  if (g_strip) {  // 방위띠: 차선 칸(그 빌드 HUD 셀 3, y 73..89)\n",
-     "#ifdef HUD_VMOST\n  if (g_strip && gpsRecent()) {  // EntryNav2: the heading band only with a GPS\n#else\n"
+     "#ifdef HUD_VMOST\n  if (g_strip && (gpsRecent() || g_offStrip)) {  // EntryNav2: the heading band only with a GPS, NOT NORMAL always\n#else\n"
      "  if (g_strip) {  // 방위띠: 차선 칸(그 빌드 HUD 셀 3, y 73..89)\n#endif\n")
+once("  else\n    cmpCellDraw(hidden, 2, dir, lost, night, 24 + g_boxDx, g_boxDy);",
+     "#ifdef HUD_VMOST\n  else if (gpsRecent())  // EntryNav2: the compass only with a GPS\n#else\n  else\n#endif\n"
+     "    cmpCellDraw(hidden, 2, dir, lost, night, 24 + g_boxDx, g_boxDy);")
 n16 = t.count("hBar ? hBar : 0x16")
 if n16 < 4:
     sys.exit(f"patch_hud_en2: the bar fallback 0x16 found {n16}x (4 expected)")

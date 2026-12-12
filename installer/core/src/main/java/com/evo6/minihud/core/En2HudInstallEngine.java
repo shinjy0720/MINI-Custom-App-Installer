@@ -211,6 +211,15 @@ public final class En2HudInstallEngine extends HuEngine {
         say("  경로 없을 때 그림: " + OFFART[k] + " (몇 초 안에 반영, '경로 없을 때 화면'이 켜져 있어야 보임)");
     }
 
+    /** 경로 없을 때 아래 칸(hud_offstrip): 0 방위표(GPS 있을 때만), 1 NOT NORMAL. NBT 차 메뉴 'HUD 효과 > 경로 없음 — 아래 칸'과 같은 스위치. */
+    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL"};
+
+    public void setOffStrip(int k) throws IOException {
+        if (k < 0 || k >= OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);
+        setSwitch("hud_offstrip", String.valueOf(k));
+        say("  경로 없을 때 아래 칸: " + OFFSTRIP[k] + " (몇 초 안에 반영)");
+    }
+
     /** 토글들의 현재 상태(설정 폴더가 없으면 빈 맵). */
     public Map<String, Boolean> readToggles() throws IOException {
         StringBuilder sb = new StringBuilder();
