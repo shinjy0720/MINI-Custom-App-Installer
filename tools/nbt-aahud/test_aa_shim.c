@@ -66,6 +66,7 @@ int main(void) {
     /* 4) non-nav plaintext (e.g. a media message) leaves the record alone */
     { pb b; b.n = 0; vf(&b, 1, 77); pb m; msg(&m, 0x8001, &b); feed(s, &m); }
     get_record(rec); assert(!strcmp(rec, carplay));
+    assert(kicks >= 1);                                          /* drawing started on the first message, before any route */
 
     /* 1) AA nav -> our record */
     { pb b; b.n = 0; vf(&b, 1, 1); pb m; msg(&m, 0x8003, &b); feed(s, &m); }                       /* ACTIVE */
@@ -74,7 +75,6 @@ int main(void) {
       pb b; b.n = 0; ld(&b, 1, st.b, st.n); pb m; msg(&m, 0x8006, &b); feed(s, &m); }
     get_record(rec);
     assert(strstr(rec, "source::androidauto") && strstr(rec, "route_state:n:1") && strstr(rec, "Gangnam-daero"));
-    assert(kicks >= 1);                                          /* the drawing was started on navigation */
 
     /* 2) session teardown -> inactive record, real SSL_free still called */
     SSL_free(s);

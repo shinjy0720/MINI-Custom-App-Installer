@@ -220,11 +220,14 @@ int SSL_read(SSL* ssl, void* buf, int num) {
     if (ret > 2 && buf && on()) {
         const uint8_t* p = (const uint8_t*)buf;
         uint16_t id = (uint16_t)((p[0] << 8) | p[1]);
+        /* once per daemon: starts hud.h (if the AA HUD 고급설정 switch is on) on the session's first message, not only when
+           navigation speaks: without a route hud.h still draws the no-route screen (compass, road, song, cameras) in 9/10, as the
+           CarPlay copy does from the moment CarPlay connects (실차 2026-12-12: no compass before a route was started) */
+        if (aa_draw_kick) aa_draw_kick();
         if (nav_looks(id, p + 2, (unsigned long)ret - 2)) {
             g_ssl = ssl;
             aa_nav_feed(&g_nav, id, p + 2, (size_t)ret - 2);
             write_record(&g_nav);
-            if (aa_draw_kick) aa_draw_kick();   /* once per daemon: starts hud.h (if the AA HUD 고급설정 switch is on) */
         } else if (id == 0x8003) {
             media_meta(p + 2, (unsigned long)ret - 2);
         }
