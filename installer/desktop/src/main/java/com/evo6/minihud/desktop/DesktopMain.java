@@ -271,7 +271,7 @@ public class DesktopMain {
         UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
         UIManager.put("TabbedPane.tabsOverlapBorder", Boolean.TRUE);
         UIManager.put("TabbedPane.contentAreaColor", BG);
-        // 부팅화면(파란 배경 + 빨간 Musthav 붓글씨가 써짐) 뒤에 본 창
+        // 부팅화면(어두운 남색 배경 + 빨간 Musthav 붓글씨가 써짐) 뒤에 본 창(최신 빌드 미리 받기 팝업도 그 뒤)
         SwingUtilities.invokeLater(() -> DesktopSplash.show(() -> new DesktopMain().build()));
     }
 

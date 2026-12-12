@@ -155,9 +155,15 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         // GitHub 다운로드: OBD Wi-Fi(인터넷 없음)에 붙어 있어도 인터넷 되는 네트워크(모바일 데이터)로
         com.evo6.minihud.core.Ota.opener = NetTools.internetOpener(getApplicationContext());
+        splashUp = b == null;   // 부팅화면(어두운 배경 + 빨간 Musthav 붓글씨가 써짐) — 화면 회전 등으로 다시 만들 때는 생략
         buildUi();
-        if (b == null) {   // 부팅화면(파란 배경 + 빨간 Musthav 붓글씨가 써짐) — 화면 회전 등으로 다시 만들 때는 생략
+        if (splashUp) {
             SplashView splash = new SplashView(this);
+            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업(최신 빌드 미리 받기 등)은 끝난 뒤에
+                splashUp = false;
+                for (Runnable r : afterSplash) r.run();
+                afterSplash.clear();
+            });
             addContentView(splash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             splash.start();
         }
@@ -1058,19 +1064,24 @@ public class MainActivity extends Activity {
     // ===================== 시작 시 최신 빌드 미리 받기 =====================
 
     private boolean prefetchedOnce;
+    private boolean splashUp;                                              // 부팅화면이 떠 있는 동안
+    private final java.util.List<Runnable> afterSplash = new java.util.ArrayList<>();
+
+    /** 부팅화면이 떠 있으면 끝난 뒤에, 아니면 바로. */
+    private void whenSplashDone(Runnable r) { if (splashUp) afterSplash.add(r); else r.run(); }
 
     /** 시작 때 한 번: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다. */
     private void maybePrefetchStartup() {
         if (prefetchedOnce) return;
         prefetchedOnce = true;
         if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀
-        new android.app.AlertDialog.Builder(this)
+        whenSplashDone(() -> new android.app.AlertDialog.Builder(this)
                 .setTitle("최신 빌드 미리 받기")
                 .setMessage("무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.\n\n"
                         + "지금 인터넷(유선 또는 Wi-Fi)에 연결돼 있으면, 모든 기능의 최신 빌드를 미리 받아둘게요. "
                         + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.\n\n지금 받을까요?")
                 .setPositiveButton("지금 받기", (d, w) -> prefetchAllLatest())
-                .setNegativeButton("나중에", null).show();
+                .setNegativeButton("나중에", null).show());
     }
 
     private void prefetchAllLatest() {

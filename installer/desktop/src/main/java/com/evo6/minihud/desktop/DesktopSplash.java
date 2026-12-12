@@ -7,7 +7,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
 /**
- * PC 프로그램 켜질 때 부팅화면(안드로이드 SplashView 와 같은 모양): 파란 배경 위에 빨간 "Musthav"(Yellowtail 붓글씨)가
+ * PC 프로그램 켜질 때 부팅화면(안드로이드 SplashView 와 같은 모양): 어두운 남색 배경 위에 빨간 "Musthav"(Yellowtail 붓글씨)가
  * 왼쪽부터 써지고, 잠깐 멈췄다가 사라진 뒤 본 창을 띄운다. 클릭하면 바로 넘어감. 글꼴이 없으면 부팅화면 없이 바로 진행.
  */
 final class DesktopSplash extends JWindow {
@@ -81,7 +81,7 @@ final class DesktopSplash extends JWindow {
         long t = System.currentTimeMillis() - t0;
         float write = ease(Math.min(1f, t / (float) WRITE_MS));
         float subA = Math.max(0f, Math.min(1f, (t - WRITE_MS * 0.7f) / 450f));
-        g.setPaint(new GradientPaint(0, 0, new Color(0x0A3CAA), 0, H, new Color(0x14286E)));
+        g.setPaint(new GradientPaint(0, 0, new Color(0x16273F), 0, H, new Color(0x0A1424)));   // 앱과 같은 어두운 남색
         g.fillRect(0, 0, W, H);
         GlyphVector gv = font.createGlyphVector(g.getFontRenderContext(), WORD);
         Rectangle b = gv.getPixelBounds(g.getFontRenderContext(), 0, 0);
