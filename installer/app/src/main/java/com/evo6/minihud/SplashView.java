@@ -14,7 +14,7 @@ import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 /**
- * 앱 켜질 때 부팅화면: 파란 배경 위에 빨간 "Musthav"(Yellowtail 붓글씨)가 왼쪽부터 손으로 써지듯 나타난 뒤 사라진다.
+ * 앱 켜질 때 부팅화면: 앱과 같은 어두운 남색 배경 위에 빨간 "Musthav"(Yellowtail 붓글씨)가 왼쪽부터 손으로 써지듯 나타난 뒤 사라진다.
  * 화면 위에 덮어 두고(addContentView) 끝나면 스스로 빠진다. 누르면 바로 넘어감.
  *   0 ~ 1300 ms  글씨가 왼쪽부터 써짐(붓끝 자리가 살짝 빛남)
  *   ~ 1900 ms    잠깐 멈춤(아래 작은 글씨 "MINI Custom App Installer" 가 떠오름)
@@ -33,6 +33,10 @@ public final class SplashView extends View {
     private float subA;    // 0..1 아래 글씨
     private ValueAnimator anim;
     private boolean gone;
+    private Runnable onDone;
+
+    /** 부팅화면이 끝나(사라지)면 부를 일. */
+    public void setOnDone(Runnable r) { onDone = r; }
 
     public SplashView(Context c) {
         super(c);
@@ -76,10 +80,11 @@ public final class SplashView extends View {
         if (anim != null) anim.cancel();
         ViewGroup p = (ViewGroup) getParent();
         if (p != null) p.removeView(this);
+        if (onDone != null) onDone.run();
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-        bg.setShader(new LinearGradient(0, 0, 0, h, 0xFF0A3CAA, 0xFF14286E, Shader.TileMode.CLAMP));
+        bg.setShader(new LinearGradient(0, 0, 0, h, 0xFF16273F, 0xFF0A1424, Shader.TileMode.CLAMP));
         // 글씨 크기: 화면 폭의 78% 에 맞춤
         float size = h;
         text.setTextSize(size);
