@@ -271,7 +271,8 @@ public class DesktopMain {
         UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
         UIManager.put("TabbedPane.tabsOverlapBorder", Boolean.TRUE);
         UIManager.put("TabbedPane.contentAreaColor", BG);
-        SwingUtilities.invokeLater(() -> new DesktopMain().build());
+        // 부팅화면(파란 배경 + 빨간 Musthav 붓글씨가 써짐) 뒤에 본 창
+        SwingUtilities.invokeLater(() -> DesktopSplash.show(() -> new DesktopMain().build()));
     }
 
     /** 앱에 포함된 마루부리(.ttf)를 등록한다. 없으면 기본 글꼴로 동작(안전). */
