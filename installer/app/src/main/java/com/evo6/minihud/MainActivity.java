@@ -2053,7 +2053,13 @@ public class MainActivity extends Activity {
         }
         c5.addView(button("현재 설정 불러오기", CARD2, v -> onEn2ReadSettings()));
         c5.addView(button("설정 적용", OK, v -> onEn2ApplySettings()));
-        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다(위치·나침반 화면은 EntryNav2 에서 꺼짐)."));
+        c5.addView(sectionLabel("경로 없을 때 그림 (바로 적용)"));
+        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
+            final int kk = k;
+            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
+            c5.addView(button(nm, CARD2, v -> en2Task("경로 없을 때 그림: " + nm, false, e -> e.setOffArt(kk))));
+        }
+        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다. '경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림(위)·곡 제목을 그립니다(EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반은 안 나옴, 곡 제목은 보내 주는 곳이 생기면)."));
         en2Pane.addView(c5);
 
         LinearLayout cl = card();

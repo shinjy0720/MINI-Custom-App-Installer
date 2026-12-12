@@ -41,6 +41,7 @@ public final class En2HudInstallEngine extends HuEngine {
     /** 앱에서 켜고 끄는 스위치(이름 → 설명). 값이 있는 것은 {@link #setSwitch} 로. */
     public static final String[][] TOGGLES = {
             {"hud_guidance", "HUD 길안내 표시"},
+            {"hud_en2_idle", "경로 없을 때 화면 (시험: 주행 시간·그림·곡 제목)"},
             {"hud_lanes_strip", "차선을 아래 차선 칸에 (시험)"},
             {"hud_eta_off", "위 줄(남은 거리·도착 시간) 끄기"},
             {"hud_art_off", "그림 화살표 대신 선 화살표"},
@@ -199,6 +200,15 @@ public final class En2HudInstallEngine extends HuEngine {
             setSwitch(name, on ? "" : null);
         }
         say("  " + name + ": " + (on ? "켬" : "끔") + " (몇 초 안에 반영)");
+    }
+
+    /** 경로 없을 때 그림(hud_offart): 0 없음, 1 MINI, 2 MINI S, 3 MINI JCW. NBT 차 메뉴 'HUD 효과 > 경로 없음'과 같은 스위치. */
+    public static final String[] OFFART = {"그림 없음", "MINI", "MINI S", "MINI JCW"};
+
+    public void setOffArt(int k) throws IOException {
+        if (k < 0 || k >= OFFART.length) throw new IOException("그림 번호: " + k);
+        setSwitch("hud_offart", String.valueOf(k));
+        say("  경로 없을 때 그림: " + OFFART[k] + " (몇 초 안에 반영, '경로 없을 때 화면'이 켜져 있어야 보임)");
     }
 
     /** 토글들의 현재 상태(설정 폴더가 없으면 빈 맵). */

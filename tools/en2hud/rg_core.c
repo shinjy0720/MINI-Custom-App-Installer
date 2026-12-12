@@ -46,6 +46,11 @@ void rg_feed(unsigned mid, const unsigned char *p, unsigned n) {
   init();
   on_rg(mid, p, n);
 }
+/* one iAP2 NowPlayingUpdate (0x5001) body: the song line (rg_song), if a shim ever forwards it */
+void rg_np(const unsigned char *p, unsigned n) {
+  init();
+  on_np(p, n);
+}
 /* a new iPhone session (IdentificationAccepted) or the route stopped: the old route is forgotten (as a new mm-ipod on NBT) */
 void rg_reset(void) {
   init();
