@@ -76,6 +76,12 @@ jobs:
           TXT
           ls -la build/classes/fonts
 
+      - name: Bundle splash font (Yellowtail, Apache-2.0)
+        shell: bash
+        run: |
+          mkdir -p build/classes/fonts
+          cp installer/app/src/main/assets/fonts/Yellowtail-Regular.ttf installer/app/src/main/assets/fonts/Yellowtail-LICENSE.txt build/classes/fonts/
+
       - name: Bundle app window icons
         shell: bash
         run: |

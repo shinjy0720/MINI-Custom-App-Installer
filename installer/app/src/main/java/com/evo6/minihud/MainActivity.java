@@ -156,6 +156,11 @@ public class MainActivity extends Activity {
         // GitHub 다운로드: OBD Wi-Fi(인터넷 없음)에 붙어 있어도 인터넷 되는 네트워크(모바일 데이터)로
         com.evo6.minihud.core.Ota.opener = NetTools.internetOpener(getApplicationContext());
         buildUi();
+        if (b == null) {   // 부팅화면(파란 배경 + 빨간 Musthav 붓글씨가 써짐) — 화면 회전 등으로 다시 만들 때는 생략
+            SplashView splash = new SplashView(this);
+            addContentView(splash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            splash.start();
+        }
         // 연결 유지 알림(KeepAliveService)을 보이게: Android 13+ 는 알림 권한을 한 번 묻는다(거절해도 연결 유지는 동작)
         if (android.os.Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
