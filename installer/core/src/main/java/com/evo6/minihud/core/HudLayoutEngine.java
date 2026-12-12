@@ -201,6 +201,59 @@ public final class HudLayoutEngine extends HuEngine {
         say("과속카메라 DB 적용 완료 (" + db.length + " bytes)");
     }
 
+    // ── HUD 색 번호 찾기 ─────────────────────────────────────────────────────
+    /**
+     * HUD 색 시험: 그림 칸에 색 번호 first..last 를 차례로(번호마다 secs 초) 네모로 칠하고, 거리 칸에 그 번호를 띄운다.
+     * 계기판 색표는 주간/야간·차마다 달라(F54 야간 실측: 2 5 11..31 주황, 5 는 낮엔 초록) 낮에 주황·빨강인 번호를 차에서 찾는 용도.
+     * 플러그인의 시험 통로(/dev/shmem/…-hudcmd, 한 줄에 HUDTerminal 호출 하나) 로 보낸다 — 길안내를 끄고(정차) 보세요.
+     */
+    public void colourTest(int first, int last, int secs) throws IOException {
+        ensureEvoNode();
+        int buf = 7;   // 그림 칸: 배운 hud_handles 의 다섯째 값(이 차 7/8), 없으면 7
+        String[] hv = cat("hud_handles").trim().split("\\s+");
+        if (hv.length >= 5) try { int b = Integer.parseInt(hv[4]); if (b > 0 && b < 0x40 && b != 9 && b != 10) buf = b; } catch (NumberFormatException ignored) {}
+        String cmd = dir.equals(AA_DIR) ? "/dev/shmem/aahud-hudcmd" : "/dev/shmem/carplaymenu-hudcmd";
+        String b = String.format("%04x", buf);
+        StringBuilder s = new StringBuilder();
+        s.append(send(cmd, "204 000101\n204 " + b + "01\n204 000301\n")).append("sleep 1\n");
+        for (int c = first; c <= last; c++) {
+            StringBuilder txt = new StringBuilder("00");
+            for (char ch : Integer.toString(c).toCharArray()) txt.append(String.format("%04x", (int) ch));
+            s.append(send(cmd, "220 " + b + "\n21b " + b + String.format("%02x", c) + "\n219 " + b + "00\n"
+                    + "21d " + b + "0000030400280014005000140050003f0028003f\n210 0003" + txt + "0000\n"));
+            s.append("sleep ").append(secs).append("\n");
+        }
+        s.append(send(cmd, "220 " + b + "\n210 0003000000\n"));
+        say("HUD 색 시험: 그림 칸 " + buf + ", 색 " + first + "~" + last + " 을 " + secs + "초씩 — HUD 거리 자리에 번호가 뜹니다");
+        sw(s.toString());
+    }
+
+    /** 시험 통로 파일을 통째로 바꿔 씀(플러그인이 반쯤 쓴 파일을 읽지 않게 .tmp 에 쓰고 mv). */
+    private static String send(String cmd, String lines) {
+        return "cat > " + cmd + ".tmp <<'EOF'\n" + lines + "EOF\nmv -f " + cmd + ".tmp " + cmd + "\n";
+    }
+
+    /** CarPlay HUD·Android Auto HUD 스위치 폴더 중 있는 곳 모두에 카메라 색 번호. 반환: 적용한 곳 수. */
+    public int setCamColourAll(int n) throws IOException {
+        int k = 0;
+        for (String d : new String[]{DIR, AA_DIR}) {
+            HudLayoutEngine e = new HudLayoutEngine(hu, log, d);
+            if (!e.sw("test -d " + q(d)).ok()) continue;
+            e.setCamColour(n);
+            k++;
+        }
+        if (k == 0) throw new IOException("CarPlay HUD·Android Auto HUD 설정 폴더가 없습니다(HUD 를 먼저 설치하세요)");
+        return k;
+    }
+
+    /** 단속 카메라 아이콘·제한속도 테두리 색 번호(hud_cam_colour, hud_adas_colour "<n> 4 <n>"). 2초 안에 반영. */
+    public void setCamColour(int n) throws IOException {
+        if (n < 0 || n > 31) throw new IOException("색 번호는 0~31");
+        put("hud_cam_colour", Integer.toString(n));
+        put("hud_adas_colour", n + " 4 " + n);
+        say(what() + ": 카메라·제한속도 색 번호 " + n);
+    }
+
     private void rm(String name) throws IOException {
         sw("rm -f " + q(dir + name));
     }
