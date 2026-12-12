@@ -10,7 +10,7 @@ on:
       version:
         description: "우리 버전 (예: 1.6.17) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.55-musthav"
+        default: "1.6.56-musthav"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -201,6 +201,10 @@ jobs:
       - name: Speed camera icon like a roadside camera, orange (hud_cam_icon, hud_cam_colour)
         shell: bash
         run: python3 patch/hud_cam_icon.py "$ROOT/src"
+
+      - name: Text slots orange during a camera warning (단속 경고 중 글자 칸도 주황, hud_cam_text)
+        shell: bash
+        run: python3 patch/hud_cam_text.py "$ROOT/src"
 
       - name: Add HUD effects menu rows for hud_offnavi (차 메뉴 스위치 4줄, 5초 안에 적용 hud_menu_opts)
         shell: bash
