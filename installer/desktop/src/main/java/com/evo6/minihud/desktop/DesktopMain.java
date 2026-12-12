@@ -3469,7 +3469,11 @@ public class DesktopMain {
             catch (Exception e) { lastError = e.getMessage() == null ? e.toString() : e.getMessage(); log("✗ " + what + " 실패: " + lastError); }
             finally {
                 busy = false; progLabel = null;
-                SwingUtilities.invokeLater(() -> { if (progBar != null) progBar.setVisible(false); refresh(); });   // 중간에 실패해도 막대는 숨김
+                SwingUtilities.invokeLater(() -> {
+                    if (progBar != null) progBar.setVisible(false);   // 중간에 실패해도 막대는 숨김
+                    if (pressedBtn != null) { pressedBtn.setText(pressedText); pressedBtn = null; pressedText = null; }
+                    refresh();
+                });
             }
         }, "minihud-" + what).start();
     }
@@ -3620,9 +3624,22 @@ public class DesktopMain {
         b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
         b.setBorder(new EmptyBorder(10, 18, 10, 18 + gap));   // 오른쪽은 간격만큼 더(글자 폭 계산에도 반영됨)
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(a);
+        b.addActionListener(e -> {
+            // 눌렸다는 걸 알 수 있게: 작업이 시작되면 버튼 글자에 "⏳ … 중" (끝나면 원래대로)
+            boolean wasBusy = busy;
+            a.actionPerformed(e);
+            if (!wasBusy && busy && pressedBtn == null) {
+                pressedBtn = b;
+                pressedText = b.getText();
+                b.setText("⏳ " + pressedText + " 중…");
+            }
+        });
         return b;
     }
+
+    /** 작업을 시작시킨 버튼과 원래 글자(작업이 끝나면 되돌림). */
+    private JButton pressedBtn;
+    private String pressedText;
 
     /** 창 전체를 세로 스크롤에 담되, 내용이 짧으면 세로로 늘려(로그가 하단을 채우게) 빈 공간을 없앤다. */
     private static class ScrollablePanel extends JPanel implements Scrollable {
