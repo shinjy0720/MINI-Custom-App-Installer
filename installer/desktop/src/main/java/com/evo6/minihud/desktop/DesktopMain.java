@@ -2723,13 +2723,13 @@ public class DesktopMain {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
             e.colourTest(0, 31, 2);
-            log("· 끝. 낮에 주황·빨강으로 보인 번호를 '카메라 색 번호 정하기'에 넣으세요.");
+            log("· 끝. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(제한 넘을 때 색)에 넣으세요.");
         });
     }
 
-    /** 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
+    /** 제한을 넘을 때 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
     private void onCamColour() {
-        String s = JOptionPane.showInputDialog(frame, "'HUD 색 번호 찾기'에서 낮에 주황·빨강으로 보인 번호 (0~31)", "카메라 색 번호", JOptionPane.QUESTION_MESSAGE);
+        String s = JOptionPane.showInputDialog(frame, "'HUD 색 번호 찾기'에서 낮·밤 주황으로 보인 번호 (0~31) — 제한을 넘을 때 색, 안 넘을 때는 초록 2번 그대로", "카메라 색 번호 (제한 넘을 때)", JOptionPane.QUESTION_MESSAGE);
         if (s == null) return;
         final int n;
         try { n = Integer.parseInt(s.trim()); } catch (NumberFormatException ex) { log("· 번호를 숫자로 넣으세요."); return; }

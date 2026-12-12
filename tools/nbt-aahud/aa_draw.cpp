@@ -5,7 +5,7 @@
 //   * paths renamed so nothing is shared with CarPlay: switches /var/opt/hmi/data/rw/aahudmenu/ (the "AA HUD 고급설정" menu writes
 //     them), record /dev/shmem/aahud-routeguidance (aa_hud_shim.c writes it), log /dev/shmem/aahud.log, MOST client "AaHud".
 //   * the model is rghud.cpp (librghook-most: hud.h in mm-ipod for one CarPlay session). Here the host is nbt-aad, which lives for the
-//     Android Auto session; aa_draw_kick() is called by the shim when Android Auto's navigation channel first speaks.
+//     Android Auto session; aa_draw_kick() is called by the shim on the session's first message (before any route, for the no-route screen).
 //   * CarPlay and Android Auto never project at the same time, so the two hud.h copies (mm-ipod's, ours) never draw together.
 extern "C" {
 char *getenv(const char *);
