@@ -34,7 +34,7 @@ grep -x '#aahud-off#   NBT_HUDTERM=on' "$R0/opt/aa/nbt-aad.env" >/dev/null || fa
 A=$R0/var/opt/hmi/data/rw/aahudmenu
 [ -f "$A/hud_lanes_strip" ] && [ -f "$A/hud_bar" ] && [ -f "$A/hud_adas" ] && [ -f "$A/hud_adas_oem" ] || fail "release defaults (strip, bar, cameras)"
 [ ! -f "$A/hud_zoned" ] && [ ! -f "$A/hud_canvas" ] || fail "a 0 default left a switch file"
-grep -x "5 4 5" "$A/hud_adas_colour" >/dev/null && grep -x "100" "$A/hud_arrow_scale" >/dev/null || fail "value defaults"
+grep -x "11 4 11" "$A/hud_adas_colour" >/dev/null && grep -x "100" "$A/hud_arrow_scale" >/dev/null || fail "value defaults"
 run install                                         # again: idempotent, one block
 [ "$(grep -c '^LD_PRELOAD=' "$R0/opt/aa/nbt-aad.env")" = 1 ] || fail "block twice"
 run menu-on
