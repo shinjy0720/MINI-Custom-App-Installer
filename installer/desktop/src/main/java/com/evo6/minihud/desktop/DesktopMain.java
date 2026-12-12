@@ -504,6 +504,8 @@ public class DesktopMain {
         adasRow1.add(button("ADAS 켜기 (데모 좌표)", ACCENT, e -> onAdas(0)));
         adasRow1.add(button("ADAS 끄기", BTN, e -> onAdas(1)));
         adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
+        adasRow1.add(button("HUD 색 번호 찾기", BTN, e -> onColourTest(false)));
+        adasRow1.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         adasRow1.add(Box.createHorizontalGlue());
         root.add(adasRow1);
         root.add(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(아무 도로) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
@@ -2622,6 +2624,11 @@ public class DesktopMain {
         x1.add(button("단속 카메라 끄기", BTN, e -> onNahCameras(false)));
         x1.add(Box.createHorizontalGlue());
         root.add(x1);
+        JPanel x1c = row();
+        x1c.add(button("HUD 색 번호 찾기 (약 1분)", BTN, e -> onColourTest(true)));
+        x1c.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
+        x1c.add(Box.createHorizontalGlue());
+        root.add(x1c);
         JPanel x2 = row();
         x2.add(button("차선 칸 켜기", BTN, e -> onNahExp("hud_lanes_strip", true)));
         x2.add(button("차선 칸 끄기", BTN, e -> onNahExp("hud_lanes_strip", false)));
@@ -2709,6 +2716,26 @@ public class DesktopMain {
             if (name != null) e.setExperimental(name, on);
             log("· AA HUD: " + e.experimentalStatus() + " · 단속 카메라: " + (e.adasOn() ? "켜짐" : "꺼짐") + " · 카메라 DB: " + (e.adasDbPresent() ? "있음" : "없음"));
         });
+    }
+
+    /** HUD 색 시험(색 0~31 을 2초씩, 정차·길안내 끈 상태): 그림 칸에 색 네모, 거리 자리에 번호. aa = Android Auto HUD 쪽. */
+    private void onColourTest(boolean aa) {
+        huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
+                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
+            e.colourTest(0, 31, 2);
+            log("· 끝. 낮에 주황·빨강으로 보인 번호를 '카메라 색 번호 정하기'에 넣으세요.");
+        });
+    }
+
+    /** 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
+    private void onCamColour() {
+        String s = JOptionPane.showInputDialog(frame, "'HUD 색 번호 찾기'에서 낮에 주황·빨강으로 보인 번호 (0~31)", "카메라 색 번호", JOptionPane.QUESTION_MESSAGE);
+        if (s == null) return;
+        final int n;
+        try { n = Integer.parseInt(s.trim()); } catch (NumberFormatException ex) { log("· 번호를 숫자로 넣으세요."); return; }
+        if (n < 0 || n > 31) { log("· 색 번호는 0~31 입니다."); return; }
+        huTask("카메라 색 번호 " + n, null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log),
+                e -> log("· 카메라 색 번호 " + n + " 적용(" + e.setCamColourAll(n) + "곳, 2초 안에 반영)"));
     }
 
     private void onNahCameras(boolean on) {
