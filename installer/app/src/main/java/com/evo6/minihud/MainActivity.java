@@ -1069,7 +1069,7 @@ public class MainActivity extends Activity {
     }
 
     private void prefetchAllLatest() {
-        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
         bg("최신 빌드 미리 받기", () -> {
             if (!internetOk()) {
                 log("✗ 인터넷에 연결돼 있지 않아요. 유선 또는 Wi-Fi로 연결한 뒤 다시 받아 주세요.");
@@ -1467,7 +1467,7 @@ public class MainActivity extends Activity {
 
     /** 원본 파일을 원하는 위치에 저장(SAF 문서 생성 → 받은 뒤 그 위치에 기록). */
     private void onSafetySaveOrig() {
-        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
         if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }
         android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
         it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
@@ -1495,7 +1495,7 @@ public class MainActivity extends Activity {
     }
 
     private void safetyRun(String what, Task t) {
-        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
         if (hu == null || !hu.alive()) { log("· 먼저 '연결 / 상태확인'으로 헤드유닛에 연결하세요."); return; }
         safety().attach(hu);
         bg(what, t);
@@ -3454,7 +3454,10 @@ public class MainActivity extends Activity {
             } finally {
                 busy = false;
                 hideProgress();
-                runOnUiThread(this::refreshButtons);
+                runOnUiThread(() -> {
+                    if (pressedBtn != null) { pressedBtn.setText(pressedText); pressedBtn = null; pressedText = null; }
+                    refreshButtons();
+                });
                 updateKeepAlive();
             }
         }, "minihud-" + what).start();
@@ -3610,18 +3613,37 @@ public class MainActivity extends Activity {
         b.setMinWidth(0); b.setMinimumWidth(0);
         b.setPadding(dp(16), dp(11), dp(16), dp(11));       // 콤팩트한 패딩
         b.setStateListAnimator(null);                       // 그림자/엘리베이션 제거
-        roundBg(b, color);                                  // 둥근 모서리
-        b.setOnClickListener(onClick);
+        roundBg(b, color);                                  // 둥근 모서리 + 누르면 물결
+        b.setHapticFeedbackEnabled(true);
+        b.setOnClickListener(v -> {
+            // 눌렸다는 걸 바로 알 수 있게: 진동 한 번, 작업이 시작되면 버튼 글자에 "⏳ … 중" (끝나면 원래대로)
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            boolean wasBusy = busy;
+            onClick.onClick(v);
+            if (!wasBusy && busy && pressedBtn == null) {
+                pressedBtn = (Button) v;
+                pressedText = ((Button) v).getText();
+                ((Button) v).setText("⏳ " + pressedText + " 중…");
+            }
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(6);
         b.setLayoutParams(lp);
         return b;
     }
 
-    /** 뷰에 둥근 배경색을 입힌다(버튼 토글 색 바꿀 때도 사용). */
+    /** 뷰에 둥근 배경색을 입힌다(버튼 토글 색 바꿀 때도 사용). 누를 수 있는 뷰는 눌린 동안 물결(ripple)이 퍼진다. */
     private void roundBg(View v, int color) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(color); g.setCornerRadius(dp(12));
-        v.setBackground(g);
+        android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+        mask.setColor(0xFFFFFFFF); mask.setCornerRadius(dp(12));
+        int ripple = isDark(color) ? 0x66FFFFFF : 0x40000000;   // 어두운 버튼엔 흰 물결, 밝은 버튼엔 검은 물결
+        v.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(ripple), g, mask));
     }
+
+    /** 작업을 시작시킨 버튼과 원래 글자(작업이 끝나면 되돌림). */
+    private Button pressedBtn;
+    private CharSequence pressedText;
 }
