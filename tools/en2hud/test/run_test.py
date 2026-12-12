@@ -163,6 +163,13 @@ n6 = len(tx())
 os.remove(os.path.join(SW, "hud_en2_idle"))
 wait_for(lambda: sum(1 for m in tx()[n6:] if m["fkt"] == 0x203) >= 8, 40, "idle off: the instances released")
 check(True, "hud_en2_idle off: the terminal back to the factory navigation")
+n7 = len(tx())
+open(os.path.join(SW, "hud_en2_idle"), "w").close()
+wait_for(lambda: sum(1 for m in tx()[n7:] if m["fkt"] in (0x21D, 0x21E)) >= 40, 30, "idle on again: the MINI picture drawn again")
+check(any(m["fkt"] == 0x204 and m["data"] == "001101" for m in tx()[n7:]), "idle on again: the frame shown again (state reset on detach)")
+n8 = len(tx())
+os.remove(os.path.join(SW, "hud_en2_idle"))
+wait_for(lambda: sum(1 for m in tx()[n8:] if m["fkt"] == 0x203) >= 8, 40, "idle off again: released")
 os.remove(os.path.join(SW, "hud_offart"))
 
 # carplay-shim's log lines go into mini_hud's log

@@ -20,10 +20,9 @@ FONT = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/dejavu/D
 ARTS = [("MINI", [("MINI", 24, 2)]), ("MINI S", [("MINI", 20, 2), ("S", 13, 0)]), ("MINI JCW", [("MINI", 20, 2), ("JCW", 13, 1)])]
 
 
-def size_for(cap, font=None):
-    font = font or FONT
+def size_for(cap):
     for size in range(6, 80):
-        f = ImageFont.truetype(font, size)
+        f = ImageFont.truetype(FONT, size)
         im = Image.new("1", (400, 120), 0)
         d = ImageDraw.Draw(im)
         d.fontmode = "1"
@@ -34,9 +33,8 @@ def size_for(cap, font=None):
     raise SystemExit("size")
 
 
-def line(s, cap, spacing, font=None):
-    font = font or FONT
-    f = ImageFont.truetype(font, size_for(cap, font))
+def line(s, cap, spacing):
+    f = ImageFont.truetype(FONT, size_for(cap))
     im = Image.new("1", (600, 150), 0)
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
