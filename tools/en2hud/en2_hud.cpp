@@ -85,6 +85,10 @@ void en2h_detach(void) {
   hud::g_shown = false;
   hud::g_fresh = true;
   hud::g_lastType = hud::g_lastIndex = ~0u;
+  hud::g_offShown = false;  // the no-route screen (hud_en2_idle) is drawn again on the next session's instances
+  hud::g_offAdas = false;
+  hud::g_cmpDir = -1;
+  hud::g_camTextCol = 0;  // new instances: the default text colour
 }
 
 // one MOST message: src/dst in hud.h's terms (answers to us: dst = our address)

@@ -2065,7 +2065,7 @@ public class MainActivity extends Activity {
             String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
             c5.addView(button(nm, CARD2, v -> en2Task("경로 없을 때 아래 칸: " + nm, false, e -> e.setOffStrip(kk))));
         }
-        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다. '경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림(위)·곡 제목을 그립니다(EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반은 안 나옴, 곡 제목은 보내 주는 곳이 생기면)."));
+        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다. '경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림(위)·곡 제목을 그립니다(EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반·방위표는 안 나옴, 곡 제목은 보내 주는 곳이 생기면). 아래 칸 NOT NORMAL 은 '차선을 아래 차선 칸에 (시험)'도 켜져 있어야 보입니다."));
         en2Pane.addView(c5);
 
         LinearLayout cl = card();

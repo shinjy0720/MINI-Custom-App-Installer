@@ -12,7 +12,8 @@ MINI v1.6.59: 경로 없을 때 그림 칸에 나침반 대신 글자 그림을 
 - 둘은 따로 고른다(그림을 바꿔도 아래 칸은 그대로).
 - 글자 그림은 tools/offart/hudoffart.h (make_offart.py 가 DejaVu Serif Bold 로 만든 사각형 목록), 흰색(4).
 - HUD 는 5초마다(offOptRead) 파일을 다시 읽고, 바뀌면 다음 틱에 다시 그린다(재시작 불필요).
-- "경로 없을 때 나침반"(hud_compass_off)을 끄면 그림·방위띠 둘 다 안 그린다(예전과 같음).
+- "경로 없을 때 그림·방위띠"(hud_compass_off, 예전 이름 "경로 없을 때 나침반")를 끄면 그림 칸·아래 칸 둘 다 안 그린다.
+- 아래 칸은 차선 칸을 쓰는 설정(hud_lanes_strip)일 때만 그린다(방위표와 같음).
 
 ids(281 까지 사용 중): 그림 — 버튼 hmiAction 290 → state 291, 버튼 id 292, 제목 textIdModel 293(text 48).
   라디오 k=0..3: raAction 294+k, raBoolModel 298+k, textIdModel 302+k(text 49+k), radiobutton id 306+k.

@@ -2363,7 +2363,7 @@ public class DesktopMain {
         }
         r3b.add(Box.createHorizontalGlue());
         root.add(r3b);
-        root.add(sub("'경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림·곡 제목을 그립니다. EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반은 안 나옵니다."));
+        root.add(sub("'경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림·곡 제목을 그립니다. EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반·방위표는 안 나옵니다. 아래 칸 NOT NORMAL 은 '차선을 아래 차선 칸에 (시험)'도 켜져 있어야 보입니다."));
         root.add(section("로그 수집 (문제 생겼을 때)"));
         JPanel r4 = row();
         r4.add(button("① 디버그 로그 켜기", BTN, e -> en2Task("HUD 디버그 로그 켜기", false, x -> x.debugOn())));
