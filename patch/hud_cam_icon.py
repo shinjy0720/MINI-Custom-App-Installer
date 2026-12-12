@@ -6,7 +6,7 @@ MINI v1.6.50: 단속카메라 아이콘을 실제 단속카메라처럼(hud_cam_
 예전(v1.6.44, hud_eta_fix): 렌즈 구멍이 뚫린 사각형(사진기 모양). 이제 단속카메라 표지 그림: 몸통에 둥근 렌즈
 구멍, 위 플래시, 빛 다섯 줄. 다각형은 모두 볼록(구멍·오목 없음 — 이 HUD 에서 키홀은 안 보였음).
 크기: 폭 w, 높이 w*3/4(예전과 같은 자리: 길안내 중 작은 것 97,3 폭 22 / 목적지 없을 때 큰 것 36,16 폭 48).
-색: 스위치 hud_cam_colour "<번호>"(기본 2 — F54 밤 주황. 낮에도 주황인지는 실차 확인; 아니면 11..31 중 하나로).
+색: 스위치 hud_cam_colour "<번호>"(기본 11. 예전 2 는 MINI 실차에서 낮·밤 초록(2026-12-12 사진); 11 은 PirouetteFlip 6WB HUD 실측 낮·밤 주황).
 
 사용법: python3 hud_cam_icon.py <src_dir>
 """
@@ -37,10 +37,10 @@ void adasCamRects(u16 buf, u16 &item, s16 x, s16 y, s16 w) {
   for (u32 i = 0; i < n; i++)
     camPoly(buf, item, x, y, w, pts + 2 * ix[2 * i], ix[2 * i + 1]);
 }
-// MINI: hud_cam_icon — 카메라 아이콘 색(hud_cam_colour, 기본 2 = 주황)
+// MINI: hud_cam_icon — 카메라 아이콘 색(hud_cam_colour, 기본 11: 다른 BMW HUD 실측으로 낮·밤 주황, 2 는 MINI 에서 초록)
 u8 camColour() {
   u32 c[1];
-  return readNums("hud_cam_colour", c, 1) >= 1 && c[0] < 32 ? (u8)c[0] : 2;
+  return readNums("hud_cam_colour", c, 1) >= 1 && c[0] < 32 ? (u8)c[0] : 11;
 }
 '''
 
@@ -67,7 +67,7 @@ def main():
         raise SystemExit("[hud_cam_icon] 앵커 big %d회" % t.count(old))
     t = t.replace(old, "callHB(kSetFillColor, buf, camColour());  // MINI: hud_cam_icon — 주황\n    adasCamRects(buf, item, 36, 16, 48);")
     open(p, "w", encoding="utf-8").write(t)
-    print("[hud_cam_icon] 적용: 단속카메라 모양 아이콘, 색 hud_cam_colour(기본 2)")
+    print("[hud_cam_icon] 적용: 단속카메라 모양 아이콘, 색 hud_cam_colour(기본 11)")
 
 
 if __name__ == "__main__":

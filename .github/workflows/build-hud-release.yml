@@ -286,10 +286,14 @@ jobs:
           if [ -s tools/adas/data/cameras.bin ]; then cp tools/adas/data/cameras.bin out/carplay/cameras.bin; else python3 tools/adas/build_camera_db.py --demo --out out/carplay/cameras.bin; fi
           ls -l out/carplay/cameras.bin
           # HUD 에뮬레이터 값(layout_values)이 있으면 설치 기본값으로 굽는다(설치 시 InstallEngine 이 각 줄을 스위치로 적용).
+          # 비우면 저장소의 기본값(안드로이드 오토 HUD 와 같은 파일 tools/nbt-aahud/aahud-defaults) — v1.6.53/54 는 이게 빠져 기본값 없이 나갔음
           if [ -n "${IN_LAYOUT_VALUES}" ]; then
             printf '%s\n' "${IN_LAYOUT_VALUES}" > out/carplay/carplaymenu-defaults
-            echo "레이아웃 기본값 구움:"; cat out/carplay/carplaymenu-defaults
+          else
+            grep -v '^#' tools/nbt-aahud/aahud-defaults | grep -v '^[[:space:]]*$' > out/carplay/carplaymenu-defaults
           fi
+          echo "설치 기본값 구움:"; cat out/carplay/carplaymenu-defaults
+          test -s out/carplay/carplaymenu-defaults || { echo "설치 기본값 비어 있음"; exit 1; }
           printf 'V%s\n' "$VER" > out/carplay/VERSION.txt
           need="carplay-advanced.sh librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcpprobe.so libcpreboot.so boot.sh CarPlayMenu.manifest CarPlayMenu-hud.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu-hud.so"
           for f in $need; do test -f "out/carplay/$f" || { echo "필수 파일 누락: $f"; exit 1; }; done
