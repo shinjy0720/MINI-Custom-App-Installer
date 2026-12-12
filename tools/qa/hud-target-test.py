@@ -62,6 +62,7 @@ def harness(root: Path) -> str:
     # 명령 추가: 스위치 다시 읽기, 캔버스 문자열이 있는 round
     h = h.replace('    else if (!strcmp(cmd, "pacing")) g_pacing = a;',
                   '    else if (!strcmp(cmd, "minibox")) g_boxMode = kBoxMini;\n'
+                  '    else if (!strcmp(cmd, "blinkon")) g_blinkOn = true;\n'
                   '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
@@ -428,6 +429,15 @@ def main():
     a0 = [q for q in art[0]['polys'] if q[5] in (5, 6)] if art else []
     check('hud_art: MINI 박스에서 턴 그림이 72 px 칸(x 24..96, y 0..72) 안', a0 and all(24 <= q[1] and q[3] <= 96 and 0 <= q[2] and q[4] <= 72 for q in a0)
           and max(q[4] for q in a0) - min(q[2] for q in a0) >= 60, str(sorted({q[1:5] for q in a0})[:4]))
+    # hud_blink_art: 턴 가까이 깜빡임의 밝은 쪽(다른 그림 칸)도 우리 72 px 그림(업스트림 굵은 화살표 아님)
+    bl = pic({'hud_lanes_strip': '1', 'hud_blink': '1'}, ['mode 0', 'minibox', 'reread', 'blinkon', 'round 2 1 0 0 Main 30'])
+    bp = [q for q in bl[0]['polys'] if q[5] in (5, 6)] if bl else []
+    bufs = {q[5] for q in bp}
+    def bbox(h):
+        qs = [q for q in bp if q[5] == h]
+        return (min(q[1] for q in qs), min(q[2] for q in qs), max(q[3] for q in qs), max(q[4] for q in qs)) if qs else None
+    check('hud_blink_art: 깜빡임 두 그림 칸이 같은 모양(우리 72 px 그림, 업스트림 굵은 화살표 아님)', len(bufs) == 2 and len({bbox(h) for h in bufs}) == 1,
+          f'칸 {sorted(bufs)}, ' + str([bbox(h) for h in sorted(bufs)]))
     l0 = [q for q in art[0]['polys'] if q[5] in (9, 10)] if art else []
     check('hud_art: 차선 칸에 차선 4개(17줄 그림, y 73..89, 22 px 간격 가운데)', len(l0) == 4 and all(73 <= q[2] and q[4] <= 89 for q in l0)
           and min(q[1] for q in l0) >= 46 and max(q[3] for q in l0) <= 138, str(sorted(q[1:5] for q in l0)))
