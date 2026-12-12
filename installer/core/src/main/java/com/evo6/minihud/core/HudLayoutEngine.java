@@ -204,7 +204,7 @@ public final class HudLayoutEngine extends HuEngine {
     // ── HUD 색 번호 찾기 ─────────────────────────────────────────────────────
     /**
      * HUD 색 시험: 그림 칸에 색 번호 first..last 를 차례로(번호마다 secs 초) 네모로 칠하고, 거리 칸에 그 번호를 띄운다.
-     * 계기판 색표는 주간/야간·차마다 달라(F54 야간 실측: 2 5 11..31 주황, 5 는 낮엔 초록) 낮에 주황·빨강인 번호를 차에서 찾는 용도.
+     * 계기판 색표는 주간/야간·차마다 달라(MINI 실차: 2 는 낮·밤 초록) 낮·밤 주황인 번호를 차에서 찾는 용도.
      * 플러그인의 시험 통로(/dev/shmem/…-hudcmd, 한 줄에 HUDTerminal 호출 하나) 로 보낸다 — 길안내를 끄고(정차) 보세요.
      */
     public void colourTest(int first, int last, int secs) throws IOException {
@@ -246,12 +246,12 @@ public final class HudLayoutEngine extends HuEngine {
         return k;
     }
 
-    /** 단속 카메라 아이콘·제한속도 테두리 색 번호(hud_cam_colour, hud_adas_colour "<n> 4 <n>"). 2초 안에 반영. */
+    /** 제한을 넘을 때 단속 카메라 아이콘·글자·제한속도 테두리 색 번호(hud_cam_colour, hud_adas_colour "<n> 4 <n>"). 안 넘을 때는 hud_cam_ok_colour(기본 2 초록). 2초 안에 반영. */
     public void setCamColour(int n) throws IOException {
         if (n < 0 || n > 31) throw new IOException("색 번호는 0~31");
         put("hud_cam_colour", Integer.toString(n));
         put("hud_adas_colour", n + " 4 " + n);
-        say(what() + ": 카메라·제한속도 색 번호 " + n);
+        say(what() + ": 제한 넘을 때 카메라·제한속도 색 번호 " + n);
     }
 
     private void rm(String name) throws IOException {

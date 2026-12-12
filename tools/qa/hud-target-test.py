@@ -64,6 +64,7 @@ def harness(root: Path) -> str:
                   '    else if (!strcmp(cmd, "minibox")) g_boxMode = kBoxMini;\n'
                   '    else if (!strcmp(cmd, "blinkon")) g_blinkOn = true;\n'
                   '    else if (!strcmp(cmd, "offstep")) offStep(0);\n'
+                  '    else if (!strcmp(cmd, "offadas")) { if (offAdasWanted()) offAdasRound(0); else offStep(0); }\n'
                   '    else if (!strcmp(cmd, "song")) { g_song = t_song; t_songT[0] = t_songA[0] = 0; sscanf(line, "%*s %u %127[^|]|%127[^\\n]", &t_songSeq, t_songT, t_songA); }\n'
                   '    else if (!strcmp(cmd, "songstep")) { offOptRead(); const char *s = songStep(); printf("SONG %s\\n", s ? s : "-"); }\n'
                   '    else if (!strcmp(cmd, "viewopt")) viewOptRead();\n'
@@ -515,6 +516,13 @@ def main():
     check('나침반: c17 이 5초 끊겨도 회색 안 됨, 10초 넘으면 회색', len(cl) == 2 and 'GPS lost' not in cl[0] and 'GPS lost' in cl[1], str(cl))
     old = rig.run('mode 0', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 5000', 'round 2 1 0 0 Main 300')
     check('c17: 3초 넘게 안 오면 안 씀', not any('km/h' in l for l in old if l.startswith('STR 2 ')), str([l for l in old if l.startswith('STR 2 ')][-1:]))
+    # v1.6.58: 경로 없을 때 단속 화면이 끝나 위치 화면(offStep)으로 가면 글자 칸 색을 기본(4)으로 되돌림
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 1100', 'offadas',
+                  c17(37.5, 127.0, 0, 90), 'clock 2100', 'offadas')
+    cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 '))]
+    check('hud_cam_text: 경로 없을 때 단속(주황 11) → 위치 화면이면 4번으로 되돌림', cols[:3] == ['COL 2 11', 'COL 3 11', 'COL 4 11'] and cols[3:6] == ['COL 2 4', 'COL 3 4', 'COL 4 4'],
+          str(cols))
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
     def drive(kmh, every, n=90, lat=37.598):
         cmds = ['mode 0', 'reread']

@@ -161,8 +161,10 @@ public class MainActivity extends Activity {
             SplashView splash = new SplashView(this);
             splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업(최신 빌드 미리 받기 등)은 끝난 뒤에
                 splashUp = false;
-                for (Runnable r : afterSplash) r.run();
+                java.util.List<Runnable> rs = new java.util.ArrayList<>(afterSplash);
                 afterSplash.clear();
+                if (isFinishing() || isDestroyed()) return;   // 그 사이 화면이 닫혔으면 팝업 안 띄움
+                for (Runnable r : rs) r.run();
             });
             addContentView(splash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             splash.start();
@@ -468,7 +470,7 @@ public class MainActivity extends Activity {
         cAdas.addView(button("ADAS 켜기 (데모 좌표로 확인)", ACCENT, v -> onAdasEnable()));
         cAdas.addView(button("ADAS 끄기", CARD2, v -> onAdasDisable()));
         cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
-        cAdas.addView(sub("카메라가 낮에 초록으로 보이면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮에 주황·빨강으로 보인 번호를 '카메라 색 번호 정하기'에 넣으면 됩니다."));
+        cAdas.addView(sub("단속 카메라·구간단속 색: 제한을 안 넘으면 초록(2번), 넘으면 주황(11번). 넘었는데 주황이 아니면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(넘을 때 색)에 넣으면 됩니다."));
         cAdas.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(false)));
         cAdas.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(false)));
         cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
@@ -2425,18 +2427,18 @@ public class MainActivity extends Activity {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
             e.colourTest(0, 31, 2);
-            log("· 끝. 낮에 주황·빨강으로 보인 번호를 '카메라 색 번호 정하기'에 넣으세요.");
+            log("· 끝. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(제한 넘을 때 색)에 넣으세요.");
         });
     }
 
-    /** 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 둘 다에. */
+    /** 제한을 넘을 때 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
     private void onCamColour(boolean aa) {
         final EditText in = new EditText(this);
         in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         in.setHint("0~31 (예: 11)");
         new android.app.AlertDialog.Builder(this)
-                .setTitle("카메라 색 번호")
-                .setMessage("'HUD 색 번호 찾기'에서 낮에 주황·빨강으로 보인 번호")
+                .setTitle("카메라 색 번호 (제한 넘을 때)")
+                .setMessage("'HUD 색 번호 찾기'에서 낮·밤 주황으로 보인 번호 (안 넘을 때는 초록 2번 그대로)")
                 .setView(in)
                 .setPositiveButton("정하기", (d, w) -> {
                     final int n;
