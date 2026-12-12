@@ -6,7 +6,9 @@ MINI v1.6.59: 경로 없을 때 그림 칸에 나침반 대신 글자 그림을 
 차 메뉴 "HUD 효과 > 경로 없음 — 그림": 라디오 4개 → 파일 hud_offart
   0 나침반(기본) · 1 MINI · 2 MINI S · 3 MINI JCW   (그림 칸 120×72)
 차 메뉴 "HUD 효과 > 경로 없음 — 아래 칸": 라디오 2개 → 파일 hud_offstrip
-  0 방위표(기본) · 1 NOT NORMAL                       (아래 9/10 차선 칸, 방위띠 E 와 같은 높이 10·굵기)
+  0 방위표(기본) · 1 NOT NORMAL                       (아래 9/10 차선 칸, 방위띠 E 와 같은 높이 10)
+  NOT NORMAL 은 외곽선 글꼴(tools/hudfont/hudfont_nn.h, Roboto wght 350): 그 칸은 다각형 10개·800 바이트 상한
+  (넘으면 HUD 재시작, 12/11 실차) → 글자 하나 = 다각형 하나, 9개·약 710 바이트.
 - 둘은 따로 고른다(그림을 바꿔도 아래 칸은 그대로).
 - 글자 그림은 tools/offart/hudoffart.h (make_offart.py 가 DejaVu Serif Bold 로 만든 사각형 목록), 흰색(4).
 - HUD 는 5초마다(offOptRead) 파일을 다시 읽고, 바뀌면 다음 틱에 다시 그린다(재시작 불필요).
@@ -26,6 +28,8 @@ import sys
 from pathlib import Path
 
 ART_H = (Path(__file__).resolve().parent.parent / "tools" / "offart" / "hudoffart.h").read_text(encoding="utf-8")
+# 아래 칸 NOT NORMAL: 외곽선 글꼴(글자 하나 = 다각형 하나). 그 칸은 다각형 10개·800 바이트 상한(넘으면 HUD 재시작, 12/11 실차)
+NN_H = (Path(__file__).resolve().parent.parent / "tools" / "hudfont" / "hudfont_nn.h").read_text(encoding="utf-8")
 LABELS = ["Compass", "MINI", "MINI S", "MINI JCW"]
 
 
@@ -44,7 +48,9 @@ def patch_hud(p):
     # 그림 데이터 + 상태: 나침반 표 바로 뒤
     t = sub(t, '#include "hudcompass.h"  // MINI: hud_offnavi — 경로 없을 때 나침반(PirouetteFlip tools/art/compass_px.py)\n',
             '#include "hudcompass.h"  // MINI: hud_offnavi — 경로 없을 때 나침반(PirouetteFlip tools/art/compass_px.py)\n'
-            "// MINI: hud_offart — 경로 없을 때 그림 칸에 나침반 대신 글자 그림(tools/offart/hudoffart.h)\n" + ART_H, "include")
+            "// MINI: hud_offart — 경로 없을 때 그림 칸에 나침반 대신 글자 그림(tools/offart/hudoffart.h)\n" + ART_H
+            + "// MINI: hud_offstrip — 아래 칸 NOT NORMAL 외곽선 글꼴(tools/hudfont/hudfont_nn.h, Roboto wght 350)\n"
+            + "namespace offnn {\ntypedef unsigned char u8;\n" + NN_H + "}  // namespace offnn\n", "include")
     # 5초마다 스위치 읽기: 0 나침반, 1..3 글자 그림. 바뀌면 다음 틱에 다시 그림
     t = sub(t, "void offOptRead() {\n  viewOptRead();\n",
             "u32 g_offArt;         // MINI: hud_offart — 0 나침반, 1 MINI, 2 MINI S, 3 MINI JCW\n"
@@ -54,7 +60,7 @@ def patch_hud(p):
             "  {  // MINI: hud_offart\n"
             "    u32 v[1];\n"
             "    u32 a = readNums(\"hud_offart\", v, 1) >= 1 && v[0] <= (u32)offart::kArts ? v[0] : 0;\n"
-            "    u32 b = readNums(\"hud_offstrip\", v, 1) >= 1 && v[0] <= (u32)offart::kStrips ? v[0] : 0;\n"
+            "    u32 b = readNums(\"hud_offstrip\", v, 1) >= 1 && v[0] <= 1 ? v[0] : 0;\n"
             "    if (a != g_offArt || b != g_offStrip) {\n"
             "      g_offArt = a;\n"
             "      g_offStrip = b;\n"
@@ -94,21 +100,54 @@ def patch_hud(p):
             "    sendFill(h, idx++, q, 4);\n"
             "  }\n"
             "}\n"
-            "// MINI: hud_offstrip — 아래 차선 칸(184 폭) 가운데, 방위띠 글자와 같은 높이(나침반 셀 3 의 y 3..13 + g_stripY0), 흰색(4)\n"
+            "// MINI: hud_offstrip — 아래 차선 칸(184 폭) 가운데 NOT NORMAL, 방위띠 글자와 같은 높이(셀 3 의 y 3..13 + g_stripY0), 흰 4.\n"
+            "// 외곽선 글꼴(크기 12: 대문자 높이 10) 글자 하나 = 다각형 하나 → 9개·약 710 바이트. 차선 칸 상한(10개·800 바이트)을 켜 둔다.\n"
             "void offStripDraw(u16 h, int k) {\n"
-            "  if (k < 0 || k >= offart::kStrips)\n"
+            "  if (k != 0)\n"
             "    return;\n"
-            "  const offart::Art &A = offart::kStrip[k];\n"
-            "  int ox = (184 - A.w) / 2, oy = g_stripY0 + 3;\n"
-            "  callHB(kSetFillColor, h, 4);\n"
-            "  Pt q[4];\n"
-            "  u16 idx = 1;\n"
-            "  for (u32 i = 0; i < A.n && idx < 190; i++) {\n"
-            "    const unsigned char *r = offart::kRect + 4 * (A.at + i);\n"
-            "    s16 x0 = (s16)(ox + r[0]), y0 = (s16)(oy + r[1]), x1 = (s16)(ox + r[2]), y1 = (s16)(oy + r[3]);\n"
-            "    q[0].x = x0, q[0].y = y0, q[1].x = x1, q[1].y = y0, q[2].x = x1, q[2].y = y1, q[3].x = x0, q[3].y = y1;\n"
-            "    sendFill(h, idx++, q, 4);\n"
+            "  static const char kTxt[] = \"NOT NORMAL\";\n"
+            "  const s16 sz = 12, spc = 6;\n"
+            "  int w = 0;\n"
+            "  for (const char *c = kTxt; *c; c++) {\n"
+            "    int i = *c == ' ' ? -1 : offnn::hfIndexN(*c);\n"
+            "    w += i < 0 ? spc : (offnn::kHudFontN[i] * sz + 45) / 90;\n"
             "  }\n"
+            "  int x = (184 - w) / 2, oy = g_stripY0 + 2;\n"
+            "  g_capH = h;  // 차선 칸 상한\n"
+            "  g_capN = g_capBytes = 0;\n"
+            "  g_capHit = false;\n"
+            "  callHB(kSetFillColor, h, 4);\n"
+            "  u16 idx = 1;\n"
+            "  for (const char *c = kTxt; *c; c++) {\n"
+            "    int i = *c == ' ' ? -1 : offnn::hfIndexN(*c);\n"
+            "    if (i < 0) {\n"
+            "      x += spc;\n"
+            "      continue;\n"
+            "    }\n"
+            "    const u8 *p = offnn::kHudFontN + i + 1;\n"
+            "    u32 np = *p++;\n"
+            "    for (u32 kk = 0; kk < np; kk++) {\n"
+            "      u32 n = *p++;\n"
+            "      Pt q[96];\n"
+            "      u32 m = 0;\n"
+            "      for (u32 j = 0; j < n; j++, p += 2) {\n"
+            "        s16 px = (s16)(x + (p[0] * sz + 45) / 90), py = (s16)(oy + (p[1] * sz + 45) / 90);\n"
+            "        if (m && q[m - 1].x == px && q[m - 1].y == py)\n"
+            "          continue;\n"
+            "        if (m < 96) {\n"
+            "          q[m].x = px;\n"
+            "          q[m].y = py;\n"
+            "          m++;\n"
+            "        }\n"
+            "      }\n"
+            "      if (m > 1 && q[0].x == q[m - 1].x && q[0].y == q[m - 1].y)\n"
+            "        m--;\n"
+            "      if (m >= 3)\n"
+            "        sendFill(h, idx++, q, m);\n"
+            "    }\n"
+            "    x += (offnn::kHudFontN[i] * sz + 45) / 90;\n"
+            "  }\n"
+            "  g_capH = 0;\n"
             "}\n"
             "void cmpDraw(int dir, bool lost, bool night) {\n", "offArtDraw")
     t = sub(t, "  bool lost;\n  cmpPick(lost);\n  bool night = g_night == 1;\n  if (g_cmpDir == g_cmpWant",
