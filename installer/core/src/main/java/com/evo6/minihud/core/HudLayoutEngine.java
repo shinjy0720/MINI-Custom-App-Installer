@@ -148,27 +148,6 @@ public final class HudLayoutEngine extends HuEngine {
              + " · 차선 칸 좌표: " + (exists("hud_strip_y") ? "예전(y 0)" : "기본(y 73)");
     }
 
-    // ── Wide View: 경로 없을 때 구분선 위의 차 그림(wideview_car) ─────────────────
-    /** 고를 수 있는 차: 스위치 값, 보이는 이름. "off" 는 파일을 지움(차 없음). */
-    public static final String[][] WIDE_CARS = {
-            {"off", "없음"}, {"f56", "3도어 (F56)"}, {"f55", "5도어 (F55)"}, {"f57", "컨버터블 (F57)"},
-            {"f54", "클럽맨 (F54)"}, {"f60", "컨트리맨 (F60)"}};
-    /** Wide View 빌드만: 목적지 없이 주행할 때 구분선 바로 위에 그릴 차. 플러그인이 몇 초 안에 반영(재부팅 불필요). */
-    public String setWideCar(String model) throws IOException {
-        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인(Wide View)을 설치하세요.");
-        boolean known = false;
-        for (String[] c : WIDE_CARS) known |= c[0].equals(model);
-        if (!known) throw new IOException("알 수 없는 차: " + model);
-        if (model.equals("off")) rm("wideview_car"); else put("wideview_car", model);
-        return wideCarStatus();
-    }
-    /** 지금 고른 차 한 줄. */
-    public String wideCarStatus() throws IOException {
-        String v = cat("wideview_car").trim().toLowerCase();
-        for (String[] c : WIDE_CARS) if (!c[0].equals("off") && c[0].equals(v)) return "Wide View 차 그림: " + c[1];
-        return "Wide View 차 그림: 없음";
-    }
-
     // ── ADAS(과속카메라/제한속도, hud_adas) ──────────────────────────────────
     /** ADAS 오버레이 on/off (hud_adas 스위치 존재 여부). 플러그인이 2초 안에 반영. */
     public void setAdas(boolean on) throws IOException {

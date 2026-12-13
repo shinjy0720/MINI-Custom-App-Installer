@@ -500,14 +500,6 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
 
-        root.add(section("Wide View 차 그림"));
-        root.add(sub("Wide View 릴리스를 설치한 차만: 목적지 없이 주행할 때 구분선 바로 위에 그릴 차를 고릅니다. 몇 초 안에 반영(재부팅 불필요)."));
-        JPanel carRow = row();
-        for (String[] c : com.evo6.minihud.core.HudLayoutEngine.WIDE_CARS)
-            carRow.add(button(c[1], BTN, e -> onWideCar(c[0])));
-        carRow.add(Box.createHorizontalGlue());
-        root.add(carRow);
-
         root.add(section("ADAS 과속카메라/구간단속 (실험)"));
         root.add(sub("공공데이터 카메라 + GPS 로 과속카메라·구간단속을 HUD 에 순정처럼 띄웁니다. 실데이터는 아래 신호 캡쳐로 GPS 신호를 찾은 뒤 연결됩니다."));
         JPanel adasRow1 = row();
@@ -1324,15 +1316,6 @@ public class DesktopMain {
                 log("· " + e.experimentalStatus());
             } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
         }, "exp").start();
-    }
-
-    private void onWideCar(String model) {
-        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
-        new Thread(() -> {
-            try {
-                log("· " + new com.evo6.minihud.core.HudLayoutEngine(hu, this::log).setWideCar(model));
-            } catch (Exception ex) { log("· 차 그림 설정 실패: " + ex.getMessage()); }
-        }, "widecar").start();
     }
 
     private void onAdas(int what) {
