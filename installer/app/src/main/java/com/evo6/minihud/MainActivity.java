@@ -1473,7 +1473,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == REQ_TILE_IMG && res == RESULT_OK && data != null && data.getData() != null) { onNahTileOwn(data.getData()); return; }
+        if (req == REQ_TILE_IMG) {
+            if (res == RESULT_OK && data != null && data.getData() != null) onTileImagePicked(data.getData());
+            else tilePending = null;
+            return;
+        }
         if (req != REQ_SAVE_ORIG || res != RESULT_OK || data == null || data.getData() == null) return;
         final android.net.Uri uri = data.getData();
         if (hu == null || !hu.alive()) { log("· 연결이 끊겼습니다. 다시 연결 후 시도하세요."); return; }
@@ -2326,10 +2330,14 @@ public class MainActivity extends Activity {
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
                 + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "'내 그림 zip'은 헤드유닛 경로대로 된 PNG zip 으로 타일 그림을 바꿉니다(이 차에만, 순정 그림은 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
+                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 기기에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         ct.addView(button("① 타일 시험 (2분, 설치 안 함)", OK, v -> onNahTile("test", "follow", "홈 화면 타일 시험")));
         ct.addView(button("② 타일 설치 (부팅 때 자동)", OK, v -> onNahTile("install", "follow", "홈 화면 타일 설치")));
-        ct.addView(button("내 그림 zip 으로 타일 설치 (이 차에만)", CARD2, v -> onNahTileOwnPick()));
+        ct.addView(button("타일 그림 바꾸기 (고르기)", CARD2, v -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, e -> {
+            e.ownImages = own;
+            e.factoryImages = factory;
+            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
+        }))));
         ct.addView(button("타일 상태", CARD2, v -> onNahTile("status", null, "홈 화면 타일 상태")));
         ct.addView(button("타일 제거", WARN, v -> onNahTile("remove", null, "홈 화면 타일 제거")));
         nahPane.addView(ct);
@@ -2393,7 +2401,13 @@ public class MainActivity extends Activity {
                 h -> new com.evo6.minihud.core.NbtAaHudInstallEngine(h, needPayload ? nahDir : null, this::log), job::run);
     }
 
-    private void onNahInstall() { nahTask("Android Auto HUD 설치", true, e -> e.install()); }
+    private void onNahInstall() {
+        pickTileThen((own, factory) -> nahTask("Android Auto HUD 설치", true, e -> {
+            e.ownImages = own;
+            e.factoryImages = factory;
+            e.install();
+        }));
+    }
 
     private void onNahUninstall() { nahTask("Android Auto HUD 제거", true, true, e -> e.uninstall()); }
 
@@ -2408,29 +2422,73 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ===================== 홈 화면 타일 그림 고르기 (AA HUD 설치 전·타일 카드) =====================
+    // 기본 아이콘(설치 파일) / 앱에 들어 있는 그림(assets/tile-images/*.zip, 저장소 주인이 넣은 것) / 저장해 둔 내 그림 /
+    // 내 그림 zip 고르기(이 기기에 저장, 다음부터 목록에) / 순정 그대로. zip 안은 헤드유닛 경로대로 된 PNG(mini/… bmw/…).
     private static final int REQ_TILE_IMG = 4702;
+    private interface TilePicked { void run(java.io.File own, boolean factory); }
+    private TilePicked tilePending;
 
-    /** 내 그림 zip(헤드유닛 경로대로 된 PNG)을 골라 그 그림으로 타일 설치 — 설치 파일엔 안 들어가고 이 차에만. */
-    private void onNahTileOwnPick() {
+    private java.io.File tileSavedZip() { return new java.io.File(getFilesDir(), "tile-own-images.zip"); }
+
+    private void pickTileThen(TilePicked k) {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
-        android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
-        it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
-        it.setType("*/*");
-        try { startActivityForResult(it, REQ_TILE_IMG); }
-        catch (Exception e) { log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        labels.add("기본 아이콘 (설치 파일 그림)");
+        acts.add(() -> k.run(null, false));
+        String[] bundled;
+        try { bundled = getAssets().list("tile-images"); } catch (java.io.IOException e) { bundled = new String[0]; }
+        for (String n : bundled != null ? bundled : new String[0]) {
+            if (!n.toLowerCase().endsWith(".zip")) continue;
+            labels.add("앱에 들어 있는 그림: " + n.substring(0, n.length() - 4));
+            acts.add(() -> {
+                java.io.File f = new java.io.File(getCacheDir(), "tile-bundled.zip");
+                try (java.io.InputStream in = getAssets().open("tile-images/" + n); java.io.OutputStream os = new java.io.FileOutputStream(f)) {
+                    byte[] b = new byte[8192];
+                    for (int r; (r = in.read(b)) > 0; ) os.write(b, 0, r);
+                } catch (java.io.IOException e) { log("· 앱에 들어 있는 그림을 꺼내지 못했습니다: " + e.getMessage()); return; }
+                k.run(f, false);
+            });
+        }
+        java.io.File saved = tileSavedZip();
+        if (saved.isFile()) {
+            labels.add("저장해 둔 내 그림: " + getSharedPreferences("minihud", MODE_PRIVATE).getString("tile_own_name", "내 그림"));
+            acts.add(() -> k.run(saved, false));
+        }
+        labels.add("내 그림 zip 고르기… (이 기기에 저장)");
+        acts.add(() -> {
+            tilePending = k;
+            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+            it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            it.setType("*/*");
+            try { startActivityForResult(it, REQ_TILE_IMG); }
+            catch (Exception e) { tilePending = null; log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+        });
+        labels.add("순정 그림 그대로 (이름만 Android Auto)");
+        acts.add(() -> k.run(null, true));
+        new android.app.AlertDialog.Builder(this).setTitle("홈 화면 Android Auto 타일 그림")
+                .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
+                .setNegativeButton("취소", null).show();
     }
 
-    private void onNahTileOwn(android.net.Uri uri) {
-        java.io.File f = new java.io.File(getCacheDir(), "tile-own-images.zip");
+    /** 고른 zip 을 이 기기(앱 저장 공간)에 저장하고 이름 기억 → 기다리던 설치를 이어서. */
+    private void onTileImagePicked(android.net.Uri uri) {
+        java.io.File f = tileSavedZip();
         try (java.io.InputStream in = getContentResolver().openInputStream(uri); java.io.OutputStream os = new java.io.FileOutputStream(f)) {
             if (in == null) throw new java.io.IOException("파일을 열 수 없습니다.");
             byte[] b = new byte[8192];
             for (int r; (r = in.read(b)) > 0; ) os.write(b, 0, r);
-        } catch (java.io.IOException e) { log("· 고른 파일을 읽지 못했습니다: " + e.getMessage()); return; }
-        nahTask("홈 화면 타일 설치 (내 그림)", true, true, e -> {
-            e.ownImages = f;
-            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        });
+        } catch (java.io.IOException e) { log("· 고른 파일을 읽지 못했습니다: " + e.getMessage()); tilePending = null; return; }
+        String name = "내 그림";
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0).replaceAll("(?i)\\.zip$", "");
+        } catch (Exception ignored) { }
+        getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("tile_own_name", name).apply();
+        log("· 타일 그림 '" + name + "' 을 이 기기에 저장했습니다(다음부터 목록에 나옴).");
+        TilePicked k = tilePending;
+        tilePending = null;
+        if (k != null) k.run(f, false);
     }
 
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
