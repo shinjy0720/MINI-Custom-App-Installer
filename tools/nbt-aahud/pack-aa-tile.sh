@@ -20,6 +20,11 @@ grep -q 'colibry.gpp.so.8' "$W/src/aa_tile.c" || { echo "gpp fallback patch fail
 rm -rf "$OUT" && mkdir -p "$OUT/nbt-aa-tile" "$OUT/aa-menu-look"
 cp "$W/out/aa-tile" "$W/out/aa-tile.size" "$OUT/nbt-aa-tile/"
 for f in aa-tile-launcher.sh hook.txt test-ram.sh install-boot.sh remove-boot.sh status.sh; do cp "$W/scripts/$f" "$OUT/nbt-aa-tile/"; done
+# 부팅 때도 설치 시 저장한 라이브러리 경로를 씀(있으면)
+L='/opt/aa-tile/aa-tile $MODE </dev/null'
+grep -q "^$L" "$OUT/nbt-aa-tile/aa-tile-launcher.sh"
+sed -i "s|^$L|[ -f /opt/aa-tile/libpath ] \&\& { LD_LIBRARY_PATH=\$(cat /opt/aa-tile/libpath); export LD_LIBRARY_PATH; }\n&|" "$OUT/nbt-aa-tile/aa-tile-launcher.sh"
+grep -q 'aa-tile/libpath' "$OUT/nbt-aa-tile/aa-tile-launcher.sh"
 cp "$W/extras/menu-look/out/aa-look" "$W/extras/menu-look/out/aa-look.size" "$OUT/aa-menu-look/"
 for f in install.sh restore.sh list-images.sh; do cp "$W/extras/menu-look/scripts/$f" "$OUT/aa-menu-look/"; done
 cp -r "$W/extras/menu-look/images" "$OUT/aa-menu-look/images"
@@ -53,15 +58,31 @@ case "$A" in /*) ;; *) A=$PWD/$A ;; esac
 AATILE_ROOT=$A; export AATILE_ROOT
 rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
+# 라이브러리 경로: SSH 셸의 LD_LIBRARY_PATH 는 HMI 보다 짧아 DSI 라이브러리의 의존 라이브러리를 못 찾음
+# (실차 2026-12-13: 파일은 있는데 dlopen 'Library cannot be found'). 돌고 있는 프로세스 중 /opt/sys/lib 를 가진 가장 긴 것을 씀.
+libpath() {
+  LP=$(pidin env 2>/dev/null | grep 'LD_LIBRARY_PATH=' | grep '/opt/sys/lib' | sed 's/.*LD_LIBRARY_PATH=//' | while read l; do echo "${#l} $l"; done | sort -n | tail -1 | sed 's/^[0-9]* //')
+  LP="${LP:+$LP:}/opt/sys/lib:/opt/hmi/lib:/opt/conn/lib:/opt/mm/lib:/opt/sys/lib/dll:/proc/boot:/lib:/lib/dll:/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  LD_LIBRARY_PATH=$LP; export LD_LIBRARY_PATH
+}
+deps() {  # DSI 라이브러리가 부르는 .so 이름과, 경로에서 찾았는지
+  for L in /opt/sys/lib/libsys_dsi_colibry.cpp-ne.so.8 /opt/sys/lib/libsys_dsi_colibry.gpp.so.8; do [ -f "$L" ] || continue
+    echo "== needs of ${L##*/} =="
+    tr -c 'A-Za-z0-9._+-' '\n' < "$L" 2>/dev/null | grep '^lib.*\.so' | sort -u | head -30 | while read n; do
+      f=""; IFS=:; for d in $LD_LIBRARY_PATH; do [ -f "$d/$n" ] && { f="$d"; break; }; done; unset IFS
+      echo "  $n ${f:-MISSING}"; done; done
+}
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
-  test)    sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?
+  test)    libpath; echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
+           sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?
            L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
            if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
-           echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1 ;;
-  install) rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
+           echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
+  install) libpath; rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
+           [ $R -eq 0 ] && echo "$LD_LIBRARY_PATH" > /opt/aa-tile/libpath
            if [ $R -eq 0 ]; then echo "== name: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; ro ;;
-  remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?
+  remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?; rm -f /opt/aa-tile/libpath
            if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
              if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
   status)  sh "$A/nbt-aa-tile/status.sh"; R=$?
