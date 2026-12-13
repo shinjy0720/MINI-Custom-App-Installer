@@ -161,7 +161,7 @@ def tangled(pts):
     """키홀 다리(같은 선분 왕복) 말고 선분끼리 꼬이거나 꼭짓점이 세 번 이상 겹치면 True (v1.6.61: 계기판은 꼬인 다각형을 버림)."""
     n = len(pts)
     from collections import Counter
-    if n < 3 or max(Counter(pts).values()) > 2:
+    if n < 3 or max(Counter(pts).values()) > 1:  # v1.6.63: 겹친 꼭짓점 자체가 안 됨(키홀 포함)
         return True
     def o(p, q, r):
         v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
@@ -172,7 +172,7 @@ def tangled(pts):
             if i == 0 and j == n - 1:
                 continue
             a, b = segs[i]; c, d = segs[j]
-            if {a, b} == {c, d} or a in (c, d) or b in (c, d):
+            if a in (c, d) or b in (c, d):
                 continue
             if o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0:
                 return True
@@ -740,6 +740,19 @@ def main():
             bad.append((ds, len(sp)))
     check('차선 칸 다음 턴 거리 숫자: 꼬인 다각형 없음(0 4 6 8 9 포함)', not bad, str(bad))
     rig.switches({})
+
+    # 18. v1.6.63 실차 12/13: MINI 계기판은 꼭짓점이 겹친 다각형(연달은 같은 점·뾰족·키홀)을 받기만 하고 안 그림 → hud_poly_clean
+    rig.switches(dict(BASE))
+    dup = []
+    for t in (3, 30, 6, 4, 47, 2):
+        out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', f'round {t} 1 4 1 Main 300')
+        for l in out:
+            if l.startswith('PTS '):
+                pts = [tuple(int(v) for v in x.split(',')) for x in l.split()[3:]]
+                if len(set(pts)) != len(pts) or tangled(pts):
+                    dup.append((t, l.split()[1], len(pts)))
+    rig.switches({})
+    check('어느 그림에도 꼭짓점 겹친(또는 꼬인) 다각형 없음(직진·회전교차로·유턴·단속 링·숫자)', not dup, str(dup[:5]))
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)

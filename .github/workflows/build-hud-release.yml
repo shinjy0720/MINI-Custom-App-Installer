@@ -10,7 +10,7 @@ on:
       version:
         description: "우리 버전 (예: 1.6.17) — 업스트림 번호와 별개"
         required: true
-        default: "1.6.62-musthav"
+        default: "1.6.63-musthav"
       upstream_zip:
         description: "업스트림 소스 zip 경로"
         required: true
@@ -225,6 +225,10 @@ jobs:
       - name: Small glyphs as pixel-exact polygons (작은 글자·NOT NORMAL 픽셀 표, hud_font_px)
         shell: bash
         run: python3 patch/hud_font_px.py "$ROOT"
+
+      - name: No polygon with repeated points (꼭짓점 겹침 없애기 — MINI 계기판은 안 그림, hud_poly_clean)
+        shell: bash
+        run: python3 patch/hud_poly_clean.py "$ROOT/src"
 
       - name: Picture handle pair sanity (그림 칸 쌍 잘못 배우기 막기, hud_handles_pair)
         shell: bash

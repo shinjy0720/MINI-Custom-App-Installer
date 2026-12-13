@@ -146,6 +146,50 @@ def raster(cons, size, thr):
     return on
 
 
+def slit(on):
+    """구멍마다 바깥까지 1 px 줄을 지워 구멍을 바깥과 잇는다 → 구멍 없는 단순 다각형(꼭짓점 안 겹침).
+    줄은 구멍에서 곧장 바깥(다른 구멍을 안 지나감)으로, 지우는 픽셀이 가장 적은 쪽(같으면 아래·위·오른쪽·왼쪽 순, 가운데 쪽)."""
+    on = set(on)
+    for _ in range(8):
+        xs = [x for x, _ in on]; ys = [y for _, y in on]
+        x0, x1, y0, y1 = min(xs) - 1, max(xs) + 1, min(ys) - 1, max(ys) + 1
+        out, st = set(), [(x0, y0)]
+        while st:  # 바깥 빈칸(4방향)
+            c = st.pop()
+            if c in out or c in on or not (x0 <= c[0] <= x1 and y0 <= c[1] <= y1):
+                continue
+            out.add(c)
+            st += [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
+        holes = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if (x, y) not in on and (x, y) not in out]
+        if not holes:
+            return on
+        hs = set(holes)
+        comp, st = set(), [holes[0]]
+        while st:
+            c = st.pop()
+            if c in comp or c not in hs:
+                continue
+            comp.add(c)
+            st += [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
+        cx = sum(x for x, _ in comp) / len(comp)
+        best = None
+        for (x, y) in comp:
+            for pri, (dx, dy) in enumerate(((0, 1), (0, -1), (1, 0), (-1, 0))):
+                run, px, py = [], x + dx, y + dy
+                while (px, py) in on:
+                    run.append((px, py)); px += dx; py += dy
+                if not run or (px, py) not in out:
+                    continue  # 다른 구멍으로 가거나 바로 바깥이 아님
+                key = (len(run), pri, abs(x - cx))
+                if best is None or key < best[0]:
+                    best = (key, run)
+        if best is None:
+            return on
+        for c in best[1]:
+            on.discard(c)
+    return on
+
+
 def bake_glyph(cons, size, thr=0.42):
     on = raster(cons, size, thr)
     for t in (0.3, 0.2, 0.1):  # 작은 점(. :)이 문턱에 다 지워지면 낮춰서 다시
@@ -156,6 +200,7 @@ def bake_glyph(cons, size, thr=0.42):
         sc = size / 90.0
         pts = [p for c in cons for p in c]
         on = {(int(sum(x for x, _ in pts) / len(pts) * sc), int(sum(y for _, y in pts) / len(pts) * sc))}
+    on = slit(on)  # v1.6.63: 구멍 → 1 px 틈(키홀 없음: MINI 계기판은 꼭짓점이 겹치는 다각형을 안 그림)
     from shapely.geometry import box
     g = shapely.unary_union([box(x, y, x + 1, y + 1) for x, y in on])
     g2 = g.simplify(0.75, preserve_topology=True)
@@ -166,9 +211,9 @@ def bake_glyph(cons, size, thr=0.42):
     for p in parts:
         if p.is_empty or p.area < 1:
             continue
-        k = keyhole_px(p)
-        if k is None:
-            k = ring_pts(p.exterior)
+        if len(p.interiors):
+            raise SystemExit("구멍이 남음(틈 내기 실패)")
+        k = ring_pts(p.exterior)
         if len(k) >= 3:
             out.append(k)
     return out
@@ -177,6 +222,8 @@ def bake_glyph(cons, size, thr=0.42):
 def check(poly):
     """키홀 다각형: 다리 끝 두 점 말고는 꼭짓점이 안 겹치고, 다리 아닌 선분끼리 안 꼬임."""
     n = len(poly)
+    if len(set(poly)) != n:
+        return False  # v1.6.63: 꼭짓점 겹침 금지(키홀 없음)
     segs = [(poly[k], poly[(k + 1) % n]) for k in range(n)]
     for i in range(n):
         for j in range(i + 2, n):

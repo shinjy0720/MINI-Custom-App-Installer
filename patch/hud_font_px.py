@@ -63,7 +63,7 @@ def main():
     t = sub(t, "void hfDraw(u16 buf, u16 &item, char c, s16 ox, s16 oy, s16 size, int mode) {\n",
             "// MINI: hud_font_px — tools/hudfont/hudpx_*.h (bake_px.py)\n" + tabs + DRAW +
             "void hfDraw(u16 buf, u16 &item, char c, s16 ox, s16 oy, s16 size, int mode) {\n"
-            "  {  // MINI: hud_font_px — 9..22 px 는 픽셀 표\n"
+            "  {  // MINI: hud_font_px — 9..22 px(굵은 표는 9..48) 는 픽셀 표\n"
             "    int bi = g_hfLite ? hfPxL(c, size) : hfPxB(c, size);\n"
             "    if (bi >= 0) {\n"
             "      pxGlyph(buf, item, (g_hfLite ? kHudPxL : kHudPxB) + bi, ox, oy, mode);\n"
