@@ -38,6 +38,10 @@ raw = b"".join(b"\0" + b"\0\0\0\0" * w for _ in range(h))
 png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 open(sys.argv[1], "wb").write(png)
 PY
+# 타일 아이콘(MINI Custom App Installer 자작, 2026-12-13): tools/nbt-aahud/aatile-icons/images 를 얹음.
+# 원작 키트 그림(배터리)만 있는 images.base 도 같이 둬서, 이 차의 그림 크기가 달라 설치가 거절되면 이름만 바꾸고 다시 시도.
+cp -r "$OUT/aa-menu-look/images" "$OUT/aa-menu-look/images.base"
+cp -r "$(dirname "$0")/aatile-icons/images/." "$OUT/aa-menu-look/images/"
 cp "$SRC/LICENSE.md" "$OUT/LICENSE.md"; cp "$SRC/UPSTREAM.txt" "$OUT/UPSTREAM.txt"
 # the stick search -> also our folder
 for f in "$OUT"/nbt-aa-tile/*.sh "$OUT"/aa-menu-look/*.sh; do
@@ -49,7 +53,7 @@ done
 cat > "$OUT/aa-tile.sh" <<'EOF'
 #!/bin/sh
 # aa-tile.sh (MINI Custom App Installer) — Android Auto main-menu tile, deathwalker80/nbt-aa-tile. Runs in the omap shell.
-#   test [follow|always]   120 s from RAM, installs nothing (always first)
+#   test [follow|always]   120 s from RAM, installs nothing (follow: tile only while Android Auto is connected)
 #   install [follow|always] boot start (start_webserver.sh hook, original kept) + the tile's name fixed to "Android Auto"
 #                          (aa-menu-look on the MINI/BMW text.db, factory copy backed up first)
 #   remove                 boot start out + the CarLife name back   status
@@ -60,8 +64,9 @@ rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
 # 라이브러리 경로: SSH 셸의 LD_LIBRARY_PATH 는 HMI 보다 짧아 DSI 라이브러리의 의존 라이브러리를 못 찾음
 # (실차 2026-12-13: 파일은 있는데 dlopen 'Library cannot be found'). 돌고 있는 프로세스 중 /opt/sys/lib 를 가진 가장 긴 것을 씀.
+# pidin env 는 한 프로세스의 환경을 한 줄에 빈칸으로 이어 보여 줌 → 값은 첫 빈칸까지(실차: /boot/lib:/lib:/opt/sys/lib:/usr/lib:/opt/car/lib:/opt/share/lib:/opt/conn/lib).
 libpath() {
-  LP=$(pidin env 2>/dev/null | grep 'LD_LIBRARY_PATH=' | grep '/opt/sys/lib' | sed 's/.*LD_LIBRARY_PATH=//' | while read l; do echo "${#l} $l"; done | sort -n | tail -1 | sed 's/^[0-9]* //')
+  LP=$(pidin env 2>/dev/null | grep 'LD_LIBRARY_PATH=' | grep '/opt/sys/lib' | sed 's/.*LD_LIBRARY_PATH=//; s/ .*//' | while read l; do echo "${#l} $l"; done | sort -n | tail -1 | sed 's/^[0-9]* //')
   LP="${LP:+$LP:}/opt/sys/lib:/opt/hmi/lib:/opt/conn/lib:/opt/mm/lib:/opt/sys/lib/dll:/proc/boot:/lib:/lib/dll:/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   LD_LIBRARY_PATH=$LP; export LD_LIBRARY_PATH
 }
@@ -75,17 +80,23 @@ deps() {  # DSI 라이브러리가 부르는 .so 이름과, 경로에서 찾았�
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
   test)    libpath; echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
-           sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?
+           sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?  # follow: Android Auto 가 연결됐을 때만 타일
            L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
            if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
            echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
   install) libpath; rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
            [ $R -eq 0 ] && echo "$LD_LIBRARY_PATH" > /opt/aa-tile/libpath
-           if [ $R -eq 0 ]; then echo "== name: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; ro ;;
+           if [ $R -eq 0 ]; then echo "== name + icon: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?
+             if [ $R -ne 0 ] && [ -d "$A/aa-menu-look/images.base" ]; then
+               echo "== icon refused on this head unit: name only =="; rm -rf "$A/aa-menu-look/images"; cp -r "$A/aa-menu-look/images.base" "$A/aa-menu-look/images"
+               sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; fi; ro ;;
   remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?; rm -f /opt/aa-tile/libpath
            if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
              if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
   status)  sh "$A/nbt-aa-tile/status.sh"; R=$?
+           L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
+           if [ -n "$L" ]; then echo "== last test log: $L =="; tail -40 "$L"; fi
+           [ -f /dev/shmem/aa-tile.log ] && { echo "== /dev/shmem/aa-tile.log =="; tail -20 /dev/shmem/aa-tile.log; }
            echo "== menu look =="; if [ -f /opt/aa/menu-look-backup/brand ]; then echo "applied ($(cat /opt/aa/menu-look-backup/brand))"; else echo "not applied"; fi ;;
   *) echo "usage: aa-tile.sh test|install|remove|status [follow|always]"; R=2 ;;
 esac

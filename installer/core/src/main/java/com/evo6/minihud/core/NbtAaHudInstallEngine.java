@@ -42,7 +42,15 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         validate(dir);
         detectNode();
         stage();
-        return runScript("install", "설치");
+        if (!runScript("install", "설치")) return false;
+        // 홈 화면 Android Auto 타일도 같이(V0.5.25~): follow = 폰이 Android Auto 로 연결됐을 때만 메인 메뉴에 뜸.
+        // 타일이 안 돼도 HUD 설치는 성공으로 둔다(타일은 HMI 빌드마다 다를 수 있음).
+        if (new File(dir, "aatile/aa-tile.sh").isFile()) {
+            say("· 홈 화면 Android Auto 타일도 설치합니다 (Android Auto 연결됐을 때만 표시).");
+            try { if (!tile("install", "follow")) say("※ 타일 설치는 안 됐습니다 — HUD 는 설치됐습니다. 타일 카드의 '상태'로 원인을 볼 수 있어요."); }
+            catch (IOException e) { say("※ 타일 설치 중 오류: " + e.getMessage() + " — HUD 는 설치됐습니다."); }
+        }
+        return true;
     }
 
     public boolean uninstall() throws IOException {
@@ -50,6 +58,10 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         validate(dir);
         detectNode();
         stage();
+        if (new File(dir, "aatile/aa-tile.sh").isFile()) {
+            say("· 홈 화면 Android Auto 타일도 뺍니다(이름 원래대로).");
+            try { tile("remove", null); } catch (IOException e) { say("※ 타일 제거 중 오류: " + e.getMessage()); }
+        }
         return runScript("uninstall", "제거");
     }
 
