@@ -31,15 +31,15 @@ NEW = """    // MINI: hud_sec_limit(v1.6.66) — 제한은 글자 칸에 '구간
     // 넘으면 주황). 작은 제한 숫자(굵은 16 px)는 실차에서 뭉개져 뺌.
     u8 sc = adasStateColour(v, om);
     callHB(kSetFillColor, buf, sc);
-    // 보이는 폭: MINI 그림 칸에서 실제로 보이는 가로 범위는 미측정(BMW F80 HUD 는 x 38..104 만 보임) → x 30..104 안에만.
-    adasCamRects(buf, item, 30, 19, 34);  // 카메라 x 30..64, y 19..53
+    // 보이는 폭: MINI 그림 칸에서 실제로 보이는 가로 범위는 미측정(BMW F80 HUD 는 x 38..104 만 보임) → x 30..105 안에만.
+    adasCamRects(buf, item, 30, 26, 20);  // 카메라 20 px: x 30..50, y 26..46 (세 자리 평균도 안 겹치게)
     if (v.secAvg > 0) {
       char av[8];
       adasNum(av, (u32)v.secAvg);
-      s16 sz = 34;
-      while (sz > 22 && hfStrW(av, sz) > 38) sz = (s16)(sz - 2);  // 세 자리면 줄여 x 66..104 안에
-      s16 w = hfStrW(av, sz);
-      adasStr(buf, item, av, (s16)(85 - w / 2), (s16)(19 + ((34 - sz) >> 1)), sz);
+      s16 w = hfStrW(av, 34);  // 글자 크기 34 그대로(v1.6.66)
+      s16 x = (s16)(82 - w / 2);
+      if (x + w > 105) x = (s16)(105 - w);  // 세 자리도 오른쪽 105 안
+      adasStr(buf, item, av, x, 19, 34);
     }"""
 
 
