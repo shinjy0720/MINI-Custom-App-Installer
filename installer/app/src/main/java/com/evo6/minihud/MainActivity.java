@@ -1473,6 +1473,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_TILE_IMG && res == RESULT_OK && data != null && data.getData() != null) { onNahTileOwn(data.getData()); return; }
         if (req != REQ_SAVE_ORIG || res != RESULT_OK || data == null || data.getData() == null) return;
         final android.net.Uri uri = data.getData();
         if (hu == null || !hu.alive()) { log("· 연결이 끊겼습니다. 다시 연결 후 시도하세요."); return; }
@@ -2325,9 +2326,10 @@ public class MainActivity extends Activity {
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
                 + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
+                + "'내 그림 zip'은 헤드유닛 경로대로 된 PNG zip 으로 타일 그림을 바꿉니다(이 차에만, 순정 그림은 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         ct.addView(button("① 타일 시험 (2분, 설치 안 함)", OK, v -> onNahTile("test", "follow", "홈 화면 타일 시험")));
         ct.addView(button("② 타일 설치 (부팅 때 자동)", OK, v -> onNahTile("install", "follow", "홈 화면 타일 설치")));
+        ct.addView(button("내 그림 zip 으로 타일 설치 (이 차에만)", CARD2, v -> onNahTileOwnPick()));
         ct.addView(button("타일 상태", CARD2, v -> onNahTile("status", null, "홈 화면 타일 상태")));
         ct.addView(button("타일 제거", WARN, v -> onNahTile("remove", null, "홈 화면 타일 제거")));
         nahPane.addView(ct);
@@ -2403,6 +2405,31 @@ public class MainActivity extends Activity {
             boolean ok = e.tile(action, arg);
             if (ok && ("install".equals(action) || "remove".equals(action)))
                 log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
+        });
+    }
+
+    private static final int REQ_TILE_IMG = 4702;
+
+    /** 내 그림 zip(헤드유닛 경로대로 된 PNG)을 골라 그 그림으로 타일 설치 — 설치 파일엔 안 들어가고 이 차에만. */
+    private void onNahTileOwnPick() {
+        if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
+        android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        it.setType("*/*");
+        try { startActivityForResult(it, REQ_TILE_IMG); }
+        catch (Exception e) { log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+    }
+
+    private void onNahTileOwn(android.net.Uri uri) {
+        java.io.File f = new java.io.File(getCacheDir(), "tile-own-images.zip");
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri); java.io.OutputStream os = new java.io.FileOutputStream(f)) {
+            if (in == null) throw new java.io.IOException("파일을 열 수 없습니다.");
+            byte[] b = new byte[8192];
+            for (int r; (r = in.read(b)) > 0; ) os.write(b, 0, r);
+        } catch (java.io.IOException e) { log("· 고른 파일을 읽지 못했습니다: " + e.getMessage()); return; }
+        nahTask("홈 화면 타일 설치 (내 그림)", true, true, e -> {
+            e.ownImages = f;
+            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
         });
     }
 

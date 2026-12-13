@@ -2648,10 +2648,11 @@ public class DesktopMain {
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
                 + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
+                + "'내 그림 zip'은 헤드유닛 경로대로 된 PNG zip 으로 타일 그림을 바꿉니다(이 차에만, 순정 그림은 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         JPanel t1 = row();
         t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
         t1.add(button("② 타일 설치", OK, e -> onNahTile("install", "follow", "홈 화면 타일 설치")));
+        t1.add(button("내 그림 zip", BTN, e -> onNahTileOwn()));
         t1.add(button("타일 상태", BTN, e -> onNahTile("status", null, "홈 화면 타일 상태")));
         t1.add(button("타일 제거", WARN, e -> onNahTile("remove", null, "홈 화면 타일 제거")));
         t1.add(Box.createHorizontalGlue());
@@ -2718,6 +2719,18 @@ public class DesktopMain {
     }
 
     private void onNahInstall() { nahTask("Android Auto HUD 설치", true, e -> e.install()); }
+
+    /** 내 그림 zip(헤드유닛 경로대로 된 PNG)으로 타일 설치 — 설치 파일엔 안 들어가고 이 차에만. */
+    private void onNahTileOwn() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("타일 그림 zip 고르기 (mini/… 경로의 PNG)");
+        if (fc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        java.io.File f = fc.getSelectedFile();
+        nahTask("홈 화면 타일 설치 (내 그림)", true, true, e -> {
+            e.ownImages = f;
+            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
+        });
+    }
 
     /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status. 받아 둔 설치 파일로도 된다. */
     private void onNahTile(String action, String arg, String what) {
