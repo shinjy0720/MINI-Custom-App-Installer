@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
         buildUi();
         if (splashUp) {
             SplashView splash = new SplashView(this);
-            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업(최신 빌드 미리 받기 등)은 끝난 뒤에
+            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업은 끝난 뒤에
                 splashUp = false;
                 java.util.List<Runnable> rs = new java.util.ArrayList<>(afterSplash);
                 afterSplash.clear();
@@ -428,6 +428,7 @@ public class MainActivity extends Activity {
         c3.addView(btnLoadReleases);
         btnPrefetch = button("미리 받기 (캐시)", CARD2, v -> onPrefetch());
         c3.addView(btnPrefetch);
+        c3.addView(button("최신 빌드 전부 미리 받기", CARD2, v -> prefetchAllLatest()));
         c3.addView(sub("인터넷 될 때 미리 받아두면, 차에서 인터넷 없이도(무선 OBD) 바로 설치됩니다."));
         hudPane.addView(c3);
 
@@ -595,7 +596,6 @@ public class MainActivity extends Activity {
         initGate();
         log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refreshButtons();
-        maybePrefetchStartup();   // 시작 시: 인터넷 확인 후 모든 최신 빌드 미리 받기
     }
 
     private static final String SUB_HUD = "CarPlay 길안내를 계기판·HUD에 표시하는 플러그인을 설치합니다. MINI 전용 · iDrive5/6, 아날로그/디지털 계기판 공용.";
@@ -1067,29 +1067,15 @@ public class MainActivity extends Activity {
                 .setNegativeButton("취소", null).show();
     }
 
-    // ===================== 시작 시 최신 빌드 미리 받기 =====================
+    // ===================== 최신 빌드 전부 미리 받기 (버튼) =====================
 
-    private boolean prefetchedOnce;
     private boolean splashUp;                                              // 부팅화면이 떠 있는 동안
     private final java.util.List<Runnable> afterSplash = new java.util.ArrayList<>();
 
     /** 부팅화면이 떠 있으면 끝난 뒤에, 아니면 바로. */
     private void whenSplashDone(Runnable r) { if (splashUp) afterSplash.add(r); else r.run(); }
 
-    /** 시작 때 한 번: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다. */
-    private void maybePrefetchStartup() {
-        if (prefetchedOnce) return;
-        prefetchedOnce = true;
-        if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀
-        whenSplashDone(() -> new android.app.AlertDialog.Builder(this)
-                .setTitle("최신 빌드 미리 받기")
-                .setMessage("무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.\n\n"
-                        + "지금 인터넷(유선 또는 Wi-Fi)에 연결돼 있으면, 모든 기능의 최신 빌드를 미리 받아둘게요. "
-                        + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.\n\n지금 받을까요?")
-                .setPositiveButton("지금 받기", (d, w) -> prefetchAllLatest())
-                .setNegativeButton("나중에", null).show());
-    }
-
+    /** '최신 빌드 전부 미리 받기' 버튼: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다(무선 OBD 대비). */
     private void prefetchAllLatest() {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
         bg("최신 빌드 미리 받기", () -> {
