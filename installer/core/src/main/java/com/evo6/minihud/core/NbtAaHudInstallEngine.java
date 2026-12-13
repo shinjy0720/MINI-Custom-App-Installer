@@ -86,6 +86,39 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         return utf8(run);
     }
 
+    // ------------------------------------------------------------------ 홈 화면 Android Auto 타일 (nbt-aa-tile)
+
+    /**
+     * 홈 화면(메인 메뉴) Android Auto 타일 — deathwalker80/nbt-aa-tile(PolyForm Noncommercial 1.0.0)을 AA HUD 설치 파일
+     * (aatile/, V0.5.16 부터)에 같이 넣어 둔 것. HMI 의 중국용 CarLife 타일 자리를 빌려 씀(타일 자체는 헤드유닛 파일을 안 고침).
+     * action: test [follow|always](120초 RAM 시험, 설치 안 함) · install(부팅 시작 + 이름 'Android Auto' 고정, text.db 백업 후) ·
+     * remove(이름까지 되돌림) · status. 헤드유닛에서 aatile/aa-tile.sh 가 원작 스크립트를 그대로 부른다(업로드 폴더를 USB 대신).
+     */
+    public boolean tile(String action, String arg) throws IOException {
+        if (dir == null) throw new IOException("설치 파일(payload)이 없습니다.");
+        File sh = new File(dir, "aatile/aa-tile.sh");
+        if (!sh.isFile()) throw new IOException("고른 AA HUD 설치 파일에 홈 화면 타일이 없습니다 — V0.5.16 이상을 고르세요.");
+        detectNode();
+        String tdir = STAGE + "/aatile";
+        say("홈 화면 타일 파일 올리기: " + tdir);
+        HuShell.Result mk = omap("rm -rf " + tdir + "; mkdir -p " + tdir);
+        if (!mk.ok()) throw new IOException(tdir + " 를 만들 수 없습니다: " + utf8(mk));
+        File root = new File(dir, "aatile");
+        java.util.Set<String> made = new java.util.HashSet<>();
+        for (File f : listFiles(root)) {
+            String rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/');
+            int k = rel.lastIndexOf('/');
+            if (k > 0 && made.add(rel.substring(0, k))) omap("mkdir -p " + tdir + "/" + rel.substring(0, k));
+            send(read(f), tdir + "/" + rel, rel, false);
+        }
+        say("헤드유닛에서 타일 " + action + " 실행 중…" + ("test".equals(action) ? " (2분 동안 iDrive 메인 메뉴에서 타일을 확인하세요)" : ""));
+        HuShell.Result run = omap("/bin/sh " + tdir + "/aa-tile.sh " + action + (arg != null ? " " + arg : ""), 400000);
+        for (String ln : utf8(run).split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
+        boolean ok = run.ok();
+        if (!ok) say("타일 " + action + " 이(가) 끝까지 되지 않았습니다 (코드 " + run.exit + "). 위 로그를 확인하세요.");
+        return ok;
+    }
+
     // ------------------------------------------------------------------ 로그 수집 (payload 필요 없음 — 헤드유닛 명령만, 읽기 전용)
 
     private static final String SW = "/var/opt/hmi/data/rw/aahudmenu";

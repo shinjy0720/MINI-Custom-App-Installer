@@ -93,6 +93,7 @@ jobs:
           if [ -s tools/adas/data/cameras.bin ]; then cp tools/adas/data/cameras.bin out/nbtaahud/cameras.bin; else python3 tools/adas/build_camera_db.py --demo --out out/nbtaahud/cameras.bin; fi
           [ -f "$ROOT/LICENSE" ] && cp "$ROOT/LICENSE" out/nbtaahud/LICENSE || true
           cp tools/art_pf/NOTICE-art.txt out/nbtaahud/
+          bash tools/nbt-aahud/pack-aa-tile.sh out/nbtaahud   # 홈 화면 Android Auto 타일(deathwalker80/nbt-aa-tile) → nbtaahud/aatile
           printf 'V%s\n' "$VER" > out/nbtaahud/VERSION.txt
           cat > out/nbtaahud/NOTICE.txt <<NOTICE
           nbt-aahud $VER (AA HUD 고급설정) for the MINI Custom App Installer. Not for sale.
@@ -101,10 +102,12 @@ jobs:
             (nanaisu / Sq00ky, PolyForm Noncommercial 1.0.0) via LD_PRELOAD set in NBT-AAD's own nbt-aad.env; nbt-aad is not modified.
           - AaHudMenu/: the HUD-only menu of nbtevo-carplay-advanced (src/cpm.cpp), renamed, own switch folder. PolyForm Noncommercial 1.0.0.
           - Turn/lane pictures: see NOTICE-art.txt.
+          - aatile/: nbt-aa-tile + aa-menu-look (c) deathwalker80, PolyForm Noncommercial 1.0.0 (aatile/LICENSE.md), built from
+            third_party/nbt-aa-tile unchanged; aatile/aa-tile.sh is ours (runs the original scripts from the upload folder).
           Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
           NOTICE
           cd out
-          need="libaahud.so install.sh aahud-defaults README.md VERSION.txt NOTICE.txt cameras.bin AaHudMenu/AaHudMenu.manifest AaHudMenu/AaHudMenu.xml AaHudMenu/AaHudMenu_ALL_Texts.zip AaHudMenu/libAaHudMenu.so"
+          need="libaahud.so install.sh aahud-defaults README.md VERSION.txt NOTICE.txt cameras.bin AaHudMenu/AaHudMenu.manifest AaHudMenu/AaHudMenu.xml AaHudMenu/AaHudMenu_ALL_Texts.zip AaHudMenu/libAaHudMenu.so aatile/aa-tile.sh aatile/nbt-aa-tile/aa-tile aatile/aa-menu-look/aa-look aatile/LICENSE.md"
           for f in $need; do test -f "nbtaahud/$f" || { echo "missing: $f"; exit 1; }; done
           zip -r -q "mini-nbt-aahud-payload-V${VER}.zip" nbtaahud
           sha256sum "mini-nbt-aahud-payload-V${VER}.zip" | tee SHA256SUMS.txt
