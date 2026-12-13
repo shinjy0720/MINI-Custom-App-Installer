@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
         buildUi();
         if (splashUp) {
             SplashView splash = new SplashView(this);
-            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업(최신 빌드 미리 받기 등)은 끝난 뒤에
+            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업은 끝난 뒤에
                 splashUp = false;
                 java.util.List<Runnable> rs = new java.util.ArrayList<>(afterSplash);
                 afterSplash.clear();
@@ -428,6 +428,7 @@ public class MainActivity extends Activity {
         c3.addView(btnLoadReleases);
         btnPrefetch = button("미리 받기 (캐시)", CARD2, v -> onPrefetch());
         c3.addView(btnPrefetch);
+        c3.addView(button("최신 빌드 전부 미리 받기", CARD2, v -> prefetchAllLatest()));
         c3.addView(sub("인터넷 될 때 미리 받아두면, 차에서 인터넷 없이도(무선 OBD) 바로 설치됩니다."));
         hudPane.addView(c3);
 
@@ -472,7 +473,6 @@ public class MainActivity extends Activity {
         cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
         cAdas.addView(sub("단속 카메라·구간단속 색: 제한을 안 넘으면 초록(2번), 넘으면 주황(11번). 넘었는데 주황이 아니면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(넘을 때 색)에 넣으면 됩니다."));
         cAdas.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(false)));
-        cAdas.addView(button("글자 칸 색 시험 (약 1분, 정차)", CARD2, v -> onTextColourTest(false)));
         cAdas.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(false)));
         cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
         cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
@@ -595,7 +595,6 @@ public class MainActivity extends Activity {
         initGate();
         log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refreshButtons();
-        maybePrefetchStartup();   // 시작 시: 인터넷 확인 후 모든 최신 빌드 미리 받기
     }
 
     private static final String SUB_HUD = "CarPlay 길안내를 계기판·HUD에 표시하는 플러그인을 설치합니다. MINI 전용 · iDrive5/6, 아날로그/디지털 계기판 공용.";
@@ -1067,29 +1066,15 @@ public class MainActivity extends Activity {
                 .setNegativeButton("취소", null).show();
     }
 
-    // ===================== 시작 시 최신 빌드 미리 받기 =====================
+    // ===================== 최신 빌드 전부 미리 받기 (버튼) =====================
 
-    private boolean prefetchedOnce;
     private boolean splashUp;                                              // 부팅화면이 떠 있는 동안
     private final java.util.List<Runnable> afterSplash = new java.util.ArrayList<>();
 
     /** 부팅화면이 떠 있으면 끝난 뒤에, 아니면 바로. */
     private void whenSplashDone(Runnable r) { if (splashUp) afterSplash.add(r); else r.run(); }
 
-    /** 시작 때 한 번: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다. */
-    private void maybePrefetchStartup() {
-        if (prefetchedOnce) return;
-        prefetchedOnce = true;
-        if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀
-        whenSplashDone(() -> new android.app.AlertDialog.Builder(this)
-                .setTitle("최신 빌드 미리 받기")
-                .setMessage("무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.\n\n"
-                        + "지금 인터넷(유선 또는 Wi-Fi)에 연결돼 있으면, 모든 기능의 최신 빌드를 미리 받아둘게요. "
-                        + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.\n\n지금 받을까요?")
-                .setPositiveButton("지금 받기", (d, w) -> prefetchAllLatest())
-                .setNegativeButton("나중에", null).show());
-    }
-
+    /** '최신 빌드 전부 미리 받기' 버튼: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다(무선 OBD 대비). */
     private void prefetchAllLatest() {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
         bg("최신 빌드 미리 받기", () -> {
@@ -2344,7 +2329,6 @@ public class MainActivity extends Activity {
         cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
         cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
         cx.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(true)));
-        cx.addView(button("글자 칸 색 시험 (약 1분, 정차)", CARD2, v -> onTextColourTest(true)));
         cx.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(true)));
         cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));
         nahPane.addView(cx);
@@ -2437,14 +2421,6 @@ public class MainActivity extends Activity {
     }
 
     /** HUD 색 시험(색 0~31 을 2초씩): aa = Android Auto HUD 쪽 시험 통로, 아니면 CarPlay HUD 쪽. */
-    private void onTextColourTest(boolean aa) {
-        huTask("글자 칸 색 시험", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
-                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
-            e.textColourTest(3);
-            log("· 끝. 도로명·거리 글자 색이 바뀐 번호(거리 칸 숫자)를 알려 주세요. 글자 배치가 흐트러졌으면 길안내를 다시 시작하거나 시동을 껐다 켜면 돌아옵니다.");
-        });
-    }
-
     private void onColourTest(boolean aa) {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {

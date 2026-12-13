@@ -46,6 +46,7 @@ public final class En2HudInstallEngine extends HuEngine {
             {"hud_eta_off", "위 줄(남은 거리·도착 시간) 끄기"},
             {"hud_art_off", "그림 화살표 대신 선 화살표"},
             {"hud_scroll_off", "긴 도로명 흘려 보기 끄기"},
+            {"hud_arrow_warn_off", "단속 중 과속 때 화살표 주황 끄기"},
             {"hud_debug", "HUD 디버그 로그"},
             {"renderer-off", "우리 렌더러 끄기 (cerary 렌더러 사용)"},
     };

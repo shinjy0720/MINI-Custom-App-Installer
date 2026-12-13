@@ -15,6 +15,7 @@ AA 는 aahud-defaults)이 켜 두는 것과 같은 스위치다.
 hud_menu_opts.py 다음에 적용(그 Option.inv 를 쓴다): src/cpm.cpp, plugin/CarPlayMenu.xml, src/texts.py.
 HUD 전용 메뉴(build.sh)와 AA HUD 고급설정 메뉴(tools/nbt-aahud/build-aa-variant.sh)도 이 XML 에서 나오므로 함께 들어간다.
 ids: action 270/274/278, model +1, textModel +2, checkbox +3 (261 까지 사용 중). 텍스트 id 45~47.
++ v1.6.62 과속 때 화살표 주황 → 파일 hud_arrow_warn_off (inv: 체크 = 파일 없음 = 켬), action 322, 텍스트 56.
 
 사용법: python3 hud_menu_live.py <upstream_root>
 """
@@ -25,6 +26,8 @@ ROWS = [  # enum, file, action, label, text id, stub
     ("OPT_STRIP", "hud_lanes_strip", 270, "Lanes or next turn below the arrow", 45, "onStrip"),
     ("OPT_BAR", "hud_bar", 274, "Distance bar", 46, "onBar"),
     ("OPT_ADAS", "hud_adas", 278, "Speed cameras", 47, "onAdas"),
+    # v1.6.62 hud_arrow_warn: 기본 켬 → 파일 있음 = 끔(inv). hud.h 가 단속 중 5초마다 다시 읽음(live)
+    ("OPT_ARROWWARN", "hud_arrow_warn_off", 322, "Orange turn arrow when speeding", 56, "onArrowWarn", True),
 ]
 
 
@@ -47,11 +50,11 @@ def patch_cpm(path):
             "  OPT_SCROLL,  // hud_menu_opts\n" + "".join("  %s,  // hud_menu_live\n" % r[0] for r in ROWS) + "  OPT_N", "enum")
     t = sub(t, '  { "hud_scroll_off", 254, 255, "Scroll long text", true, true },  // hud_offnavi offOptRead, every 5 s\n',
             '  { "hud_scroll_off", 254, 255, "Scroll long text", true, true },  // hud_offnavi offOptRead, every 5 s\n'
-            + "".join('  { "%s", %d, %d, "%s", false, false, true },  // hud_menu_live: read again within 2 s\n'
-                      % (r[1], r[2], r[2] + 1, r[3]) for r in ROWS), "g_options")
+            + "".join('  { "%s", %d, %d, "%s", %s, %s, true },  // hud_menu_live: read again by the HUD\n'
+                      % (r[1], r[2], r[2] + 1, r[3], "true" if r[6:] else "false", "true" if r[6:] else "false") for r in ROWS), "g_options")
     t = sub(t, "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD || i == OPT_FAST || i == OPT_SCROLL ||\n",
             "         i == OPT_OFFNAVI || i == OPT_COMPASS || i == OPT_SONG || i == OPT_CAMYIELD || i == OPT_FAST || i == OPT_SCROLL ||\n"
-            "         i == OPT_STRIP || i == OPT_BAR || i == OPT_ADAS ||\n", "inHudMenu")
+            "         i == OPT_STRIP || i == OPT_BAR || i == OPT_ADAS || i == OPT_ARROWWARN ||\n", "inHudMenu")
     t = sub(t, "  if (g_options[i].inv) {  // hud_menu_opts: the HUD reads these files every 5 s (hud_offnavi offOptRead)\n",
             "  if (g_options[i].inv || g_options[i].live) {  // hud_menu_opts / hud_menu_live: the HUD reads these files again by itself\n",
             "toggle")

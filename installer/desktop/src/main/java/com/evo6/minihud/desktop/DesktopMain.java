@@ -43,7 +43,6 @@ public class DesktopMain {
 
     private javax.swing.JComponent connDot;
     private JFrame frame;              // 다이얼로그 부모(시작 시 미리받기 안내 등)
-    private boolean prefetchedOnce;    // 시작 시 미리받기 안내는 한 번만
     private volatile boolean connected;
     private volatile String lastHuIp;   // 이번 실행에서 마지막으로 성공한 헤드유닛 IP(재부팅 후 먼저 재시도)
 
@@ -271,7 +270,7 @@ public class DesktopMain {
         UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
         UIManager.put("TabbedPane.tabsOverlapBorder", Boolean.TRUE);
         UIManager.put("TabbedPane.contentAreaColor", BG);
-        // 부팅화면(어두운 남색 배경 + 빨간 Musthav 붓글씨가 써짐) 뒤에 본 창(최신 빌드 미리 받기 팝업도 그 뒤)
+        // 부팅화면(어두운 남색 배경 + 빨간 Musthav 붓글씨가 써짐) 뒤에 본 창
         SwingUtilities.invokeLater(() -> DesktopSplash.show(() -> new DesktopMain().build()));
     }
 
@@ -483,6 +482,8 @@ public class DesktopMain {
         relRow.add(btnLoadReleases);
         relRow.add(Box.createHorizontalStrut(6));
         relRow.add(btnPrefetch);
+        relRow.add(Box.createHorizontalStrut(6));
+        relRow.add(button("최신 빌드 전부 미리 받기", BTN, e -> prefetchAllLatest()));
         relRow.add(Box.createHorizontalGlue());
         root.add(relRow);
         root.add(sub("인터넷 될 때 미리 받아두면, 차에서 인터넷 없이도(무선 OBD) 바로 설치됩니다."));
@@ -505,7 +506,6 @@ public class DesktopMain {
         adasRow1.add(button("ADAS 끄기", BTN, e -> onAdas(1)));
         adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
         adasRow1.add(button("HUD 색 번호 찾기", BTN, e -> onColourTest(false)));
-        adasRow1.add(button("글자 칸 색 시험", BTN, e -> onTextColourTest(false)));
         adasRow1.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         adasRow1.add(Box.createHorizontalGlue());
         root.add(adasRow1);
@@ -803,7 +803,6 @@ public class DesktopMain {
         showHome();   // 처음엔 차 고르기 화면
         log("준비됨. 먼저 '어떤 차를 작업할까요?'에서 차를 고르세요. 그 차에서 할 수 있는 기능만 보여줍니다.");
         refresh();
-        maybePrefetchStartup();   // 시작 시: 인터넷 확인 후 모든 최신 빌드 미리 받기
     }
 
     // ------------------------------------------------------------------ 차 고르기 / 기능 화면 전환
@@ -895,23 +894,9 @@ public class DesktopMain {
         if (r == JOptionPane.YES_OPTION) { try { closeSession(); } catch (Exception ignored) {} System.exit(0); }
     }
 
-    // ===================== 시작 시 최신 빌드 미리 받기 =====================
+    // ===================== 최신 빌드 전부 미리 받기 (버튼) =====================
 
-    /** 시작 때 한 번: 인터넷(유선/Wi-Fi)에 연결돼 있으면 모든 기능의 최신 빌드를 미리 받아둔다. */
-    private void maybePrefetchStartup() {
-        if (prefetchedOnce || Boolean.getBoolean("skipPrefetch")) return;
-        prefetchedOnce = true;
-        if (gate != null && gate.current() == null) return;   // 승인 전이면 건너뜀(승인 후 '전문가용'에서 각자 미리받기 가능)
-        SwingUtilities.invokeLater(() -> {
-            int r = JOptionPane.showConfirmDialog(frame,
-                    "<html><body style='width:400px'>무선 OBD로 차에 연결하면 인터넷이 끊겨서 빌드를 받지 못해요.<br><br>"
-                  + "지금 <b>인터넷(유선 또는 Wi-Fi)</b>에 연결돼 있으면, 모든 기능의 <b>최신 빌드</b>를 미리 받아둘게요. "
-                  + "그러면 나중에 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.<br><br>지금 받을까요?</body></html>",
-                    "최신 빌드 미리 받기", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (r == JOptionPane.YES_OPTION) prefetchAllLatest();
-        });
-    }
-
+    /** '최신 빌드 전부 미리 받기' 버튼: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다(무선 OBD 대비). */
     private void prefetchAllLatest() {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }
         bg("최신 빌드 미리 받기", () -> {
@@ -2643,7 +2628,6 @@ public class DesktopMain {
         root.add(x1);
         JPanel x1c = row();
         x1c.add(button("HUD 색 번호 찾기 (약 1분)", BTN, e -> onColourTest(true)));
-        x1c.add(button("글자 칸 색 시험 (약 1분)", BTN, e -> onTextColourTest(true)));
         x1c.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         x1c.add(Box.createHorizontalGlue());
         root.add(x1c);
@@ -2737,14 +2721,6 @@ public class DesktopMain {
     }
 
     /** HUD 색 시험(색 0~31 을 2초씩, 정차·길안내 끈 상태): 그림 칸에 색 네모, 거리 자리에 번호. aa = Android Auto HUD 쪽. */
-    private void onTextColourTest(boolean aa) {
-        huTask("글자 칸 색 시험", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
-                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
-            e.textColourTest(3);
-            log("· 끝. 도로명·거리 글자 색이 바뀐 번호(거리 칸 숫자)를 알려 주세요. 글자 배치가 흐트러졌으면 길안내를 다시 시작하거나 시동을 껐다 켜면 돌아옵니다.");
-        });
-    }
-
     private void onColourTest(boolean aa) {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
