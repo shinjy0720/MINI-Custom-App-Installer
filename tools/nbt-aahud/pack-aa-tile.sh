@@ -60,8 +60,9 @@ rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
 # 라이브러리 경로: SSH 셸의 LD_LIBRARY_PATH 는 HMI 보다 짧아 DSI 라이브러리의 의존 라이브러리를 못 찾음
 # (실차 2026-12-13: 파일은 있는데 dlopen 'Library cannot be found'). 돌고 있는 프로세스 중 /opt/sys/lib 를 가진 가장 긴 것을 씀.
+# pidin env 는 한 프로세스의 환경을 한 줄에 빈칸으로 이어 보여 줌 → 값은 첫 빈칸까지(실차: /boot/lib:/lib:/opt/sys/lib:/usr/lib:/opt/car/lib:/opt/share/lib:/opt/conn/lib).
 libpath() {
-  LP=$(pidin env 2>/dev/null | grep 'LD_LIBRARY_PATH=' | grep '/opt/sys/lib' | sed 's/.*LD_LIBRARY_PATH=//' | while read l; do echo "${#l} $l"; done | sort -n | tail -1 | sed 's/^[0-9]* //')
+  LP=$(pidin env 2>/dev/null | grep 'LD_LIBRARY_PATH=' | grep '/opt/sys/lib' | sed 's/.*LD_LIBRARY_PATH=//; s/ .*//' | while read l; do echo "${#l} $l"; done | sort -n | tail -1 | sed 's/^[0-9]* //')
   LP="${LP:+$LP:}/opt/sys/lib:/opt/hmi/lib:/opt/conn/lib:/opt/mm/lib:/opt/sys/lib/dll:/proc/boot:/lib:/lib/dll:/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   LD_LIBRARY_PATH=$LP; export LD_LIBRARY_PATH
 }
@@ -86,6 +87,9 @@ case "$1" in
            if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
              if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
   status)  sh "$A/nbt-aa-tile/status.sh"; R=$?
+           L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
+           if [ -n "$L" ]; then echo "== last test log: $L =="; tail -40 "$L"; fi
+           [ -f /dev/shmem/aa-tile.log ] && { echo "== /dev/shmem/aa-tile.log =="; tail -20 /dev/shmem/aa-tile.log; }
            echo "== menu look =="; if [ -f /opt/aa/menu-look-backup/brand ]; then echo "applied ($(cat /opt/aa/menu-look-backup/brand))"; else echo "not applied"; fi ;;
   *) echo "usage: aa-tile.sh test|install|remove|status [follow|always]"; R=2 ;;
 esac
