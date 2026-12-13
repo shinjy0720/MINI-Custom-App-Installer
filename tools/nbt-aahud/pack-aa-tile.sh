@@ -12,6 +12,10 @@ HERE=$(cd "$(dirname "$0")/../.." && pwd)
 SRC=$HERE/third_party/nbt-aa-tile
 W=$(mktemp -d)
 cp -r "$SRC/." "$W/"
+# MINI(실차 2026-12-13, NBTEvo_ID5_2307): libsys_dsi_colibry.cpp-ne.so.8 이 없어 시작 실패(코드 1). 우리 HUD 플러그인이 쓰는 gpp 판을
+# 다음 후보로(같은 배치: CDSIClient 채널 +0x130, 소켓 +0x138, fd +0x140, 0x14c 바이트 — hud.h 주석과 aa_tile.c 가 같음).
+sed -i 's|"libsys_dsi_colibry.cpp-ne.so.8", 0 };|"libsys_dsi_colibry.cpp-ne.so.8",\n        "/opt/sys/lib/libsys_dsi_colibry.gpp.so.8", "libsys_dsi_colibry.gpp.so.8", 0 };|' "$W/src/aa_tile.c"
+grep -q 'colibry.gpp.so.8' "$W/src/aa_tile.c" || { echo "gpp fallback patch failed"; exit 1; }
 ( cd "$W" && sh build/build.sh >/dev/null && sh extras/menu-look/build/build.sh >/dev/null )
 rm -rf "$OUT" && mkdir -p "$OUT/nbt-aa-tile" "$OUT/aa-menu-look"
 cp "$W/out/aa-tile" "$W/out/aa-tile.size" "$OUT/nbt-aa-tile/"
@@ -51,7 +55,10 @@ rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
-  test)    sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$? ;;
+  test)    sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?
+           L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
+           if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
+           echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1 ;;
   install) rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
            if [ $R -eq 0 ]; then echo "== name: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; ro ;;
   remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?
