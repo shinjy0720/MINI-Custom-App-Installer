@@ -32,12 +32,13 @@ typedef struct { int shape; int highlighted; } aa_lane_dir;
 typedef struct {
     int active;                     /* raw NavigationStatus: -1 unknown, 1 ACTIVE, 2 INACTIVE, 3 REROUTING */
     int have_maneuver, maneuver_type;
+    int exit_number, exit_angle;    /* 0x8006 steps[0] maneuver 2 exit_number, 3 exit_angle (1..360 along travel; 0 none) */
     int have_road_next; char road_next[AA_ROAD_CAP];   /* road being turned onto (0x8006 step road)  */
     int have_road_cur;  char road_cur[AA_ROAD_CAP];    /* road currently driven (0x8007 current_road) */
     int have_dist, dist_m, dist_unit; char dist_text[AA_DIST_CAP];  /* metres / display value / unit  */
     int n_lanes;
     struct { int n; aa_lane_dir dir[AA_MAX_DIRS]; } lane[AA_MAX_LANES];
-    int have_next, next_type; char road_next2[AA_ROAD_CAP];          /* 0x8006 steps[1]: the maneuver after this one */
+    int have_next, next_type, next_exit_number, next_exit_angle; char road_next2[AA_ROAD_CAP];          /* 0x8006 steps[1]: the maneuver after this one */
     int have_rem, rem_unit; char rem_text[AA_DIST_CAP];               /* 0x8007 destination_distances[0].distance  */
     char eta_text[12];                                                /* its estimated_time_at_arrival, if "HH:MM"  */
 } aa_nav_t;
@@ -127,17 +128,26 @@ static void aa_parse_state(const uint8_t* b, size_t n, aa_nav_t* o) {
         o->have_next = 0; o->road_next2[0] = 0;
         if (aa_next(b, n, &sp, 1, 2, &s0, &s0l, 0) && aa_next(b, n, &sp, 1, 2, &s1, &s1l, 0)) {
             const uint8_t* m1; size_t m1l; uint64_t t1;
-            if (aa_scan(s1, s1l, 1, 2, &m1, &m1l, 0) && aa_scan(m1, m1l, 1, 0, 0, 0, &t1)) { o->have_next = 1; o->next_type = (int)t1; }
+            o->next_exit_number = o->next_exit_angle = 0;
+            if (aa_scan(s1, s1l, 1, 2, &m1, &m1l, 0) && aa_scan(m1, m1l, 1, 0, 0, 0, &t1)) {
+                uint64_t en = 0, ea = 0;
+                o->have_next = 1; o->next_type = (int)t1;
+                if (aa_scan(m1, m1l, 2, 0, 0, 0, &en)) o->next_exit_number = (int)en;
+                if (aa_scan(m1, m1l, 3, 0, 0, 0, &ea)) o->next_exit_angle = (int)ea;
+            }
             const uint8_t* r1; size_t r1l; const uint8_t* nm1; size_t nm1l;
             if (aa_scan(s1, s1l, 2, 2, &r1, &r1l, 0) && aa_scan(r1, r1l, 1, 2, &nm1, &nm1l, 0)) aa_copy(o->road_next2, AA_ROAD_CAP, nm1, nm1l);
         }
     }
     if (!aa_scan(b, n, 1, 2, &step, &sl, 0)) return;           /* steps[0] */
     /* a new state replaces the step's fields (lanes used to pile up across messages: after 8 the old ones stayed) */
-    o->have_maneuver = 0; o->have_road_next = 0; o->road_next[0] = 0; o->n_lanes = 0;
+    o->have_maneuver = 0; o->exit_number = o->exit_angle = 0; o->have_road_next = 0; o->road_next[0] = 0; o->n_lanes = 0;
     const uint8_t* mv; size_t ml;
     if (aa_scan(step, sl, 1, 2, &mv, &ml, 0)) {                /* maneuver */
         uint64_t t; if (aa_scan(mv, ml, 1, 0, 0, 0, &t)) { o->have_maneuver = 1; o->maneuver_type = (int)t; }
+        uint64_t en = 0, ea = 0;   /* roundabouts: which exit, and its angle along the direction of travel */
+        if (aa_scan(mv, ml, 2, 0, 0, 0, &en)) o->exit_number = (int)en;
+        if (aa_scan(mv, ml, 3, 0, 0, 0, &ea)) o->exit_angle = (int)ea;
     }
     const uint8_t* rd; size_t rl;
     if (aa_scan(step, sl, 2, 2, &rd, &rl, 0)) {                /* road { name } */
