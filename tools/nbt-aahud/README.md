@@ -66,3 +66,11 @@ gcc -std=gnu99 test_aa_nav.c && ./a.out ; gcc -std=gnu99 test_aa_tap.c && ./a.ou
 - SSL_read 내용 판별이 채널 10 만 정확히 잡는지(아니면 `aa_tap.h` 경로로), 회전 종류 매핑(로터리·목적지).
 - nbt-aad 가 강제 종료되면 마지막 그림이 남을 수 있음(CarPlay 쪽 watcher 같은 정리는 아직 없음).
 - 곡이 바뀔 때 HUD 에 제목이 나오는지(휴대폰 음악 앱이 메타데이터를 보내야 함).
+
+## 홈 화면 Android Auto 타일 (V0.5.16~, 선택)
+
+`aatile/` 에 deathwalker80/nbt-aa-tile(PolyForm Noncommercial 1.0.0, third_party/nbt-aa-tile 그대로 빌드)이 같이 들어 있다.
+HMI 의 CarLife 타일 자리를 빌려 Android Auto 가 연결된 동안 메인 화면에 타일을 띄우고, 누르면 Android Auto 로 돌아간다.
+설치 앱 AA HUD 탭 '홈 화면 Android Auto 타일': ① 시험(120초 RAM, 설치 안 함) → ② 설치(start_webserver.sh 에 두 줄, 원본 보관) →
+재부팅. '이름을 Android Auto 로'는 aa-menu-look(text.db 백업 후 CarLife 문구만 바꿈), '이름 원래대로'로 되돌림.
+헤드유닛에서는 `aatile/aa-tile.sh test|install|remove|status|look|unlook` 이 원작 스크립트를 업로드 폴더(USB 대신)로 부른다.
