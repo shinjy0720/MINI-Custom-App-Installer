@@ -46,6 +46,25 @@ static int aa_man_to_iap2(int t) {
     }
 }
 
+/* Roundabouts (v0.5.14, car 2026-12-13: a roundabout exit to the left drew as "enter roundabout", straight-ish).
+ * AA types: clockwise 32 33 43 44 (left-hand traffic), counter-clockwise 30 31 34 35 45 46 (NBT-AAD kombiDirection).
+ * exit_angle: 1..360 degrees round the ring along the direction of travel. hud.h wants the real-world exit angle
+ * (0 straight on, +right, -left) and the driving side (1 = left-hand traffic: it mirrors the ring), then picks the
+ * nearest 15-degree picture (+-150 max, U-turn apart). Counter-clockwise: 90 = first right = +90, 180 = 0, 270 = -90. */
+static int aa_is_rb(int t) { return (t >= 30 && t <= 35) || (t >= 43 && t <= 46); }
+static int aa_rb_cw(int t) { return t == 32 || t == 33 || t == 43 || t == 44; }
+static int aa_rb_type(int t, int exit_number, int exit_angle) {
+    if (t == 32 || t == 33) return 7;                                   /* EXIT_CW / EXIT_CCW -> exit roundabout */
+    if (exit_angle >= 330) return 19;                                  /* (nearly) all the way round -> U-turn at roundabout */
+    if (exit_number >= 1 && exit_number <= 19) return 27 + exit_number; /* RoundaboutExit1..19 (the exit number in the ring) */
+    return 6;                                                           /* enter roundabout */
+}
+static int aa_rb_angle(int t, int exit_angle) {
+    if (exit_angle <= 0 || exit_angle > 360) return 0;
+    int a = aa_rb_cw(t) ? exit_angle - 180 : 180 - exit_angle;
+    return a;
+}
+
 /* AA distance unit (aa display_units: 1 m,2/3 km,4/5 mi,6 ft,7 yd) -> iAP2 units (0 km,1 mi,2 m,3 yd,4 ft). */
 static int aa_unit_to_iap2(int u) {
     switch (u) { case 1: return 2; case 2: case 3: return 0; case 4: case 5: return 1; case 6: return 4; case 7: return 3; default: return 0; }
@@ -77,16 +96,21 @@ static int aa_to_rg_text(const aa_nav_t* o, char* b, size_t cap) {
     if ((size_t)k >= cap) return (int)cap - 1;
     if (o->have_maneuver) {
         k += snprintf(b + k, cap - (size_t)k,
-            "maneuver_index:n:0\nmaneuver_type:n:%u\nmaneuver_exit_angle:n:0\nmaneuver_driving_side:n:0\n"
+            "maneuver_index:n:0\nmaneuver_type:n:%u\nmaneuver_exit_angle:n:%d\nmaneuver_driving_side:n:%u\n"
             "maneuver_road::%s\nmaneuver_description::\nmaneuver_step_length:n:%u\n",
-            (unsigned)aa_man_to_iap2(o->maneuver_type), o->have_road_next ? o->road_next : "",
+            (unsigned)(aa_is_rb(o->maneuver_type) ? aa_rb_type(o->maneuver_type, o->exit_number, o->exit_angle) : aa_man_to_iap2(o->maneuver_type)),
+            aa_is_rb(o->maneuver_type) ? aa_rb_angle(o->maneuver_type, o->exit_angle) : 0,
+            (unsigned)(aa_is_rb(o->maneuver_type) && aa_rb_cw(o->maneuver_type) ? 1 : 0),
+            o->have_road_next ? o->road_next : "",
             (unsigned)(o->have_dist ? o->dist_m : 0));
     }
     if (o->have_next && (size_t)k < cap) {   /* the step after this one (0x8006 steps[1]): hud.h's next-turn row / lanes strip */
         k += snprintf(b + k, cap - (size_t)k,
-            "next_maneuver_index:n:1\nnext_maneuver_type:n:%u\nnext_maneuver_exit_angle:n:0\nnext_maneuver_driving_side:n:0\n"
+            "next_maneuver_index:n:1\nnext_maneuver_type:n:%u\nnext_maneuver_exit_angle:n:%d\nnext_maneuver_driving_side:n:%u\n"
             "next_maneuver_step_length:n:0\nnext_maneuver_step_string::\nnext_maneuver_road::%s\n",
-            (unsigned)aa_man_to_iap2(o->next_type), o->road_next2);
+            (unsigned)(aa_is_rb(o->next_type) ? aa_rb_type(o->next_type, o->next_exit_number, o->next_exit_angle) : aa_man_to_iap2(o->next_type)),
+            aa_is_rb(o->next_type) ? aa_rb_angle(o->next_type, o->next_exit_angle) : 0,
+            (unsigned)(aa_is_rb(o->next_type) && aa_rb_cw(o->next_type) ? 1 : 0), o->road_next2);
     }
     if ((o->have_rem || o->eta_text[0]) && (size_t)k < cap) {
         char rs2[32];

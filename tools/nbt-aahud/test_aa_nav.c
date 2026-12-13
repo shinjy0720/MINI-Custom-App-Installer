@@ -48,6 +48,24 @@ int main(void) {
     assert(o.have_road_cur && !strcmp(o.road_cur, "A5"));
     assert(o.n_lanes == 1 && o.lane[0].n == 1 && o.lane[0].dir[0].shape == 4 && o.lane[0].dir[0].highlighted == 1);
 
+    /* v0.5.14: roundabout maneuver{type 45, exit_number 2, exit_angle 270}, next {type 35, 1, 90}; a later plain step clears them */
+    {
+        aa_nav_t r; memset(&r, 0, sizeof r);
+        buf m0; m0.n = 0; vfield(&m0, 1, 45); vfield(&m0, 2, 2); vfield(&m0, 3, 270);
+        buf s0; s0.n = 0; ld(&s0, 1, m0.b, m0.n);
+        buf m1; m1.n = 0; vfield(&m1, 1, 35); vfield(&m1, 2, 1); vfield(&m1, 3, 90);
+        buf s1; s1.n = 0; ld(&s1, 1, m1.b, m1.n);
+        buf st; st.n = 0; ld(&st, 1, s0.b, s0.n); ld(&st, 1, s1.b, s1.n);
+        aa_nav_feed(&r, 0x8006, st.b, st.n);
+        assert(r.maneuver_type == 45 && r.exit_number == 2 && r.exit_angle == 270);
+        assert(r.next_type == 35 && r.next_exit_number == 1 && r.next_exit_angle == 90);
+        buf m2; m2.n = 0; vfield(&m2, 1, 7);
+        buf s2; s2.n = 0; ld(&s2, 1, m2.b, m2.n);
+        buf st2; st2.n = 0; ld(&st2, 1, s2.b, s2.n);
+        aa_nav_feed(&r, 0x8006, st2.b, st2.n);
+        assert(r.maneuver_type == 7 && r.exit_number == 0 && r.exit_angle == 0);
+    }
+
     /* two steps: steps[1] = the next maneuver; destination_distances[0] = remaining distance + ETA */
     {
         aa_nav_t x; memset(&x, 0, sizeof x);
