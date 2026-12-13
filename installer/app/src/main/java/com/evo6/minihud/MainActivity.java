@@ -472,6 +472,7 @@ public class MainActivity extends Activity {
         cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
         cAdas.addView(sub("단속 카메라·구간단속 색: 제한을 안 넘으면 초록(2번), 넘으면 주황(11번). 넘었는데 주황이 아니면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(넘을 때 색)에 넣으면 됩니다."));
         cAdas.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(false)));
+        cAdas.addView(button("글자 칸 색 시험 (약 1분, 정차)", CARD2, v -> onTextColourTest(false)));
         cAdas.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(false)));
         cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
         cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
@@ -2343,6 +2344,7 @@ public class MainActivity extends Activity {
         cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
         cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
         cx.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(true)));
+        cx.addView(button("글자 칸 색 시험 (약 1분, 정차)", CARD2, v -> onTextColourTest(true)));
         cx.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(true)));
         cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));
         nahPane.addView(cx);
@@ -2435,6 +2437,14 @@ public class MainActivity extends Activity {
     }
 
     /** HUD 색 시험(색 0~31 을 2초씩): aa = Android Auto HUD 쪽 시험 통로, 아니면 CarPlay HUD 쪽. */
+    private void onTextColourTest(boolean aa) {
+        huTask("글자 칸 색 시험", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
+                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
+            e.textColourTest(3);
+            log("· 끝. 도로명·거리 글자 색이 바뀐 번호(거리 칸 숫자)를 알려 주세요. 글자 배치가 흐트러졌으면 길안내를 다시 시작하거나 시동을 껐다 켜면 돌아옵니다.");
+        });
+    }
+
     private void onColourTest(boolean aa) {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {

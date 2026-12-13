@@ -505,6 +505,7 @@ public class DesktopMain {
         adasRow1.add(button("ADAS 끄기", BTN, e -> onAdas(1)));
         adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
         adasRow1.add(button("HUD 색 번호 찾기", BTN, e -> onColourTest(false)));
+        adasRow1.add(button("글자 칸 색 시험", BTN, e -> onTextColourTest(false)));
         adasRow1.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         adasRow1.add(Box.createHorizontalGlue());
         root.add(adasRow1);
@@ -2642,6 +2643,7 @@ public class DesktopMain {
         root.add(x1);
         JPanel x1c = row();
         x1c.add(button("HUD 색 번호 찾기 (약 1분)", BTN, e -> onColourTest(true)));
+        x1c.add(button("글자 칸 색 시험 (약 1분)", BTN, e -> onTextColourTest(true)));
         x1c.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         x1c.add(Box.createHorizontalGlue());
         root.add(x1c);
@@ -2735,6 +2737,14 @@ public class DesktopMain {
     }
 
     /** HUD 색 시험(색 0~31 을 2초씩, 정차·길안내 끈 상태): 그림 칸에 색 네모, 거리 자리에 번호. aa = Android Auto HUD 쪽. */
+    private void onTextColourTest(boolean aa) {
+        huTask("글자 칸 색 시험", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
+                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
+            e.textColourTest(3);
+            log("· 끝. 도로명·거리 글자 색이 바뀐 번호(거리 칸 숫자)를 알려 주세요. 글자 배치가 흐트러졌으면 길안내를 다시 시작하거나 시동을 껐다 켜면 돌아옵니다.");
+        });
+    }
+
     private void onColourTest(boolean aa) {
         huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
                 aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
