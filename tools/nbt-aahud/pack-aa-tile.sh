@@ -3,9 +3,11 @@
 # ready folder in <out_dir>/aatile for the AA HUD payload:
 #   aatile/aa-tile.sh            our wrapper (runs on the head unit, omap shell): test | install | remove | status
 #   aatile/nbt-aa-tile/          aa-tile + aa-tile.size + the original scripts (test-ram, install-boot, remove-boot, status, launcher, hook)
-#   aatile/aa-menu-look/         aa-look + aa-look.size + install/restore/list-images + empty images/ (labels only, no logo images)
-# The original scripts look for a USB stick (/mnt/umass*/<folder>). Here the only change is one line after that search:
-# [ -n "$AATILE_ROOT" ] && U="$AATILE_ROOT" — so the installer app's upload folder works as the "stick". Nothing else changes.
+#   aatile/aa-menu-look/         aa-look + aa-look.size + install/restore/list-images + images/ (our own tile icon, transparent
+#                                battery) + images.base/ (battery only: fallback when this head unit's picture sizes differ)
+# The original scripts look for a USB stick (/mnt/umass*/<folder>). Changes to them: one line after that search,
+# [ -n "$AATILE_ROOT" ] && U="$AATILE_ROOT" (the installer app's upload folder works as the "stick"), the gpp DSI library
+# as the next candidate in aa_tile.c, and the launcher reading the library path saved at install (/opt/aa-tile/libpath).
 set -euo pipefail
 OUT=$(cd "$1" && pwd)/aatile
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
@@ -29,7 +31,7 @@ cp "$W/extras/menu-look/out/aa-look" "$W/extras/menu-look/out/aa-look.size" "$OU
 for f in install.sh restore.sh list-images.sh; do cp "$W/extras/menu-look/scripts/$f" "$OUT/aa-menu-look/"; done
 cp -r "$W/extras/menu-look/images" "$OUT/aa-menu-look/images"
 # MINI: the battery-with-"?" under the CarLife tile (phone battery unknown) -> a transparent 32x32 RGBA (the author's suggestion).
-# No logo images: the Android Auto logo is Google's trademark (the original kit ships none either).
+# No Android Auto logo (Google's trademark; the original kit ships none either) — the tile icon below is our own design.
 python3 - "$OUT/aa-menu-look/images/mini/id6l/assetDB/2D/Baukasten/MainMenu/Widget_Icons_32x32/Icon_BatteryCharging/icon_kommunikation_batterie_error.png" <<'PY'
 import struct, sys, zlib
 def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
@@ -60,6 +62,8 @@ cat > "$OUT/aa-tile.sh" <<'EOF'
 A=${0%/*}  # QNX omap 셸에는 dirname 이 없음(실차 2026-12-13)
 case "$A" in /*) ;; *) A=$PWD/$A ;; esac
 AATILE_ROOT=$A; export AATILE_ROOT
+# 시험 로그는 업로드 폴더 밖에 복사(앱이 동작마다 업로드 폴더를 지우고 다시 올려, 거기 두면 다음 '상태'에서 사라짐)
+TLOG=/fs/sda1/opt/mini-aa-tile-test.log
 rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
 # 라이브러리 경로: SSH 셸의 LD_LIBRARY_PATH 는 HMI 보다 짧아 DSI 라이브러리의 의존 라이브러리를 못 찾음
@@ -89,7 +93,7 @@ case "$1" in
   test)    libpath; echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
            sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?  # follow: Android Auto 가 연결됐을 때만 타일
            L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
-           if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
+           if [ -n "$L" ]; then cp "$L" "$TLOG" 2>/dev/null; echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
            echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
   install) libpath; rw; stoptile; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
            [ $R -eq 0 ] && echo "$LD_LIBRARY_PATH" > /opt/aa-tile/libpath
@@ -101,8 +105,7 @@ case "$1" in
            if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
              if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
   status)  sh "$A/nbt-aa-tile/status.sh"; R=$?
-           L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
-           if [ -n "$L" ]; then echo "== last test log: $L =="; tail -40 "$L"; fi
+           if [ -f "$TLOG" ]; then echo "== last test log ($TLOG) =="; tail -40 "$TLOG"; fi
            [ -f /dev/shmem/aa-tile.log ] && { echo "== /dev/shmem/aa-tile.log =="; tail -20 /dev/shmem/aa-tile.log; }
            echo "== menu look =="; if [ -f /opt/aa/menu-look-backup/brand ]; then echo "applied ($(cat /opt/aa/menu-look-backup/brand))"; else echo "not applied"; fi ;;
   *) echo "usage: aa-tile.sh test|install|remove|status [follow|always]"; R=2 ;;

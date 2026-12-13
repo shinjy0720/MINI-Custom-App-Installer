@@ -155,17 +155,9 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         // GitHub 다운로드: OBD Wi-Fi(인터넷 없음)에 붙어 있어도 인터넷 되는 네트워크(모바일 데이터)로
         com.evo6.minihud.core.Ota.opener = NetTools.internetOpener(getApplicationContext());
-        splashUp = b == null;   // 부팅화면(어두운 배경 + 빨간 Musthav 붓글씨가 써짐) — 화면 회전 등으로 다시 만들 때는 생략
         buildUi();
-        if (splashUp) {
+        if (b == null) {   // 부팅화면(어두운 배경 + 빨간 Musthav 붓글씨가 써짐) — 화면 회전 등으로 다시 만들 때는 생략
             SplashView splash = new SplashView(this);
-            splash.setOnDone(() -> {   // 부팅화면 동안 미뤄 둔 팝업은 끝난 뒤에
-                splashUp = false;
-                java.util.List<Runnable> rs = new java.util.ArrayList<>(afterSplash);
-                afterSplash.clear();
-                if (isFinishing() || isDestroyed()) return;   // 그 사이 화면이 닫혔으면 팝업 안 띄움
-                for (Runnable r : rs) r.run();
-            });
             addContentView(splash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             splash.start();
         }
@@ -1067,12 +1059,6 @@ public class MainActivity extends Activity {
     }
 
     // ===================== 최신 빌드 전부 미리 받기 (버튼) =====================
-
-    private boolean splashUp;                                              // 부팅화면이 떠 있는 동안
-    private final java.util.List<Runnable> afterSplash = new java.util.ArrayList<>();
-
-    /** 부팅화면이 떠 있으면 끝난 뒤에, 아니면 바로. */
-    private void whenSplashDone(Runnable r) { if (splashUp) afterSplash.add(r); else r.run(); }
 
     /** '최신 빌드 전부 미리 받기' 버튼: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다(무선 OBD 대비). */
     private void prefetchAllLatest() {
@@ -2338,7 +2324,7 @@ public class MainActivity extends Activity {
         ct.addView(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름도 'Android Auto'로 고정됩니다(MINI 문구 파일 text.db 를 백업한 뒤 CarLife 문구만 바꿈). 시험 때는 CarLife 이름으로 보입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
+                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
                 + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         ct.addView(button("① 타일 시험 (2분, 설치 안 함)", OK, v -> onNahTile("test", "follow", "홈 화면 타일 시험")));
         ct.addView(button("② 타일 설치 (부팅 때 자동)", OK, v -> onNahTile("install", "follow", "홈 화면 타일 설치")));

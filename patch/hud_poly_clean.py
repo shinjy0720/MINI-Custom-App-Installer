@@ -42,9 +42,7 @@ u32 pcDrop(Pt *q, u32 k, u32 a, u32 b) {  // a, b 자리를 빼고 앞으로 당
       q[m++] = q[i];
   return m;
 }
-u32 g_pcFixed;  // 고친 다각형 수(로그·시험)
 u32 polyClean(Pt *q, u32 k) {
-  u32 k0 = k;
   for (bool ch = true; ch && k >= 3;) {  // 연달은 같은 점, 갔다 오는 뾰족
     ch = false;
     for (u32 i = 0; i < k && k >= 3; i++) {
@@ -96,9 +94,14 @@ u32 polyClean(Pt *q, u32 k) {
     if (!done)
       break;
   }
-  if (k != k0)
-    g_pcFixed++;
   return k;
+}
+u32 polyCleanCopy(Pt *q, const Pt *in, u32 k) {  // sendPoly·sendFill 공통: 복사 후 정리(원본은 그대로)
+  if (k > kPolyPts)
+    k = kPolyPts;
+  for (u32 i = 0; i < k; i++)
+    q[i] = in[i];
+  return polyClean(q, k);
 }
 '''
 
@@ -123,16 +126,12 @@ def main():
             FN + "// One polygon as it goes to the cluster: filled (type 3), on a 6WB also as its outline (item idx + 0x100).\n"
                  "bool sendPoly(u16 h, u16 idx, const Pt *qIn, u32 k) {\n"
                  "  static Pt q[kPolyPts];  // MINI: hud_poly_clean\n"
-                 "  if (k > kPolyPts)\n    k = kPolyPts;\n"
-                 "  for (u32 i = 0; i < k; i++)\n    q[i] = qIn[i];\n"
-                 "  k = polyClean(q, k);\n"
+                 "  k = polyCleanCopy(q, qIn, k);\n"
                  "  if (k < 3)\n    return true;\n", "sendPoly")
     t = sub(t, "bool sendFill(u16 h, u16 idx, const Pt *q, u32 k) {  // 채운 폴리곤(type 3)만\n",
             "bool sendFill(u16 h, u16 idx, const Pt *qIn, u32 k) {  // 채운 폴리곤(type 3)만\n"
             "  static Pt q[kPolyPts];  // MINI: hud_poly_clean\n"
-            "  if (k > kPolyPts)\n    k = kPolyPts;\n"
-            "  for (u32 i = 0; i < k; i++)\n    q[i] = qIn[i];\n"
-            "  k = polyClean(q, k);\n"
+            "  k = polyCleanCopy(q, qIn, k);\n"
             "  if (k < 3)\n    return true;\n", "sendFill")
     open(p, "w", encoding="utf-8").write(t)
     print("[hud_poly_clean] 적용: 모든 다각형에서 같은 점 연달아·뾰족·키홀(→ 틈) 없앰")

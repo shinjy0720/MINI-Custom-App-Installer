@@ -6,8 +6,8 @@
  * dist units are iAP2 (0 km,1 mi,2 m,3 yd,4 ft). AA sends androidx Maneuver.TYPE_* and its own units, so we map.
  *
  * The AA->iAP2 maneuver map mirrors NBT-AAD's own authoritative, car-derived grouping (src/cluster/nav_msg.hpp
- * kombiDirection) but emits iAP2 codes. Turn directions are exact; roundabouts fold to "enter" and destinations to
- * "arrived" as a first cut (AA roundabout exit number / dest side are not carried here) -- VERIFY/TUNE ON CAR.
+ * kombiDirection) but emits iAP2 codes. Turn directions are exact; roundabouts carry the exit number and angle
+ * (aa_rg_type below, v0.5.14, car-checked 2026-12-13); destinations map to arrived / arrive left / arrive right.
  */
 #ifndef AA_TO_RG_H
 #define AA_TO_RG_H
@@ -37,7 +37,7 @@ static int aa_man_to_iap2(int t) {
         case 21: case 23: return 22;       /* OFF_RAMP_*_LEFT  -> highway exit left  */
         case 22: case 24: return 23;       /* OFF_RAMP_*_RIGHT -> highway exit right */
         case 30: case 31: case 32: case 33: case 34: case 35:
-        case 43: case 44: case 45: case 46: return 6;    /* ROUNDABOUT_* -> roundabout enter (exit # not carried) */
+        case 43: case 44: case 45: case 46: return 6;    /* ROUNDABOUT_* -> roundabout enter (aa_rg_type adds exit/angle) */
         case 39: case 40: return 12;       /* DESTINATION / DESTINATION_STRAIGHT -> arrived */
         case 41: return 24;                /* DESTINATION_LEFT  -> arrive left  */
         case 42: return 25;                /* DESTINATION_RIGHT -> arrive right */
@@ -61,9 +61,14 @@ static int aa_rb_type(int t, int exit_number, int exit_angle) {
 }
 static int aa_rb_angle(int t, int exit_angle) {
     if (exit_angle <= 0 || exit_angle > 360) return 0;
-    int a = aa_rb_cw(t) ? exit_angle - 180 : 180 - exit_angle;
-    return a;
+    return aa_rb_cw(t) ? exit_angle - 180 : 180 - exit_angle;
 }
+/* One maneuver (current or next) -> the record's type, exit angle and driving side. */
+static unsigned aa_rg_type(int t, int exit_number, int exit_angle) {
+    return (unsigned)(aa_is_rb(t) ? aa_rb_type(t, exit_number, exit_angle) : aa_man_to_iap2(t));
+}
+static int aa_rg_angle(int t, int exit_angle) { return aa_is_rb(t) ? aa_rb_angle(t, exit_angle) : 0; }
+static unsigned aa_rg_side(int t) { return aa_is_rb(t) && aa_rb_cw(t) ? 1u : 0u; }
 
 /* AA distance unit (aa display_units: 1 m,2/3 km,4/5 mi,6 ft,7 yd) -> iAP2 units (0 km,1 mi,2 m,3 yd,4 ft). */
 static int aa_unit_to_iap2(int u) {
@@ -98,19 +103,16 @@ static int aa_to_rg_text(const aa_nav_t* o, char* b, size_t cap) {
         k += snprintf(b + k, cap - (size_t)k,
             "maneuver_index:n:0\nmaneuver_type:n:%u\nmaneuver_exit_angle:n:%d\nmaneuver_driving_side:n:%u\n"
             "maneuver_road::%s\nmaneuver_description::\nmaneuver_step_length:n:%u\n",
-            (unsigned)(aa_is_rb(o->maneuver_type) ? aa_rb_type(o->maneuver_type, o->exit_number, o->exit_angle) : aa_man_to_iap2(o->maneuver_type)),
-            aa_is_rb(o->maneuver_type) ? aa_rb_angle(o->maneuver_type, o->exit_angle) : 0,
-            (unsigned)(aa_is_rb(o->maneuver_type) && aa_rb_cw(o->maneuver_type) ? 1 : 0),
-            o->have_road_next ? o->road_next : "",
+            aa_rg_type(o->maneuver_type, o->exit_number, o->exit_angle), aa_rg_angle(o->maneuver_type, o->exit_angle),
+            aa_rg_side(o->maneuver_type), o->have_road_next ? o->road_next : "",
             (unsigned)(o->have_dist ? o->dist_m : 0));
     }
     if (o->have_next && (size_t)k < cap) {   /* the step after this one (0x8006 steps[1]): hud.h's next-turn row / lanes strip */
         k += snprintf(b + k, cap - (size_t)k,
             "next_maneuver_index:n:1\nnext_maneuver_type:n:%u\nnext_maneuver_exit_angle:n:%d\nnext_maneuver_driving_side:n:%u\n"
             "next_maneuver_step_length:n:0\nnext_maneuver_step_string::\nnext_maneuver_road::%s\n",
-            (unsigned)(aa_is_rb(o->next_type) ? aa_rb_type(o->next_type, o->next_exit_number, o->next_exit_angle) : aa_man_to_iap2(o->next_type)),
-            aa_is_rb(o->next_type) ? aa_rb_angle(o->next_type, o->next_exit_angle) : 0,
-            (unsigned)(aa_is_rb(o->next_type) && aa_rb_cw(o->next_type) ? 1 : 0), o->road_next2);
+            aa_rg_type(o->next_type, o->next_exit_number, o->next_exit_angle), aa_rg_angle(o->next_type, o->next_exit_angle),
+            aa_rg_side(o->next_type), o->road_next2);
     }
     if ((o->have_rem || o->eta_text[0]) && (size_t)k < cap) {
         char rs2[32];

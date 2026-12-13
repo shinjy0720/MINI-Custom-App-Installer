@@ -141,7 +141,6 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
       if (g_gsLen && trav < g_gsLen)
         g_gsRemain = g_gsLen - trav;
       else {  // 길이 모름, 또는 길이를 넘음(v1.6.65): 앞 끝점까지
-
         adas_qhit_t e = adas_query_type_buf(g_adasDb, lat, lon, head, 20000, 60, 90, ADAS_CAM_SEC_E);
         g_gsRemain = e.found ? (u32)e.dist_m : 0;
       }
