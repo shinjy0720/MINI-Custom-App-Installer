@@ -43,7 +43,9 @@ th{color:var(--sub);font-weight:500}
   <p class="note">· 2번 칸: 턴까지 1 km 이상이면 "남은거리 · 도착시간", 가까우면 길 이름. 길 이름이 칸(반각 24자 = 한글 12자)보다 길면 2초 멈춘 뒤 0.5초마다 한 글자씩 흐르고 끝에서 1.5초 멈췄다 처음으로(메뉴 '긴 글자 흘려 보기').<br>
   · 3/4번: 100 m 아래 10 m, 그 위 50 m 단위, 975 m부터 x.y km. 막대: 턴·카메라 500 m 안에서만(0~500).<br>
   · 차선 칸: 차선이 오면 차선(추천 = 색 5, 낮 초록·밤 주황 / 나머지 회색), 없으면 다음 턴(차선 모양 화살표 + 거리). 한 번에 다각형 10개·800바이트 상한(8차선도 한 차로당 다각형 하나라 8개).<br>
-  · 카메라·구간단속은 길안내 중엔 턴 그림을 지키고 오른쪽 위에 작은 카메라, 글자 칸에 제한·평균. 턴까지 300 m 안이면 길안내 우선.</p>
+  · 카메라·구간단속은 길안내 중엔 턴 그림을 지키고 오른쪽 위에 작은 카메라, 글자 칸에 제한·평균. 턴까지 300 m 안이면 길안내 우선. 제한을 넘으면 턴 화살표·카메라가 주황(메뉴 '과속 때 화살표 주황').<br>
+  · 목적지 없이 구간단속: 그림 칸에 카메라 + 평균(제한은 2번 칸 '구간 80'), 넘으면 주황. 회전교차로는 출구 방향(1·3·5·7·9·11시, 직진, 유턴)대로 그림.<br>
+  · 경로 없음: 그림 칸 = 나침반 / MINI / MINI S / MINI JCW, 아래 칸 = 방위표 / NOT NORMAL / BIG LOVE (차 메뉴 HUD 효과).</p>
  </div>
  <div class="panel">
   <h3>상황</h3>
@@ -69,6 +71,8 @@ th{color:var(--sub);font-weight:500}
    <label><input type="checkbox" id="oLanes" checked>차선 안내</label>
    <label><input type="checkbox" id="oScroll" checked>긴 글자 흘려 보기</label>
   </div>
+  <div class="row"><label>경로 없음 — 그림</label><select id="offart"></select></div>
+  <div class="row"><label>경로 없음 — 아래 칸</label><select id="offstrip"></select></div>
   <div class="row"><label>칸 폭 (반각)</label><input type="number" id="sw" value="24" min="10" max="60"></div>
   <h3>보기</h3>
   <div class="seg"><button id="bDay">낮</button><button id="bNight">밤</button><button id="bFr">칸 경계</button></div>
@@ -82,13 +86,14 @@ const CX=180,CY=560,CW=1420,CH=470,S=0.6, K=3.06, PX=1077, PY=690, SX=PX-32*K;
 const cv=$('cv'), dpr=Math.min(2,window.devicePixelRatio||1);
 cv.width=CW*S*dpr; cv.height=CH*S*dpr; cv.style.width=CW*S+'px'; cv.style.height=CH*S+'px';
 const c=cv.getContext('2d'); c.setTransform(S*dpr,0,0,S*dpr,-CX*S*dpr,-CY*S*dpr);
-const MODES=[['turn','턴 안내'],['cam','카메라 (길안내)'],['sec','구간단속 (길안내)'],['start','출발'],['arrive','도착'],['arriveL','도착 (왼쪽)'],['arriveR','도착 (오른쪽)'],
+const MODES=[['turn','턴 안내'],['cam','카메라 (길안내)'],['camover','카메라 과속 (화살표 주황)'],['sec','구간단속 (길안내)'],['start','출발'],['arrive','도착'],['arriveL','도착 (왼쪽)'],['arriveR','도착 (오른쪽)'],
  ['noroute','목적지 없음'],['noroute_cam','목적지 없음 · 카메라'],['noroute_sec','목적지 없음 · 구간'],['song','곡이 바뀜 (5초)']];
 let MODE='turn', DAY=1, FR=true, REC=[0,1,1,0,0,0,0,0], T0=performance.now();
 MODES.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{MODE=k;restart();};$('modes').appendChild(b);});
 D.turns.forEach(([t,n])=>$('turn').add(new Option(n,t)));
 D.nturns.forEach(([t,n])=>$('nturn').add(new Option('다음: '+n,t))); $('nturn').add(new Option('다음 턴 없음',''));
 D.ndists.forEach(s=>$('ndist').add(new Option(s,s))); $('ndist').value='850m';
+D.offart.forEach(([k,n])=>$('offart').add(new Option(n,k))); D.offstrip.forEach(([k,n])=>$('offstrip').add(new Option(n,k)));
 $('bDay').onclick=()=>{DAY=1;draw()}; $('bNight').onclick=()=>{DAY=0;draw()}; $('bFr').onclick=()=>{FR=!FR;draw()};
 function buildRec(){const n=+$('nl').value,el=$('rec');el.innerHTML='';for(let i=0;i<n;i++){const b=document.createElement('button');b.textContent=i+1;b.className=REC[i]?'on':'';b.onclick=()=>{REC[i]=REC[i]?0:1;buildRec();draw();};el.appendChild(b);}}
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{if(e.id==='nl')buildRec(); if(['road','rem','eta','sw','oScroll','dist','oEta'].includes(e.id))restart(); else draw();}));
@@ -106,22 +111,25 @@ function marquee(str){const W=Math.max(10,Math.min(60,+$('sw').value||24)), cp=[
 function cutRoad(r){ if($('oScroll').checked) return r; const cp=[...r]; if(cp.length>12){const i=r.indexOf(' / '); if(i>0) return r.slice(0,i);} return r;}
 function fmtDist(m){m=Math.round(m); if(m>=975){const h=Math.floor((m+50)/100);return [Math.floor(h/10)+'.'+(h%10),'km'];} return [String(m<100?Math.floor((m+5)/10)*10:Math.floor((m+25)/50)*50),'m'];}
 // ── 그리기 ──
-function pal(ci){ if(ci===3||ci===8) return '#8c8c8c'; if(ci===5) return DAY?'#78e63c':'#f0a030'; if(ci===2) return '#ff9600'; if(ci===1) return '#ff4646'; return '#ffffff'; }
+function pal(ci){ if(ci===3||ci===8) return '#8c8c8c'; if(ci===5) return DAY?'#78e63c':'#f0a030'; if(ci===2) return '#78e63c'; if(ci===11) return '#ff6a00'; if(ci===1) return '#ff4646'; return '#ffffff'; }  // 실차: 2 초록, 4 흰, 11 주황, 3 회색
 function polys(list,bx,recolor){ for(const [ci,pts] of list){ c.fillStyle=recolor?recolor(ci,pts):pal(ci); c.beginPath(); pts.forEach(([x,y],i)=>{const X=bx+x*K,Y=PY+y*K; i?c.lineTo(X,Y):c.moveTo(X,Y);}); c.closePath(); c.fill(); } }
+const NR=()=>D.nr[$('offart').value+'_'+$('offstrip').value];
 let tm=0;
 function draw(){
   clearTimeout(tm);
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.k===MODE));
   $('bDay').classList.toggle('on',DAY===1); $('bNight').classList.toggle('on',DAY===0); $('bFr').classList.toggle('on',FR);
   $('distV').textContent=$('dist').value+' m'; $('nlV').textContent=$('nl').value; $('camDV').textContent=$('camD').value+' m'; $('secRemV').textContent=$('secRem').value+' m';
-  const dist=+$('dist').value, t=+$('turn').value, etaOn=$('oEta').checked, turnOn=$('oTurn').checked, lanesOn=$('oLanes').checked;
-  const route=['turn','cam','sec','start','arrive','arriveL','arriveR','song'].includes(MODE);
+  const dist=+$('dist').value, t=$('turn').value, etaOn=$('oEta').checked, turnOn=$('oTurn').checked, lanesOn=$('oLanes').checked;
+  const route=['turn','cam','camover','sec','start','arrive','arriveL','arriveR','song'].includes(MODE);
   let pic=[], strip=null, t2='', t3='', t4='', bar=null, why={};
   const camD=+$('camD').value, camNear=dist<300;
   // 그림 칸
   if(MODE==='turn'||MODE==='song') pic=turnOn?D.pic[t]:[];
   else if(MODE==='cam') pic=camNear?(turnOn?D.pic[t]:[]):D.cam[t].p;
+  else if(MODE==='camover') pic=camNear?(turnOn?D.pic[t]:[]):D.camover[t].p;
   else if(MODE==='sec') pic=camNear?(turnOn?D.pic[t]:[]):D.sec[t].p;
+  else if(MODE==='noroute') pic=NR().p;
   else pic=D.misc[MODE].p;
   // 글자·막대
   const roadTxt=MODE==='song'?'♬ 아이처럼 - 김동률':cutRoad($('road').value);
@@ -129,7 +137,7 @@ function draw(){
     if(etaOn&&dist>=1000&&MODE!=='song'&&($('rem').value||$('eta').value)){ t2=[$('rem').value,$('eta').value].filter(Boolean).join(' · '); why[2]='턴까지 1 km 이상: 남은거리 · 도착시간'; }
     else { t2=roadTxt; why[2]=MODE==='song'?'곡이 바뀌면 5초':'턴 가까이: 길 이름'; }
     if(dist<=500) bar=dist; }
-  if(MODE==='cam'&&!camNear&&camD<=1200){ t2=$('camLim').value+' km/h'; [t3,t4]=fmtDist(camD); bar=camD<=500?camD:null; why[2]='카메라: 제한속도'; }
+  if((MODE==='cam'||MODE==='camover')&&!camNear&&camD<=1200){ t2=$('camLim').value+' km/h'; [t3,t4]=fmtDist(camD); bar=camD<=500?camD:null; why[2]='카메라: 제한속도'; }
   if(MODE==='sec'&&!camNear){ t2='구간 '+$('secLim').value+' · 평균 '+$('secAvg').value; [t3,t4]=fmtDist(+$('secRem').value); bar=null; why[2]='구간단속: 제한 · 평균'; }
   if(MODE==='noroute'){ t2='상도동 · 상도로'; t3='0:25'; t4=''; why[2]='경로 없음: 동 · 도로, 3번 = 주행 시간'; }
   if(MODE==='noroute_cam'){ t2=$('camLim').value+' km/h'; [t3,t4]=fmtDist(camD); bar=camD<=500?camD:null; }
@@ -139,7 +147,7 @@ function draw(){
   if(route||MODE==='song'){
     if(lanesOn&&nl>0){ strip=['lanes',D.lanes[nl+'_'+$('ways').value]]; }
     else if(etaOn&&nt&&!['arrive','arriveL','arriveR'].includes(MODE)){ strip=['next',D.next[nt+'_'+$('ndist').value]]; }
-  } else strip=['misc',D.misc[MODE].s];
+  } else strip=['misc',MODE==='noroute'?NR().s:D.misc[MODE].s];
   // ── 화면 ──
   const g=c.createLinearGradient(0,CY,0,CY+CH); if(DAY){g.addColorStop(0,'#5d636a');g.addColorStop(1,'#3a3f45');}else{g.addColorStop(0,'#15181d');g.addColorStop(1,'#0a0c0f');}
   c.fillStyle=g; c.fillRect(CX,CY,CW,CH);
@@ -169,7 +177,7 @@ function draw(){
   // 표
   const rows=[['2번 (도로명 줄)',(mq.s||'(비움)')+(mq.scroll?'  ← 흐르는 중':''),why[2]||''],['3 / 4번',(t3+' '+t4).trim()||'(비움)','100 m 아래 10 m, 위 50 m, 975 m부터 km'],
     ['막대',bar===null?'(숨김)':Math.round(bar)+' / 500 m','턴·카메라 500 m 안에서만'],
-    ['그림 7/8',pic.length+'개 다각형',MODE==='cam'||MODE==='sec'?(camNear?'턴 300 m 안: 길안내 우선':'턴 그림 + 작은 카메라'):(!turnOn&&(MODE==='turn')?'현재 턴 방향 안내 끔':'렌더러 그림')],
+    ['그림 7/8',pic.length+'개 다각형',MODE==='cam'||MODE==='camover'||MODE==='sec'?(camNear?'턴 300 m 안: 길안내 우선':MODE==='camover'?'제한 넘김: 턴 화살표·카메라 주황':'턴 그림 + 작은 카메라'):MODE==='noroute_sec'?'카메라 + 평균 (넘으면 주황)':(!turnOn&&(MODE==='turn')?'현재 턴 방향 안내 끔':'렌더러 그림')],
     ['차선 9/10',strip?(strip[1].length+'개 다각형'+(strip[0]==='lanes'?' ('+nl+'차로)':strip[0]==='next'?' (다음 턴)':'')):'(비움)',strip&&strip[0]==='lanes'?'추천 = 색 5, 나머지 회색':strip&&strip[0]==='next'?'차선 없을 때 다음 턴':'']];
   $('tbl').innerHTML=rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
   if(mq.scroll) tm=setTimeout(draw,100);
