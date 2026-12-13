@@ -230,8 +230,8 @@ public final class HudLayoutEngine extends HuEngine {
 
     /**
      * 글자 칸 색 시험(정차·길안내 끈 상태): 0x21B 는 글자 칸에 안 먹음(2026-12-13 실차). 이름만 알려진 스타일 설정
-     * 0x218·0x21C [칸][u8], 글자 칸 형식 0x211 [칸][u8×6](JayJay3071 nbt-android-auto CLUSTER-HUDTERMINAL.md,
-     * 아무도 써 본 적 없음)을 도로명·거리·단위 칸(2·3·4)에 차례로 보내고, 도로명 칸에 시험 이름·거리 칸에 번호를 다시 씀.
+     * 0x218·0x21C [칸][u8], 글자 칸 형식 0x211 [칸][5바이트](펌웨어 길이 검사 211:7; JayJay3071 표는 u8×6,
+     * 아무도 써 본 적 없음). 0x218 은 SetLineColor(선 색), 0x21C 는 SetFillMode(nguyentoron findings)을 도로명·거리·단위 칸(2·3·4)에 차례로 보내고, 도로명 칸에 시험 이름·거리 칸에 번호를 다시 씀.
      * 글자 색이 바뀌는 번호를 찾는 용도. 형식이 흐트러지면 길안내를 다시 시작하거나 시동을 껐다 켜면 순정 상태로.
      */
     public static final String[][] TEXT_TESTS = textTests();
@@ -240,12 +240,15 @@ public final class HudLayoutEngine extends HuEngine {
         java.util.List<String[]> t = new java.util.ArrayList<>();
         for (String f : new String[]{"218", "21c"})
             for (String c : new String[]{"02", "05", "0b"}) t.add(new String[]{f, c, f + " " + Integer.parseInt(c, 16)});
-        for (int i = 0; i < 6; i++) {
+        // 0x211 길이: KOMBI 펌웨어의 길이 검사표는 211:7(칸 u16 + 5바이트, nguyentoron/nbtevo-hud-sport docs/findings.md)
+        // — JayJay3071 표의 u8×6(8바이트)은 길이에서 거절될 수 있어 5바이트를 먼저, 6바이트는 '전부'만 덤으로.
+        for (int i = 0; i < 5; i++) {
             StringBuilder b = new StringBuilder();
-            for (int j = 0; j < 6; j++) b.append(j == i ? "0b" : "00");
+            for (int j = 0; j < 5; j++) b.append(j == i ? "0b" : "00");
             t.add(new String[]{"211", b.toString(), "211 #" + (i + 1)});
         }
-        t.add(new String[]{"211", "0b0b0b0b0b0b", "211 all"});
+        t.add(new String[]{"211", "0b0b0b0b0b", "211 all5"});
+        t.add(new String[]{"211", "0b0b0b0b0b0b", "211 all6"});
         return t.toArray(new String[0][]);
     }
 
