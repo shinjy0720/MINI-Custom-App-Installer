@@ -44,7 +44,8 @@ cat > "$OUT/aa-tile.sh" <<'EOF'
 #   install [follow|always] boot start (start_webserver.sh hook, original kept) + the tile's name fixed to "Android Auto"
 #                          (aa-menu-look on the MINI/BMW text.db, factory copy backed up first)
 #   remove                 boot start out + the CarLife name back   status
-A=$(cd "$(dirname "$0")" && pwd)
+A=${0%/*}  # QNX omap 셸에는 dirname 이 없음(실차 2026-12-13)
+case "$A" in /*) ;; *) A=$PWD/$A ;; esac
 AATILE_ROOT=$A; export AATILE_ROOT
 rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
 ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }

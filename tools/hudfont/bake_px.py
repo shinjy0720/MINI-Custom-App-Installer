@@ -180,7 +180,7 @@ def slit(on):
                     run.append((px, py)); px += dx; py += dy
                 if not run or (px, py) not in out:
                     continue  # 다른 구멍으로 가거나 바로 바깥이 아님
-                key = (len(run), pri, abs(x - cx))
+                key = (len(run) + (3 if dx < 0 else 0), pri, abs(x - cx))  # 왼쪽(세로 기둥: B·R·P)은 되도록 안 자름
                 if best is None or key < best[0]:
                     best = (key, run)
         if best is None:
@@ -190,8 +190,11 @@ def slit(on):
     return on
 
 
-def bake_glyph(cons, size, thr=0.42):
+def bake_glyph(cons, size, thr=0.42, clip=False):
     on = raster(cons, size, thr)
+    if clip:  # 기준선 아래 줄은 버림(얇은 글꼴 문턱을 낮추면 O·R 아래가 한 줄 삐져나옴 → 방위띠 글자 높이 그대로)
+        lim = B.BASE * size / 90.0 + 0.5
+        on = {(x, y) for x, y in on if y + 1 <= lim}
     for t in (0.3, 0.2, 0.1):  # 작은 점(. :)이 문턱에 다 지워지면 낮춰서 다시
         if on:
             break
@@ -248,6 +251,8 @@ def main():
     ap.add_argument("--sizes", default="9-22")
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview")
+    ap.add_argument("--clip", action="store_true", help="기준선 아래로 삐진 줄 버림")
+    ap.add_argument("--thr", type=float, default=0.42, help="픽셀 켜는 문턱(얇은 글꼴은 0.36: B 가운데 줄·A 가로줄이 살아남)")
     a = ap.parse_args()
     lo, _, hi = a.sizes.partition("-")
     sizes = list(range(int(lo), int(hi or lo) + 1))
@@ -256,7 +261,7 @@ def main():
     stats = {}
     for sz in sizes:
         for ch in a.chars:
-            polys = bake_glyph(gc[ch][1], sz)
+            polys = bake_glyph(gc[ch][1], sz, a.thr, a.clip)
             for p in polys:
                 assert check(p), (ch, sz, p)
             if ch not in ' ' and not polys:
@@ -271,7 +276,7 @@ def main():
                     data += [x, y]
             stats[(sz, ch)] = [len(p) for p in polys]
     S = a.suffix
-    lines = [f"// 자동 생성(tools/hudfont/bake_px.py --suffix {S} --wght {a.wght} --wdth {a.wdth} --chars {a.chars} --sizes {a.sizes}) — Roboto 외곽선(SIL OFL 1.1).",
+    lines = [f"// 자동 생성(tools/hudfont/bake_px.py --suffix {S} --wght {a.wght} --wdth {a.wdth} --chars {a.chars} --sizes {a.sizes} --thr {a.thr}{" --clip" if a.clip else ""}) — Roboto 외곽선(SIL OFL 1.1).",
              "// 크기마다 픽셀 격자에 맞춘 꼬임 없는 다각형(구멍은 꼭짓점 두 개만 겹치는 키홀). [폴리곤 수]([점 수][x,y]*)*",
              f"static const u8 kHudPx{S}[] = {{"]
     for i in range(0, len(data), 24):

@@ -5,8 +5,8 @@ MINI v1.6.59: 경로 없을 때 그림 칸에 나침반 대신 글자 그림을 
 
 차 메뉴 "HUD 효과 > 경로 없음 — 그림": 라디오 4개 → 파일 hud_offart
   0 나침반(기본) · 1 MINI · 2 MINI S · 3 MINI JCW   (그림 칸 120×72)
-차 메뉴 "HUD 효과 > 경로 없음 — 아래 칸": 라디오 2개 → 파일 hud_offstrip
-  0 방위표(기본) · 1 NOT NORMAL                       (아래 9/10 차선 칸, 방위띠 E 와 같은 높이 10)
+차 메뉴 "HUD 효과 > 경로 없음 — 아래 칸": 라디오 3개 → 파일 hud_offstrip
+  0 방위표(기본) · 1 NOT NORMAL · 2 BIG LOVE(v1.6.64)                       (아래 9/10 차선 칸, 방위띠 E 와 같은 높이 10)
   NOT NORMAL 은 외곽선 글꼴(tools/hudfont/hudfont_nn.h, Roboto wght 350): 그 칸은 다각형 10개·800 바이트 상한
   (넘으면 HUD 재시작, 12/11 실차) → 글자 하나 = 다각형 하나, 9개·약 710 바이트.
 - 둘은 따로 고른다(그림을 바꿔도 아래 칸은 그대로).
@@ -19,6 +19,7 @@ ids(281 까지 사용 중): 그림 — 버튼 hmiAction 290 → state 291, 버�
   라디오 k=0..3: raAction 294+k, raBoolModel 298+k, textIdModel 302+k(text 49+k), radiobutton id 306+k.
 아래 칸 — 버튼 hmiAction 310 → state 311, 버튼 id 312, 제목 textIdModel 313(text 53).
   라디오 k=0..1: raAction 314+k, raBoolModel 316+k, textIdModel 318+k(text 54+k), radiobutton id 320+k.
+  k=2(BIG LOVE, v1.6.64): raAction 326, raBoolModel 327, textIdModel 328(text 57), radiobutton id 329.
 HUD 전용 메뉴(build.sh keep_states)에도 291, 311 을 넣는다.
 
 빌드 전에 소스에 적용(hud_menu_live 다음): src/hud.h, src/cpm.cpp, plugin/CarPlayMenu.xml, src/texts.py, build.sh
@@ -55,13 +56,13 @@ def patch_hud(p):
     # 5초마다 스위치 읽기: 0 나침반, 1..3 글자 그림. 바뀌면 다음 틱에 다시 그림
     t = sub(t, "void offOptRead() {\n  viewOptRead();\n",
             "u32 g_offArt;         // MINI: hud_offart — 0 나침반, 1 MINI, 2 MINI S, 3 MINI JCW\n"
-            "u32 g_offStrip;       // MINI: hud_offstrip — 아래 차선 칸: 0 방위표, 1 NOT NORMAL\n"
+            "u32 g_offStrip;       // MINI: hud_offstrip — 아래 차선 칸: 0 방위표, 1 NOT NORMAL, 2 BIG LOVE\n"
             "bool g_offArtDirty;  // 바뀜: 다음 틱에 그림 칸 다시\n"
             "void offOptRead() {\n  viewOptRead();\n"
             "  {  // MINI: hud_offart\n"
             "    u32 v[1];\n"
             "    u32 a = readNums(\"hud_offart\", v, 1) >= 1 && v[0] <= (u32)offart::kArts ? v[0] : 0;\n"
-            "    u32 b = readNums(\"hud_offstrip\", v, 1) >= 1 && v[0] <= 1 ? v[0] : 0;\n"
+            "    u32 b = readNums(\"hud_offstrip\", v, 1) >= 1 && v[0] <= 2 ? v[0] : 0;\n"
             "    if (a != g_offArt || b != g_offStrip) {\n"
             "      g_offArt = a;\n"
             "      g_offStrip = b;\n"
@@ -104,9 +105,9 @@ def patch_hud(p):
             "// MINI: hud_offstrip — 아래 차선 칸(184 폭) 가운데 NOT NORMAL, 방위띠 글자와 같은 높이(셀 3 의 y 3..13 + g_stripY0), 흰 4.\n"
             "// 외곽선 글꼴(크기 12: 대문자 높이 10) 글자 하나 = 다각형 하나 → 9개·약 710 바이트. 차선 칸 상한(10개·800 바이트)을 켜 둔다.\n"
             "void offStripDraw(u16 h, int k) {\n"
-            "  if (k != 0)\n"
+            "  if (k < 0 || k > 1)\n"
             "    return;\n"
-            "  static const char kTxt[] = \"NOT NORMAL\";\n"
+            "  const char *kTxt = k == 0 ? \"NOT NORMAL\" : \"BIG LOVE\";  // v1.6.64: BIG LOVE\n"
             "  const s16 sz = 12, spc = 6;\n"
             "  int w = 0;\n"
             "  for (const char *c = kTxt; *c; c++) {\n"
@@ -200,11 +201,11 @@ bool onOffArt3(void *, const bmw::Parcel &) {
   return setOffArt(3);
 }
 // MINI: hud_offstrip — "HUD effects > Below without a route": 아래 9/10 칸, 0 방위표 / 1 NOT NORMAL (파일 hud_offstrip)
-const unsigned kOffStripAct = 314, kOffStripModel = 316;
 const char *const kOffStripFile = "/var/opt/hmi/data/rw/carplaymenu/hud_offstrip";
-const char *const kOffStripLabel[2] = { "Heading band", "NOT NORMAL" };
+const unsigned kOffStripActs[3] = { 314, 315, 326 }, kOffStripModels[3] = { 316, 317, 327 };  // v1.6.64: BIG LOVE 는 326/327
+const char *const kOffStripLabel[3] = { "Heading band", "NOT NORMAL", "BIG LOVE" };
 int offStripLevel() {
-  return (int)flagNum(kOffStripFile, 0, 0, 1);
+  return (int)flagNum(kOffStripFile, 0, 0, 2);
 }
 bool setOffStrip(int k) {
   char v[8];
@@ -216,8 +217,8 @@ bool setOffStrip(int k) {
     (void)w;
     close(fd);
   }
-  for (int j = 0; j < 2; j++)
-    g_app->updateModel(kOffStripModel + (unsigned)j, j == k);
+  for (int j = 0; j < 3; j++)
+    g_app->updateModel(kOffStripModels[j], j == k);
   char b[120];
   snprintf(b, sizeof b, "CarPlayMenu: Below without a route -> %s (applies within 5 s)", kOffStripLabel[k]);
   logLine(b);
@@ -228,6 +229,9 @@ bool onOffStrip0(void *, const bmw::Parcel &) {
 }
 bool onOffStrip1(void *, const bmw::Parcel &) {
   return setOffStrip(1);
+}
+bool onOffStrip2(void *, const bmw::Parcel &) {
+  return setOffStrip(2);
 }
 '''
 
@@ -247,12 +251,12 @@ def patch_cpm(p):
             "    d.stub = offArts[k];\n"
             "    self->addHandler(kOffArtAct + (unsigned)k, d);\n"
             "  }\n"
-            "  static const Stub offStrips[2] = { onOffStrip0, onOffStrip1 };  // MINI: hud_offstrip\n"
-            "  for (int k = 0; k < 2; k++) {\n"
+            "  static const Stub offStrips[3] = { onOffStrip0, onOffStrip1, onOffStrip2 };  // MINI: hud_offstrip\n"
+            "  for (int k = 0; k < 3; k++) {\n"
             "    bmw::ActionDelegate d;\n"
             "    d.object = self;\n"
             "    d.stub = offStrips[k];\n"
-            "    self->addHandler(kOffStripAct + (unsigned)k, d);\n"
+            "    self->addHandler(kOffStripActs[k], d);\n"
             "  }\n"
             "  static const Stub cols[3] = { onColOrange, onColGrey, onColWhite };\n", "handlers")
     t = sub(t, "  int cl = colourLevel();\n",
@@ -260,8 +264,8 @@ def patch_cpm(p):
             "  for (int k = 0; k < 4; k++)\n"
             "    self->updateModel(kOffArtModel + (unsigned)k, k == oa);\n"
             "  int os = offStripLevel();  // MINI: hud_offstrip\n"
-            "  for (int k = 0; k < 2; k++)\n"
-            "    self->updateModel(kOffStripModel + (unsigned)k, k == os);\n"
+            "  for (int k = 0; k < 3; k++)\n"
+            "    self->updateModel(kOffStripModels[k], k == os);\n"
             "  int cl = colourLevel();\n", "onInit")
     open(p, "w", encoding="utf-8").write(t)
     print("hud_offart: cpm.cpp 적용")
@@ -275,7 +279,7 @@ def patch_xml(p):
     t = sub(t, '      <hmiAction id="92" target="93"/>\n',
             '      <hmiAction id="92" target="93"/>\n      <hmiAction id="290" target="291"/>\n      <hmiAction id="310" target="311"/>\n'
             + "".join('      <raAction id="%d"/>\n' % (294 + k) for k in range(4))
-            + "".join('      <raAction id="%d"/>\n' % (314 + k) for k in range(2)), "actions")
+            + "".join('      <raAction id="%d"/>\n' % (314 + k) for k in range(2)) + '      <raAction id="326"/>\n', "actions")
     t = sub(t, '      <textIdModel id="94" textId="21"><synonyms/></textIdModel>\n',
             '      <textIdModel id="94" textId="21"><synonyms/></textIdModel>\n'
             '      <textIdModel id="293" textId="48"><synonyms/></textIdModel>\n'
@@ -283,7 +287,8 @@ def patch_xml(p):
                       % (298 + k, 302 + k, 49 + k) for k in range(4))
             + '      <textIdModel id="313" textId="53"><synonyms/></textIdModel>\n'
             + "".join('      <raBoolModel id="%d"/>\n      <textIdModel id="%d" textId="%d"><synonyms/></textIdModel>\n'
-                      % (316 + k, 318 + k, 54 + k) for k in range(2)), "models")
+                      % (316 + k, 318 + k, 54 + k) for k in range(2))
+            + '      <raBoolModel id="327"/>\n      <textIdModel id="328" textId="57"><synonyms/></textIdModel>\n', "models")
     # "경로 없을 때 나침반" 줄 바로 다음에 하위 메뉴 버튼
     t = sub(t, '          <checkbox action="234" id="237" model="235" text="" textModel="236"/>\n',
             '          <checkbox action="234" id="237" model="235" text="" textModel="236"/>\n'
@@ -297,6 +302,7 @@ def patch_xml(p):
             '      <hmiState id="311" text="Below without a route" textModel="313">\n        <components>\n'
             + "".join('          <radiobutton action="%d" id="%d" model="%d" text="" textModel="%d"/>\n'
                       % (314 + k, 320 + k, 316 + k, 318 + k) for k in range(2))
+            + '          <radiobutton action="326" id="329" model="327" text="" textModel="328"/>\n'
             + '        </components>\n      </hmiState>\n'
             '      <hmiState id="93" text="Effect colour" textModel="94">\n', "state 291")
     import xml.etree.ElementTree as ET
@@ -313,7 +319,7 @@ def patch_texts(p):
     t = sub(t, "    38: 'Compass (no route)',\n",
             "    38: 'Compass (no route)',\n    48: 'Picture without a route',\n"
             + "".join("    %d: %r,\n" % (49 + k, LABELS[k]) for k in range(4))
-            + "    53: 'Below without a route',\n    54: 'Heading band',\n    55: 'NOT NORMAL',\n", "TEXTS")
+            + "    53: 'Below without a route',\n    54: 'Heading band',\n    55: 'NOT NORMAL',\n    57: 'BIG LOVE',\n", "TEXTS")
     open(p, "w", encoding="utf-8").write(t)
     print("hud_offart: texts.py 문구 8개")
 
