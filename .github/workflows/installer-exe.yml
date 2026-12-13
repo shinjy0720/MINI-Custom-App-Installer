@@ -82,6 +82,18 @@ jobs:
           mkdir -p build/classes/fonts
           cp installer/app/src/main/assets/fonts/Yellowtail-Regular.ttf installer/app/src/main/assets/fonts/Yellowtail-LICENSE.txt build/classes/fonts/
 
+      - name: Bundle tile pictures (installer/app/src/main/assets/tile-images/*.zip, if any)
+        shell: bash
+        run: |
+          mkdir -p build/classes/tile-images
+          : > build/classes/tile-images/index.txt
+          for f in installer/app/src/main/assets/tile-images/*.zip; do
+            [ -f "$f" ] || continue
+            cp "$f" build/classes/tile-images/
+            basename "$f" >> build/classes/tile-images/index.txt
+          done
+          cat build/classes/tile-images/index.txt
+
       - name: Bundle app window icons
         shell: bash
         run: |

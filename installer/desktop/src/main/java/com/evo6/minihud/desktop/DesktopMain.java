@@ -2648,10 +2648,15 @@ public class DesktopMain {
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
                 + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
+                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 PC 에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         JPanel t1 = row();
         t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
         t1.add(button("② 타일 설치", OK, e -> onNahTile("install", "follow", "홈 화면 타일 설치")));
+        t1.add(button("타일 그림 바꾸기", BTN, e -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, x -> {
+            x.ownImages = own;
+            x.factoryImages = factory;
+            if (x.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
+        }))));
         t1.add(button("타일 상태", BTN, e -> onNahTile("status", null, "홈 화면 타일 상태")));
         t1.add(button("타일 제거", WARN, e -> onNahTile("remove", null, "홈 화면 타일 제거")));
         t1.add(Box.createHorizontalGlue());
@@ -2717,7 +2722,66 @@ public class DesktopMain {
                 h -> new com.evo6.minihud.core.NbtAaHudInstallEngine(h, needPayload ? nahDir : null, this::log), job::run);
     }
 
-    private void onNahInstall() { nahTask("Android Auto HUD 설치", true, e -> e.install()); }
+    private void onNahInstall() {
+        pickTileThen((own, factory) -> nahTask("Android Auto HUD 설치", true, e -> {
+            e.ownImages = own;
+            e.factoryImages = factory;
+            e.install();
+        }));
+    }
+
+    // ===================== 홈 화면 타일 그림 고르기 (AA HUD 설치 전·타일 카드) =====================
+    // 기본 아이콘 / 앱에 들어 있는 그림(jar 의 /tile-images/index.txt 에 적힌 zip — 빌드가 installer/app/src/main/assets/tile-images 에서 넣음) /
+    // 저장해 둔 내 그림(~/.minihud) / 내 그림 zip 고르기 / 순정 그대로.
+    private interface TilePicked { void run(java.io.File own, boolean factory); }
+
+    private static java.io.File tileSavedZip() { return new java.io.File(System.getProperty("user.home"), ".minihud/tile-own-images.zip"); }
+
+    private void pickTileThen(TilePicked k) {
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        labels.add("기본 아이콘 (설치 파일 그림)");
+        acts.add(() -> k.run(null, false));
+        try (java.io.InputStream ix = DesktopMain.class.getResourceAsStream("/tile-images/index.txt")) {
+            if (ix != null)
+                for (String n : new String(ix.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                    if (!n.toLowerCase().endsWith(".zip")) continue;
+                    labels.add("앱에 들어 있는 그림: " + n.substring(0, n.length() - 4));
+                    acts.add(() -> {
+                        try (java.io.InputStream in = DesktopMain.class.getResourceAsStream("/tile-images/" + n)) {
+                            if (in == null) throw new java.io.IOException("없음");
+                            java.io.File f = java.io.File.createTempFile("tile-bundled", ".zip");
+                            java.nio.file.Files.copy(in, f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            k.run(f, false);
+                        } catch (java.io.IOException e) { log("· 앱에 들어 있는 그림을 꺼내지 못했습니다: " + e.getMessage()); }
+                    });
+                }
+        } catch (java.io.IOException ignored) { }
+        java.io.File saved = tileSavedZip();
+        if (saved.isFile()) {
+            labels.add("저장해 둔 내 그림: " + java.util.prefs.Preferences.userNodeForPackage(DesktopMain.class).get("tile_own_name", "내 그림"));
+            acts.add(() -> k.run(saved, false));
+        }
+        labels.add("내 그림 zip 고르기… (이 PC 에 저장)");
+        acts.add(() -> {
+            JFileChooser fc = new JFileChooser();
+            fc.setDialogTitle("타일 그림 zip 고르기 (mini/… 경로의 PNG)");
+            if (fc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+            try {
+                saved.getParentFile().mkdirs();
+                java.nio.file.Files.copy(fc.getSelectedFile().toPath(), saved.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                String nm = fc.getSelectedFile().getName().replaceAll("(?i)\\.zip$", "");
+                java.util.prefs.Preferences.userNodeForPackage(DesktopMain.class).put("tile_own_name", nm);
+                log("· 타일 그림 '" + nm + "' 을 이 PC 에 저장했습니다(다음부터 목록에 나옴).");
+                k.run(saved, false);
+            } catch (java.io.IOException e) { log("· 고른 파일을 저장하지 못했습니다: " + e.getMessage()); }
+        });
+        labels.add("순정 그림 그대로 (이름만 Android Auto)");
+        acts.add(() -> k.run(null, true));
+        Object pick = JOptionPane.showInputDialog(frame, "홈 화면 Android Auto 타일 그림", "타일 그림", JOptionPane.QUESTION_MESSAGE,
+                null, labels.toArray(), labels.get(0));
+        if (pick != null) acts.get(labels.indexOf(pick)).run();
+    }
 
     /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status. 받아 둔 설치 파일로도 된다. */
     private void onNahTile(String action, String arg, String what) {

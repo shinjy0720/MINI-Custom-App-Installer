@@ -106,6 +106,36 @@ public final class NbtAaHudInstallEngine extends HuEngine {
      * action: test [follow|always](120초 RAM 시험, 설치 안 함) · install(부팅 시작 + 이름 'Android Auto' 고정, text.db 백업 후) ·
      * remove(이름까지 되돌림) · status. 헤드유닛에서 aatile/aa-tile.sh 가 원작 스크립트를 그대로 부른다(업로드 폴더를 USB 대신).
      */
+    /**
+     * 내 그림(이 차에만): PNG 를 헤드유닛 경로대로 넣은 zip(mini/…, bmw/…, common/…, 앞에 images/ 있어도 됨).
+     * 설정돼 있으면 tile() 이 설치 파일의 그림 위에 덮어 올린다. 크기가 순정과 다르면 aa-menu-look 이 거절 → 이름만(설치 파일 동작 그대로).
+     */
+    public File ownImages;
+    /** true = 타일 그림은 순정(CarLife) 그대로, 이름만 'Android Auto'. */
+    public boolean factoryImages;
+
+    private void uploadOwnImages(String imgDir) throws IOException {
+        int n = 0;
+        java.util.Set<String> made = new java.util.HashSet<>();
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.FileInputStream(ownImages))) {
+            for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                String rel = e.getName().replace('\\', '/');
+                if (rel.startsWith("images/")) rel = rel.substring(7);
+                if (e.isDirectory() || !rel.toLowerCase().endsWith(".png") || rel.contains("..")
+                        || !(rel.startsWith("mini/") || rel.startsWith("bmw/") || rel.startsWith("common/"))) continue;
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                for (int r; (r = z.read(b)) > 0; ) bo.write(b, 0, r);
+                int k = rel.lastIndexOf('/');
+                if (made.add(rel.substring(0, k))) omap("mkdir -p " + imgDir + "/" + rel.substring(0, k));
+                send(bo.toByteArray(), imgDir + "/" + rel, "내 그림 " + rel.substring(k + 1), false);
+                n++;
+            }
+        }
+        if (n == 0) throw new IOException("zip 에 넣을 PNG 가 없습니다(mini/… 처럼 헤드유닛 경로로 된 .png 필요).");
+        say("· 내 그림 " + n + "개를 올렸습니다(이 차에만 — 설치 파일의 아이콘 대신).");
+    }
+
     public boolean tile(String action, String arg) throws IOException {
         if (dir == null) throw new IOException("설치 파일(payload)이 없습니다.");
         File sh = new File(dir, "aatile/aa-tile.sh");
@@ -123,6 +153,9 @@ public final class NbtAaHudInstallEngine extends HuEngine {
             if (k > 0 && made.add(rel.substring(0, k))) omap("mkdir -p " + tdir + "/" + rel.substring(0, k));
             send(read(f), tdir + "/" + rel, rel, false);
         }
+        if (factoryImages)   // 순정 그림 그대로: 설치 파일의 아이콘 대신 원작 키트 그림(투명 배터리)만 → 이름만 바뀜
+            omap("rm -rf " + tdir + "/aa-menu-look/images; cp -r " + tdir + "/aa-menu-look/images.base " + tdir + "/aa-menu-look/images");
+        else if (ownImages != null) uploadOwnImages(tdir + "/aa-menu-look/images");
         say("헤드유닛에서 타일 " + action + " 실행 중…" + ("test".equals(action) ? " (2분 동안 iDrive 메인 메뉴에서 타일을 확인하세요)" : ""));
         HuShell.Result run = omap("/bin/sh " + tdir + "/aa-tile.sh " + action + (arg != null ? " " + arg : ""), 400000);
         for (String ln : utf8(run).split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
