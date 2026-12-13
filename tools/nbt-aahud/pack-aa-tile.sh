@@ -38,6 +38,10 @@ raw = b"".join(b"\0" + b"\0\0\0\0" * w for _ in range(h))
 png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 open(sys.argv[1], "wb").write(png)
 PY
+# 타일 아이콘(MINI Custom App Installer 자작, 2026-12-13): tools/nbt-aahud/aatile-icons/images 를 얹음.
+# 원작 키트 그림(배터리)만 있는 images.base 도 같이 둬서, 이 차의 그림 크기가 달라 설치가 거절되면 이름만 바꾸고 다시 시도.
+cp -r "$OUT/aa-menu-look/images" "$OUT/aa-menu-look/images.base"
+cp -r "$(dirname "$0")/aatile-icons/images/." "$OUT/aa-menu-look/images/"
 cp "$SRC/LICENSE.md" "$OUT/LICENSE.md"; cp "$SRC/UPSTREAM.txt" "$OUT/UPSTREAM.txt"
 # the stick search -> also our folder
 for f in "$OUT"/nbt-aa-tile/*.sh "$OUT"/aa-menu-look/*.sh; do
@@ -82,7 +86,10 @@ case "$1" in
            echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
   install) libpath; rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
            [ $R -eq 0 ] && echo "$LD_LIBRARY_PATH" > /opt/aa-tile/libpath
-           if [ $R -eq 0 ]; then echo "== name: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; ro ;;
+           if [ $R -eq 0 ]; then echo "== name + icon: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?
+             if [ $R -ne 0 ] && [ -d "$A/aa-menu-look/images.base" ]; then
+               echo "== icon refused on this head unit: name only =="; rm -rf "$A/aa-menu-look/images"; cp -r "$A/aa-menu-look/images.base" "$A/aa-menu-look/images"
+               sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; fi; ro ;;
   remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?; rm -f /opt/aa-tile/libpath
            if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
              if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
