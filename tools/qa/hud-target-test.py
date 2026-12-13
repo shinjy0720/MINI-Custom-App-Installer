@@ -706,15 +706,14 @@ def main():
                   'msg 82 0 0101 200d 210 d 0003000033002e00350000', 'cover')
     cv = [l for l in out if l.startswith('COVER')]
     check('계기판의 복사본(우리 답과 같은 내용, 200d 로)은 덮임 아님, 다른 내용은 덮임', cv == ['COVER 0', 'COVER 0', 'COVER 0', 'COVER 1'], str(cv))
-    # 15b. 실차 12/13 AA: 계기판이 바쁘면 복사본이 5초 넘게 늦게, 우리 답보다 먼저 온다 → 보낸 글자를 60초 기억(v1.6.60)
-    def pay(h, txt):
-        return f'{h:04x}00' + ''.join(f'{ord(c):04x}' for c in txt) + '0000'
-    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 4 1', 'clock 20000', 'cover', f'msg 82 0 0101 200d 210 d {pay(3, "300")}', 'cover',
-                  f'msg 82 0 0101 200d 210 d {pay(3, "9.9 km")}', 'cover')
-    st = [l for l in out if l.startswith('STR 3 300')]
+    # 15b. 실차 12/13(CarPlay 로그 rghook-org-musthav, 덮임 228번): 계기판은 우리 글자 칸(0x210) 답의 복사본을 200d 로 우리 답보다
+    #      먼저 보내고, 내용은 [칸][00] 3바이트뿐. 우리가 보낸 수만큼은 우리 것(v1.6.68), 안 보냈는데 온 답(순정 경고)은 덮임.
+    out = rig.run('mode 0', 'reread', 'clock 1000', 'round 2 1 4 1', 'clock 6000', 'cover', 'msg 82 0 0101 200d 210 d 000300', 'cover',
+                  'msg 82 0 0101 200d 210 d 000300', 'cover', 'clock 30000', 'round 2 1 4 1', 'cover', 'clock 47000',
+                  'msg 82 0 0101 200d 210 d 000200', 'cover')
     cv = [l for l in out if l.startswith('COVER')]
-    check('늦은 복사본(19초 뒤, 우리 답보다 먼저): 우리가 보낸 글자면 덮임 아님, 다른 글자는 덮임',
-          bool(st) and cv == ['COVER 0', 'COVER 0', 'COVER 1'], f'{st[-1:]} {cv}')
+    check('글자 칸 답 복사본([칸][00], 우리 답보다 먼저): 보낸 만큼은 덮임 아님, 더 오면 덮임, 15초 지난 건 덮임',
+          cv == ['COVER 0', 'COVER 0', 'COVER 1', 'COVER 0', 'COVER 1'], str(cv))
     # 16. 차선 칸 차선: 위 3줄 비우고 14줄(y 76..89), 추천 차선은 hud_lane_colour 색(기본 5)
     rig.switches({'hud_lanes_strip': '1'})
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', 'round 2 1 4 1')
