@@ -46,7 +46,8 @@ def harness(root: Path) -> str:
                   "    int miny = 9999, maxy = -9999, minx = 9999, maxx = -9999;\n"
                   "    for (unsigned i = 0; i < k && 42 + 4 * i + 3 < n; i++) { int x = (short)(p[42 + 4 * i] << 8 | p[43 + 4 * i]), y = (short)(p[44 + 4 * i] << 8 | p[45 + 4 * i]);\n"
                   "      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; }\n"
-                  "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37])); }")
+                  "    printf(\"POLY %u %d %d %d %d %u\\n\", idx, minx, miny, maxx, maxy, (unsigned)(p[36] << 8 | p[37]));\n"
+                  "    printf(\"PTS %u %u\", (unsigned)(p[36] << 8 | p[37]), idx); for (unsigned i = 0; i < k && 42 + 4 * i + 3 < n; i++) printf(\" %d,%d\", (short)(p[42 + 4 * i] << 8 | p[43 + 4 * i]), (short)(p[44 + 4 * i] << 8 | p[45 + 4 * i])); printf(\"\\n\"); }")
     h = h.replace("  if (fkt == 0x210) g_texts++;",
                   "  if (fkt == 0x210) { g_texts++; unsigned hh = p[36] << 8 | p[37]; printf(\"TEXT %u %u\\n\", hh, n > 38 ? n - 38 : 0); }\n"
                   "  if (fkt == 0x227 && n >= 43) printf(\"POT %u %u %u\\n\", (unsigned)(p[36] << 8 | p[37]), (unsigned)(p[40] << 8 | p[41]), (unsigned)p[42]);\n"
@@ -154,6 +155,38 @@ def check(name, ok, detail=''):
     print(('PASS ' if ok else 'FAIL ') + name + (('  — ' + detail) if detail else ''))
     if not ok:
         FAIL.append(name)
+
+
+def tangled(pts):
+    """키홀 다리(같은 선분 왕복) 말고 선분끼리 꼬이거나 꼭짓점이 세 번 이상 겹치면 True (v1.6.61: 계기판은 꼬인 다각형을 버림)."""
+    n = len(pts)
+    from collections import Counter
+    if n < 3 or max(Counter(pts).values()) > 2:
+        return True
+    def o(p, q, r):
+        v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+        return (v > 0) - (v < 0)
+    segs = [(pts[k], pts[(k + 1) % n]) for k in range(n)]
+    for i in range(n):
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            a, b = segs[i]; c, d = segs[j]
+            if {a, b} == {c, d} or a in (c, d) or b in (c, d):
+                continue
+            if o(a, b, c) * o(a, b, d) < 0 and o(c, d, a) * o(c, d, b) < 0:
+                return True
+    return False
+
+
+def strip_pts(out):
+    r = []
+    for l in out:
+        if l.startswith('PTS '):
+            f = l.split()
+            if f[1] in ('9', '10'):
+                r.append([tuple(int(v) for v in x.split(',')) for x in f[3:]])
+    return r
 
 
 def main():
@@ -374,7 +407,7 @@ def main():
                 on, seg = True, []
             elif on and l.startswith('POLY '):
                 seg.append([int(v) for v in l.split()[1:6]])
-            elif on and seg:
+            elif on and seg and not l.startswith("PTS "):
                 break
         return seg
     out = camrun({'hud_cam_text': '1 4'})  # v1.6.60: hud_cam_text 기본 끔 → 켜고 시험
@@ -676,6 +709,22 @@ def main():
     check('차선 칸 차선: y 74..89 안(맨 위 1줄 비움, v1.6.53)', sp and min(int(q[3]) for q in sp) >= 74 and max(int(q[5]) for q in sp) <= 89,
           str([(q[3], q[5]) for q in sp][:4]))
     check('차선 칸 차선: 추천 차선은 색 5(낮 초록·밤 주황), 나머지 회색 3', '5' in cols and '3' in cols, str(cols))
+    rig.switches({})
+
+    # 17. v1.6.61 실차 12/13: 차선 칸 NOT NORMAL 의 O·R·A(구멍 글자)가 안 나옴 = 작은 크기 키홀이 꼬임 → 픽셀 표(hud_font_px)
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_lanes_strip': '1', 'hud_offstrip': '1'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    sp = strip_pts(out)
+    check('NOT NORMAL: 9글자 모두, 꼬인 다각형 없음(구멍 글자 O·O·R 포함)', len(sp) == 9 and not any(tangled(q) for q in sp),
+          f'{len(sp)} {[len(q) for q in sp]} {[i for i, q in enumerate(sp) if tangled(q)]}')
+    rig.switches({'hud_lanes_strip': '1'})
+    bad = []
+    for ds in ('50m', '850m', '999m', '1.4km', '12.5km', '608m', '0.9km'):
+        out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', f'nexts {ds}', 'dists 400 m', 'round 2 1 0 0 Main 400')
+        sp = strip_pts(out)
+        if not sp or any(tangled(q) for q in sp):
+            bad.append((ds, len(sp)))
+    check('차선 칸 다음 턴 거리 숫자: 꼬인 다각형 없음(0 4 6 8 9 포함)', not bad, str(bad))
     rig.switches({})
 
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
