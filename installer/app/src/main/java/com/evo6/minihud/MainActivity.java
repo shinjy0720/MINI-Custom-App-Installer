@@ -440,6 +440,14 @@ public class MainActivity extends Activity {
         c4.addView(btnStatus);
         hudPane.addView(c4);
 
+        // --- Wide View 차 그림 ---
+        LinearLayout cCar = card();
+        cCar.addView(sectionLabel("Wide View 차 그림"));
+        cCar.addView(sub("Wide View 릴리스를 설치한 차만: 목적지 없이 주행할 때 구분선 바로 위에 그릴 차를 고릅니다. 몇 초 안에 반영(재부팅 불필요)."));
+        for (String[] c : HudLayoutEngine.WIDE_CARS)
+            cCar.addView(button(c[1], CARD2, v -> onWideCar(c[0])));
+        hudPane.addView(cCar);
+
         // --- 실험 칸 (실차 시험) ---
         LinearLayout cExp = card();
         cExp.addView(sectionLabel("실험 칸 (실차 시험)"));
@@ -2720,6 +2728,15 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
+
+    private void onWideCar(String model) {
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try {
+                log("· " + new HudLayoutEngine(hu, this::log).setWideCar(model));
+            } catch (Exception ex) { log("· 차 그림 설정 실패: " + ex.getMessage()); }
+        }).start();
+    }
 
     private void onExp(String name, boolean on) {
         if (!adasReady()) return;
