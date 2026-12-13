@@ -46,7 +46,7 @@ import java.util.List;
  * 앱은 그대로 두고 설치파일만 매번 GitHub 최신 릴리스에서 받는다(OTA).
  *
  * 화면: 위쪽 [시작 전 확인]·[연결]은 공통, 그 아래 탭 두 개.
- *   - CarPlay HUD  : HUD 플러그인 릴리스(MINI용 커스텀 / bugfinderx 원본) + 설치·되돌리기·진단 로그
+ *   - CarPlay HUD  : HUD 플러그인 릴리스(MINI용 커스텀 / bugfinderx 원본 / Wide View) + 설치·되돌리기·진단 로그
  *   - Android Auto : NBT-AAD 릴리스(우리 재포장 / Sq00ky 공식) + 설치·재부팅·되돌리기·상태확인
  *   - NBT AA/CP    : JayJay3071/nbt-android-auto (구형 NBT 용) + 설치·재시작·되돌리기·상태확인
  *   - EntryNav2    : Jiraiya43/EntryNav2-Android-Auto (EntryNav2 용) + 차량확인·설치·재부팅·되돌리기·상태확인
@@ -406,10 +406,13 @@ public class MainActivity extends Activity {
         sourceGroup.setOrientation(LinearLayout.HORIZONTAL);
         RadioButton rbOurs = radio("MINI용 커스텀");
         RadioButton rbUp = radio("bugfinderx 원본");
+        RadioButton rbWide = radio("Wide View");
         rbOurs.setId(View.generateViewId());
         rbUp.setId(View.generateViewId());
+        rbWide.setId(View.generateViewId());
         sourceGroup.addView(rbOurs);
         sourceGroup.addView(rbUp);
+        sourceGroup.addView(rbWide);
         rbOurs.setChecked(true);
         sourceGroup.setOnCheckedChangeListener((g, id) -> setReleaseNames(new String[]{"(릴리스 불러오기를 누르세요)"}));
         c3.addView(sourceGroup);
@@ -3122,9 +3125,16 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** CarPlay HUD 소스: 라디오 순서대로 MINI용 커스텀 / bugfinderx 원본 / Wide View. */
     private Ota.Source selectedSource() {
-        return sourceGroup != null && sourceGroup.getChildAt(1) != null
-                && ((RadioButton) sourceGroup.getChildAt(1)).isChecked() ? Ota.Source.UPSTREAM : Ota.Source.OURS;
+        if (sourceGroup == null) return Ota.Source.OURS;
+        if (isChecked(sourceGroup, 1)) return Ota.Source.UPSTREAM;
+        if (isChecked(sourceGroup, 2)) return Ota.Source.WIDEVIEW;
+        return Ota.Source.OURS;
+    }
+
+    private static boolean isChecked(RadioGroup g, int i) {
+        return g.getChildAt(i) instanceof RadioButton && ((RadioButton) g.getChildAt(i)).isChecked();
     }
 
     private void onLoadReleases() {
@@ -3134,7 +3144,7 @@ public class MainActivity extends Activity {
             List<Ota.Release> rs = Ota.listReleases(src, this::log);
             this.releases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            if (rs.isEmpty()) names[0] = src == Ota.Source.WIDEVIEW ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
             else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
             runOnUiThread(() -> setReleaseNames(names));
         });

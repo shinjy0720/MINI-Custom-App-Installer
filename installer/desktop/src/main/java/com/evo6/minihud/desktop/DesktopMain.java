@@ -92,7 +92,7 @@ public class DesktopMain {
     private JTextArea logArea;
     private JButton btnConnect, btnInstall, btnReboot, btnUninstall, btnStatus, btnLoadReleases, btnPrefetch, btnLogOn, btnLogGetOem, btnLogGetCp;
     private JComboBox<String> releaseCombo;
-    private JRadioButton rbSrcOurs, rbSrcUp;
+    private JRadioButton rbSrcOurs, rbSrcUp, rbSrcWide;
     private volatile List<Ota.Release> releases = new ArrayList<>();
 
     // --- Android Auto 탭 ---
@@ -465,10 +465,11 @@ public class DesktopMain {
         JPanel srcRow = row();
         rbSrcOurs = radio("MINI용 커스텀");
         rbSrcUp = radio("bugfinderx 원본");
+        rbSrcWide = radio("Wide View");
         ButtonGroup sg = new ButtonGroup();
-        sg.add(rbSrcOurs); sg.add(rbSrcUp);
+        sg.add(rbSrcOurs); sg.add(rbSrcUp); sg.add(rbSrcWide);
         rbSrcOurs.setSelected(true);
-        srcRow.add(rbSrcOurs); srcRow.add(rbSrcUp);
+        srcRow.add(rbSrcOurs); srcRow.add(rbSrcUp); srcRow.add(rbSrcWide);
         srcRow.add(Box.createHorizontalGlue());
         root.add(srcRow);
         JPanel relRow = row();
@@ -3345,7 +3346,9 @@ public class DesktopMain {
     }
 
     private Ota.Source selectedSource() {
-        return rbSrcUp != null && rbSrcUp.isSelected() ? Ota.Source.UPSTREAM : Ota.Source.OURS;
+        if (rbSrcUp != null && rbSrcUp.isSelected()) return Ota.Source.UPSTREAM;
+        if (rbSrcWide != null && rbSrcWide.isSelected()) return Ota.Source.WIDEVIEW;
+        return Ota.Source.OURS;
     }
 
     private void onLoadReleases() {
@@ -3356,7 +3359,7 @@ public class DesktopMain {
             this.releases = rs;
             SwingUtilities.invokeLater(() -> {
                 releaseCombo.removeAllItems();
-                if (rs.isEmpty()) releaseCombo.addItem("(릴리스 없음)");
+                if (rs.isEmpty()) releaseCombo.addItem(src == Ota.Source.WIDEVIEW ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)");
                 else for (int i = 0; i < rs.size(); i++) releaseCombo.addItem(rs.get(i).label() + (i == 0 ? "  (최신)" : ""));
             });
         });

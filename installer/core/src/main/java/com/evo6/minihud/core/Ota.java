@@ -20,7 +20,9 @@ import java.util.zip.ZipInputStream;
 public final class Ota {
 
     public static final String OWNER = "shinjy0720";
-    public static final String REPO = "MINI-Custom-App-Installer";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
+    public static final String REPO = "MINI-Custom-App-Installer";
+    /** CarPlay HUD Wide View(교차로 뷰 칸에 한 장짜리 그림) 릴리스 저장소. payload 는 MINI용 커스텀과 같은 포맷. */
+    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
 
     /** 릴리스 자산 1개: 파일명 + 다운로드 URL + GitHub 가 계산해 둔 sha256(없으면 null). */
     public static final class Asset {
@@ -141,7 +143,7 @@ public final class Ota {
 
     /**
      * 릴리스 소스.
-     *  - OURS / UPSTREAM      : CarPlay HUD (MINI용 커스텀 / bugfinderx 원본)
+     *  - OURS / UPSTREAM / WIDEVIEW : CarPlay HUD (MINI용 커스텀 / bugfinderx 원본 / Wide View)
      *  - AA_OURS / AA_OFFICIAL: Android Auto (우리 재포장 / Sq00ky NBT-AAD 공식)
      *  - NBT_JJ               : NBT AA/CP — JayJay3071/nbt-android-auto (구형 NBT 용)
      *  - ENTRY_J43            : EntryNav2 — Jiraiya43/EntryNav2-Android-Auto (…-armhf.tar)
@@ -150,6 +152,8 @@ public final class Ota {
     public enum Source {
         OURS(Product.HUD, OWNER, REPO, null, AA_TAG_PREFIX + "|" + APP_TAG_PREFIX + "|" + GAUGE_TAG_PREFIX + "|" + CPHUD_TAG_PREFIX + "|" + AAHUD_TAG_PREFIX + "|" + NBTAAHUD_TAG_PREFIX + "|" + EN2HUD_TAG_PREFIX, "mini-hud-payload"),
         UPSTREAM(Product.HUD, "bugfinderx", "Carplay-advanced-installer", "UpdateFileOnly", null, null),  // "Update File Only" 라인만
+        // CarPlay HUD Wide View: 별도 저장소의 릴리스. 설치 경로(InstallEngine)와 payload 포맷은 MINI용 커스텀과 같다
+        WIDEVIEW(Product.HUD, OWNER, WIDEVIEW_REPO, null, null, "mini-hud-payload"),
         AA_OURS(Product.AA, OWNER, REPO, AA_TAG_PREFIX, null, "mini-aa-payload"),
         AA_OFFICIAL(Product.AA, "Sq00ky", "Supra-iDrive6-Android-Auto", null, null, null),
         NBT_JJ(Product.NBT, "JayJay3071", "nbt-android-auto", null, null, null),
