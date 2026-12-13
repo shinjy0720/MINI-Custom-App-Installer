@@ -158,7 +158,7 @@ def check(name, ok, detail=''):
 
 
 def tangled(pts):
-    """키홀 다리(같은 선분 왕복) 말고 선분끼리 꼬이거나 꼭짓점이 세 번 이상 겹치면 True (v1.6.61: 계기판은 꼬인 다각형을 버림)."""
+    """꼭짓점이 하나라도 겹치거나(키홀 포함, v1.6.63) 이웃 아닌 변끼리 엇갈리면 True — MINI 계기판은 그런 다각형을 안 그림."""
     n = len(pts)
     from collections import Counter
     if n < 3 or max(Counter(pts).values()) > 1:  # v1.6.63: 겹친 꼭짓점 자체가 안 됨(키홀 포함)
@@ -762,6 +762,18 @@ def main():
                     dup.append((t, l.split()[1], len(pts)))
     rig.switches({})
     check('어느 그림에도 꼭짓점 겹친(또는 꼬인) 다각형 없음(직진·회전교차로·유턴·단속 링·숫자)', not dup, str(dup[:5]))
+
+    # 20. v1.6.67 구간단속 그림 칸(경로 없음): 카메라 + 평균, 보이는 폭 미측정이라 x 30..105 안, 세 자리 평균도
+    rig.switches({k: v for k, v in BASE.items() if k != 'hud_adas_gps'})
+    spans = []
+    for avg, lim in ((59, 80), (105, 100)):
+        rig.switches({**{k: v for k, v in BASE.items() if k != 'hud_adas_gps'}, 'hud_adas_oem': '1', 'hud_adas_section': f'1 {avg} 300 {lim}'})
+        out = rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 0, 45), 'clock 1100', 'offadas')
+        pp = [[tuple(int(v) for v in x.split(',')) for x in l.split()[3:]] for l in out if l.startswith('PTS ') and l.split()[1] in ('5', '6', '7', '8')]
+        xs = [p[0] for q in pp if max(p[1] for p in q) <= 72 for p in q]  # 그림 칸(높이 72) 안의 다각형만
+        spans.append((avg, min(xs) if xs else None, max(xs) if xs else None))
+    rig.switches({})
+    check('구간단속 그림(카메라 + 평균 59·105): x 30..105 안', all(a is not None and a >= 30 and b <= 105 for _, a, b in spans), str(spans))
 
     # 19. v1.6.65 실차 12/13 부산 번영로 북쪽(전국 DB): 진짜 구간 시작이 '끝이 뒤에 있음'으로 버려지고(자료 길이 1000 m < 실제 1.6 km),
     #     길이 0 시작점에서 짧은 가짜 구간이 잡혔다 → 한 구간으로 끝점까지

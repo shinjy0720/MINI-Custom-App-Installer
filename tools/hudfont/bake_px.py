@@ -7,12 +7,13 @@ bake_px.py — 작은 크기(차선 칸 9/10) 글자를 크기마다 '픽셀 그
 90 격자 키홀 폴리곤을 12 px 로 줄여 반올림하면 획(약 1 px)의 안·밖 윤곽이 겹치거나 엇갈려 꼬인(자기교차) 다각형이
 되고, 계기판은 그런 AddPolygon 을 버린다. 큰 크기(그림 칸)의 키홀은 문제없다(F54, 2026-11-13).
 
-어떻게: 글꼴 윤곽(실수) → 크기 px 로 축소 → shapely set_precision(1 px 격자, 유효한 도형 유지) → 단순화 → 다시 격자.
-구멍이 남으면 구멍 꼭짓점과 바깥 꼭짓점을 잇는 가장 짧은, 아무 선과도 안 만나는 다리로 키홀(겹친 꼭짓점은 다리 끝
-두 개뿐, 꼬임 없음). 너무 작아 닫힌 구멍은 채운 글자가 된다. 결과는 크기마다 글자당 폴리곤(보통 1개).
+어떻게: 글꼴 윤곽을 크기 px 로 8배 촘촘히 래스터(문턱 thr) → 켜진 픽셀 → 구멍마다 바깥까지 1 px 틈(slit, v1.6.63:
+MINI 계기판은 꼭짓점이 겹치는 다각형을 안 그려 키홀을 못 씀; 세로 기둥은 되도록 안 자름) → 픽셀 상자 합집합 → 모양이
+크게 안 바뀌면 단순화. 결과는 크기마다 글자당 폴리곤(보통 1개, 꼭짓점 겹침·꼬임 없음 — check).
 
 출력 형식(u8): kHudPx<S>[] = 크기별 블록. hfPx<S>(char c, int size) → 글자 블록 위치(-1 없음).
 블록: [폴리곤 수]([점 수][x,y]*)*, 좌표는 글자 원점(ox, oy)에서의 px(격자 (p*size+45)/90 와 같은 자리).
+글자 사이 간격(advance)은 표에 없음: 쓰는 쪽(hfDraw·offStripDraw)이 기존 글꼴 표에서 가져옴.
 
 사용: python3 bake_px.py --suffix L --wght 400 --wdth 100 --extra 24 --sizes 9-22 --out hudpx_lite.h [--preview p.png]
 필요: pip install fonttools skia-pathops shapely
@@ -29,7 +30,7 @@ from fontTools.varLib import instancer  # noqa: E402
 from fontTools.pens.recordingPen import DecomposingRecordingPen  # noqa: E402
 from fontTools.pens.boundsPen import BoundsPen  # noqa: E402
 import shapely  # noqa: E402
-from shapely.geometry import Polygon, MultiPolygon, LineString  # noqa: E402
+from shapely.geometry import Polygon, box  # noqa: E402
 
 
 def grid_contours(wght, wdth, chars):
@@ -51,18 +52,6 @@ def grid_contours(wght, wdth, chars):
     return out
 
 
-def to_shape(cons):
-    outers = [c for c in cons if B.area(c) > 0]
-    holes = [c for c in cons if B.area(c) <= 0]
-    if not outers:
-        outers, holes = holes, outers
-    polys = []
-    for o in outers:
-        hs = [h for h in holes if B.inside(h[0], o)]
-        polys.append(Polygon(o, hs))
-    return shapely.unary_union(polys)
-
-
 def ring_pts(ring):
     pts = [(int(round(x)), int(round(y))) for x, y in ring.coords]
     if len(pts) > 1 and pts[0] == pts[-1]:
@@ -74,52 +63,6 @@ def ring_pts(ring):
     if len(out) > 1 and out[0] == out[-1]:
         out.pop()
     return out
-
-
-def crosses(a, b, rings):
-    """다리 ab 가 어떤 링 선분과 끝점 아닌 곳에서 만나거나 겹치면 True."""
-    seg = LineString([a, b])
-    for r in rings:
-        n = len(r)
-        for k in range(n):
-            e0, e1 = r[k], r[(k + 1) % n]
-            if {e0, e1} & {a, b}:
-                if seg.overlaps(LineString([e0, e1])) or LineString([e0, e1]).contains(seg) or seg.contains(LineString([e0, e1])):
-                    return True
-                continue
-            if seg.intersects(LineString([e0, e1])):
-                return True
-    return False
-
-
-def keyhole_px(poly):
-    ext = ring_pts(poly.exterior)
-    holes = [ring_pts(h) for h in poly.interiors]
-    holes = [h for h in holes if len(h) >= 3]
-    cur = list(ext)
-    for hi, h in enumerate(holes):
-        rings = [ext] + holes
-        cands = sorted(((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2, i, j)
-                       for i, p in enumerate(cur) for j, q in enumerate(h))
-        best = None
-        for d, i, j in cands:
-            a, b = cur[i], h[j]
-            if a == b:
-                continue
-            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-            if not poly.contains(shapely.Point(mid)):
-                continue
-            if crosses(a, b, rings):
-                continue
-            # 앞서 붙인 다리와도 안 만나게: cur 의 다리 선분은 rings 에 이미 꼭짓점으로 들어 있음(같은 링 위)
-            best = (i, j)
-            break
-        if best is None:
-            return None
-        i, j = best
-        hh = h[j:] + h[:j] + [h[j]]
-        cur = cur[:i + 1] + hh + cur[i:]
-    return cur
 
 
 def raster(cons, size, thr):
@@ -204,7 +147,6 @@ def bake_glyph(cons, size, thr=0.42, clip=False):
         pts = [p for c in cons for p in c]
         on = {(int(sum(x for x, _ in pts) / len(pts) * sc), int(sum(y for _, y in pts) / len(pts) * sc))}
     on = slit(on)  # v1.6.63: 구멍 → 1 px 틈(키홀 없음: MINI 계기판은 꼭짓점이 겹치는 다각형을 안 그림)
-    from shapely.geometry import box
     g = shapely.unary_union([box(x, y, x + 1, y + 1) for x, y in on])
     g2 = g.simplify(0.75, preserve_topology=True)
     if not g2.is_empty and g2.is_valid and g2.area >= 0.6 * g.area:
@@ -223,7 +165,7 @@ def bake_glyph(cons, size, thr=0.42, clip=False):
 
 
 def check(poly):
-    """키홀 다각형: 다리 끝 두 점 말고는 꼭짓점이 안 겹치고, 다리 아닌 선분끼리 안 꼬임."""
+    """꼭짓점이 안 겹치고(v1.6.63) 이웃 아닌 변끼리 안 꼬임."""
     n = len(poly)
     if len(set(poly)) != n:
         return False  # v1.6.63: 꼭짓점 겹침 금지(키홀 없음)
@@ -234,8 +176,6 @@ def check(poly):
                 continue
             a, b = segs[i]
             c, d = segs[j]
-            if {a, b} == {c, d}:
-                continue  # 다리(같은 선분 왕복)
             if B._cross(a, b, c, d):
                 return False
     return True

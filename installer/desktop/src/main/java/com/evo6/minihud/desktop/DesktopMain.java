@@ -2647,7 +2647,7 @@ public class DesktopMain {
         root.add(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름도 'Android Auto'로 고정됩니다(MINI 문구 파일 text.db 를 백업한 뒤 CarLife 문구만 바꿈). 시험 때는 CarLife 이름으로 보입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
+                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
                 + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         JPanel t1 = row();
         t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
@@ -2656,9 +2656,6 @@ public class DesktopMain {
         t1.add(button("타일 제거", WARN, e -> onNahTile("remove", null, "홈 화면 타일 제거")));
         t1.add(Box.createHorizontalGlue());
         root.add(t1);
-        JPanel t2 = row();
-        t2.add(Box.createHorizontalGlue());
-        root.add(t2);
 
         root.add(section("다른 기능과 함께 쓰기"));
         root.add(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. "

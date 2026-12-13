@@ -4,7 +4,8 @@
 MINI: hud_sec_limit — 구간단속 그림 칸: 카메라 아이콘 + 평균속도(작은 제한속도 숫자는 뺌).
 
 실차(2026-12-13 사진): 평균 아래 작은 제한(굵은 16 px)이 뭉개짐. 제한은 글자 칸 '구간 80' 에 이미 있으니 사용자 제안대로
-그 자리를 카메라로: 왼쪽 카메라(40), 오른쪽 평균(34 px). 색은 둘 다 adasStateColour(안 넘으면 초록, 넘으면 주황).
+그 자리를 카메라로: 카메라 20 px(x 30..50), 평균 34 px(x 66..105 안, 세 자리면 오른쪽 105 에 맞춤). 색은 둘 다
+adasStateColour(안 넘으면 초록, 넘으면 주황). MINI 그림 칸의 보이는 가로 범위는 미측정이라 x 30..105 안에만(v1.6.67).
 hud_oem_slots·hud_strip_arrow(g_hfLite)·hud_font_px(크기별 픽셀 표) 다음.
 사용법: python3 hud_sec_limit.py <src_dir>
 """
@@ -27,7 +28,7 @@ OLD = """    bool over = v.secAvg > 0 && v.secLimit > 0 && v.secAvg > v.secLimit
       callHB(kSetFillColor, buf, (u8)cNum);
       adasStr(buf, item, lm, (s16)(60 - w / 2), 44, 16);
     }"""
-NEW = """    // MINI: hud_sec_limit(v1.6.66) — 제한은 글자 칸에 '구간 80' 으로 이미 나옴 → 그림 칸은 카메라 + 평균(같은 색: 안 넘으면 초록,
+NEW = """    // MINI: hud_sec_limit — 제한은 글자 칸에 '구간 80' 으로 이미 나옴 → 그림 칸은 카메라 + 평균(같은 색: 안 넘으면 초록,
     // 넘으면 주황). 작은 제한 숫자(굵은 16 px)는 실차에서 뭉개져 뺌.
     u8 sc = adasStateColour(v, om);
     callHB(kSetFillColor, buf, sc);
@@ -36,7 +37,7 @@ NEW = """    // MINI: hud_sec_limit(v1.6.66) — 제한은 글자 칸에 '구간
     if (v.secAvg > 0) {
       char av[8];
       adasNum(av, (u32)v.secAvg);
-      s16 w = hfStrW(av, 34);  // 글자 크기 34 그대로(v1.6.66)
+      s16 w = hfStrW(av, 34);
       s16 x = (s16)(82 - w / 2);
       if (x + w > 105) x = (s16)(105 - w);  // 세 자리도 오른쪽 105 안
       adasStr(buf, item, av, x, 19, 34);
