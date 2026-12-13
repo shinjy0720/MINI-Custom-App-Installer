@@ -210,6 +210,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
         for (File f : listFiles(dir)) {
             String rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/');
+            if (rel.startsWith("aatile/")) continue;   // 홈 화면 타일은 tile() 이 따로 올린다(V0.5.16~: 하위 폴더가 있어 여기선 안 만듦)
             send(read(f), STAGE + "/" + rel, rel, f.getName().endsWith(".so") || f.getName().endsWith(".zip"));
         }
         say("업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.");
