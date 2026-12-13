@@ -69,12 +69,17 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
       }
       if (near || passed) {  // v1.6.47: 이 시작점의 끝점이 뒤에만 있으면(반대 방향 구간) 진입 안 함
         u32 L = near ? (u32)s.sec_len10 * 10 : g_gsAppLen;
-        int lim = L ? (int)L + 500 : 20000;
+        // v1.6.65(실차 12/13 번영로 북쪽): 자료의 길이(1000 m)보다 실제 끝이 멀었음(직선 1.6 km) → 앞 끝을 L×2+1 km 까지 찾음.
+        // 전에는 L+500 이라 앞 끝을 못 찾고 반대편 끝(295 m 뒤)만 보여 진짜 구간을 '반대 방향'으로 버렸다.
+        int lim = L ? (int)L * 2 + 1000 : 20000;
         adas_qhit_t fe = adas_query_type_buf(g_adasDb, lat, lon, head, lim, 70, 180, ADAS_CAM_SEC_E);
         adas_qhit_t be = adas_query_type_buf(g_adasDb, lat, lon, (head + 180) % 360, lim, 90, 180, ADAS_CAM_SEC_E);
-        if (!fe.found && be.found && be.dist_m > 60) {
+        if (!fe.found && ((be.found && be.dist_m > 60) || L == 0)) {  // v1.6.65: 길이 0 + 앞 끝 없음도(짧은 가짜 구간)
           if (g_log)
-            logf1("CarPlayMenu: HUD: average speed zone start ignored: its end is behind (%u m) - the other direction", (u32)be.dist_m);
+            logf1(L == 0 && !(be.found && be.dist_m > 60)
+                      ? "CarPlayMenu: HUD: average speed zone start ignored: no length and no end ahead (%u)"
+                      : "CarPlayMenu: HUD: average speed zone start ignored: its end is behind (%u m) - the other direction",
+                  be.found ? (u32)be.dist_m : 0);
           near = passed = false;
           g_gsAppMs = 0;
           g_gsAppFar = 0;
@@ -117,7 +122,14 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
         g_gsEndMs = now ? now : 1;
       } else
         g_gsEndMs = 0;
-      if ((e.found && e.dist_m <= 40) || endPassed || (g_gsLen && trav > g_gsLen + 300) || g_gsMs > 3600000u) {
+      // v1.6.65: 자료 길이보다 실제 구간이 길 때(번영로: 1000 m 인데 끝은 1.6 km) 길이로 나가지 않고 앞 1.5 km 안의 끝점까지 감
+      bool lenOver = g_gsLen && trav > g_gsLen + 300;
+      if (lenOver && trav < g_gsLen * 3 + 1000) {
+        adas_qhit_t e2 = adas_query_type_buf(g_adasDb, lat, lon, head, 1500, 60, 90, ADAS_CAM_SEC_E);
+        if (e2.found)
+          lenOver = false;
+      }
+      if ((e.found && e.dist_m <= 40) || endPassed || lenOver || g_gsMs > 3600000u) {
         g_gsOn = false;
         g_gsEndMs = 0;
         if (g_log)
@@ -126,12 +138,26 @@ void gpsSection(AdasView &v, const u32 *gp, int ng) {
     }
     if (g_gsOn) {
       u32 trav = g_gsCm / 100;
-      if (g_gsLen)
-        g_gsRemain = trav < g_gsLen ? g_gsLen - trav : 0;
-      else {
+      if (g_gsLen && trav < g_gsLen)
+        g_gsRemain = g_gsLen - trav;
+      else {  // 길이 모름, 또는 길이를 넘음(v1.6.65): 앞 끝점까지
+
         adas_qhit_t e = adas_query_type_buf(g_adasDb, lat, lon, head, 20000, 60, 90, ADAS_CAM_SEC_E);
         g_gsRemain = e.found ? (u32)e.dist_m : 0;
       }
+    }
+  }
+  {  // MINI v1.6.65: 진단 — 20초마다 위치와 가까운 구간 시작·끝(옆 거리 제한 없이 1 km)을 로그(구간이 안 잡힐 때 원인 찾기)
+    static u32 s_diagMs;
+    if (g_log && (!s_diagMs || (u32)(now - s_diagMs) > 20000)) {
+      s_diagMs = now ? now : 1;
+      adas_qhit_t ds = adas_query_type_buf(g_adasDb, lat, lon, head, 1000, 90, 180, ADAS_CAM_SEC_S);
+      adas_qhit_t de = adas_query_type_buf(g_adasDb, lat, lon, head, 1000, 90, 180, ADAS_CAM_SEC_E);
+      char m[200];
+      snprintf(m, sizeof m, "CarPlayMenu: HUD: zone check at %d,%d heading %d %d km/h: start ahead %d m (limit %u, %u m), end ahead %d m, in zone %d",
+               lat, lon, head, spd, ds.found ? (int)ds.dist_m : -1, ds.found ? (u32)ds.limit : 0u, ds.found ? (u32)ds.sec_len10 * 10 : 0u,
+               de.found ? (int)de.dist_m : -1, g_gsOn ? 1 : 0);
+      g_log(m);
     }
   }
   if (!g_gsOn)
