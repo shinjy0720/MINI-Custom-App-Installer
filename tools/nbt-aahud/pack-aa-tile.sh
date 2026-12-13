@@ -1,7 +1,7 @@
 #!/bin/bash
 # pack-aa-tile.sh <out_dir> — builds deathwalker80/nbt-aa-tile (third_party/nbt-aa-tile, PolyForm Noncommercial 1.0.0) and puts a
 # ready folder in <out_dir>/aatile for the AA HUD payload:
-#   aatile/aa-tile.sh            our wrapper (runs on the head unit, omap shell): test | install | remove | status | look | unlook
+#   aatile/aa-tile.sh            our wrapper (runs on the head unit, omap shell): test | install | remove | status
 #   aatile/nbt-aa-tile/          aa-tile + aa-tile.size + the original scripts (test-ram, install-boot, remove-boot, status, launcher, hook)
 #   aatile/aa-menu-look/         aa-look + aa-look.size + install/restore/list-images + empty images/ (labels only, no logo images)
 # The original scripts look for a USB stick (/mnt/umass*/<folder>). Here the only change is one line after that search:
@@ -19,6 +19,16 @@ for f in aa-tile-launcher.sh hook.txt test-ram.sh install-boot.sh remove-boot.sh
 cp "$W/extras/menu-look/out/aa-look" "$W/extras/menu-look/out/aa-look.size" "$OUT/aa-menu-look/"
 for f in install.sh restore.sh list-images.sh; do cp "$W/extras/menu-look/scripts/$f" "$OUT/aa-menu-look/"; done
 cp -r "$W/extras/menu-look/images" "$OUT/aa-menu-look/images"
+# MINI: the battery-with-"?" under the CarLife tile (phone battery unknown) -> a transparent 32x32 RGBA (the author's suggestion).
+# No logo images: the Android Auto logo is Google's trademark (the original kit ships none either).
+python3 - "$OUT/aa-menu-look/images/mini/id6l/assetDB/2D/Baukasten/MainMenu/Widget_Icons_32x32/Icon_BatteryCharging/icon_kommunikation_batterie_error.png" <<'PY'
+import struct, sys, zlib
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+w = h = 32
+raw = b"".join(b"\0" + b"\0\0\0\0" * w for _ in range(h))
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+open(sys.argv[1], "wb").write(png)
+PY
 cp "$SRC/LICENSE.md" "$OUT/LICENSE.md"; cp "$SRC/UPSTREAM.txt" "$OUT/UPSTREAM.txt"
 # the stick search -> also our folder
 for f in "$OUT"/nbt-aa-tile/*.sh "$OUT"/aa-menu-look/*.sh; do
@@ -31,8 +41,9 @@ cat > "$OUT/aa-tile.sh" <<'EOF'
 #!/bin/sh
 # aa-tile.sh (MINI Custom App Installer) — Android Auto main-menu tile, deathwalker80/nbt-aa-tile. Runs in the omap shell.
 #   test [follow|always]   120 s from RAM, installs nothing (always first)
-#   install [follow|always] boot start (start_webserver.sh hook, original kept)   remove   status
-#   look                   CarLife labels -> "Android Auto" (MINI text.db, backup first)   unlook   puts them back
+#   install [follow|always] boot start (start_webserver.sh hook, original kept) + the tile's name fixed to "Android Auto"
+#                          (aa-menu-look on the MINI/BMW text.db, factory copy backed up first)
+#   remove                 boot start out + the CarLife name back   status
 A=$(cd "$(dirname "$0")" && pwd)
 AATILE_ROOT=$A; export AATILE_ROOT
 rw() { mount -o remount rw /fs/sda0 2>/dev/null && RW=1; }
@@ -40,13 +51,14 @@ ro() { [ -n "$RW" ] && mount -o remount ro /fs/sda0 2>/dev/null; RW=""; }
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
   test)    sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$? ;;
-  install) rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?; ro ;;
-  remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?; ro ;;
+  install) rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
+           if [ $R -eq 0 ]; then echo "== name: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; fi; ro ;;
+  remove)  rw; sh "$A/nbt-aa-tile/remove-boot.sh"; R=$?
+           if [ -f /opt/aa/menu-look-backup/brand ]; then echo "== name back =="
+             if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; fi; ro ;;
   status)  sh "$A/nbt-aa-tile/status.sh"; R=$?
            echo "== menu look =="; if [ -f /opt/aa/menu-look-backup/brand ]; then echo "applied ($(cat /opt/aa/menu-look-backup/brand))"; else echo "not applied"; fi ;;
-  look)    rw; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?; ro ;;
-  unlook)  rw; if [ -f /opt/aa/menu-look-backup/restore.sh ]; then sh /opt/aa/menu-look-backup/restore.sh; else sh "$A/aa-menu-look/restore.sh"; fi; R=$?; ro ;;
-  *) echo "usage: aa-tile.sh test|install|remove|status|look|unlook [follow|always]"; R=2 ;;
+  *) echo "usage: aa-tile.sh test|install|remove|status [follow|always]"; R=2 ;;
 esac
 exit $R
 EOF

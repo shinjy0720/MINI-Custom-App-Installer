@@ -2647,7 +2647,7 @@ public class DesktopMain {
         root.add(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
                 + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). AA HUD 설치와 상관없이 NBT-AAD 만 있으면 됩니다. "
                 + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "타일 이름은 처음엔 CarLife 로 나옵니다. '이름을 Android Auto 로'는 MINI 문구 파일(text.db)을 백업한 뒤 바꾸고, '이름 원래대로'로 그대로 되돌립니다(재부팅 후 반영). "
+                + "설치하면 타일 이름도 'Android Auto'로 고정됩니다(MINI 문구 파일 text.db 를 백업한 뒤 CarLife 문구만 바꿈). 시험 때는 CarLife 이름으로 보입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
                 + "원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
         JPanel t1 = row();
         t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
@@ -2657,8 +2657,6 @@ public class DesktopMain {
         t1.add(Box.createHorizontalGlue());
         root.add(t1);
         JPanel t2 = row();
-        t2.add(button("이름을 Android Auto 로", BTN, e -> onNahTile("look", null, "타일 이름 Android Auto 로")));
-        t2.add(button("이름 원래대로", WARN, e -> onNahTile("unlook", null, "타일 이름 원래대로")));
         t2.add(Box.createHorizontalGlue());
         root.add(t2);
 
@@ -2724,11 +2722,11 @@ public class DesktopMain {
 
     private void onNahInstall() { nahTask("Android Auto HUD 설치", true, e -> e.install()); }
 
-    /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status/look/unlook. 받아 둔 설치 파일로도 된다. */
+    /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status. 받아 둔 설치 파일로도 된다. */
     private void onNahTile(String action, String arg, String what) {
         nahTask(what, true, true, e -> {
             boolean ok = e.tile(action, arg);
-            if (ok && ("install".equals(action) || "remove".equals(action) || "look".equals(action) || "unlook".equals(action)))
+            if (ok && ("install".equals(action) || "remove".equals(action)))
                 log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
         });
     }

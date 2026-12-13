@@ -91,8 +91,8 @@ public final class NbtAaHudInstallEngine extends HuEngine {
     /**
      * 홈 화면(메인 메뉴) Android Auto 타일 — deathwalker80/nbt-aa-tile(PolyForm Noncommercial 1.0.0)을 AA HUD 설치 파일
      * (aatile/, V0.5.16 부터)에 같이 넣어 둔 것. HMI 의 중국용 CarLife 타일 자리를 빌려 씀(타일 자체는 헤드유닛 파일을 안 고침).
-     * action: test [follow|always](120초 RAM 시험, 설치 안 함) · install · remove · status · look(이름을 Android Auto 로, text.db
-     * 백업 후) · unlook. 헤드유닛에서 aatile/aa-tile.sh 가 원작 스크립트를 그대로 부른다(업로드 폴더를 USB 대신).
+     * action: test [follow|always](120초 RAM 시험, 설치 안 함) · install(부팅 시작 + 이름 'Android Auto' 고정, text.db 백업 후) ·
+     * remove(이름까지 되돌림) · status. 헤드유닛에서 aatile/aa-tile.sh 가 원작 스크립트를 그대로 부른다(업로드 폴더를 USB 대신).
      */
     public boolean tile(String action, String arg) throws IOException {
         if (dir == null) throw new IOException("설치 파일(payload)이 없습니다.");
