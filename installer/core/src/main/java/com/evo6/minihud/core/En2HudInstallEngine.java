@@ -213,7 +213,7 @@ public final class En2HudInstallEngine extends HuEngine {
     }
 
     /** 경로 없을 때 아래 칸(hud_offstrip): 0 방위표(GPS 있을 때만), 1 NOT NORMAL. NBT 차 메뉴 'HUD 효과 > 경로 없음 — 아래 칸'과 같은 스위치. */
-    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL"};
+    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL", "BIG LOVE"};
 
     public void setOffStrip(int k) throws IOException {
         if (k < 0 || k >= OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);

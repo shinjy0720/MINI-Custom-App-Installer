@@ -731,6 +731,15 @@ def main():
     sp = strip_pts(out)
     check('NOT NORMAL: 9글자 모두, 꼬인 다각형 없음(구멍 글자 O·O·R 포함)', len(sp) == 9 and not any(tangled(q) for q in sp),
           f'{len(sp)} {[len(q) for q in sp]} {[i for i, q in enumerate(sp) if tangled(q)]}')
+    # v1.6.64: hud_offstrip 2 = BIG LOVE(7글자), 같은 높이·가운데, 꼬임 없음
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_lanes_strip': '1', 'hud_offstrip': '2'})
+    out = rig.run('mode 0', 'minibox', 'reread', 'offopt', 'clock 1000', c17(37.5, 127.0, 90, 30), 'clock 1100', 'offstep')
+    bl = strip_pts(out)
+    bx = [p[0] for q in bl for p in q]
+    check('hud_offstrip 2: BIG LOVE 7글자, 꼬인 다각형 없음, NOT NORMAL 과 같은 높이·칸 가운데',
+          len(bl) == 7 and not any(tangled(q) for q in bl) and bl and sp
+          and (min(p[1] for q in bl for p in q), max(p[1] for q in bl for p in q)) == (min(p[1] for q in sp for p in q), max(p[1] for q in sp for p in q))
+          and abs((min(bx) + max(bx)) - 184) <= 4, f'{len(bl)} {min(bx) if bx else None}..{max(bx) if bx else None}')
     rig.switches({'hud_lanes_strip': '1'})
     bad = []
     for ds in ('50m', '850m', '999m', '1.4km', '12.5km', '608m', '0.9km'):
