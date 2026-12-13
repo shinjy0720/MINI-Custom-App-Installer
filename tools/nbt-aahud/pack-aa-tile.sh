@@ -49,7 +49,7 @@ done
 cat > "$OUT/aa-tile.sh" <<'EOF'
 #!/bin/sh
 # aa-tile.sh (MINI Custom App Installer) — Android Auto main-menu tile, deathwalker80/nbt-aa-tile. Runs in the omap shell.
-#   test [always|follow]   120 s from RAM, installs nothing (default always: tile shown even while AA is not connected)
+#   test [follow|always]   120 s from RAM, installs nothing (follow: tile only while Android Auto is connected)
 #   install [follow|always] boot start (start_webserver.sh hook, original kept) + the tile's name fixed to "Android Auto"
 #                          (aa-menu-look on the MINI/BMW text.db, factory copy backed up first)
 #   remove                 boot start out + the CarLife name back   status
@@ -76,7 +76,7 @@ deps() {  # DSI 라이브러리가 부르는 .so 이름과, 경로에서 찾았�
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
   test)    libpath; echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
-           sh "$A/nbt-aa-tile/test-ram.sh" "${2:-always}"; R=$?  # 시험은 always: AA 가 'connecting' 이면 follow 는 타일을 숨겨 안 보임(실차 2026-12-13)
+           sh "$A/nbt-aa-tile/test-ram.sh" "${2:-follow}"; R=$?  # follow: Android Auto 가 연결됐을 때만 타일
            L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
            if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
            echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
