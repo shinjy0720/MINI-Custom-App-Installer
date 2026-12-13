@@ -763,6 +763,26 @@ def main():
     rig.switches({})
     check('어느 그림에도 꼭짓점 겹친(또는 꼬인) 다각형 없음(직진·회전교차로·유턴·단속 링·숫자)', not dup, str(dup[:5]))
 
+    # 19. v1.6.65 실차 12/13 부산 번영로 북쪽(전국 DB): 진짜 구간 시작이 '끝이 뒤에 있음'으로 버려지고(자료 길이 1000 m < 실제 1.6 km),
+    #     길이 0 시작점에서 짧은 가짜 구간이 잡혔다 → 한 구간으로 끝점까지
+    import math as _m
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
+    shutil.copy(REPO / 'tools' / 'adas' / 'data' / 'cameras.bin', rig.dir / 'sw' / 'cameras.bin')
+    trk = [(35.22429, 129.11753, 67), (35.22927, 129.11743, 58), (35.23384, 129.11579, 61), (35.23782, 129.11218, 62),
+           (35.24193, 129.10954, 55), (35.24640, 129.10815, 60), (35.24880, 129.10418, 50), (35.24933, 129.09939, 47)]
+    cmds, tm = ['mode 0', 'minibox', 'reread', 'offopt'], 1000
+    for a, b in zip(trk, trk[1:]):
+        hd = (_m.degrees(_m.atan2((b[1] - a[1]) * _m.cos(_m.radians(35.2)), b[0] - a[0])) + 360) % 360
+        for k in range(30):
+            tm += 1000
+            cmds += [f'clock {tm}', c17(a[0] + (b[0] - a[0]) * k / 30, a[1] + (b[1] - a[1]) * k / 30, hd, a[2]), f'clock {tm + 10}', 'round 2 1 0 0 Main 900']
+    out = rig.run(*cmds)
+    ent = [l for l in out if 'zone entered' in l]
+    left = [l for l in out if 'zone left' in l]
+    check('번영로 북쪽(전국 DB): 구간 한 번 진입(제한 80), 끝점까지 1.5 km 넘게', len(ent) == 1 and 'limit 80' in ent[0] and len(left) == 1
+          and int(left[0].split('left (')[1].split(' m')[0]) > 1500, str(ent + left)[:300])
+    rig.switches({})
+
     print('\n결과:', '전부 통과' if not FAIL else f'{len(FAIL)}개 실패: {FAIL}')
     sys.exit(1 if FAIL else 0)
 
