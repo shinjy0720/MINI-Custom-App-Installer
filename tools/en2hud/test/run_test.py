@@ -13,6 +13,7 @@ What a car would show is checked on the MOST calls mini_hud sends (FAKE_LOG):
 """
 import os
 import signal
+import re
 import socket
 import struct
 import subprocess
@@ -157,7 +158,9 @@ open(os.path.join(SW, "hud_en2_idle"), "w").close()
 wait_for(lambda: sum(1 for m in tx()[n5:] if m["fkt"] in (0x21D, 0x21E)) >= 40, 20, "the MINI picture drawn without a route")
 T5 = tx()[n5:]
 check(any(m["fkt"] == 0x204 and m["data"] == "001101" for m in T5), "idle: the frame shown without a route")
-check(any(m["fkt"] == 0x210 and "0:0".encode("utf-16-be").hex() in m["data"] for m in T5), "idle: the drive time on the distance text")
+# 주행 시간(시:분) — 시동 신호가 없는 시험에선 기준이 시스템 가동 시간이라 '0:0' 으로 시작한다는 보장이 없음(오래 켜 둔 PC·러너에서 실패)
+check(any(m["fkt"] == 0x210 and re.search(r"003[0-9]003a003[0-9]003[0-9]", m["data"]) for m in T5),  # "숫자:숫자숫자" (UTF-16)
+      "idle: the drive time on the distance text")
 check("hud_en2_idle" in open(os.path.join(TMP, "minihud.log")).read(), "idle: logged")
 n6 = len(tx())
 os.remove(os.path.join(SW, "hud_en2_idle"))
