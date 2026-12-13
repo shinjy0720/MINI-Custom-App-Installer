@@ -228,6 +228,52 @@ public final class HudLayoutEngine extends HuEngine {
         sw(s.toString());
     }
 
+    /**
+     * 글자 칸 색 시험(정차·길안내 끈 상태): 0x21B 는 글자 칸에 안 먹음(2026-12-13 실차). 이름만 알려진 스타일 설정
+     * 0x218·0x21C [칸][u8], 글자 칸 형식 0x211 [칸][u8×6](JayJay3071 nbt-android-auto CLUSTER-HUDTERMINAL.md,
+     * 아무도 써 본 적 없음)을 도로명·거리·단위 칸(2·3·4)에 차례로 보내고, 도로명 칸에 시험 이름·거리 칸에 번호를 다시 씀.
+     * 글자 색이 바뀌는 번호를 찾는 용도. 형식이 흐트러지면 길안내를 다시 시작하거나 시동을 껐다 켜면 순정 상태로.
+     */
+    public static final String[][] TEXT_TESTS = textTests();
+
+    private static String[][] textTests() {
+        java.util.List<String[]> t = new java.util.ArrayList<>();
+        for (String f : new String[]{"218", "21c"})
+            for (String c : new String[]{"02", "05", "0b"}) t.add(new String[]{f, c, f + " " + Integer.parseInt(c, 16)});
+        for (int i = 0; i < 6; i++) {
+            StringBuilder b = new StringBuilder();
+            for (int j = 0; j < 6; j++) b.append(j == i ? "0b" : "00");
+            t.add(new String[]{"211", b.toString(), "211 #" + (i + 1)});
+        }
+        t.add(new String[]{"211", "0b0b0b0b0b0b", "211 all"});
+        return t.toArray(new String[0][]);
+    }
+
+    public void textColourTest(int secs) throws IOException {
+        ensureEvoNode();
+        String cmd = dir.equals(AA_DIR) ? "/dev/shmem/aahud-hudcmd" : "/dev/shmem/carplaymenu-hudcmd";
+        StringBuilder s = new StringBuilder();
+        s.append(send(cmd, "204 000101\n204 000201\n204 000301\n204 000401\n")).append("sleep 1\n");
+        for (int k = 0; k < TEXT_TESTS.length; k++) {
+            String[] t = TEXT_TESTS[k];
+            StringBuilder l = new StringBuilder();
+            for (String h : new String[]{"0002", "0003", "0004"}) l.append(t[0]).append(' ').append(h).append(t[1]).append('\n');
+            l.append("210 0002").append(u16(t[2] + " 가나 ABC")).append('\n');
+            l.append("210 0003").append(u16(Integer.toString(k + 1))).append('\n');
+            l.append("210 0004").append(u16("m")).append('\n');
+            s.append(send(cmd, l.toString())).append("sleep ").append(secs).append("\n");
+        }
+        s.append(send(cmd, "210 0002000000\n210 0003000000\n210 0004000000\n"));
+        say("글자 칸 색 시험: " + TEXT_TESTS.length + "가지를 " + secs + "초씩 — 도로명 칸에 시험 이름, 거리 칸에 번호. 글자 색이 바뀐 번호를 알려 주세요");
+        sw(s.toString());
+    }
+
+    private static String u16(String text) {
+        StringBuilder b = new StringBuilder("00");
+        for (char ch : text.toCharArray()) b.append(String.format("%04x", (int) ch));
+        return b.append("0000").toString();
+    }
+
     /** 시험 통로 파일을 통째로 바꿔 씀(플러그인이 반쯤 쓴 파일을 읽지 않게 .tmp 에 쓰고 mv). */
     private static String send(String cmd, String lines) {
         return "cat > " + cmd + ".tmp <<'EOF'\n" + lines + "EOF\nmv -f " + cmd + ".tmp " + cmd + "\n";

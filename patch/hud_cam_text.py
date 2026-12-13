@@ -8,7 +8,8 @@ hud_cam_icon 다음에 적용(camColour() 사용).
 - 경고(카메라·구간단속) 중 2·3·4번 칸에 0x21B: 속도를 안 넘으면 hud_cam_ok_colour(2 초록), 넘으면 hud_cam_colour(11 주황), 바뀔 때마다 → 글자를 다시 보냄(색이 다음 글자부터 먹을 수 있어서).
 - 경고가 끝나면(길안내 화면·경로 끝 drawClear·경로 없는 위치 화면 offStep) 0x21B <되돌릴 색> → 글자 다시 보냄.
   다른 클라이언트가 덮은 뒤(redrawSoon)엔 색을 모름으로 두고 다음 틱에 다시 보냄.
-스위치 hud_cam_text "<켜기 0/1> <되돌릴 색>" (기본 "1 4": 켬, 끝나면 4번 = MINI 흰 글자). "0" 이면 아무것도 안 보냄.
+스위치 hud_cam_text "<켜기 0/1> <되돌릴 색>": v1.6.60 부터 기본 끔(파일 없음). 실차(2026-12-13 사진)에서 글자 칸은 0x21B 를
+색으로 안 받음(흰 그대로) → 쓸데없는 호출만 됨. 글자 색 방법을 찾으면(앱 '글자 칸 색 시험') "1 4" 로 켬.
 글자 칸이 0x21B 를 거부하면(ErrorAck) 그냥 흰 글자 그대로라 손해 없음.
 
 사용법: python3 hud_cam_text.py <src_dir>
@@ -25,7 +26,7 @@ bool camTextColour(int om, const AdasView &v) {
     return false;
   u32 c[2];
   int n = readNums("hud_cam_text", c, 2);
-  bool en = n < 1 || c[0] != 0;
+  bool en = n >= 1 && c[0] != 0;  // v1.6.60: 기본 끔(실차 2026-12-13: 글자 칸은 0x21B 를 안 받음)
   u8 want = en && om != 0 ? adasStateColour(v, om) : 0;
   if (want == g_camTextCol)
     return false;
@@ -84,7 +85,7 @@ def main():
     t = t.replace(OFF_OLD, OFF_NEW)
     t = t.replace(OLD_OM, NEW_OM)
     open(p, "w", encoding="utf-8").write(t)
-    print("[hud_cam_text] 적용: 단속 경고 중 글자 칸 색(hud_cam_text, 기본 켬, 되돌릴 색 4)")
+    print("[hud_cam_text] 적용: 단속 경고 중 글자 칸 색(hud_cam_text, 기본 끔 — '1 4' 로 켬)")
 
 
 if __name__ == "__main__":

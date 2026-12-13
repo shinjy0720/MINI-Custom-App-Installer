@@ -377,7 +377,7 @@ def main():
             elif on and seg:
                 break
         return seg
-    out = camrun({})
+    out = camrun({'hud_cam_text': '1 4'})  # v1.6.60: hud_cam_text 기본 끔 → 켜고 시험
     seg = camicon(out, 2)
     box = (min(p[1] for p in seg), min(p[2] for p in seg), max(p[3] for p in seg), max(p[4] for p in seg)) if seg else None
     check('hud_cam_icon: 작은 카메라 20조각, 97..119 × 3..25 안(정사각형), 제한 안 넘으면 초록 2', len(seg) == 20 and box == (97, 3, 119, 25), f'{len(seg)} {box}')
@@ -385,11 +385,11 @@ def main():
     check('hud_cam_text: 안 넘을 때 2·3·4번 칸 초록 2, 그다음 글자', cols[:4] == ['COL 2 2', 'COL 3 2', 'COL 4 2', 'STR 2 60 km/h'], str(cols[:4]))
     back = [l for l in cols if l.endswith(' 4') and l.startswith('COL')]
     check('hud_cam_text: 경고 끝나면 4번(흰)으로 되돌리고 도로명 다시', back == ['COL 2 4', 'COL 3 4', 'COL 4 4'] and cols[-1] == 'STR 2 Main', str(cols))
-    out = camrun({}, 90)
+    out = camrun({'hud_cam_text': '1 4'}, 90)
     cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 '))]
     check('넘으면(시속 90 > 60): 카메라 아이콘·글자 칸 주황 11', len(camicon(out, 11)) == 20 and cols[:3] == ['COL 2 11', 'COL 3 11', 'COL 4 11'], str(cols[:3]))
-    out = camrun({'hud_cam_text': '0'})
-    check('hud_cam_text 0: 글자 칸 색은 안 보냄', not any(l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ')) for l in out))
+    out = camrun({})
+    check('hud_cam_text 기본(파일 없음, v1.6.60): 글자 칸 색은 안 보냄, 아이콘 색은 그대로', len(camicon(out, 2)) == 20 and not any(l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ')) for l in out))
 
     # 9-2. 재생 시험: hud_adas_test 면 cameras-test.bin(데모)을 읽는다 — 진짜 cameras.bin 은 없어도 됨
     rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_adas_test': '1', 'hud_adas_gps': '3759970 12697800 0 90'})
@@ -569,7 +569,7 @@ def main():
           and ys and (min(a for a, b in ys), max(b for a, b in ys)) == letter, f'{n} {letter} {ys[:3]}')
 
     # v1.6.58: 경로 없을 때 단속 화면이 끝나 위치 화면(offStep)으로 가면 글자 칸 색을 기본(4)으로 되돌림
-    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1'})
+    rig.switches({'hud_adas': '1', 'hud_adas_oem': '1', 'hud_cam_text': '1 4'})
     out = rig.run('mode 0', 'minibox', 'reread', 'clock 1000', c17(37.5665, 126.978, 0, 90), 'clock 1100', 'offadas',
                   c17(37.5, 127.0, 0, 90), 'clock 2100', 'offadas')
     cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 '))]
