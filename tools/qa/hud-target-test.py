@@ -421,6 +421,20 @@ def main():
     out = camrun({'hud_cam_text': '1 4'}, 90)
     cols = [l for l in out if l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 '))]
     check('넘으면(시속 90 > 60): 카메라 아이콘·글자 칸 주황 11', len(camicon(out, 11)) == 20 and cols[:3] == ['COL 2 11', 'COL 3 11', 'COL 4 11'], str(cols[:3]))
+    # v1.6.62 hud_arrow_warn: 단속 중 제한을 넘으면 현재 턴 화살표(경로 색 부분)도 카메라 색 11, 안 넘으면 평소 4, 끄기 파일이면 4
+    def arrowcols(out):
+        cur, big = {}, []
+        for l in out:
+            f = l.split()
+            if l.startswith('COL ') and f[1] in ('5', '6'):
+                cur[f[1]] = f[2]
+            elif l.startswith('POLY ') and f[6] in ('5', '6') and int(f[4]) - int(f[2]) >= 30:
+                big.append(cur.get(f[6]))
+        return big
+    a_over, a_ok, a_off = arrowcols(camrun({}, 90)), arrowcols(camrun({})), arrowcols(camrun({'hud_arrow_warn_off': '1'}, 90))
+    check('hud_arrow_warn: 넘는 동안 화살표 11(주황), 경고 끝나면 4, 안 넘으면 4, 끄기 파일이면 4',
+          '11' in a_over and a_over[-1] == '4' and a_ok and '11' not in a_ok and a_off and '11' not in a_off,  # 마지막 틱은 경고 끝: 4 로 돌아옴
+          f'{a_over[-3:]} {a_ok[-3:]} {a_off[-3:]}')
     out = camrun({})
     check('hud_cam_text 기본(파일 없음, v1.6.60): 글자 칸 색은 안 보냄, 아이콘 색은 그대로', len(camicon(out, 2)) == 20 and not any(l.startswith(('COL 2 ', 'COL 3 ', 'COL 4 ')) for l in out))
 
