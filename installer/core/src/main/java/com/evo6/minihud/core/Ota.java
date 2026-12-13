@@ -211,8 +211,19 @@ public final class Ota {
     public static List<Release> listReleases(Source src, Log log) throws IOException {
         String api = "https://api.github.com/repos/" + src.owner + "/" + src.repo + "/releases?per_page=100";
         if (log != null) log.line("릴리스 목록 확인: " + api);
-        String json = new String(get(api, log), "UTF-8");
         List<Release> out = new ArrayList<>();
+        // 한 번에 100개까지만 옴 → 우리 저장소처럼 릴리스가 많으면 다음 쪽도 읽음(2026-12-13: AA 'MINI용 커스텀'
+        // aa-v* 가 2쪽으로 밀려 목록에서 사라졌던 것). 100개보다 적게 오면 마지막 쪽. 최대 10쪽.
+        for (int page = 1; page <= 10; page++) {
+            String json = new String(get(page == 1 ? api : api + "&page=" + page, log), "UTF-8");
+            if (addReleases(json, src, out) < 100) break;
+        }
+        if (log != null) log.line("릴리스 " + out.size() + "개 발견.");
+        return out;
+    }
+
+    /** 릴리스 목록 JSON 한 쪽을 out 에 더한다. 그 쪽에 있던 릴리스 수(거른 것 포함)를 돌려줌. */
+    private static int addReleases(String json, Source src, List<Release> out) {
         // 배열을 릴리스별로 나눈다: 각 릴리스 객체에 "tag_name"이 한 번씩 나타나므로
         // 한 tag_name 위치부터 다음 tag_name 직전까지가 그 릴리스의 범위(자산 포함).
         String key = "\"tag_name\"";
@@ -229,8 +240,7 @@ public final class Ota {
             Release r = parseRelease(seg, src);
             if (r != null) out.add(r);
         }
-        if (log != null) log.line("릴리스 " + out.size() + "개 발견.");
-        return out;
+        return starts.size();
     }
 
     /**
