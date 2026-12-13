@@ -77,6 +77,13 @@ deps() {  # DSI 라이브러리가 부르는 .so 이름과, 경로에서 찾았�
       f=""; IFS=:; for d in $LD_LIBRARY_PATH; do [ -f "$d/$n" ] && { f="$d"; break; }; done; unset IFS
       echo "  $n ${f:-MISSING}"; done; done
 }
+stoptile() {  # 다시 설치: 돌고 있는 aa-tile 이 파일을 잡고 있어 cp 가 'Resource busy'(실차 2026-12-13) → 먼저 끔(SIGTERM = 타일 숨기고 정상 종료)
+  P=$(pidin 2>/dev/null | grep 'aa-tile/aa-tile' | grep -v grep | while read p r; do echo $p; done)
+  [ -z "$P" ] && return 0
+  echo "== stopping the running aa-tile ($P) =="; for p in $P; do kill $p 2>/dev/null; done
+  i=0; while [ $i -lt 10 ] && pidin 2>/dev/null | grep 'aa-tile/aa-tile' | grep -v grep >/dev/null; do sleep 1; i=$((i+1)); done
+  for p in $P; do kill -9 $p 2>/dev/null; done; return 0
+}
 brand() { for b in mini bmw; do [ -f /opt/hmi/ID5/data/ro/$b/db/text.db ] && { echo $b; return; }; done; echo mini; }
 case "$1" in
   test)    libpath; echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
@@ -84,7 +91,7 @@ case "$1" in
            L=""; for f in "$A"/nbt-aa-tile/test*.log; do [ -f "$f" ] && L=$f; done
            if [ -n "$L" ]; then echo "== $L (dsi) =="; grep "dsi\]" "$L" | tail -20; fi
            echo "== DSI libraries =="; ls /opt/sys/lib/libsys_dsi_colibry* 2>&1; [ $R -eq 1 ] && deps ;;
-  install) libpath; rw; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
+  install) libpath; rw; stoptile; sh "$A/nbt-aa-tile/install-boot.sh" "${2:-follow}"; R=$?
            [ $R -eq 0 ] && echo "$LD_LIBRARY_PATH" > /opt/aa-tile/libpath
            if [ $R -eq 0 ]; then echo "== name + icon: Android Auto =="; sh "$A/aa-menu-look/install.sh" "$(brand)" "Android Auto"; R=$?
              if [ $R -ne 0 ] && [ -d "$A/aa-menu-look/images.base" ]; then
