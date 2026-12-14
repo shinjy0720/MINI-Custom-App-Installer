@@ -203,8 +203,9 @@ public final class En2HudInstallEngine extends HuEngine {
         say("  " + name + ": " + (on ? "켬" : "끔") + " (몇 초 안에 반영)");
     }
 
-    /** 경로 없을 때 그림(hud_offart): 0 없음, 1 MINI, 2 MINI S, 3 MINI JCW. NBT 차 메뉴 'HUD 효과 > 경로 없음'과 같은 스위치. */
-    public static final String[] OFFART = {"그림 없음", "MINI", "MINI S", "MINI JCW"};
+    /** 경로 없을 때 그림(hud_offart): 0 나침반(EntryNav2 는 GPS 있을 때만, 없으면 비움), 1 MINI, 2 MINI S, 3 MINI JCW, 4 없음(단속 안내만).
+     *  NBT 차 메뉴 'HUD 효과 > 경로 없음'과 같은 스위치. */
+    public static final String[] OFFART = {"나침반", "MINI", "MINI S", "MINI JCW", "없음"};
 
     public void setOffArt(int k) throws IOException {
         if (k < 0 || k >= OFFART.length) throw new IOException("그림 번호: " + k);
@@ -212,8 +213,8 @@ public final class En2HudInstallEngine extends HuEngine {
         say("  경로 없을 때 그림: " + OFFART[k] + " (몇 초 안에 반영, '경로 없을 때 화면'이 켜져 있어야 보임)");
     }
 
-    /** 경로 없을 때 아래 칸(hud_offstrip): 0 방위표(GPS 있을 때만), 1 NOT NORMAL. NBT 차 메뉴 'HUD 효과 > 경로 없음 — 아래 칸'과 같은 스위치. */
-    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL", "BIG LOVE"};
+    /** 경로 없을 때 아래 칸(hud_offstrip): 0 방위표(GPS 있을 때만), 1 NOT NORMAL, 2 BIG LOVE, 3 없음. NBT 차 메뉴 'HUD 효과 > 경로 없음 — 아래 칸'과 같은 스위치. */
+    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL", "BIG LOVE", "없음"};
 
     public void setOffStrip(int k) throws IOException {
         if (k < 0 || k >= OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);

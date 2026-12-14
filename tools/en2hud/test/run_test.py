@@ -155,7 +155,7 @@ check(not any(m["fkt"] in (0x21D, 0x21E) for m in tx()[n2:]), "nothing drawn wit
 n5 = len(tx())
 open(os.path.join(SW, "hud_offart"), "w").write("1\n")
 open(os.path.join(SW, "hud_en2_idle"), "w").close()
-wait_for(lambda: sum(1 for m in tx()[n5:] if m["fkt"] in (0x21D, 0x21E)) >= 40, 20, "the MINI picture drawn without a route")
+wait_for(lambda: sum(1 for m in tx()[n5:] if m["fkt"] in (0x21D, 0x21E)) >= 4, 20, "the MINI picture drawn without a route")  # v1.6.69: 글자마다 다각형 하나(4개)
 T5 = tx()[n5:]
 check(any(m["fkt"] == 0x204 and m["data"] == "001101" for m in T5), "idle: the frame shown without a route")
 # 주행 시간(시:분) — 시동 신호가 없는 시험에선 기준이 시스템 가동 시간이라 '0:0' 으로 시작한다는 보장이 없음(오래 켜 둔 PC·러너에서 실패)
@@ -168,7 +168,7 @@ wait_for(lambda: sum(1 for m in tx()[n6:] if m["fkt"] == 0x203) >= 8, 40, "idle 
 check(True, "hud_en2_idle off: the terminal back to the factory navigation")
 n7 = len(tx())
 open(os.path.join(SW, "hud_en2_idle"), "w").close()
-wait_for(lambda: sum(1 for m in tx()[n7:] if m["fkt"] in (0x21D, 0x21E)) >= 40, 30, "idle on again: the MINI picture drawn again")
+wait_for(lambda: sum(1 for m in tx()[n7:] if m["fkt"] in (0x21D, 0x21E)) >= 4, 30, "idle on again: the MINI picture drawn again")
 check(any(m["fkt"] == 0x204 and m["data"] == "001101" for m in tx()[n7:]), "idle on again: the frame shown again (state reset on detach)")
 n8 = len(tx())
 os.remove(os.path.join(SW, "hud_en2_idle"))
