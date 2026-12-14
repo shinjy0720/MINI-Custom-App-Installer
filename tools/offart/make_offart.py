@@ -3,127 +3,134 @@
 """
 경로 없을 때 그림 칸(120×72)에 나침반 대신 그릴 글자 그림 3개 → hudoffart.h (글자마다 외곽선 다각형, pxGlyph 블록).
 v1.6.69: 예전엔 1비트 가로줄 사각형 60/74/102개 → 그 수만큼 계기판 호출(하나에 50~110 ms) → 단속 화면이 끝나고 그림이 다시
-나오기까지 몇 초. 이제 글자(이어진 픽셀 덩어리)마다 다각형 하나(구멍은 1 px 틈, 꼭짓점 겹침 없음) → 4~8개.
+나오기까지 몇 초. 이제 글자마다 다각형 하나 → 4~7개.
+v1.6.70: 1비트 비트맵 외곽선을 줄인(simplify) 다각형은 M 왼쪽 사선이 계단·홈으로 찌그러짐(12/14 실차) → 글꼴 벡터 외곽선을
+그대로(곡선은 4토막 직선, 정수 픽셀로 반올림). 글자 사선이 곧게 나옴.
 아래 9/10 칸의 NOT NORMAL·BIG LOVE 는 여기 말고 tools/hudfont/hudpx_nn.h.
   1 "MINI"          대문자 높이 24
   2 "MINI" / "S"    20 / 13, 줄 사이 5
   3 "MINI" / "JCW"  20 / 13
-글꼴: DejaVu Serif Bold (자유 라이선스, Bitstream Vera 파생) — FreeType 힌팅 1비트로 HUD 픽셀에 맞춰 그림(번짐 없음).
+글꼴: DejaVu Serif Bold (자유 라이선스, Bitstream Vera 파생) — fontTools 로 외곽선을 읽음.
 
 사용법: python3 make_offart.py [글꼴 경로] > hudoffart.h
 """
 import sys
 from pathlib import Path
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 FONT = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
 ARTS = [("MINI", [("MINI", 24, 2)]), ("MINI S", [("MINI", 20, 2), ("S", 13, 0)]), ("MINI JCW", [("MINI", 20, 2), ("JCW", 13, 1)])]
 
 
-def size_for(cap):
-    for size in range(6, 80):
-        f = ImageFont.truetype(FONT, size)
-        im = Image.new("1", (400, 120), 0)
-        d = ImageDraw.Draw(im)
-        d.fontmode = "1"
-        d.text((5, 5), "MINI", font=f, fill=1)
-        ys = np.where(np.array(im).any(1))[0]
-        if len(ys) and ys.max() - ys.min() + 1 >= cap:
-            return size
-    raise SystemExit("size")
+def glyph_rings(font, ch, scale, n_curve=4):
+    """글자 외곽선(벡터)을 HUD 픽셀 크기로: 곡선은 n_curve 토막 직선, y 는 아래로(기준선 0)."""
+    from fontTools.pens.basePen import BasePen
+    rings = []
+
+    class P(BasePen):
+        def _moveTo(self, p):
+            rings.append([p])
+
+        def _lineTo(self, p):
+            rings[-1].append(p)
+
+        def _qCurveToOne(self, p1, p2):
+            p0 = rings[-1][-1]
+            for i in range(1, n_curve + 1):
+                t = i / n_curve
+                rings[-1].append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                                  (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
+
+        def _curveToOne(self, p1, p2, p3):
+            p0 = rings[-1][-1]
+            for i in range(1, n_curve + 1):
+                t = i / n_curve
+                u = 1 - t
+                rings[-1].append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+                                  u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
+
+    gs = font.getGlyphSet()
+    gs[font.getBestCmap()[ord(ch)]].draw(P(gs))
+    return [[(x * scale, -y * scale) for x, y in r] for r in rings]
 
 
-def line(s, cap, spacing):
-    f = ImageFont.truetype(FONT, size_for(cap))
-    im = Image.new("1", (600, 150), 0)
-    d = ImageDraw.Draw(im)
-    d.fontmode = "1"
-    x = 5
+def line(font, s, cap, spacing):
+    """한 줄: 글자마다 외곽선(픽셀 단위, 왼쪽 위 0,0 기준 아님 — stack 이 옮김). 대문자 높이 cap px."""
+    gs = font.getGlyphSet()
+    cm = font.getBestCmap()
+    capu = font["glyf"][cm[ord("M")]].yMax
+    scale = cap / capu
+    x, out = 0.0, []
     for ch in s:
-        d.text((x, 5), ch, font=f, fill=1)
-        x += d.textlength(ch, font=f) + spacing
-    a = np.array(im)
-    ys, xs = np.where(a)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        for r in glyph_rings(font, ch, scale):
+            out.append([(px + x, py) for px, py in r])
+        x += gs[cm[ord(ch)]].width * scale + spacing
+    return out
 
 
-def stack(lines, gap=5):
-    parts = [line(*l) for l in lines]
-    w = max(p.shape[1] for p in parts)
-    h = sum(p.shape[0] for p in parts) + gap * (len(parts) - 1)
-    m = np.zeros((h, w), bool)
-    y = 0
-    for p in parts:
-        x = (w - p.shape[1]) // 2
-        m[y:y + p.shape[0], x:x + p.shape[1]] = p
-        y += p.shape[0] + gap
-    return m
+def clean(r):
+    """정수로 반올림, 겹친 이웃 점·한 줄 위 점 빼기."""
+    k = [(int(round(x)), int(round(y))) for x, y in r]
+    k = [q for i, q in enumerate(k) if q != k[i - 1]]
+    changed = True
+    while changed and len(k) > 3:
+        changed = False
+        for i in range(len(k)):
+            a, b, c = k[i - 2], k[i - 1], k[i]
+            if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) == 0:
+                del k[i - 1]
+                changed = True
+                break
+    return k
 
 
-def polys(m):
-    """이어진 픽셀 덩어리(4방향)마다 바깥 외곽선 하나: 구멍은 bake_px.slit 으로 1 px 틈, 대각선으로만 닿은 곳은 한 픽셀 채움."""
+def art(lines, gap=5):
+    """줄들을 가운데 맞춰 쌓은 글자 다각형(정수 픽셀), 그리고 폭·높이."""
+    from fontTools.ttLib import TTFont
+    font = TTFont(FONT)
+    rows = [line(font, *l) for l in lines]
+    boxes = []
+    for r in rows:
+        xs = [p[0] for q in r for p in q]
+        ys = [p[1] for q in r for p in q]
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+    w = max(b[2] - b[0] for b in boxes)
+    y, out = 0.0, []
+    for r, (x0, y0, x1, y1) in zip(rows, boxes):
+        dx = (w - (x1 - x0)) / 2 - x0
+        dy = y - y0
+        for q in r:
+            out.append([(px + dx, py + dy) for px, py in q])
+        y += (y1 - y0) + gap
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hudfont"))
     import bake_px as BP
-    import shapely
-    from shapely.geometry import Polygon, box
-    on = {(int(x), int(y)) for y, x in zip(*np.where(m))}
-    while True:  # 대각선으로만 닿은 두 픽셀 → 사이 한 칸 채움(그대로 두면 꼭짓점이 겹친 다각형)
-        add = None
-        for (x, y) in on:
-            for dx in (1, -1):
-                if (x + dx, y + 1) in on and (x + dx, y) not in on and (x, y + 1) not in on:
-                    add = (x + dx, y)
-                    break
-            if add:
-                break
-        if not add:
-            break
-        on.add(add)
-    comps, left = [], set(on)
-    while left:
-        st, c = [next(iter(left))], set()
-        while st:
-            q = st.pop()
-            if q in c or q not in left:
-                continue
-            c.add(q)
-            st += [(q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)]
-        left -= c
-        comps.append(c)
-    out = []
-    for c in sorted(comps, key=lambda c: (min(y for _, y in c) // 8, min(x for x, _ in c))):
-        c = BP.slit(c)
-        g = shapely.unary_union([box(x, y, x + 1, y + 1) for x, y in c])
-        g2 = g.simplify(0.75, preserve_topology=True)  # 계단 외곽선의 점 줄이기(픽셀 반 칸 안)
-        if not g2.is_empty and g2.is_valid and abs(g2.area - g.area) <= 0.12 * g.area:
-            g = g2
-        for p in ([g] if isinstance(g, Polygon) else list(g.geoms)):
-            if p.interiors:
-                raise SystemExit("구멍이 남음")
-            k = BP.ring_pts(p.exterior)
-            k = [q for i, q in enumerate(k) if q != k[i - 1]]  # 반올림으로 이웃 점이 같아지면 하나만
-            if not BP.check(k):
-                raise SystemExit("꼭짓점 겹침/꼬임")
-            if len(k) > 96:
-                raise SystemExit("점 %d 개 > 96 (pxGlyph 한도)" % len(k))
-            out.append(k)
-    return out
+    from shapely.geometry import Polygon
+    ps = []
+    for q in out:
+        k = clean(q)
+        if not BP.check(k) or not Polygon(k).is_valid:
+            raise SystemExit("꼭짓점 겹침/꼬임")
+        if len(k) > 96:
+            raise SystemExit("점 %d 개 > 96 (pxGlyph 한도)" % len(k))
+        if Polygon(k).interiors:
+            raise SystemExit("구멍")
+        ps.append(k)
+    xs = [p[0] for q in ps for p in q]
+    ys = [p[1] for q in ps for p in q]
+    return ps, max(xs) + 1, max(ys) + 1
 
 
 def main():
     blob, arts = [], []
     for name, lines in ARTS:
-        m = stack(lines)
-        ps = polys(m)
-        arts.append((name, m.shape[1], m.shape[0], len(blob), len(ps), sum(len(k) for k in ps)))
+        ps, w, h = art(lines)
+        arts.append((name, w, h, len(blob), len(ps), sum(len(k) for k in ps)))
         blob.append(len(ps))
         for k in ps:
             blob.append(len(k))
             for x, y in k:
                 blob += [x, y]
-    o = ["// Generated by tools/offart/make_offart.py: do not edit. 경로 없을 때 그림(나침반 대신), DejaVu Serif Bold 1비트.",
+    o = ["// Generated by tools/offart/make_offart.py: do not edit. 경로 없을 때 그림(나침반 대신), DejaVu Serif Bold 외곽선(벡터).",
          "#pragma once", "namespace offart {", "struct Art {", "  unsigned char w, h;", "  unsigned short at;  // kPoly 안 블록 [폴리곤 수]([점 수][x,y]*)* 시작",
          "};", "const int kArts = %d;" % len(arts), "const Art kArt[kArts] = {"]
     for name, w, h, at, n, pts in arts:
