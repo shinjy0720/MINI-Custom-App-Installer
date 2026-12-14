@@ -67,11 +67,25 @@ public final class SplashView extends View {
             barTop0 = win.getStatusBarColor(); barBot0 = win.getNavigationBarColor();
             win.setStatusBarColor(TOP); win.setNavigationBarColor(BOT);
         }
+        final long total = WRITE_MS + HOLD_MS + FADE_MS;
+        // 절전 모드·'애니메이션 끄기'(개발자 옵션 애니메이터 배율 0)면 애니메이터가 돌지 않는다: 예전엔 진행 시간이 0 에 멈춰
+        // 글씨 없는 빈 남색 화면만 남았음(12/14 사용자 제보). 그때는 다 써진 글씨를 잠깐 보여 주고 넘어감.
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) {
+            write = 1f;
+            subA = 1f;
+            invalidate();
+            postDelayed(this::finish, WRITE_MS + HOLD_MS);
+            return;
+        }
+        postDelayed(this::finish, total + 1500);   // 안전장치: 어떤 이유로든 애니메이션이 안 끝나도 부팅화면은 빠진다
         anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(WRITE_MS + HOLD_MS + FADE_MS);
+        anim.setDuration(total);
         anim.setInterpolator(null);
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) { finish(); }
+        });
         anim.addUpdateListener(a -> {
-            long t = a.getCurrentPlayTime();
+            long t = (long) (a.getAnimatedFraction() * total);   // 진행 시간이 아니라 진행 비율(배율이 바뀌어도 끝까지 그려짐)
             float w = Math.min(1f, t / (float) WRITE_MS);
             write = ease.getInterpolation(w);
             subA = Math.max(0f, Math.min(1f, (t - WRITE_MS * 0.7f) / 450f));
@@ -79,7 +93,6 @@ public final class SplashView extends View {
             setAlpha(1f - Math.min(1f, fade));
             if (fade > 0f) bars(Math.min(1f, fade));
             invalidate();
-            if (t >= WRITE_MS + HOLD_MS + FADE_MS) finish();
         });
         anim.start();
     }
