@@ -35,6 +35,8 @@ public final class Ota {
         public final String tag, name, payloadUrl, sumsUrl;
         public final boolean prerelease;
         public final List<Asset> assets;
+        /** 발행 시각(published_at, ISO 8601: 글자 순 = 시간 순). 목록을 새것부터 정렬하는 데만 씀. */
+        String published;
         Release(String tag, String name, String payloadUrl, String sumsUrl) {
             this(tag, name, payloadUrl, sumsUrl, false, new ArrayList<>());
         }
@@ -222,8 +224,15 @@ public final class Ota {
             String json = new String(get(page == 1 ? api : api + "&page=" + page, log), "UTF-8");
             if (addReleases(json, src, out) < 100) break;
         }
-        if (log != null) log.line("릴리스 " + out.size() + "개 발견.");
-        return out;
+        // 새것부터(발행 시각). GitHub 목록은 태그 글자 순이라 v0.2.0-beta.9 가 beta.16 보다 위에 와서, 2026-12-16 Wide View
+        // beta.16 이 목록 9번째에 묻히고 맨 위(기본 선택)가 beta.9 였다. 시각이 없는 것은 원래 순서대로 맨 뒤.
+        java.util.List<Release> sorted = new ArrayList<>(out);
+        sorted.sort((a, b) -> {
+            if (a.published == null || b.published == null) return a.published == null ? (b.published == null ? 0 : 1) : -1;
+            return b.published.compareTo(a.published);
+        });
+        if (log != null) log.line("릴리스 " + sorted.size() + "개 발견.");
+        return sorted;
     }
 
     /** 릴리스 목록 JSON 한 쪽을 out 에 더한다. 그 쪽에 있던 릴리스 수(거른 것 포함)를 돌려줌. */
@@ -242,7 +251,10 @@ public final class Ota {
             if (src.tagPrefix != null && (tag == null || !tag.startsWith(src.tagPrefix))) continue;
             if (src.excludePrefix != null && tag != null && startsWithAny(tag, src.excludePrefix)) continue;
             Release r = parseRelease(seg, src);
-            if (r != null) out.add(r);
+            if (r != null) {
+                r.published = firstString(seg, "published_at");
+                out.add(r);
+            }
         }
         return starts.size();
     }
