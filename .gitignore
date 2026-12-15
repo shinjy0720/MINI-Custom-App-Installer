@@ -6,3 +6,5 @@ local.properties
 *.keystore
 BACKUP/
 __pycache__/
+work/
+upstream/nbtevo-carplay-advanced-2.0.0-beta.13.zip

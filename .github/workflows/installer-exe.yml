@@ -162,7 +162,15 @@ jobs:
           ls -la "${APP}-win64-v${APP_VER}-portable.exe"
           sha256sum "${APP}-win64-v${APP_VER}-portable.exe" | tee -a SHA256SUMS-win.txt
 
+      - name: Test build of another branch (no app update, an Actions artifact only)
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-test-${{ github.ref_name }}-${{ github.run_number }}
+          path: MINI-Carplay-HUD-AndroidAuto-win64-v*-portable.exe
+
       - name: Publish app update (app-pc-v2.0.P-<빌드>)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-pc-v${{ env.APP_VER }}-${{ github.run_number }}
@@ -179,6 +187,7 @@ jobs:
             SHA256SUMS-win.txt
 
       - name: Keep only the latest 3 PC app releases
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

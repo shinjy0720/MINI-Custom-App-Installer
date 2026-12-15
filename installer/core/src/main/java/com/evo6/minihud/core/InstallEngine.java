@@ -39,6 +39,20 @@ public final class InstallEngine extends HuEngine {
             "CarPlayMenu.manifest", "CarPlayMenu-hud.xml", "CarPlayMenu_ALL_Texts.zip", "libCarPlayMenu-hud.so"
     };
 
+    /** 2.0 계열(st1ng 2.0.0-beta.13~, Wide View 0.2~) 파일 집합: carplay-advanced.sh 의 FILES 와 같음. 메뉴는 하나(-hud 변형 없음),
+     *  MOST 그리기는 clusterhud 서비스(libclusterhud-svc.so)가 맡고 CarPlay 쪽은 librghook-chs.so. payload 에 librghook-chs.so 가
+     *  있으면 이 집합으로 올린다. */
+    public static final String[] FILES_20 = {
+            "CarPlayMenu.manifest", "CarPlayMenu.xml", "CarPlayMenu_ALL_Texts.zip", "CarPlayMenu_ALL_Images.zip", "libCarPlayMenu.so",
+            "librghook.so", "librghook-kombi.so", "librghook-chs.so", "libcppinch.so", "libcppip.so", "libcpreboot.so", "libcpprobe.so",
+            "boot.sh", "restart.sh", "wifi_ssh.sh", "libclusterhud-svc.so", "clusterhud.version"
+    };
+
+    /** 이 payload 의 파일 집합: 2.0 계열이면 FILES_20, 아니면 1.6 의 FILES_HUD. */
+    public static String[] filesFor(File carplayDir) {
+        return new File(carplayDir, "librghook-chs.so").isFile() ? FILES_20 : FILES_HUD;
+    }
+
     private final File payloadCarplayDir;   // OTA 로 받은 payload 안의 carplay/ 폴더
 
     public InstallEngine(ShellExec hu, File payloadCarplayDir, Log log) {
@@ -69,6 +83,7 @@ public final class InstallEngine extends HuEngine {
     private static final String LOG_PATH = "/dev/shmem/carplaymenu.log";
     /** 카플레이 길안내 데이터 로그(mm-ipod/librghook). 턴·차로·ETA·카메라 등 들어오는 데이터. */
     private static final String RGLOG_PATH = "/var/iap/rghook.log";
+    private static final String MOSTLOG_PATH = "/dev/shmem/carplaymenu-most.log";  // Wide View 0.2 메뉴 'MOST 기록' (공조 찾기)
 
     /** 디버그 로그 켜기: debug_log + hud_debug 스위치 파일 생성 + 기존 로그 초기화(새 캡처 깨끗하게). */
     public boolean enableDebugLog() throws IOException {
@@ -111,6 +126,37 @@ public final class InstallEngine extends HuEngine {
         int got = 0;
         got += appendLog(bos, LOG_PATH,   "HUD 그리기 로그 (carplaymenu.log)");
         got += appendLog(bos, RGLOG_PATH, "카플레이 데이터 로그 (rghook.log)");
+        got += appendLog(bos, MOSTLOG_PATH, "MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만)");
+        // 폰 연결 진단(읽기만): Wi-Fi 장치·연결 프로그램·시스템 로그. CarPlay/AA 가 안 붙을 때 원인(무선 모듈, Connectivity, mm-ipod)을 본다.
+        got += appendCmd(bos, true, "네트워크 장치 (hu-omap ifconfig)", "ifconfig 2>&1");
+        got += appendCmd(bos, true, "연결 관련 프로그램 (hu-omap pidin)",
+                "pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'");
+        got += appendCmd(bos, true, "시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo)",
+                "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400");
+        got += appendCmd(bos, true, "시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄)", "sloginfo 2>&1 | tail -n 800");
+        got += appendCmd(bos, true, "CarPlay 실행 파일 (원본과 보관본)",
+                "ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; "
+                + "O=/var/opt/carplay-advanced-backups/originals; "
+                + "echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo \"$f -> $(cat $f)\"; done; "
+                + "echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini "
+                + "/opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; "
+                + "echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity "
+                + "/opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; "
+                + "echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; "
+                + "echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1");
+        got += appendCmd(bos, true, "Wi-Fi 칩·드라이버 (hu-omap, 읽기만)",
+                "echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; "
+                + "echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\\.so' | head -n 40; "
+                + "echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; "
+                + "find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | head -n 40; "
+                + "echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; "
+                + "ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; "
+                + "echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | head -n 80");
+        got += appendCmd(bos, false, "연결 관련 프로그램 (hu-jacinto pidin)",
+                "pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'");
+        got += appendCmd(bos, false, "네트워크 장치 (hu-jacinto ifconfig)", "ifconfig 2>&1");
+        got += appendCmd(bos, false, "시스템 로그: Wi-Fi (hu-jacinto sloginfo)",
+                "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300");
         if (got == 0)
             throw new IOException("로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.");
         byte[] all = stripNul(bos.toByteArray());
@@ -145,6 +191,23 @@ public final class InstallEngine extends HuEngine {
         }
     }
 
+    /** 명령 하나의 출력을 헤더와 함께 bos 에 덧붙인다(omap: hu-omap 에서, 아니면 접속한 노드 hu-jacinto 에서). 성공 1, 비면 0. */
+    private int appendCmd(java.io.ByteArrayOutputStream bos, boolean omap, String title, String cmd) {
+        try {
+            HuShell.Result r = hu.exec(omap ? omapCmd(cmd) : cmd, null, null, 0, 60000);
+            if (r.out == null || r.out.length == 0) { say("· " + title + ": 없음"); return 0; }
+            String hdr = "\n==================== " + title + " (" + String.format("%,d", r.out.length) + " 바이트) ====================\n";
+            bos.write(hdr.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            bos.write(r.out, 0, Math.min(r.out.length, 512 * 1024));
+            bos.write('\n');
+            say("· " + title + ": " + String.format("%,d", r.out.length) + " 바이트");
+            return 1;
+        } catch (Exception e) {
+            say("· " + title + ": 실패 (" + e.getMessage() + ")");
+            return 0;
+        }
+    }
+
     /** 파일 업로드 후 바이트 단위 재검증(cmp 대응). */
     private void send(byte[] data, String remotePath, String label) throws IOException {
         say("업로드: " + label + " (" + String.format("%,d", data.length) + " 바이트)");
@@ -157,7 +220,9 @@ public final class InstallEngine extends HuEngine {
     public boolean install() throws IOException {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다: " + script);
-        for (String f : FILES_HUD) {
+        final String[] files = filesFor(payloadCarplayDir);
+        if (files == FILES_20) say("2.0 계열 payload (clusterhud 서비스 포함)");
+        for (String f : files) {
             File src = new File(payloadCarplayDir, f);
             if (!src.isFile()) throw new IOException("payload 에 " + f + " 가 없습니다. 릴리스가 손상됐을 수 있습니다.");
         }
@@ -169,7 +234,7 @@ public final class InstallEngine extends HuEngine {
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
 
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
-        for (String f : FILES_HUD)
+        for (String f : files)
             send(readFile(new File(payloadCarplayDir, f)), STAGE + "/CarPlayMenu/" + f, f);
         say("업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.");
 
