@@ -131,6 +131,11 @@ public final class InstallEngine extends HuEngine {
                 "pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'");
         got += appendCmd(bos, true, "시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo)",
                 "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400");
+        got += appendCmd(bos, true, "시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄)", "sloginfo 2>&1 | tail -n 800");
+        got += appendCmd(bos, true, "CarPlay 실행 파일 (원본과 보관본)",
+                "ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; "
+                + "cmp /opt/conn/bin/carplay/mm-ipod /var/opt/carplay-advanced-backups/originals/mm-ipod && echo 'mm-ipod = 보관본'; "
+                + "cmp /opt/conn/bin/Connectivity /var/opt/carplay-advanced-backups/originals/Connectivity && echo 'Connectivity = 보관본'");
         got += appendCmd(bos, false, "네트워크 장치 (hu-jacinto ifconfig)", "ifconfig 2>&1");
         got += appendCmd(bos, false, "시스템 로그: Wi-Fi (hu-jacinto sloginfo)",
                 "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300");
