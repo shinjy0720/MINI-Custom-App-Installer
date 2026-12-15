@@ -125,6 +125,15 @@ public final class InstallEngine extends HuEngine {
         int got = 0;
         got += appendLog(bos, LOG_PATH,   "HUD 그리기 로그 (carplaymenu.log)");
         got += appendLog(bos, RGLOG_PATH, "카플레이 데이터 로그 (rghook.log)");
+        // 폰 연결 진단(읽기만): Wi-Fi 장치·연결 프로그램·시스템 로그. CarPlay/AA 가 안 붙을 때 원인(무선 모듈, Connectivity, mm-ipod)을 본다.
+        got += appendCmd(bos, true, "네트워크 장치 (hu-omap ifconfig)", "ifconfig 2>&1");
+        got += appendCmd(bos, true, "연결 관련 프로그램 (hu-omap pidin)",
+                "pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'");
+        got += appendCmd(bos, true, "시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo)",
+                "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400");
+        got += appendCmd(bos, false, "네트워크 장치 (hu-jacinto ifconfig)", "ifconfig 2>&1");
+        got += appendCmd(bos, false, "시스템 로그: Wi-Fi (hu-jacinto sloginfo)",
+                "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300");
         if (got == 0)
             throw new IOException("로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.");
         byte[] all = stripNul(bos.toByteArray());
@@ -155,6 +164,23 @@ public final class InstallEngine extends HuEngine {
             return 1;
         } catch (Exception e) {
             say("· " + title + ": 읽기 실패 (" + e.getMessage() + ")");
+            return 0;
+        }
+    }
+
+    /** 명령 하나의 출력을 헤더와 함께 bos 에 덧붙인다(omap: hu-omap 에서, 아니면 접속한 노드 hu-jacinto 에서). 성공 1, 비면 0. */
+    private int appendCmd(java.io.ByteArrayOutputStream bos, boolean omap, String title, String cmd) {
+        try {
+            HuShell.Result r = hu.exec(omap ? omapCmd(cmd) : cmd, null, null, 0, 60000);
+            if (r.out == null || r.out.length == 0) { say("· " + title + ": 없음"); return 0; }
+            String hdr = "\n==================== " + title + " (" + String.format("%,d", r.out.length) + " 바이트) ====================\n";
+            bos.write(hdr.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            bos.write(r.out, 0, Math.min(r.out.length, 512 * 1024));
+            bos.write('\n');
+            say("· " + title + ": " + String.format("%,d", r.out.length) + " 바이트");
+            return 1;
+        } catch (Exception e) {
+            say("· " + title + ": 실패 (" + e.getMessage() + ")");
             return 0;
         }
     }
