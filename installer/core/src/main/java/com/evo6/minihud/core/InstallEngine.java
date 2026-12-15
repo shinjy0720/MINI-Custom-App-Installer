@@ -134,8 +134,16 @@ public final class InstallEngine extends HuEngine {
         got += appendCmd(bos, true, "시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄)", "sloginfo 2>&1 | tail -n 800");
         got += appendCmd(bos, true, "CarPlay 실행 파일 (원본과 보관본)",
                 "ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; "
-                + "cmp /opt/conn/bin/carplay/mm-ipod /var/opt/carplay-advanced-backups/originals/mm-ipod && echo 'mm-ipod = 보관본'; "
-                + "cmp /opt/conn/bin/Connectivity /var/opt/carplay-advanced-backups/originals/Connectivity && echo 'Connectivity = 보관본'");
+                + "O=/var/opt/carplay-advanced-backups/originals; "
+                + "echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo \"$f -> $(cat $f)\"; done; "
+                + "echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini "
+                + "/opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; "
+                + "echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity "
+                + "/opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; "
+                + "echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; "
+                + "echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1");
+        got += appendCmd(bos, false, "연결 관련 프로그램 (hu-jacinto pidin)",
+                "pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'");
         got += appendCmd(bos, false, "네트워크 장치 (hu-jacinto ifconfig)", "ifconfig 2>&1");
         got += appendCmd(bos, false, "시스템 로그: Wi-Fi (hu-jacinto sloginfo)",
                 "sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300");
