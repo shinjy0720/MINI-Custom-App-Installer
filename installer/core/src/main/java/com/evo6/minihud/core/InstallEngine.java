@@ -39,6 +39,20 @@ public final class InstallEngine extends HuEngine {
             "CarPlayMenu.manifest", "CarPlayMenu-hud.xml", "CarPlayMenu_ALL_Texts.zip", "libCarPlayMenu-hud.so"
     };
 
+    /** 2.0 계열(st1ng 2.0.0-beta.13~, Wide View 0.2~) 파일 집합: carplay-advanced.sh 의 FILES 와 같음. 메뉴는 하나(-hud 변형 없음),
+     *  MOST 그리기는 clusterhud 서비스(libclusterhud-svc.so)가 맡고 CarPlay 쪽은 librghook-chs.so. payload 에 librghook-chs.so 가
+     *  있으면 이 집합으로 올린다. */
+    public static final String[] FILES_20 = {
+            "CarPlayMenu.manifest", "CarPlayMenu.xml", "CarPlayMenu_ALL_Texts.zip", "CarPlayMenu_ALL_Images.zip", "libCarPlayMenu.so",
+            "librghook.so", "librghook-kombi.so", "librghook-chs.so", "libcppinch.so", "libcppip.so", "libcpreboot.so", "libcpprobe.so",
+            "boot.sh", "restart.sh", "wifi_ssh.sh", "libclusterhud-svc.so", "clusterhud.version"
+    };
+
+    /** 이 payload 의 파일 집합: 2.0 계열이면 FILES_20, 아니면 1.6 의 FILES_HUD. */
+    public static String[] filesFor(File carplayDir) {
+        return new File(carplayDir, "librghook-chs.so").isFile() ? FILES_20 : FILES_HUD;
+    }
+
     private final File payloadCarplayDir;   // OTA 로 받은 payload 안의 carplay/ 폴더
 
     public InstallEngine(ShellExec hu, File payloadCarplayDir, Log log) {
@@ -157,7 +171,9 @@ public final class InstallEngine extends HuEngine {
     public boolean install() throws IOException {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다: " + script);
-        for (String f : FILES_HUD) {
+        final String[] files = filesFor(payloadCarplayDir);
+        if (files == FILES_20) say("2.0 계열 payload (clusterhud 서비스 포함)");
+        for (String f : files) {
             File src = new File(payloadCarplayDir, f);
             if (!src.isFile()) throw new IOException("payload 에 " + f + " 가 없습니다. 릴리스가 손상됐을 수 있습니다.");
         }
@@ -169,7 +185,7 @@ public final class InstallEngine extends HuEngine {
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
 
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
-        for (String f : FILES_HUD)
+        for (String f : files)
             send(readFile(new File(payloadCarplayDir, f)), STAGE + "/CarPlayMenu/" + f, f);
         say("업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.");
 
