@@ -142,6 +142,14 @@ public final class InstallEngine extends HuEngine {
                 + "/opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; "
                 + "echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; "
                 + "echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1");
+        got += appendCmd(bos, true, "Wi-Fi 칩·드라이버 (hu-omap, 읽기만)",
+                "echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; "
+                + "echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\\.so' | head -n 40; "
+                + "echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; "
+                + "find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | head -n 40; "
+                + "echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; "
+                + "ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; "
+                + "echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | head -n 80");
         got += appendCmd(bos, false, "연결 관련 프로그램 (hu-jacinto pidin)",
                 "pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'");
         got += appendCmd(bos, false, "네트워크 장치 (hu-jacinto ifconfig)", "ifconfig 2>&1");
