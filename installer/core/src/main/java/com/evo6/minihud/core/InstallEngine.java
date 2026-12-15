@@ -83,6 +83,7 @@ public final class InstallEngine extends HuEngine {
     private static final String LOG_PATH = "/dev/shmem/carplaymenu.log";
     /** 카플레이 길안내 데이터 로그(mm-ipod/librghook). 턴·차로·ETA·카메라 등 들어오는 데이터. */
     private static final String RGLOG_PATH = "/var/iap/rghook.log";
+    private static final String MOSTLOG_PATH = "/dev/shmem/carplaymenu-most.log";  // Wide View 0.2 메뉴 'MOST 기록' (공조 찾기)
 
     /** 디버그 로그 켜기: debug_log + hud_debug 스위치 파일 생성 + 기존 로그 초기화(새 캡처 깨끗하게). */
     public boolean enableDebugLog() throws IOException {
@@ -125,6 +126,7 @@ public final class InstallEngine extends HuEngine {
         int got = 0;
         got += appendLog(bos, LOG_PATH,   "HUD 그리기 로그 (carplaymenu.log)");
         got += appendLog(bos, RGLOG_PATH, "카플레이 데이터 로그 (rghook.log)");
+        got += appendLog(bos, MOSTLOG_PATH, "MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만)");
         // 폰 연결 진단(읽기만): Wi-Fi 장치·연결 프로그램·시스템 로그. CarPlay/AA 가 안 붙을 때 원인(무선 모듈, Connectivity, mm-ipod)을 본다.
         got += appendCmd(bos, true, "네트워크 장치 (hu-omap ifconfig)", "ifconfig 2>&1");
         got += appendCmd(bos, true, "연결 관련 프로그램 (hu-omap pidin)",
