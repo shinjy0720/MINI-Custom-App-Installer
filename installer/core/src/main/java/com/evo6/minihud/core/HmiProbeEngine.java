@@ -23,6 +23,15 @@ public final class HmiProbeEngine extends HuEngine {
 
     /** 수집 → 보고서 텍스트(노드별). */
     public String collect() throws IOException {
+        HuDiag.enter("HMI 프로세스 수집");  // one diagnostic at a time (2026-12-16)
+        try {
+            return collect0();
+        } finally {
+            HuDiag.exit();
+        }
+    }
+
+    private String collect0() throws IOException {
         byte[] script = Base64.getDecoder().decode(HmiProbeScript.B64);
         HuShell.Result u = exec("uname -n", 60000);
         if (!u.ok()) throw new IOException("헤드유닛이 SSH 연결에 응답하지 않습니다.");

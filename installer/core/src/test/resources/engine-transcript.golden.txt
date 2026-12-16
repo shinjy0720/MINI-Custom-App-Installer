@@ -94,46 +94,52 @@
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
   $54 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu-most.log'\'''
   · · MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만): 없음/비어 있음
-  $55 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ifconfig 2>&1'
+  $55 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/clusterhud.log'\'''
+  · · clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0): 없음/비어 있음
+  $56 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f anA 2>&1 | grep -iE '\''clusterhud|bin/cat'\'' | grep -v grep; echo '\''--- 환경에 clusterhud 가 있는 프로세스'\''; pidin env 2>/dev/null | grep -i '\''clusterhud'\'' | head -n 20; echo '\''--- 서비스 폴더'\''; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1'
+  · · clusterhud 서비스: 살아 있는지 (hu-omap pidin): 없음
+  $57 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core'\'' | tail -n 200'
+  · · 시스템 로그: clusterhud·비정상 종료 (hu-omap sloginfo): 없음
+  $58 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ifconfig 2>&1'
   · · 네트워크 장치 (hu-omap ifconfig): 없음
-  $56 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f an 2>&1 | grep -iE '\''wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'\'''
+  $59 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f an 2>&1 | grep -iE '\''wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'\'''
   · · 연결 관련 프로그램 (hu-omap pidin): 없음
-  $57 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad'\'' | tail -n 400'
+  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad'\'' | tail -n 400'
   · · 시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo): 없음
-  $58 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | tail -n 800'
+  $61 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | tail -n 800'
   · · 시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄): 없음
-  $59 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '\''--- 원래 위치 (.path)'\''; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '\''--- 지금 파일 (링크면 -> 표시)'\''; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '\''--- 체크섬 (지금 / 보관본)'\''; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '\''--- carplay.ini 차이'\''; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; echo '\''--- 부팅 훅'\''; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1'
+  $62 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '\''--- 원래 위치 (.path)'\''; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '\''--- 지금 파일 (링크면 -> 표시)'\''; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '\''--- 체크섬 (지금 / 보관본)'\''; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '\''--- carplay.ini 차이'\''; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; echo '\''--- 부팅 훅'\''; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1'
   · · CarPlay 실행 파일 (원본과 보관본): 없음
-  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- 드라이버 로그'\''; sloginfo 2>&1 | grep -iE '\''uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802'\'' | tail -n 200; echo '\''--- io-pkt 에 붙은 드라이버'\''; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE '\''devnp|\.so'\'' | head -n 40; echo '\''--- Wi-Fi 관련 파일'\''; ls -l /lib/dll 2>&1 | grep -iE '\''mlan|uap|wlan|wifi|sd8|marvell'\''; find /lib /etc /opt/conn /usr/lib -iname '\''*sd8*'\'' -o -iname '\''*mlan*'\'' -o -iname '\''*uap*'\'' -o -iname '\''*wlan*'\'' 2>/dev/null | head -n 40; echo '\''--- 저장된 설정 (persistence, 최근 바뀐 순)'\''; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE '\''wlan|wifi|conn|carplay|a4a|blue|phone|device'\'' ; echo '\''--- conn 설정 폴더'\''; ls -lR /var/opt/conn 2>&1 | head -n 80'
+  $63 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- 드라이버 로그'\''; sloginfo 2>&1 | grep -iE '\''uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802'\'' | tail -n 200; echo '\''--- io-pkt 에 붙은 드라이버'\''; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE '\''devnp|\.so'\'' | head -n 40; echo '\''--- Wi-Fi 관련 파일'\''; ls -l /lib/dll 2>&1 | grep -iE '\''mlan|uap|wlan|wifi|sd8|marvell'\''; find /lib /etc /opt/conn /usr/lib -iname '\''*sd8*'\'' -o -iname '\''*mlan*'\'' -o -iname '\''*uap*'\'' -o -iname '\''*wlan*'\'' 2>/dev/null | head -n 40; echo '\''--- 저장된 설정 (persistence, 최근 바뀐 순)'\''; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE '\''wlan|wifi|conn|carplay|a4a|blue|phone|device'\'' ; echo '\''--- conn 설정 폴더'\''; ls -lR /var/opt/conn 2>&1 | head -n 80'
   · · Wi-Fi 칩·드라이버 (hu-omap, 읽기만): 없음
-  $61 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
+  $64 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
   · · 연결 관련 프로그램 (hu-jacinto pidin): 없음
-  $62 [t=60000 e=0] ifconfig 2>&1
+  $65 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-jacinto ifconfig): 없음
-  $63 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
+  $66 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
   · · 시스템 로그: Wi-Fi (hu-jacinto sloginfo): 없음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $64 [t=60000 e=0] uname -s; uname -n
+  $67 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $65 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $68 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $66 [t=60000 e=0] uname -s; uname -n
+  $69 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $67 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $70 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $68 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $69 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $71 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $72 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
   · 헤드유닛에서 되돌리기 실행 중…
-  $70 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
-  $71 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $73 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
+  $74 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $72 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $75 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine hu-omap
@@ -232,46 +238,52 @@
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
   $54 [t=120000 e=0] cat '/dev/shmem/carplaymenu-most.log'
   · · MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만): 없음/비어 있음
-  $55 [t=60000 e=0] ifconfig 2>&1
+  $55 [t=120000 e=0] cat '/dev/shmem/clusterhud.log'
+  · · clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0): 없음/비어 있음
+  $56 [t=60000 e=0] pidin -f anA 2>&1 | grep -iE 'clusterhud|bin/cat' | grep -v grep; echo '--- 환경에 clusterhud 가 있는 프로세스'; pidin env 2>/dev/null | grep -i 'clusterhud' | head -n 20; echo '--- 서비스 폴더'; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1
+  · · clusterhud 서비스: 살아 있는지 (hu-omap pidin): 없음
+  $57 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core' | tail -n 200
+  · · 시스템 로그: clusterhud·비정상 종료 (hu-omap sloginfo): 없음
+  $58 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-omap ifconfig): 없음
-  $56 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'
+  $59 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'
   · · 연결 관련 프로그램 (hu-omap pidin): 없음
-  $57 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400
+  $60 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400
   · · 시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo): 없음
-  $58 [t=60000 e=0] sloginfo 2>&1 | tail -n 800
+  $61 [t=60000 e=0] sloginfo 2>&1 | tail -n 800
   · · 시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄): 없음
-  $59 [t=60000 e=0] ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1
+  $62 [t=60000 e=0] ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | head -n 60; echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1
   · · CarPlay 실행 파일 (원본과 보관본): 없음
-  $60 [t=60000 e=0] echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\.so' | head -n 40; echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | head -n 40; echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | head -n 80
+  $63 [t=60000 e=0] echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\.so' | head -n 40; echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | head -n 40; echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | head -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | head -n 80
   · · Wi-Fi 칩·드라이버 (hu-omap, 읽기만): 없음
-  $61 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
+  $64 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
   · · 연결 관련 프로그램 (hu-jacinto pidin): 없음
-  $62 [t=60000 e=0] ifconfig 2>&1
+  $65 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-jacinto ifconfig): 없음
-  $63 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
+  $66 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
   · · 시스템 로그: Wi-Fi (hu-jacinto sloginfo): 없음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $64 [t=60000 e=0] uname -s; uname -n
+  $67 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $65 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $68 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $66 [t=60000 e=0] uname -s; uname -n
+  $69 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $67 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $70 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $68 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $69 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $71 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $72 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
   · 헤드유닛에서 되돌리기 실행 중…
-  $70 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
-  $71 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $73 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
+  $74 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $72 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $75 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine wrong node
