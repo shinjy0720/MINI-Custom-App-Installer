@@ -46,6 +46,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 2026-12-16: the MINI custom patch chain / upstream zips (Carplay_Hud_Custom) and nbt-aahud (AA_HUD_CUSTOM) moved to their own
+      # repos: checked out and put back in the paths this workflow was written for
+      - name: Checkout Carplay_Hud_Custom
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/Carplay_Hud_Custom
+          path: cphc
+      - name: Checkout AA_HUD_CUSTOM
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/AA_HUD_CUSTOM
+          path: aac
+      - name: Overlay the split-out sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -r cphc/patch cphc/upstream .
+          cp cphc/.github/workflows/build-hud-release.yml .github/workflows/build-hud-release.yml
+          cp -r aac/tools/nbt-aahud tools/
+
       - name: Install Zig 0.17.1
         uses: mlugg/setup-zig@v2
         with:

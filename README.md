@@ -1,5 +1,10 @@
 # MINI Custom App Installer
 
+> **2026-12-16 레포 분리**: CarPlay HUD 'MINI용 커스텀' 빌드(패치 체인 `patch/`, 업스트림 zip, 릴리스 설명)는
+> [Carplay_Hud_Custom](https://github.com/shinjy0720/Carplay_Hud_Custom), AA HUD 'MINI용 커스텀'(nbt-aahud, `tools/nbt-aahud`)은
+> [AA_HUD_CUSTOM](https://github.com/shinjy0720/AA_HUD_CUSTOM) 으로 옮겼습니다. 앱은 이 레포의 예전 릴리스와 새 레포의 릴리스를 함께 보여 줍니다.
+> 이 레포의 재포장·EntryNav2 HUD 워크플로는 두 레포를 체크아웃해 예전 경로에 겹쳐 씁니다.
+
 (이전 이름: MINI Carplay HUD & Android Auto · 저장소 shinjy0720/MINI-CarplayHUD-AndroidAuto → shinjy0720/MINI-Custom-App-Installer)
 
 BMW/MINI **NBT Evo** 차량에 ① 아이폰 CarPlay 길안내를 계기판/HUD에 그려주는 플러그인(`nbtevo-carplay-advanced` 기반)과
