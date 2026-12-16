@@ -502,6 +502,8 @@ public class MainActivity extends Activity {
         c6.addView(btnLogGetCp);
         c6.addView(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치)를 모읍니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~3분)."));
         c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
+        c6.addView(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름)를 모읍니다. 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 안내대로 공조·열선 버튼을 누르세요."));
+        c6.addView(button("차량 데이터 찾기 (90초)", CARD2, v -> onVehicleProbe()));
         c6.addView(sub("순정 MOST 덤프: 순정 내비가 보낼 MOST 명령을 담는 공유 메모리(APN_Shm_MostTel…)를 1초 간격 10번 복사해 zip 으로 받습니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~2분)."));
         c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
@@ -2848,6 +2850,19 @@ public class MainActivity extends Activity {
                 log("· 순정 MOST 덤프 저장: " + where);
                 log("· 이 파일을 채팅에 올려주세요.");
             } catch (Exception ex) { log("· 순정 MOST 덤프 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onVehicleProbe() {
+        if (!adasReady()) return;
+        log("· 차량 데이터 찾기 시작 (읽기만 함)");
+        new Thread(() -> {
+            try {
+                byte[] z = new com.evo6.minihud.core.VehicleProbeEngine(hu, this::log).collect(90);
+                String where = saveToDownloads("vehicle-probe-" + System.currentTimeMillis() + ".zip", "application/zip", z);
+                log("· 차량 데이터 찾기 저장: " + where);
+                log("· 이 파일을 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· 차량 데이터 찾기 실패: " + ex.getMessage()); }
         }).start();
     }
 

@@ -571,6 +571,11 @@ public class DesktopMain {
         probeRow.add(button("순정 MOST 덤프", BTN, e -> onAdas(12)));
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
+        root.add(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름). 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 창 안내대로 공조·열선 버튼을 누르세요."));
+        JPanel vpRow = row();
+        vpRow.add(button("차량 데이터 찾기 (90초)", BTN, e -> onAdas(13)));
+        vpRow.add(Box.createHorizontalGlue());
+        root.add(vpRow);
 
         buildAaPane(aa);
         JPanel nbt = pane();
@@ -1366,6 +1371,14 @@ public class DesktopMain {
                     case 7: t.sectionShow(88, 1200, 80); break;
                     case 8: t.sectionHide(); break;
                     case 9: t.replayStart(); break;
+                    case 13: {
+                        log("· 차량 데이터 찾기 시작 (읽기만 함)");
+                        final byte[] z = new com.evo6.minihud.core.VehicleProbeEngine(hu, this::log).collect(90);
+                        File f = new File(downloadsDir(), "vehicle-probe-" + System.currentTimeMillis() + ".zip");
+                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(z); }
+                        log("· 차량 데이터 찾기 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
+                        break;
+                    }
                     case 11: {
                         log("· HMI 프로세스 수집 중… (1~3분, 읽기만 함)");
                         final String r = new com.evo6.minihud.core.HmiProbeEngine(hu, this::log).collect();
