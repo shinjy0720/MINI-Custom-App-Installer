@@ -1,0 +1,65 @@
+name: Delete releases moved to another repo
+
+# 2026-12-16 레포 분리 뒤 정리: 태그가 pattern 에 맞는 이 레포의 릴리스 중, target 레포에 같은 태그의 릴리스가 있고 파일(이름·크기)이
+# 전부 같은 것만 지운다(태그는 남김). dry_run=true(기본)는 지울 목록과 안 맞는 것만 보여 줌.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: "태그 정규식 (예: ^v[0-9] 또는 ^nbt-aahud-V)"
+        required: true
+      target:
+        description: "옮겨 간 레포 (예: shinjy0720/Carplay_Hud_Custom)"
+        required: true
+      dry_run:
+        description: "true = 목록만, false = 삭제"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare and delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATTERN: ${{ github.event.inputs.pattern }}
+          TARGET: ${{ github.event.inputs.target }}
+          DRY: ${{ github.event.inputs.dry_run }}
+          SRC: ${{ github.repository }}
+        shell: bash
+        run: |
+          cat > /tmp/del.py <<"PY"
+          import json, os, re, subprocess
+          src, dst, pat, dry = os.environ["SRC"], os.environ["TARGET"], re.compile(os.environ["PATTERN"]), os.environ["DRY"] != "false"
+          def api(*a):
+              r = subprocess.run(["gh", "api", *a], capture_output=True)
+              if r.returncode:
+                  raise SystemExit("gh api %s: %s %s" % (a[:3], r.stdout[:400], r.stderr[:400]))
+              return r.stdout
+          def releases(repo):
+              out, page = [], 1
+              while True:
+                  lst = json.loads(api("repos/%s/releases?per_page=100&page=%d" % (repo, page)))
+                  out += lst
+                  if len(lst) < 100:
+                      return out
+                  page += 1
+          there = {r["tag_name"]: {(a["name"], a["size"]) for a in r["assets"]} for r in releases(dst)}
+          mine = [r for r in releases(src) if pat.search(r["tag_name"])]
+          ok = [r for r in mine if there.get(r["tag_name"]) == {(a["name"], a["size"]) for a in r["assets"]}]
+          bad = [r["tag_name"] for r in mine if r not in ok]
+          print("matching here: %d, same in %s: %d, not (kept): %d %s" % (len(mine), dst, len(ok), len(bad), bad))
+          for r in ok:
+              if dry:
+                  print("would delete", r["tag_name"])
+              else:
+                  api("-X", "DELETE", "repos/%s/releases/%d" % (src, r["id"]))
+                  print("deleted", r["tag_name"], flush=True)
+          print("dry run" if dry else "done")
+          PY
+          python3 /tmp/del.py
