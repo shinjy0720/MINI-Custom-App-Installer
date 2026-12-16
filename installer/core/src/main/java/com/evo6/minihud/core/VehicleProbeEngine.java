@@ -14,13 +14,13 @@ import java.util.zip.ZipOutputStream;
  *
  *  1. hu-omap 에서 시스템 로그를 secs 초 동안 받는다(sloginfo -w, 안 되면 앞뒤 스냅숏의 새 줄). 그동안 사용자가 공조·열선 버튼을 누른다.
  *  2. 두 노드의 프로세스 목록(pidin).
- *  3. 헤드유닛 프로그램·라이브러리 중 공조·열선 이름이 들어 있는 파일을 찾고(grep -l), 받아서 PC/폰에서 문자열을 뽑아
- *     관련 이름(CPxy… 클래스, Klima/Climate, SeatHeating, SteeringWheel…)만 남긴다. 작은 파일은 원본도 zip 에 넣는다
- *     (HMI 의 클래스에서 MOST 블록·함수 번호를 차 없이 찾을 때 씀).
- * 결과: zip(report.txt, slog-*.txt, strings/*.txt, bin/*).
+ *  3. 메뉴 'MOST 기록'이 켜져 있으면 그동안 새로 생긴 MOST 메시지를 FBlock·기능별로 정리(바뀐 값이 버튼과 관련).
+ *     (12/16 까지 하던 프로그램·라이브러리 문자열 찾기는 몇십 분 걸려 뺐음.)
+ * 결과: zip(report.txt, slog-*.txt, pidin-*.txt, most-new-lines.txt). 버튼 시간 + 1~2분이면 끝난다.
  */
 public final class VehicleProbeEngine extends HuEngine {
     private static final String SLOG = "/dev/shmem/vprobe-slog.txt", SLOG0 = "/dev/shmem/vprobe-slog0.txt";
+    private static final String MOSTLOG = "/dev/shmem/carplaymenu-most.log";
     /** 헤드유닛에서 파일 고르기(grep -l -i -E): 공조·열선 이름. */
     static final String FIND_RE = "SeatHeat|Sitzheiz|SteeringWheelHeat|Lenkradheiz|LenkradHeiz|Klima|Climate|IHKA|AirCondition";
     /** 뽑은 문자열에서 남길 것(대소문자 무시). */
@@ -59,6 +59,15 @@ public final class VehicleProbeEngine extends HuEngine {
             } catch (IOException e) {
                 say("· 처음 로그 저장 실패: " + e.getMessage());
             }
+            long mostLines0 = -1;  // the MOST capture's lines before the presses (-1: no capture file: the menu's switch is off)
+            try {
+                String c = utf8(omap("[ -f " + MOSTLOG + " ] && wc -l < " + MOSTLOG + " || echo none", 30000)).trim();
+                if (c.matches("\\d+")) mostLines0 = Long.parseLong(c);
+            } catch (HuShell.Disconnected e) {
+                throw e;
+            } catch (IOException e) {
+                say("· MOST 기록 확인 실패: " + e.getMessage());
+            }
             say("· 지금부터 " + secs + "초 동안 차에서 버튼을 눌러 주세요: A/C 켜고 끄기 → 핸들열선 켜고 끄기 → 운전석 열선 3·2·1단·끄기 → 조수석 열선 3·2·1단·끄기 → 온도·송풍 한두 번.");
             for (int left = secs; left > 0; left -= 10) {
                 say("  … 남은 시간 " + left + "초");
@@ -74,6 +83,16 @@ public final class VehicleProbeEngine extends HuEngine {
                 throw e;
             } catch (IOException e) {
                 rep.append("== 시스템 로그: 실패 (").append(e.getMessage()).append(")\n");
+            }
+            byte[] mostNew = new byte[0];
+            if (mostLines0 >= 0) {
+                try {
+                    mostNew = omap("tail -n +" + (mostLines0 + 1) + " " + MOSTLOG + " | head -n 40000", 120000).out;
+                } catch (HuShell.Disconnected e) {
+                    throw e;
+                } catch (IOException e) {
+                    rep.append("== MOST 기록: 읽기 실패 (").append(e.getMessage()).append(")\n");
+                }
             }
             put(z, "slog-new-lines.txt", newer);
             put(z, "slog-last-3000.txt", after);
@@ -99,71 +118,45 @@ public final class VehicleProbeEngine extends HuEngine {
                     Pattern.compile("hmi|car|veh|klima|ihka|most|dsi|kombi|diag|seat|clim", Pattern.CASE_INSENSITIVE), 80);
             rep.append('\n');
 
-            // ---- 3. 공조·열선 이름이 든 프로그램·라이브러리
-            say("· 헤드유닛 프로그램 중 공조·열선 이름이 든 파일 찾는 중 (최대 5분)…");
-            // 2026-12-16 (car): one search over everything took over 5 minutes and the whole run failed. Now one folder at a time,
-            // programs and libraries only (no pictures, sounds, map or text data), 3 minutes each; a slow folder is noted and skipped.
-            StringBuilder fb = new StringBuilder();
-            String[] dirs = { "/opt/hmi", "/opt/car", "/opt/sys/bin", "/opt/sys/lib", "/opt/conn", "/usr/lib", "/lib" };
-            for (String d : dirs) {
-                say("  · " + d + " …");
-                try {
-                    fb.append(utf8(omap("find " + d + " -type f -size +8 2>/dev/null | while read f; do case \"$f\" in "
-                            + "*.so|*.so.[0-9]*|*/bin/*|*/sbin/*) ;; *) continue ;; esac; "  // programs and libraries only (12/16: asset DBs matched)
-                            + "if grep -l -i -E " + q(FIND_RE) + " \"$f\" > /dev/null 2>&1; then s=$(ls -l \"$f\" 2>/dev/null); echo \"F|$f|$s\"; fi; done",
-                            180000))).append('\n');
-                } catch (HuShell.Disconnected e) {
-                    throw e;
-                } catch (IOException e) {
-                    rep.append("  (").append(d).append(": 찾기 시간 초과·실패, 건너뜀 — ").append(e.getMessage()).append(")\n");
-                    say("  · " + d + ": 건너뜀 (" + e.getMessage() + ")");
-                }
-            }
-            String found = fb.toString();
-            List<String[]> files = new ArrayList<>();
-            for (String ln : found.split("\n")) {
-                String[] p = ln.trim().split("\\|", 3);
-                if (p.length < 2 || !p[0].equals("F") || !p[1].matches("[A-Za-z0-9_/.+-]+")) continue;
-                long size = -1;
-                if (p.length == 3) { String[] w = p[2].trim().split("\\s+"); if (w.length > 4) try { size = Long.parseLong(w[4]); } catch (NumberFormatException ignored) {} }
-                files.add(new String[]{p[1], Long.toString(size)});
-            }
-            rep.append("== 공조·열선 이름이 든 파일 ").append(files.size()).append("개 (").append(FIND_RE).append(")\n");
-            long read = 0, raw = 0;
-            for (String[] f : files) {
-                String path = f[0];
-                long size = Long.parseLong(f[1]);
-                rep.append("  ").append(path).append("  ").append(size >= 0 ? String.format("%,d", size) + " 바이트" : "크기 모름");
-                if (size > MAX_FILE || read + Math.max(size, 0) > MAX_READ) { rep.append("  (커서 건너뜀)\n"); continue; }
-                HuShell.Result r;
-                try {
-                    r = exec(omapCmd("cat " + q(path)), 600000);
-                } catch (HuShell.Disconnected e) {  // keep what was gathered (12/16: a dropped connection lost everything)
-                    rep.append("  (연결 끊김: 여기까지 저장)\n");
-                    say("· 연결이 끊겼습니다: 여기까지 모은 것을 저장합니다.");
-                    break;
-                } catch (IOException e) {
-                    rep.append("  (읽기 실패: ").append(e.getMessage()).append(")\n");
-                    continue;
-                }
-                if (!r.ok() || r.out == null || r.out.length == 0) { rep.append("  (읽기 실패)\n"); continue; }
-                read += r.out.length;
-                String name = path.replaceAll("^/", "").replace('/', '_');
-                List<String> keep = strings(r.out, KEEP, 6000);
-                put(z, "strings/" + name + ".txt", String.join("\n", keep).getBytes(StandardCharsets.UTF_8));
-                rep.append("  → 관련 문자열 ").append(keep.size()).append("개");
-                if (r.out.length <= MAX_RAW_FILE && raw + r.out.length <= MAX_RAW) {
-                    put(z, "bin/" + name, r.out);
-                    raw += r.out.length;
-                    rep.append(", 원본 포함");
-                }
-                rep.append('\n');
-                say("· " + path + ": 관련 문자열 " + keep.size() + "개");
+            // ---- 3. MOST 기록 (메뉴 'MOST 기록'): 버튼 누르는 동안 새로 생긴 메시지, FBlock·기능별로
+            // 2026-12-16 (the user: "it will never end"): the program/library search (7 folders x 3 min, then up to 400 MB read over
+            // Wi-Fi) is gone. What a button changes shows on MOST: the capture's new lines while the buttons were pressed.
+            byte[] most = mostNew;
+            put(z, "most-new-lines.txt", most);
+            if (mostLines0 < 0) {
+                rep.append("== MOST 기록: 꺼져 있음 — 메뉴 'Wide View (HUD)' > 'MOST 기록'을 켜고 헤드유닛을 재시작한 뒤 다시 하면, 버튼마다 어떤 MOST 메시지가 바뀌는지 나옵니다.\n");
+                say("· MOST 기록이 꺼져 있어 버튼별 MOST 메시지는 못 모았습니다 (메뉴에서 'MOST 기록' 켜고 재시작 후 다시).");
+            } else {
+                rep.append("== MOST 기록: 버튼 누르는 동안 새로 생긴 줄 ").append(lines(most)).append("줄 (most-new-lines.txt)\n");
+                rep.append(mostSummary(most));
             }
             put(z, "report.txt", rep.toString().getBytes(StandardCharsets.UTF_8));
         }
         say("· 차량 데이터 찾기: 끝 (" + String.format("%,d", zbytes.size()) + " 바이트)");
         return zbytes.toByteArray();
+    }
+
+    /** MOST 기록 줄("&lt;ms&gt; &lt;fb.inst&gt; &lt;fkt&gt; &lt;op&gt; &lt;len&gt;: &lt;bytes&gt;")을 FBlock·기능별로: 줄 수, 서로 다른 값 수, 마지막 값 몇 개. */
+    static String mostSummary(byte[] most) {
+        java.util.TreeMap<String, java.util.LinkedHashSet<String>> vals = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> cnt = new java.util.HashMap<>();
+        for (String ln : new String(most, StandardCharsets.ISO_8859_1).split("\n")) {
+            String[] w = ln.trim().split("\\s+", 5);
+            if (w.length < 5 || !w[1].matches("[0-9a-f]{2}\\.[0-9a-f]{2}")) continue;
+            String k = w[1] + " " + w[2] + " op " + w[3];
+            int c = w[4].indexOf(':');
+            String v = c >= 0 ? w[4].substring(c + 1).trim() : w[4];
+            vals.computeIfAbsent(k, x -> new java.util.LinkedHashSet<>()).add(v);
+            cnt.merge(k, 1, Integer::sum);
+        }
+        StringBuilder b = new StringBuilder("-- FBlock.inst 기능 op: 줄 수 / 서로 다른 값 수 (값이 여러 번 바뀐 것이 버튼과 관련 있을 가능성이 큼) --\n");
+        for (java.util.Map.Entry<String, java.util.LinkedHashSet<String>> e : vals.entrySet()) {
+            java.util.List<String> l = new java.util.ArrayList<>(e.getValue());
+            b.append("  ").append(e.getKey()).append(": ").append(cnt.get(e.getKey())).append("줄 / 값 ").append(l.size()).append("가지");
+            if (l.size() > 1) b.append("  예: ").append(String.join("  |  ", l.subList(Math.max(0, l.size() - 6), l.size())));
+            b.append('\n');
+        }
+        return b.append('\n').toString();
     }
 
     private static void put(ZipOutputStream z, String name, byte[] data) throws IOException {
