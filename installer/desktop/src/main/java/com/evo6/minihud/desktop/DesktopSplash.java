@@ -88,7 +88,8 @@ final class DesktopSplash extends JWindow {
         g.setPaint(new GradientPaint(0, 0, new Color(0x16273F), 0, H, new Color(0x0A1424)));   // 앱과 같은 어두운 남색
         g.fillRect(0, 0, W, H);
         GlyphVector gv = font.createGlyphVector(g.getFontRenderContext(), WORD);
-        Rectangle b = gv.getPixelBounds(g.getFontRenderContext(), 0, 0);
+        // 논리 좌표의 크기(getPixelBounds 는 화면 배율 125%·150% 에서 배율이 곱해진 장치 픽셀이라 글씨가 왼쪽으로 밀렸다)
+        Rectangle b = gv.getVisualBounds().getBounds();
         float x = (W - b.width) / 2f - b.x, y = H * 0.47f - (b.y + b.height / 2f);
         Shape s = gv.getOutline(x, y);
         if (glowImg == null) glowImg = glow(s);

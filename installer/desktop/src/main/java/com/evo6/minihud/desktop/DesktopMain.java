@@ -426,7 +426,10 @@ public class DesktopMain {
         JPanel ipRow = row();
         ipField = field("", 220);
         portField = field("22", 70);
-        ipRow.add(label("IP(비워두면 자동 탐색)"));
+        JLabel ipLbl = label("IP(비워두면 자동 탐색)"), passLbl = label("비밀번호");
+        Dimension lw = new Dimension(Math.max(ipLbl.getPreferredSize().width, passLbl.getPreferredSize().width), ipLbl.getPreferredSize().height);
+        ipLbl.setPreferredSize(lw); ipLbl.setMaximumSize(lw); passLbl.setPreferredSize(lw); passLbl.setMaximumSize(lw);   // 두 입력칸의 왼쪽 끝을 맞춤
+        ipRow.add(ipLbl);
         ipRow.add(Box.createHorizontalStrut(10));
         ipRow.add(ipField);
         ipRow.add(Box.createHorizontalStrut(16));
@@ -440,7 +443,7 @@ public class DesktopMain {
         passField = new JPasswordField();
         passField.setMaximumSize(new Dimension(220, 36));
         passField.setPreferredSize(new Dimension(220, 34));
-        passRow.add(label("비밀번호"));
+        passRow.add(passLbl);
         passRow.add(Box.createHorizontalStrut(10));
         passRow.add(passField);
         passRow.add(Box.createHorizontalGlue());
@@ -778,11 +781,11 @@ public class DesktopMain {
         btnCheckUpdate.setAlignmentY(Component.CENTER_ALIGNMENT);
         tabTest = testToggleButton();
         JPanel bottomRow = row();
-        bottomRow.setBorder(new EmptyBorder(10, 2, 2, 0));   // 위아래 여백(상하), 좌우는 카드와 같은 가장자리에 맞춤
+        bottomRow.setBorder(new EmptyBorder(10, 0, 2, 0));   // 위아래 여백(상하), 좌우는 카드와 같은 가장자리에 맞춤
         bottomRow.add(ver);
         bottomRow.add(Box.createHorizontalGlue());
         bottomRow.add(tabTest);                             // 업데이트 확인 왼편: 테스트 모드 ↔ 종료
-        bottomRow.add(Box.createHorizontalStrut(14));
+        bottomRow.add(Box.createHorizontalStrut(8));
         bottomRow.add(btnCheckUpdate);
         root.add(Box.createVerticalGlue());   // 하단 바를 창 맨 밑으로 밀기
         root.add(bottomRow);
@@ -816,16 +819,22 @@ public class DesktopMain {
         t.setForeground(TEXT);
         t.setFont(t.getFont().deriveFont(Font.BOLD, 19f));
         t.setAlignmentX(Component.LEFT_ALIGNMENT);
-        t.setBorder(new EmptyBorder(0, 0, 6, 0));
-        c.add(t);
+        t.setBorder(new EmptyBorder(4, 0, 2, 0));
+        JPanel left = new JPanel();
+        left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
+        left.setOpaque(false);
+        left.add(t);
         // 년식·차종 줄(era)은 표시하지 않음 — 제목 + '할 수 있는 일'만
         JLabel can = new JLabel("할 수 있는 일: " + canDo);
         can.setForeground(ACCENT);
         can.setFont(can.getFont().deriveFont(Font.BOLD, 13f));
         can.setAlignmentX(Component.LEFT_ALIGNMENT);
-        can.setBorder(new EmptyBorder(4, 0, 8, 0));
-        c.add(can);
+        can.setBorder(new EmptyBorder(4, 0, 0, 0));
+        left.add(can);
         JPanel r = row();
+        r.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        r.setBorder(new EmptyBorder(8, 0, 0, 0));   // 카드 위 여백(6)과 아래 여백(14)을 맞춤
+        r.add(left);
         r.add(Box.createHorizontalGlue());
         r.add(button("이 차예요  →", ACCENT, e -> selectCar(car)));
         c.add(r);
@@ -1050,6 +1059,11 @@ public class DesktopMain {
             line.add(b);
             group.add(line);
         }
+        int bw = 0;   // 선택지 버튼은 모두 같은 폭(가장 긴 것)으로 — 오른쪽 끝과 왼쪽 끝이 함께 맞도록
+        for (Component l : group.getComponents()) for (Component k : ((Container) l).getComponents())
+            if (k instanceof JButton) bw = Math.max(bw, k.getPreferredSize().width);
+        for (Component l : group.getComponents()) for (Component k : ((Container) l).getComponents())
+            if (k instanceof JButton) { Dimension d = new Dimension(bw, k.getPreferredSize().height); k.setPreferredSize(d); k.setMaximumSize(d); }
         chatArea.add(group);
         chatArea.revalidate();
         chatArea.repaint();
@@ -1745,8 +1759,11 @@ public class DesktopMain {
             }
         };
         b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false); b.setOpaque(false);
-        b.setFont(b.getFont().deriveFont(Font.BOLD, 13f));
-        b.setBorder(new EmptyBorder(8, 16, 8, 16));
+        b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
+        b.setBorder(new EmptyBorder(0, 18, 0, 18));
+        b.setAlignmentY(Component.CENTER_ALIGNMENT);
+        Dimension td = b.getPreferredSize();
+        b.setPreferredSize(new Dimension(td.width, BTN_H)); b.setMaximumSize(new Dimension(td.width, BTN_H));
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setToolTipText("실제 차량에 연결하지 않고 대화 흐름만 연습합니다.");
         b.addActionListener(e -> toggleTest());
@@ -3693,7 +3710,39 @@ public class DesktopMain {
     private JLabel label(String s) { JLabel l = new JLabel(s); l.setForeground(TEXT); return l; }
     private JCheckBox check(String s) { JCheckBox c = new JCheckBox(s); c.setForeground(TEXT); c.setOpaque(false); c.setAlignmentX(Component.LEFT_ALIGNMENT); return c; }
     private JRadioButton radio(String s) { JRadioButton r = new JRadioButton(s); r.setForeground(TEXT); r.setOpaque(false); return r; }
-    private JPanel row() { JPanel p = new JPanel(); p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setOpaque(false); p.setAlignmentX(Component.LEFT_ALIGNMENT); p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48)); return p; }
+    /** 버튼·입력칸·콤보 공통 높이(한 줄에 놓이면 위아래가 맞도록). */
+    private static final int BTN_H = 38;
+
+    /**
+     * 가로 한 줄. 넣는 것들을 세로 가운데로 맞추고(BoxLayout 은 alignmentY 가 다르면 위아래가 어긋남), 입력칸·콤보는 버튼과 같은
+     * 높이로, 바로 붙는 두 칸 사이엔 8px 간격을 자동으로 둔다(직접 넣은 strut·glue 가 있으면 그대로).
+     */
+    private JPanel row() {
+        JPanel p = new JPanel() {
+            @Override protected void addImpl(Component c, Object cons, int index) {
+                if (index < 0 && getComponentCount() > 0 && !(c instanceof Box.Filler)
+                        && !(getComponent(getComponentCount() - 1) instanceof Box.Filler))
+                    super.addImpl(Box.createHorizontalStrut(8), null, -1);
+                if (c instanceof JComponent) ((JComponent) c).setAlignmentY(Component.CENTER_ALIGNMENT);
+                if (c instanceof JTextField || c instanceof JComboBox) {
+                    Dimension d = c.getPreferredSize();
+                    c.setPreferredSize(new Dimension(d.width, BTN_H));
+                    c.setMaximumSize(new Dimension(c.getMaximumSize().width, BTN_H));
+                }
+                super.addImpl(c, cons, index);
+            }
+            // 창이 내용보다 낮을 때 BoxLayout 이 줄을 눌러 버튼이 잘리지 않게: 높이는 줄이지 않는다
+            @Override public Dimension getMinimumSize() { return new Dimension(super.getMinimumSize().width, getPreferredSize().height); }
+            // 테두리(위아래 여백)가 있어도 버튼이 잘리지 않게: 최대 높이는 48 과 자기 높이 중 큰 쪽
+            @Override public Dimension getMaximumSize() {
+                Dimension m = super.getMaximumSize();
+                return isMaximumSizeSet() && m.height != 48 ? m : new Dimension(m.width, Math.max(48, getPreferredSize().height));
+            }
+        };
+        p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setOpaque(false); p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        return p;
+    }
 
     /** 둥근 블록(카드): 안에 섹션/행을 쌓는다. 자식은 투명이라 카드 배경이 비친다. */
     private JPanel card() {
@@ -3722,9 +3771,11 @@ public class DesktopMain {
     }
     private JButton button(String s, Color c, java.awt.event.ActionListener a) {
         final Color base = c;
-        final int arc = 18, gap = 6;   // gap = 다음 버튼과의 오른쪽 간격
+        final int arc = 18, gap = 0;   // 버튼 사이 간격은 row() 가 넣는다(예전엔 버튼 오른쪽에 6px 를 붙여 오른쪽 정렬이 어긋났음)
         // 룩앤필이 배경·글자색을 무시해도 확실히 보이도록 배경과 글자를 모두 직접 그린다.
         JButton b = new JButton(s) {
+            @Override public Dimension getPreferredSize() { Dimension d = super.getPreferredSize(); return new Dimension(d.width, BTN_H); }
+            @Override public Dimension getMaximumSize() { return getPreferredSize(); }
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -3760,7 +3811,8 @@ public class DesktopMain {
         b.setFocusPainted(false);
         b.setOpaque(false);
         b.setFont(b.getFont().deriveFont(Font.BOLD, 14f));
-        b.setBorder(new EmptyBorder(10, 18, 10, 18 + gap));   // 오른쪽은 간격만큼 더(글자 폭 계산에도 반영됨)
+        b.setBorder(new EmptyBorder(0, 18, 0, 18));
+        b.setAlignmentY(Component.CENTER_ALIGNMENT);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.addActionListener(e -> {
             // 눌렸다는 걸 알 수 있게: 작업이 시작되면 버튼 글자에 "⏳ … 중" (끝나면 원래대로)
