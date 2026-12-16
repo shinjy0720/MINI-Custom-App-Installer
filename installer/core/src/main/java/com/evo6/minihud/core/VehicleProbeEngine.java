@@ -34,15 +34,12 @@ public final class VehicleProbeEngine extends HuEngine {
     public VehicleProbeEngine(ShellExec hu, Log log) { super(hu, log, 300000); }
 
     /** secs 초 동안 버튼을 누르게 하고 자료를 모아 zip 으로. */
-    private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean();
-
     public byte[] collect(int secs) throws IOException {
-        if (!RUNNING.compareAndSet(false, true))  // 2026-12-16: pressed twice → two runs on one connection, both failed
-            throw new IOException("차량 데이터 찾기가 이미 진행 중입니다. 끝날 때까지 기다리세요.");
+        HuDiag.enter("차량 데이터 찾기");  // one diagnostic at a time (this one and HMI 프로세스 수집 on one connection: both failed, 12/16)
         try {
             return collect0(secs);
         } finally {
-            RUNNING.set(false);
+            HuDiag.exit();
         }
     }
 
@@ -112,8 +109,7 @@ public final class VehicleProbeEngine extends HuEngine {
                 say("  · " + d + " …");
                 try {
                     fb.append(utf8(omap("find " + d + " -type f -size +8 2>/dev/null | while read f; do case \"$f\" in "
-                            + "*.png|*.PNG|*.jpg|*.bmp|*.zip|*.db|*.ttf|*.otf|*.wav|*.mp3|*.ogg|*.xml|*.txt|*.json|*.html|*.js|*.css|*.dat|*.bin|*.img|"
-                            + "*.ifs|*.ini|*.cfg|*.lst|*.map|*.idx|*.pak|*.tar|*.gz) continue ;; esac; "
+                            + "*.so|*.so.[0-9]*|*/bin/*|*/sbin/*) ;; *) continue ;; esac; "  // programs and libraries only (12/16: asset DBs matched)
                             + "if grep -l -i -E " + q(FIND_RE) + " \"$f\" > /dev/null 2>&1; then s=$(ls -l \"$f\" 2>/dev/null); echo \"F|$f|$s\"; fi; done",
                             180000))).append('\n');
                 } catch (HuShell.Disconnected e) {
@@ -142,8 +138,10 @@ public final class VehicleProbeEngine extends HuEngine {
                 HuShell.Result r;
                 try {
                     r = exec(omapCmd("cat " + q(path)), 600000);
-                } catch (HuShell.Disconnected e) {
-                    throw e;
+                } catch (HuShell.Disconnected e) {  // keep what was gathered (12/16: a dropped connection lost everything)
+                    rep.append("  (연결 끊김: 여기까지 저장)\n");
+                    say("· 연결이 끊겼습니다: 여기까지 모은 것을 저장합니다.");
+                    break;
                 } catch (IOException e) {
                     rep.append("  (읽기 실패: ").append(e.getMessage()).append(")\n");
                     continue;

@@ -127,6 +127,14 @@ public final class InstallEngine extends HuEngine {
         got += appendLog(bos, LOG_PATH,   "HUD 그리기 로그 (carplaymenu.log)");
         got += appendLog(bos, RGLOG_PATH, "카플레이 데이터 로그 (rghook.log)");
         got += appendLog(bos, MOSTLOG_PATH, "MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만)");
+        // 2026-12-16 (car: the clusterhud service stopped answering 6 min in, its reason not in this log): the service's own log, whether
+        // it still runs (it is a /bin/cat with the service preloaded), and the system log's lines about it
+        got += appendLog(bos, "/dev/shmem/clusterhud.log", "clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0)");
+        got += appendCmd(bos, true, "clusterhud 서비스: 살아 있는지 (hu-omap pidin)",
+                "pidin -f anA 2>&1 | grep -iE 'clusterhud|bin/cat' | grep -v grep; echo '--- 환경에 clusterhud 가 있는 프로세스'; "
+                + "pidin env 2>/dev/null | grep -i 'clusterhud' | head -n 20; echo '--- 서비스 폴더'; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1");
+        got += appendCmd(bos, true, "시스템 로그: clusterhud·비정상 종료 (hu-omap sloginfo)",
+                "sloginfo 2>&1 | grep -iE 'clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core' | tail -n 200");
         // 폰 연결 진단(읽기만): Wi-Fi 장치·연결 프로그램·시스템 로그. CarPlay/AA 가 안 붙을 때 원인(무선 모듈, Connectivity, mm-ipod)을 본다.
         got += appendCmd(bos, true, "네트워크 장치 (hu-omap ifconfig)", "ifconfig 2>&1");
         got += appendCmd(bos, true, "연결 관련 프로그램 (hu-omap pidin)",
