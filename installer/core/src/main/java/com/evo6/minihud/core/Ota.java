@@ -28,7 +28,9 @@ public final class Ota {
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
     /** 2026-12-16: 'MINI용 커스텀' 빌드가 별도 레포로 분리되고 예전 릴리스도 그리로 옮겨짐 → 그 레포에서만 읽는다. */
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
-    public static final String AA_CUSTOM_REPO = "AA_HUD_CUSTOM";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
+    public static final String AA_CUSTOM_REPO = "AA_HUD_CUSTOM";
+    /** Android Auto(NBT-AAD) 'MINI용 커스텀' 재포장(aa-v*)도 2026-12-16 별도 레포로(예전 릴리스도 옮김). */
+    public static final String AA_REPACK_REPO = "AA-Custom";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
 
     /** 릴리스 자산 1개: 파일명 + 다운로드 URL + GitHub 가 계산해 둔 sha256(없으면 null). */
     public static final class Asset {
@@ -162,7 +164,7 @@ public final class Ota {
         UPSTREAM(Product.HUD, "bugfinderx", "Carplay-advanced-installer", "UpdateFileOnly", null, null),  // "Update File Only" 라인만
         // CarPlay HUD Wide View: 별도 저장소의 릴리스. 설치 경로(InstallEngine)와 payload 포맷은 MINI용 커스텀과 같다
         WIDEVIEW(Product.HUD, OWNER, WIDEVIEW_REPO, null, null, "mini-hud-payload"),
-        AA_OURS(Product.AA, OWNER, REPO, AA_TAG_PREFIX, null, "mini-aa-payload"),
+        AA_OURS(Product.AA, OWNER, AA_REPACK_REPO, AA_TAG_PREFIX, null, "mini-aa-payload"),
         AA_OFFICIAL(Product.AA, "Sq00ky", "Supra-iDrive6-Android-Auto", null, null, null),
         NBT_JJ(Product.NBT, "JayJay3071", "nbt-android-auto", null, null, null),
         ENTRY_J43(Product.ENTRY, "Jiraiya43", "EntryNav2-Android-Auto", null, null, null),
