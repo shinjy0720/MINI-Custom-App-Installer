@@ -22,7 +22,10 @@ public final class Ota {
     public static final String OWNER = "shinjy0720";
     public static final String REPO = "MINI-Custom-App-Installer";
     /** CarPlay HUD Wide View(교차로 뷰 칸에 한 장짜리 그림) 릴리스 저장소. payload 는 MINI용 커스텀과 같은 포맷. */
-    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
+    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";
+    /** AA HUD Wide View(Wide View 0.2 의 Android Auto 판) 릴리스 저장소. payload 는 nbt-aahud 와 같은 포맷(nbtaahud/). */
+    public static final String AAWIDE_REPO = "AA_HUD_WIDE_VIEW";
+    public static final String AAWIDE_TAG_PREFIX = "aawide-";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
 
     /** 릴리스 자산 1개: 파일명 + 다운로드 URL + GitHub 가 계산해 둔 sha256(없으면 null). */
     public static final class Asset {
@@ -171,6 +174,8 @@ public final class Ota {
         AAHUD(Product.AAHUD, OWNER, REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
         NBTAAHUD(Product.NBTAAHUD, OWNER, REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
+        // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다
+        NBTAAHUD_WIDE(Product.NBTAAHUD, OWNER, AAWIDE_REPO, AAWIDE_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // EntryNav2 HUD 고급설정: 우리 저장소의 en2hud- 프리릴리스(mini_hud: NBT 플러그인 그리기 코드의 EntryNav2 빌드)
         EN2HUD(Product.EN2HUD, OWNER, REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload");
         public final Product product;

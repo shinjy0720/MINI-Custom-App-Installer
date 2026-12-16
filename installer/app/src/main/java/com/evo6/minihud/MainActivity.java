@@ -115,6 +115,7 @@ public class MainActivity extends Activity {
 
     // --- NBT Evo Android Auto HUD(nbt-aahud, 별개 플러그인) 탭 ---
     private Spinner nahReleaseSpinner;
+    private RadioGroup nahSourceGroup;   // 기존(nbt-aahud) / Wide View(AA_HUD_WIDE_VIEW) — 같은 설치 경로, 둘 중 하나만
     private volatile List<Ota.Release> nahReleases = new ArrayList<>();
     private volatile java.io.File nahDir;   // 받아 둔 nbtaahud/ 폴더(설치·제거·상태에 필요)
 
@@ -2279,6 +2280,19 @@ public class MainActivity extends Activity {
         c1.addView(sectionLabel("Android Auto HUD (NBT Evo · 미니 커스텀)"));
         c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·도로명·차선을 HUD·계기판에 띄웁니다. "
                 + "NBT-AAD 가 받는 길안내를 읽어, CarPlay HUD 고급설정과 같은 그리기 코드로 nbt-aad 안에서 직접 그립니다(6WA·6WB). CarPlay HUD 고급설정이 없어도 됩니다."));
+        c1.addView(sub("소스: 기존 = 지금까지의 AA HUD, Wide View = CarPlay HUD Wide View 그림(교차로 뷰·공조·무경로 차)의 Android Auto 판. "
+                + "같은 메뉴('AA HUD 고급설정')·같은 자리에 설치되어 둘 중 하나만 들어갑니다(다른 쪽을 설치하면 바뀜)."));
+        nahSourceGroup = new RadioGroup(this);
+        nahSourceGroup.setOrientation(LinearLayout.HORIZONTAL);
+        RadioButton rbNahOld = radio("기존");
+        RadioButton rbNahWide = radio("Wide View");
+        rbNahOld.setId(View.generateViewId());
+        rbNahWide.setId(View.generateViewId());
+        nahSourceGroup.addView(rbNahOld);
+        nahSourceGroup.addView(rbNahWide);
+        rbNahOld.setChecked(true);
+        nahSourceGroup.setOnCheckedChangeListener((g, id) -> { nahReleases = new ArrayList<>(); setReleaseNames(nahReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"}); });
+        c1.addView(nahSourceGroup);
         nahReleaseSpinner = new Spinner(this);
         setReleaseNames(nahReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(nahReleaseSpinner);
@@ -2357,18 +2371,24 @@ public class MainActivity extends Activity {
     private void onNahLoadReleases() {
         if (busy) return;
         bg("Android Auto HUD 릴리스", () -> {
-            log("· Android Auto HUD 릴리스 (nbt-aahud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.NBTAAHUD, this::log);
+            Ota.Source src = nahSource();
+            log("· Android Auto HUD 릴리스 (" + (src == Ota.Source.NBTAAHUD_WIDE ? "Wide View, aawide-*" : "nbt-aahud-*") + ")");
+            List<Ota.Release> rs = Ota.listReleases(src, this::log);
             this.nahReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            if (rs.isEmpty()) names[0] = src == Ota.Source.NBTAAHUD_WIDE ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
             else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
             runOnUiThread(() -> setReleaseNames(nahReleaseSpinner, names));
         });
     }
 
+    /** Android Auto HUD 소스: 라디오 순서대로 기존(nbt-aahud) / Wide View. */
+    private Ota.Source nahSource() {
+        return nahSourceGroup != null && isChecked(nahSourceGroup, 1) ? Ota.Source.NBTAAHUD_WIDE : Ota.Source.NBTAAHUD;
+    }
+
     private java.io.File ensureNahPayload() throws Exception {
-        Ota.Release r = Ota.pickOrLatest(nahReleases, nahReleaseSpinner != null ? nahReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.NBTAAHUD, this::log);
+        Ota.Release r = Ota.pickOrLatest(nahReleases, nahReleaseSpinner != null ? nahReleaseSpinner.getSelectedItemPosition() : -1, nahSource(), this::log);
         java.io.File d = com.evo6.minihud.core.NbtAaHudPayload.ensure(r, cacheDir(), this::log);
         nahDir = d;
         return d;
@@ -2386,7 +2406,7 @@ public class MainActivity extends Activity {
     private java.io.File ensureNahPayloadOrCached() throws Exception {
         try { return ensureNahPayload(); }
         catch (Exception e) {
-            java.io.File c = com.evo6.minihud.core.NbtAaHudPayload.latestCached(cacheDir());
+            java.io.File c = com.evo6.minihud.core.NbtAaHudPayload.latestCached(cacheDir(), nahSource().tagPrefix);
             if (c == null) throw new Exception(e.getMessage() + " — 받아 둔 버전도 없습니다. 휴대폰을 인터넷에 연결한 상태에서 '미리 받기'를 먼저 누르세요.");
             log("· 고른 버전을 받지 못해(" + e.getMessage() + ") 받아 둔 버전으로 진행합니다: " + c.getParentFile().getParentFile().getName().replace("NBTAAHUD_", ""));
             nahDir = c;

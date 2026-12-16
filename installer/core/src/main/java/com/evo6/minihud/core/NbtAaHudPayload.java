@@ -50,12 +50,16 @@ public final class NbtAaHudPayload {
      * 받아 둔 payload 중 가장 높은 버전의 nbtaahud/ 폴더(없으면 null). 인터넷이 없을 때(휴대폰이 OBD Wi-Fi 에만 붙음) 상태확인·제거·
      * 메뉴 끄기는 이것으로 한다 — install.sh 가 하는 정리는 버전과 상관없이 같다.
      */
-    public static File latestCached(File cacheRoot) {
+    public static File latestCached(File cacheRoot) { return latestCached(cacheRoot, null); }
+
+    /** 위와 같되 태그가 tagPrefix 로 시작하는 것만(기존 nbt-aahud- / Wide View aawide- 를 섞지 않게). null 이면 전부. */
+    public static File latestCached(File cacheRoot, String tagPrefix) {
         File[] ds = cacheRoot == null ? null : cacheRoot.listFiles();
         if (ds == null) return null;
         File best = null; long bestV = -1;
         for (File d : ds) {
             if (!d.isDirectory() || !d.getName().startsWith("NBTAAHUD_") || !new File(d, ".done").isFile()) continue;
+            if (tagPrefix != null && !d.getName().startsWith("NBTAAHUD_" + AaPayload.safe(tagPrefix))) continue;
             File n = find(new File(d, "u"));
             if (n == null || !new File(n, "install.sh").isFile()) continue;
             long v = versionOf(d.getName());
