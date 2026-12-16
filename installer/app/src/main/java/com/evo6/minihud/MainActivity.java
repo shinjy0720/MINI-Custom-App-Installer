@@ -71,7 +71,11 @@ public class MainActivity extends Activity {
     private Spinner releaseSpinner;
     private RadioGroup sourceGroup;
     private View connDot;
-    private TextView connPill;          // 스크롤해서 위쪽 원이 안 보일 때 오른쪽 위에 떠 있는 '연결됨/연결 안 됨'
+    private TextView connPill;
+    // 펼친 폴드·태블릿(가로 700dp 이상): PC 처럼 왼쪽 작업 화면 + 오른쪽 진행 로그 고정. 접으면 원래 한 줄(로그는 아래)로
+    private LinearLayout colRef, logCardRef, logSide;
+    private View logBoxRef;
+    private int logIndex = -1;          // 스크롤해서 위쪽 원이 안 보일 때 오른쪽 위에 떠 있는 '연결됨/연결 안 됨'
     private View headRow;
     private boolean connOn;
     private volatile List<Ota.Release> releases = new ArrayList<>();
@@ -573,8 +577,11 @@ public class MainActivity extends Activity {
         logScroll.addView(logView);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240));
         lp.topMargin = dp(6);
-        c5.addView(withScrollbar(logScroll), lp);
+        logBoxRef = withScrollbar(logScroll);
+        c5.addView(logBoxRef, lp);
         col.addView(c5);
+        colRef = col;
+        logCardRef = c5;
 
         TextView ver = new TextView(this);
         ver.setText("버전 " + com.evo6.minihud.BuildConfig.VERSION_NAME + "  ·  by. Musthav");
@@ -602,7 +609,17 @@ public class MainActivity extends Activity {
         frame.addView(connPill, pillLp);
         paintPill();
         root.getViewTreeObserver().addOnScrollChangedListener(this::updatePill);
-        setContentView(frame);
+        LinearLayout split = new LinearLayout(this);
+        split.setOrientation(LinearLayout.HORIZONTAL);
+        split.setBackgroundColor(BG);
+        split.addView(frame, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.7f));
+        logSide = new LinearLayout(this);
+        logSide.setOrientation(LinearLayout.VERTICAL);
+        logSide.setPadding(0, dp(14), dp(14), dp(14));
+        logSide.setVisibility(View.GONE);
+        split.addView(logSide, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        setContentView(split);
+        applyWide(isWide(getResources().getConfiguration()));
         startConnPoll();
         loadPrefs();
         selectTab(TAB_HUD);   // 첫 기능 준비(설치 단계에서 보일 패널)
@@ -1308,6 +1325,34 @@ public class MainActivity extends Activity {
             ((android.graphics.drawable.GradientDrawable) connDot.getBackground()).setColor(on ? OK : BAD);
         connOn = on;
         paintPill();
+    }
+
+    private static boolean isWide(android.content.res.Configuration c) { return c.screenWidthDp >= 700; }
+
+    /** 폴드를 펴고 접을 때(액티비티는 다시 만들지 않음: configChanges) 로그 카드를 오른쪽 칸 ↔ 원래 자리로 옮긴다. */
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        applyWide(isWide(c));
+    }
+
+    private void applyWide(boolean wide) {
+        if (logCardRef == null || colRef == null || logSide == null) return;
+        if (wide && logCardRef.getParent() == colRef) {
+            logIndex = colRef.indexOfChild(logCardRef);
+            colRef.removeView(logCardRef);
+            logSide.addView(logCardRef, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            lp.topMargin = dp(6);
+            logBoxRef.setLayoutParams(lp);   // 로그가 오른쪽 칸 높이를 다 씀
+            logSide.setVisibility(View.VISIBLE);
+        } else if (!wide && logCardRef.getParent() == logSide) {
+            logSide.removeView(logCardRef);
+            colRef.addView(logCardRef, logIndex >= 0 && logIndex <= colRef.getChildCount() ? logIndex : colRef.getChildCount());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240));
+            lp.topMargin = dp(6);
+            logBoxRef.setLayoutParams(lp);
+            logSide.setVisibility(View.GONE);
+        }
     }
 
     /** 떠 있는 연결 배지의 글자·색(원과 같은 초록/빨강). */
