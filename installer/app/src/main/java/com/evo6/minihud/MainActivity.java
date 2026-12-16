@@ -595,11 +595,11 @@ public class MainActivity extends Activity {
         connPill.setElevation(dp(6));
         connPill.setVisibility(View.GONE);
         connPill.setOnClickListener(v -> root.smoothScrollTo(0, 0));   // 누르면 맨 위로
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
-        plp.topMargin = dp(8);
-        plp.rightMargin = dp(16);
-        frame.addView(connPill, plp);
+        pillLp.topMargin = dp(8);
+        pillLp.rightMargin = dp(16);
+        frame.addView(connPill, pillLp);
         paintPill();
         root.getViewTreeObserver().addOnScrollChangedListener(this::updatePill);
         setContentView(frame);
