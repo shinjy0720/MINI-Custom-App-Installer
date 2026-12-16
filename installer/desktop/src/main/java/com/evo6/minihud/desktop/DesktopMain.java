@@ -66,6 +66,7 @@ public class DesktopMain {
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
     private volatile List<Ota.Release> en2Releases = new ArrayList<>();   // 커스텀(en2hud-*)
     private JComboBox<String> en2ReleaseCombo;
+    private JRadioButton rbEn2Old, rbEn2Wide;   // 기존(en2hud) / Wide View(Entrynav2_Carplay_Hud_Wide_View) — 같은 설치 경로
     private final java.util.Map<String, JCheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
@@ -2329,6 +2330,19 @@ public class DesktopMain {
         root.add(section("EntryNav2 CarPlay HUD — 커스텀 (HUD 고급설정)"));
         root.add(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드로 HUD 에 그립니다. 우리 저장소의 en2hud- 릴리스입니다. 원작자 렌더러(cerary)를 바탕으로 함께 깔고 "
                 + "그 자리에서 돌며, 문제가 생기면(한 부팅에 5번 재시작) 자동으로 원작자 렌더러로 돌아갑니다."));
+        root.add(sub("소스: 기존 = 화살표 그림·글자(en2hud), Wide View = CarPlay HUD Wide View 그림(교차로 칸 한 장: 화살표·거리·도로명·도착시간·차선)의 EntryNav2 판. "
+                + "같은 자리에 설치되어 둘 중 하나만 들어갑니다. Wide View 는 시험 단계(실차 확인 전)."));
+        JPanel es = row();
+        rbEn2Old = radio("기존");
+        rbEn2Wide = radio("Wide View");
+        ButtonGroup esg = new ButtonGroup();
+        esg.add(rbEn2Old); esg.add(rbEn2Wide);
+        rbEn2Old.setSelected(true);
+        java.awt.event.ActionListener esReset = e -> { en2Releases = new ArrayList<>(); if (en2ReleaseCombo != null) { en2ReleaseCombo.removeAllItems(); en2ReleaseCombo.addItem("(릴리스 불러오기를 누르세요)"); } };
+        rbEn2Old.addActionListener(esReset); rbEn2Wide.addActionListener(esReset);
+        es.add(rbEn2Old); es.add(rbEn2Wide);
+        es.add(Box.createHorizontalGlue());
+        root.add(es);
         JPanel r0 = row();
         en2ReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         en2ReleaseCombo.setMaximumSize(new Dimension(420, 36));
@@ -2397,12 +2411,13 @@ public class DesktopMain {
     private void onEn2LoadReleases() {
         if (busy) return;
         bg("커스텀 릴리스", () -> {
-            log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (en2hud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.EN2HUD, this::log);
+            Ota.Source src = en2Source();
+            log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (" + (src == Ota.Source.EN2HUD_WIDE ? "Wide View, en2wv-*" : "en2hud-*") + ")");
+            List<Ota.Release> rs = Ota.listReleases(src, this::log);
             this.en2Releases = rs;
             SwingUtilities.invokeLater(() -> {
                 en2ReleaseCombo.removeAllItems();
-                if (rs.isEmpty()) en2ReleaseCombo.addItem("(릴리스 없음)");
+                if (rs.isEmpty()) en2ReleaseCombo.addItem(src == Ota.Source.EN2HUD_WIDE ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)");
                 else for (int i = 0; i < rs.size(); i++) en2ReleaseCombo.addItem(rs.get(i).label() + (i == 0 ? "  (최신)" : ""));
             });
         });
@@ -2410,10 +2425,11 @@ public class DesktopMain {
 
     private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
     private volatile CpHudPayload en2Base;
+    private Ota.Source en2Source() { return rbEn2Wide != null && rbEn2Wide.isSelected() ? Ota.Source.EN2HUD_WIDE : Ota.Source.EN2HUD; }
 
     private void ensureEn2Payload() throws Exception {
         try {
-            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseCombo != null ? en2ReleaseCombo.getSelectedIndex() : -1, Ota.Source.EN2HUD, this::log);
+            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseCombo != null ? en2ReleaseCombo.getSelectedIndex() : -1, en2Source(), this::log);
             en2Payload = com.evo6.minihud.core.En2HudPayload.ensure(r, cacheDir(), this::log);
         } catch (Exception e) {
             com.evo6.minihud.core.En2HudPayload c = com.evo6.minihud.core.En2HudPayload.latestCached(cacheDir(), this::log);

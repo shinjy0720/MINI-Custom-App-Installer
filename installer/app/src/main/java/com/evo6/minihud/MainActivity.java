@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
     private volatile List<Ota.Release> en2Releases = new ArrayList<>();   // 커스텀(en2hud-*)
     private Spinner en2ReleaseSpinner;
+    private RadioGroup en2SourceGroup;   // 기존(en2hud) / Wide View(Entrynav2_Carplay_Hud_Wide_View) — 같은 설치 경로
     private final java.util.Map<String, CheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
@@ -2086,6 +2087,19 @@ public class MainActivity extends Activity {
         c1.addView(sectionLabel("EntryNav2 CarPlay HUD — 커스텀 (HUD 고급설정)"));
         c1.addView(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드로 HUD 에 그립니다(화살표 그림·글자·배치·차선). 우리 저장소의 en2hud- 릴리스입니다. "
                 + "원작자 렌더러(cerary)를 바탕으로 함께 깔고 그 자리에서 돌며, 문제가 생기면(한 부팅에 5번 재시작) 자동으로 원작자 렌더러로 돌아갑니다."));
+        c1.addView(sub("소스: 기존 = 화살표 그림·글자(en2hud), Wide View = CarPlay HUD Wide View 그림(교차로 칸 한 장: 화살표·거리·도로명·도착시간·차선)의 EntryNav2 판. "
+                + "같은 자리에 설치되어 둘 중 하나만 들어갑니다. Wide View 는 시험 단계(실차 확인 전)."));
+        en2SourceGroup = new RadioGroup(this);
+        en2SourceGroup.setOrientation(LinearLayout.HORIZONTAL);
+        RadioButton rbEn2Old = radio("기존");
+        RadioButton rbEn2Wide = radio("Wide View");
+        rbEn2Old.setId(View.generateViewId());
+        rbEn2Wide.setId(View.generateViewId());
+        en2SourceGroup.addView(rbEn2Old);
+        en2SourceGroup.addView(rbEn2Wide);
+        rbEn2Old.setChecked(true);
+        en2SourceGroup.setOnCheckedChangeListener((g, id) -> { en2Releases = new ArrayList<>(); setReleaseNames(en2ReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"}); });
+        c1.addView(en2SourceGroup);
         en2ReleaseSpinner = new Spinner(this);
         setReleaseNames(en2ReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(en2ReleaseSpinner);
@@ -2149,11 +2163,12 @@ public class MainActivity extends Activity {
     private void onEn2LoadReleases() {
         if (busy) return;
         bg("커스텀 릴리스", () -> {
-            log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (en2hud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.EN2HUD, this::log);
+            Ota.Source src = en2Source();
+            log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (" + (src == Ota.Source.EN2HUD_WIDE ? "Wide View, en2wv-*" : "en2hud-*") + ")");
+            List<Ota.Release> rs = Ota.listReleases(src, this::log);
             this.en2Releases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
-            if (rs.isEmpty()) names[0] = "(릴리스 없음)";
+            if (rs.isEmpty()) names[0] = src == Ota.Source.EN2HUD_WIDE ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
             else for (int i = 0; i < rs.size(); i++) names[i] = rs.get(i).label() + (i == 0 ? "  (최신)" : "");
             runOnUiThread(() -> setReleaseNames(en2ReleaseSpinner, names));
         });
@@ -2161,10 +2176,11 @@ public class MainActivity extends Activity {
 
     private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
     private volatile com.evo6.minihud.core.CpHudPayload en2Base;
+    private Ota.Source en2Source() { return en2SourceGroup != null && isChecked(en2SourceGroup, 1) ? Ota.Source.EN2HUD_WIDE : Ota.Source.EN2HUD; }
 
     private void ensureEn2Payload() throws Exception {
         try {
-            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseSpinner != null ? en2ReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.EN2HUD, this::log);
+            Ota.Release r = Ota.pickOrLatest(en2Releases, en2ReleaseSpinner != null ? en2ReleaseSpinner.getSelectedItemPosition() : -1, en2Source(), this::log);
             en2Payload = com.evo6.minihud.core.En2HudPayload.ensure(r, cacheDir(), this::log);
         } catch (Exception e) {
             com.evo6.minihud.core.En2HudPayload c = com.evo6.minihud.core.En2HudPayload.latestCached(cacheDir(), this::log);

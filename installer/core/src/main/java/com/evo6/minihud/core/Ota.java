@@ -26,6 +26,9 @@ public final class Ota {
     /** AA HUD Wide View(Wide View 0.2 의 Android Auto 판) 릴리스 저장소. payload 는 nbt-aahud 와 같은 포맷(nbtaahud/). */
     public static final String AAWIDE_REPO = "AA_HUD_WIDE_VIEW";
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
+    /** EntryNav2 CarPlay HUD Wide View(2026-12-16): 별도 저장소, en2wv- 프리릴리스, en2hud 와 같은 payload. */
+    public static final String EN2WV_REPO = "Entrynav2_Carplay_Hud_Wide_View";
+    public static final String EN2WV_TAG_PREFIX = "en2wv-";
     /** 2026-12-16: 'MINI용 커스텀' 빌드가 별도 레포로 분리되고 예전 릴리스도 그리로 옮겨짐 → 그 레포에서만 읽는다. */
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
     public static final String AA_CUSTOM_REPO = "AA_HUD_CUSTOM";
@@ -182,7 +185,9 @@ public final class Ota {
         // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다
         NBTAAHUD_WIDE(Product.NBTAAHUD, OWNER, AAWIDE_REPO, AAWIDE_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // EntryNav2 HUD 고급설정: 우리 저장소의 en2hud- 프리릴리스(mini_hud: NBT 플러그인 그리기 코드의 EntryNav2 빌드)
-        EN2HUD(Product.EN2HUD, OWNER, REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload");
+        EN2HUD(Product.EN2HUD, OWNER, REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload"),
+        // EntryNav2 CarPlay HUD — Wide View 판: 별도 저장소의 en2wv- 프리릴리스(설치 경로·payload 는 en2hud 와 같음)
+        EN2HUD_WIDE(Product.EN2HUD, OWNER, EN2WV_REPO, EN2WV_TAG_PREFIX, null, "mini-en2hud-payload");
         public final Product product;
         public final String owner, repo, tagPrefix, excludePrefix, zipPrefix;   // excludePrefix: '|' 로 여러 개
         public final String extraRepo;   // 같은 소유자의 두 번째 레포(분리 뒤 새 릴리스가 나오는 곳), 없으면 null
