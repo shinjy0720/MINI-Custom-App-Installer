@@ -97,6 +97,9 @@ public final class AaInstallEngine extends HuEngine {
                 send(read(ex), STAGE + "/extra/" + ex.getName(), ex.getName(), true);
             File ver = new File(aaDir, "VERSION.txt");
             if (ver.isFile()) send(read(ver), STAGE + "/VERSION.txt", "VERSION.txt", false);
+            // MINI용 커스텀(AA-Custom, 2026-12-16~): 메뉴에서 뺀 계기판·HUD 설정의 플래그 이름 — 설치 때 /var/opt/aa 에서 지워 기본(꺼짐)으로
+            File cf = new File(aaDir, "clear-flags.txt");
+            if (cf.isFile()) send(read(cf), STAGE + "/clear-flags.txt", "clear-flags.txt", false);
         }
         if (pf.isFile()) send(read(pf), STAGE + "/pf_aa", "pf_aa", true);
         say("업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.");
@@ -225,6 +228,15 @@ public final class AaInstallEngine extends HuEngine {
             "  # MINI 전용 앱: 차량 제조사 설정이 없으면 mini 로(Wi-Fi Direct 이름 등에 쓰임). 있으면 그대로 둠",
             "  mkdir -p \"$DATA\" 2>/dev/null",
             "  if [ ! -f \"$DATA/vehicle\" ]; then echo mini > \"$DATA/vehicle\" 2>/dev/null && say '차량 제조사 설정: mini'; fi",
+            "  # MINI용 커스텀: 메뉴에서 뺀 계기판·HUD 설정(clear-flags.txt 의 이름)은 꺼짐으로 — HUD 는 'AA HUD 고급설정'이 그림",
+            "  if [ -f \"$S/clear-flags.txt\" ]; then",
+            "    n=0",
+            "    while read f; do",
+            "      case \"$f\" in ''|*[!a-z0-9-]*) continue ;; esac",
+            "      if [ -f \"$DATA/$f\" ]; then rm -f \"$DATA/$f\" && n=$((n+1)); fi",
+            "    done < \"$S/clear-flags.txt\"",
+            "    say \"계기판·HUD 설정 끔(MINI용 커스텀): 켜져 있던 것 $n개 정리\"",
+            "  fi",
             "  sync 2>/dev/null",
             "  say AA_OK",
             "}",
