@@ -547,11 +547,14 @@ public class DesktopMain {
         expRow2.add(button("위치 기록 끄기", BTN, e -> onExp("hud_gps_log", false)));
         expRow2.add(button("눈금 켜기", BTN, e -> onExp("hud_calib", true)));
         expRow2.add(button("눈금 끄기", BTN, e -> onExp("hud_calib", false)));
-        expRow2.add(button("차선 칸 y 0", BTN, e -> onExp("hud_strip_y", true)));
-        expRow2.add(button("차선 칸 y 73", BTN, e -> onExp("hud_strip_y", false)));
-        expRow2.add(button("상태 보기", BTN, e -> onExp(null, false)));
         expRow2.add(Box.createHorizontalGlue());
         root.add(expRow2);
+        JPanel expRow3 = row();   // 한 줄에 다 넣으면 오른쪽이 잘려서 나눔
+        expRow3.add(button("차선 칸 y 0", BTN, e -> onExp("hud_strip_y", true)));
+        expRow3.add(button("차선 칸 y 73", BTN, e -> onExp("hud_strip_y", false)));
+        expRow3.add(button("상태 보기", BTN, e -> onExp(null, false)));
+        expRow3.add(Box.createHorizontalGlue());
+        root.add(expRow3);
 
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
@@ -3740,6 +3743,7 @@ public class DesktopMain {
             }
         };
         p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS)); p.setOpaque(false); p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.setBorder(new EmptyBorder(4, 0, 4, 0));   // 줄이 겹쳐 쌓여도 줄 사이 8px(가로 간격과 같게). 직접 setBorder 하면 그것을 씀
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         return p;
     }
