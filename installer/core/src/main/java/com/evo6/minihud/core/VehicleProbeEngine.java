@@ -4,7 +4,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.HashMap;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -21,15 +25,7 @@ import java.util.zip.ZipOutputStream;
 public final class VehicleProbeEngine extends HuEngine {
     private static final String SLOG = "/dev/shmem/vprobe-slog.txt", SLOG0 = "/dev/shmem/vprobe-slog0.txt";
     private static final String MOSTLOG = "/dev/shmem/carplaymenu-most.log";
-    /** 헤드유닛에서 파일 고르기(grep -l -i -E): 공조·열선 이름. */
-    static final String FIND_RE = "SeatHeat|Sitzheiz|SteeringWheelHeat|Lenkradheiz|LenkradHeiz|Klima|Climate|IHKA|AirCondition";
-    /** 뽑은 문자열에서 남길 것(대소문자 무시). */
-    static final Pattern KEEP = Pattern.compile(
-            "CPxy|Klima|Climate|IHKA|Heiz|Heat|Seat|Sitz|Lenkrad|SteeringWheel|Blower|Gebl|AirCon|Kompressor|Compressor|Defrost"
-                    + "|EngineSpeed|Drehzahl|FBlock|Fkt[A-Z_]|_AC_|\\bAC\\b|ACMode|Temperatur",
-            Pattern.CASE_INSENSITIVE);
     static final String LOG_RE = "ihka|klima|climate|heiz|heat|seat|sitz|lenkrad|steering|blower|aircon|a/c|car|vehicle|kombi|most";
-    private static final long MAX_FILE = 60L << 20, MAX_READ = 400L << 20, MAX_RAW_FILE = 24L << 20, MAX_RAW = 64L << 20;
 
     public VehicleProbeEngine(ShellExec hu, Log log) { super(hu, log, 300000); }
 
@@ -60,9 +56,14 @@ public final class VehicleProbeEngine extends HuEngine {
                 say("· 처음 로그 저장 실패: " + e.getMessage());
             }
             long mostLines0 = -1;  // the MOST capture's lines before the presses (-1: no capture file: the menu's switch is off)
+            boolean mostFull = false;  // the capture stops at 2 MB (Wide View hud_rx.inc wvCapture): nothing new would come
             try {
-                String c = utf8(omap("[ -f " + MOSTLOG + " ] && wc -l < " + MOSTLOG + " || echo none", 30000)).trim();
-                if (c.matches("\\d+")) mostLines0 = Long.parseLong(c);
+                String[] c = utf8(omap("[ -f " + MOSTLOG + " ] && { wc -l < " + MOSTLOG + "; wc -c < " + MOSTLOG + "; } || echo none", 30000))
+                        .trim().split("\\s+");
+                if (c.length == 2 && c[0].matches("\\d+") && c[1].matches("\\d+")) {
+                    mostLines0 = Long.parseLong(c[0]);
+                    mostFull = Long.parseLong(c[1]) >= (2L << 20);
+                }
             } catch (HuShell.Disconnected e) {
                 throw e;
             } catch (IOException e) {
@@ -126,6 +127,9 @@ public final class VehicleProbeEngine extends HuEngine {
             if (mostLines0 < 0) {
                 rep.append("== MOST 기록: 꺼져 있음 — 메뉴 'Wide View (HUD)' > 'MOST 기록'을 켜고 헤드유닛을 재시작한 뒤 다시 하면, 버튼마다 어떤 MOST 메시지가 바뀌는지 나옵니다.\n");
                 say("· MOST 기록이 꺼져 있어 버튼별 MOST 메시지는 못 모았습니다 (메뉴에서 'MOST 기록' 켜고 재시작 후 다시).");
+            } else if (mostFull) {
+                rep.append("== MOST 기록: 가득 참(2MB) — 새 줄이 더 쌓이지 않습니다. 헤드유닛을 재시작하면 비워지니, 재시작 뒤 바로 다시 해 주세요.\n");
+                say("· MOST 기록이 가득 차(2MB) 새 메시지를 못 모았습니다. 재시작 뒤 바로 다시 해 주세요.");
             } else {
                 rep.append("== MOST 기록: 버튼 누르는 동안 새로 생긴 줄 ").append(lines(most)).append("줄 (most-new-lines.txt)\n");
                 rep.append(mostSummary(most));
@@ -136,22 +140,22 @@ public final class VehicleProbeEngine extends HuEngine {
         return zbytes.toByteArray();
     }
 
-    /** MOST 기록 줄("&lt;ms&gt; &lt;fb.inst&gt; &lt;fkt&gt; &lt;op&gt; &lt;len&gt;: &lt;bytes&gt;")을 FBlock·기능별로: 줄 수, 서로 다른 값 수, 마지막 값 몇 개. */
+    /** MOST 기록 줄("ms fb.inst fkt op len: bytes")을 FBlock·기능별로: 줄 수, 서로 다른 값 수, 마지막 값 몇 개. */
     static String mostSummary(byte[] most) {
-        java.util.TreeMap<String, java.util.LinkedHashSet<String>> vals = new java.util.TreeMap<>();
-        java.util.Map<String, Integer> cnt = new java.util.HashMap<>();
+        TreeMap<String, LinkedHashSet<String>> vals = new TreeMap<>();
+        Map<String, Integer> cnt = new HashMap<>();
         for (String ln : new String(most, StandardCharsets.ISO_8859_1).split("\n")) {
             String[] w = ln.trim().split("\\s+", 5);
             if (w.length < 5 || !w[1].matches("[0-9a-f]{2}\\.[0-9a-f]{2}")) continue;
             String k = w[1] + " " + w[2] + " op " + w[3];
             int c = w[4].indexOf(':');
             String v = c >= 0 ? w[4].substring(c + 1).trim() : w[4];
-            vals.computeIfAbsent(k, x -> new java.util.LinkedHashSet<>()).add(v);
+            vals.computeIfAbsent(k, x -> new LinkedHashSet<>()).add(v);
             cnt.merge(k, 1, Integer::sum);
         }
         StringBuilder b = new StringBuilder("-- FBlock.inst 기능 op: 줄 수 / 서로 다른 값 수 (값이 여러 번 바뀐 것이 버튼과 관련 있을 가능성이 큼) --\n");
-        for (java.util.Map.Entry<String, java.util.LinkedHashSet<String>> e : vals.entrySet()) {
-            java.util.List<String> l = new java.util.ArrayList<>(e.getValue());
+        for (Map.Entry<String, LinkedHashSet<String>> e : vals.entrySet()) {
+            List<String> l = new ArrayList<>(e.getValue());
             b.append("  ").append(e.getKey()).append(": ").append(cnt.get(e.getKey())).append("줄 / 값 ").append(l.size()).append("가지");
             if (l.size() > 1) b.append("  예: ").append(String.join("  |  ", l.subList(Math.max(0, l.size() - 6), l.size())));
             b.append('\n');
@@ -182,20 +186,4 @@ public final class VehicleProbeEngine extends HuEngine {
         }
     }
 
-    /** 바이너리에서 5글자 이상 인쇄 가능한 ASCII 줄을 뽑아 keep 에 맞는 것만(중복 없이, 최대 max). */
-    static List<String> strings(byte[] b, Pattern keep, int max) {
-        List<String> out = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        StringBuilder cur = new StringBuilder();
-        for (int i = 0; i <= b.length && out.size() < max; i++) {
-            int c = i < b.length ? b[i] & 0xff : 0;
-            if (c >= 0x20 && c < 0x7f) { if (cur.length() < 400) cur.append((char) c); continue; }
-            if (cur.length() >= 5) {
-                String s = cur.toString();
-                if (keep.matcher(s).find() && seen.add(s)) out.add(s);
-            }
-            cur.setLength(0);
-        }
-        return out;
-    }
 }

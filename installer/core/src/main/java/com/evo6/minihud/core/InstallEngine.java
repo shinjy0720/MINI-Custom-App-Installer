@@ -116,6 +116,15 @@ public final class InstallEngine extends HuEngine {
     /** 두 로그(HUD 그리기 + 카플레이 데이터)를 헤더와 함께 하나로 묶어 가져온다. 둘 다 없으면 예외.
      *  scenario: 이 캡처가 "순정 내비" 인지 "카플레이" 인지(로그 맨 앞 배너로 기록). */
     public byte[] fetchLog(String scenario) throws IOException {
+        HuDiag.enter("로그 가져오기");  // not alongside 차량 데이터 찾기 / HMI 프로세스 수집 on the same connection (12/16)
+        try {
+            return fetchLog0(scenario);
+        } finally {
+            HuDiag.exit();
+        }
+    }
+
+    private byte[] fetchLog0(String scenario) throws IOException {
         detectNode();
         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
         try {

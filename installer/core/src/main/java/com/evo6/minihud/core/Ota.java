@@ -22,7 +22,7 @@ public final class Ota {
     public static final String OWNER = "shinjy0720";
     public static final String REPO = "MINI-Custom-App-Installer";
     /** CarPlay HUD Wide View(교차로 뷰 칸에 한 장짜리 그림) 릴리스 저장소. payload 는 MINI용 커스텀과 같은 포맷. */
-    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";
+    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
     /** AA HUD Wide View(Wide View 0.2 의 Android Auto 판) 릴리스 저장소. payload 는 nbt-aahud 와 같은 포맷(nbtaahud/). */
     public static final String AAWIDE_REPO = "AA_HUD_WIDE_VIEW";
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
@@ -33,7 +33,7 @@ public final class Ota {
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
     public static final String AA_CUSTOM_REPO = "AA_HUD_CUSTOM";
     /** Android Auto(NBT-AAD) 'MINI용 커스텀' 재포장(aa-v*)도 2026-12-16 별도 레포로(예전 릴리스도 옮김). */
-    public static final String AA_REPACK_REPO = "AA-Custom";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
+    public static final String AA_REPACK_REPO = "AA-Custom";
 
     /** 릴리스 자산 1개: 파일명 + 다운로드 URL + GitHub 가 계산해 둔 sha256(없으면 null). */
     public static final class Asset {
@@ -190,10 +190,8 @@ public final class Ota {
         EN2HUD_WIDE(Product.EN2HUD, OWNER, EN2WV_REPO, EN2WV_TAG_PREFIX, null, "mini-en2hud-payload");
         public final Product product;
         public final String owner, repo, tagPrefix, excludePrefix, zipPrefix;   // excludePrefix: '|' 로 여러 개
-        public final String extraRepo;   // 같은 소유자의 두 번째 레포(분리 뒤 새 릴리스가 나오는 곳), 없으면 null
-        Source(Product p, String o, String r, String tp, String ex, String zp) { this(p, o, r, null, tp, ex, zp); }
-        Source(Product p, String o, String r, String extra, String tp, String ex, String zp) {
-            product = p; owner = o; repo = r; extraRepo = extra; tagPrefix = tp; excludePrefix = ex; zipPrefix = zp;
+        Source(Product p, String o, String r, String tp, String ex, String zp) {
+            product = p; owner = o; repo = r; tagPrefix = tp; excludePrefix = ex; zipPrefix = zp;
         }
         /** 공식 NBT-AAD 처럼 zip payload 대신 개별 파일(nbt-aad + Releases.zip)로 올라오는 소스. */
         public boolean isAaOfficial() { return this == AA_OFFICIAL; }
@@ -233,21 +231,13 @@ public final class Ota {
      */
     public static List<Release> listReleases(Source src, Log log) throws IOException {
         List<Release> out = new ArrayList<>();
-        String[] repos = src.extraRepo == null ? new String[]{ src.repo } : new String[]{ src.repo, src.extraRepo };
-        for (String repo : repos) {
-            String api = "https://api.github.com/repos/" + src.owner + "/" + repo + "/releases?per_page=100";
-            if (log != null) log.line("릴리스 목록 확인: " + api);
-            // 한 번에 100개까지만 옴 → 우리 저장소처럼 릴리스가 많으면 다음 쪽도 읽음(2026-12-13: AA 'MINI용 커스텀'
-            // aa-v* 가 2쪽으로 밀려 목록에서 사라졌던 것). 100개보다 적게 오면 마지막 쪽. 최대 10쪽.
-            try {
-                for (int page = 1; page <= 10; page++) {
-                    String json = new String(get(page == 1 ? api : api + "&page=" + page, log), "UTF-8");
-                    if (addReleases(json, src, out) < 100) break;
-                }
-            } catch (IOException e) {
-                if (repo.equals(src.repo)) throw e;   // 두 번째 레포는 못 읽어도(아직 릴리스 없음 등) 첫 레포 목록으로 진행
-                if (log != null) log.line("· " + repo + " 릴리스를 읽지 못함(" + e.getMessage() + ") — 건너뜀");
-            }
+        String api = "https://api.github.com/repos/" + src.owner + "/" + src.repo + "/releases?per_page=100";
+        if (log != null) log.line("릴리스 목록 확인: " + api);
+        // 한 번에 100개까지만 옴 → 우리 저장소처럼 릴리스가 많으면 다음 쪽도 읽음(2026-12-13: AA 'MINI용 커스텀'
+        // aa-v* 가 2쪽으로 밀려 목록에서 사라졌던 것). 100개보다 적게 오면 마지막 쪽. 최대 10쪽.
+        for (int page = 1; page <= 10; page++) {
+            String json = new String(get(page == 1 ? api : api + "&page=" + page, log), "UTF-8");
+            if (addReleases(json, src, out) < 100) break;
         }
         // 새것부터(발행 시각). GitHub 목록은 태그 글자 순이라 v0.2.0-beta.9 가 beta.16 보다 위에 와서, 2026-12-16 Wide View
         // beta.16 이 목록 9번째에 묻히고 맨 위(기본 선택)가 beta.9 였다. 시각이 없는 것은 원래 순서대로 맨 뒤.
