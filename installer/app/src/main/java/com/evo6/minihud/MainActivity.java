@@ -71,6 +71,9 @@ public class MainActivity extends Activity {
     private Spinner releaseSpinner;
     private RadioGroup sourceGroup;
     private View connDot;
+    private TextView connPill;          // 스크롤해서 위쪽 원이 안 보일 때 오른쪽 위에 떠 있는 '연결됨/연결 안 됨'
+    private View headRow;
+    private boolean connOn;
     private volatile List<Ota.Release> releases = new ArrayList<>();
 
     // --- 탭 ---
@@ -250,6 +253,7 @@ public class MainActivity extends Activity {
         connDot.setLayoutParams(dlp);
         head.addView(connDot);
         col.addView(head);
+        headRow = head;
         TextView by = new TextView(this);
         by.setText("Made by 'I LOVE MINI' Musthav");
         by.setTextColor(ACCENT);
@@ -582,7 +586,23 @@ public class MainActivity extends Activity {
         col.addView(ver);
 
         root.addView(col);
-        setContentView(withScrollbar(root));   // 메인 화면에도 파란 스크롤바 고정
+        FrameLayout frame = withScrollbar(root);   // 메인 화면에도 파란 스크롤바 고정
+        // 연결 상태 배지: 위쪽 줄(초록/빨강 원)이 스크롤로 가려지면 화면 오른쪽 위에 떠서 따라온다
+        connPill = new TextView(this);
+        connPill.setTextSize(12f);
+        connPill.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        connPill.setPadding(dp(10), dp(5), dp(12), dp(5));
+        connPill.setElevation(dp(6));
+        connPill.setVisibility(View.GONE);
+        connPill.setOnClickListener(v -> root.smoothScrollTo(0, 0));   // 누르면 맨 위로
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        plp.topMargin = dp(8);
+        plp.rightMargin = dp(16);
+        frame.addView(connPill, plp);
+        paintPill();
+        root.getViewTreeObserver().addOnScrollChangedListener(this::updatePill);
+        setContentView(frame);
         startConnPoll();
         loadPrefs();
         selectTab(TAB_HUD);   // 첫 기능 준비(설치 단계에서 보일 패널)
@@ -1286,6 +1306,27 @@ public class MainActivity extends Activity {
     private void setDot(boolean on) {
         if (connDot != null && connDot.getBackground() instanceof android.graphics.drawable.GradientDrawable)
             ((android.graphics.drawable.GradientDrawable) connDot.getBackground()).setColor(on ? OK : BAD);
+        connOn = on;
+        paintPill();
+    }
+
+    /** 떠 있는 연결 배지의 글자·색(원과 같은 초록/빨강). */
+    private void paintPill() {
+        if (connPill == null) return;
+        connPill.setText(connOn ? "●  연결됨" : "●  연결 안 됨");
+        connPill.setTextColor(0xFF08121F);   // 밝은 초록·빨강 위에서 잘 보이게 어두운 글자
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(14));
+        bg.setColor(((connOn ? OK : BAD) & 0x00FFFFFF) | 0xE6000000);   // 원과 같은 색, 살짝 투명
+        connPill.setBackground(bg);
+    }
+
+    /** 위쪽 줄이 화면 밖으로 나가면 배지를 보이고, 다시 보이면 숨긴다. */
+    private void updatePill() {
+        if (connPill == null || headRow == null || rootScroll == null) return;
+        boolean hidden = rootScroll.getScrollY() > headRow.getBottom();
+        int vis = hidden ? View.VISIBLE : View.GONE;
+        if (connPill.getVisibility() != vis) connPill.setVisibility(vis);
     }
 
     private void convPickFeature() {
@@ -3541,6 +3582,8 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (connDot != null && connDot.getBackground() instanceof android.graphics.drawable.GradientDrawable)
                 ((android.graphics.drawable.GradientDrawable) connDot.getBackground()).setColor(on ? OK : BAD);
+            connOn = on;
+            paintPill();
         });
         updateKeepAlive();
     }
