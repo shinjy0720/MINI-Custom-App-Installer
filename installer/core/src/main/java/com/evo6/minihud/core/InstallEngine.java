@@ -136,6 +136,16 @@ public final class InstallEngine extends HuEngine {
         got += appendLog(bos, LOG_PATH,   "HUD 그리기 로그 (carplaymenu.log)");
         got += appendLog(bos, RGLOG_PATH, "카플레이 데이터 로그 (rghook.log)");
         got += appendLog(bos, MOSTLOG_PATH, "MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만)");
+        // 2026-12-18 (Wide View 0.2.0-beta.50): 메뉴 '진단 연결 시험'의 기록(읽기만, 공조·열선·기어 찾기, 통신 원문 포함)과
+        // 헤드유닛에 CAN 장치가 있는지(K-CAN 을 직접 들을 수 있는지)
+        got += appendLog(bos, "/dev/shmem/carplaymenu-diag.log", "진단 연결 시험 (carplaymenu-diag.log, 카플레이 메뉴 '진단 연결 시험')");
+        got += appendLog(bos, "/dev/shmem/aahud-diag.log", "진단 연결 시험 (aahud-diag.log, 안드로이드 오토 메뉴 '진단 연결 시험')");
+        got += appendCmd(bos, true, "CAN 장치 확인 (hu-omap, 읽기만)",
+                "echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- /dev 전체'; ls /dev 2>&1 | tr '\\n' ' '; echo; "
+                + "echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'");
+        got += appendCmd(bos, false, "CAN 장치 확인 (hu-jacinto, 읽기만)",
+                "echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; "
+                + "echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'");
         // 2026-12-16 (car: the clusterhud service stopped answering 6 min in, its reason not in this log): the service's own log, whether
         // it still runs (it is a /bin/cat with the service preloaded), and the system log's lines about it
         got += appendLog(bos, "/dev/shmem/clusterhud.log", "clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0)");
