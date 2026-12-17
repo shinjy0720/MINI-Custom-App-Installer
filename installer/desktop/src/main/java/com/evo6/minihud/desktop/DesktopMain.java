@@ -505,57 +505,13 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
 
-        root.add(section("ADAS 과속카메라/구간단속 (실험)"));
-        root.add(sub("공공데이터 카메라 + GPS 로 과속카메라·구간단속을 HUD 에 순정처럼 띄웁니다. 실데이터는 아래 신호 캡쳐로 GPS 신호를 찾은 뒤 연결됩니다."));
+        // 2026-12-17: 예전 ADAS 실험 버튼은 삭제 (Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔)
+        root.add(section("과속카메라 DB"));
+        root.add(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
         JPanel adasRow1 = row();
-        adasRow1.add(button("ADAS 켜기 (데모 좌표)", ACCENT, e -> onAdas(0)));
-        adasRow1.add(button("ADAS 끄기", BTN, e -> onAdas(1)));
         adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
-        adasRow1.add(button("HUD 색 번호 찾기", BTN, e -> onColourTest(false)));
-        adasRow1.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         adasRow1.add(Box.createHorizontalGlue());
         root.add(adasRow1);
-        root.add(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(아무 도로) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
-        JPanel adasRow2 = row();
-        adasRow2.add(button("신호 스캔", BTN, e -> onAdas(3)));
-        adasRow2.add(button("캡쳐 시작 (180초)", BTN, e -> onAdas(4)));
-        adasRow2.add(button("캡쳐 로그 받기", BTN, e -> onAdas(5)));
-        adasRow2.add(Box.createHorizontalGlue());
-        root.add(adasRow2);
-        root.add(sub("구간단속 표시 시험(주행 없이, CarPlay 길안내 켠 상태에서): '표시'는 고정값, '재생'은 데모 지도 위 가짜 GPS 로 진입→평균속도→남은 거리→종료(약 80초). 진짜 카메라 DB 는 안 건드립니다."));
-        JPanel adasRow3 = row();
-        adasRow3.add(button("표시 76/80", BTN, e -> onAdas(6)));
-        adasRow3.add(button("표시 88/80(과속)", BTN, e -> onAdas(7)));
-        adasRow3.add(button("표시 끄기", BTN, e -> onAdas(8)));
-        adasRow3.add(button("재생 시험", BTN, e -> onAdas(9)));
-        adasRow3.add(button("재생 중지", BTN, e -> onAdas(10)));
-        adasRow3.add(Box.createHorizontalGlue());
-        root.add(adasRow3);
-
-        root.add(section("실험 칸 (실차 시험)"));
-        root.add(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 다음 그림부터 반영."));
-        JPanel expRow1 = row();
-        expRow1.add(button("차선 칸(9/10) 켜기", BTN, e -> onExp("hud_lanes_strip", true)));
-        expRow1.add(button("차선 칸 끄기", BTN, e -> onExp("hud_lanes_strip", false)));
-        expRow1.add(button("거리 바(0x16) 켜기", BTN, e -> onExp("hud_bar", true)));
-        expRow1.add(button("거리 바 끄기", BTN, e -> onExp("hud_bar", false)));
-        expRow1.add(Box.createHorizontalGlue());
-        root.add(expRow1);
-        JPanel expRow2 = row();
-        expRow2.add(button("차선 칸 정보 줄 켜기", BTN, e -> onExp("hud_strip_info", true)));
-        expRow2.add(button("정보 줄 끄기", BTN, e -> onExp("hud_strip_info", false)));
-        expRow2.add(button("위치 기록 켜기", BTN, e -> onExp("hud_gps_log", true)));
-        expRow2.add(button("위치 기록 끄기", BTN, e -> onExp("hud_gps_log", false)));
-        expRow2.add(button("눈금 켜기", BTN, e -> onExp("hud_calib", true)));
-        expRow2.add(button("눈금 끄기", BTN, e -> onExp("hud_calib", false)));
-        expRow2.add(Box.createHorizontalGlue());
-        root.add(expRow2);
-        JPanel expRow3 = row();   // 한 줄에 다 넣으면 오른쪽이 잘려서 나눔
-        expRow3.add(button("차선 칸 y 0", BTN, e -> onExp("hud_strip_y", true)));
-        expRow3.add(button("차선 칸 y 73", BTN, e -> onExp("hud_strip_y", false)));
-        expRow3.add(button("상태 보기", BTN, e -> onExp(null, false)));
-        expRow3.add(Box.createHorizontalGlue());
-        root.add(expRow3);
 
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
@@ -1331,17 +1287,6 @@ public class DesktopMain {
     /** 원본 Connectivity 파일을 PC 의 원하는 위치에 저장. 위치를 먼저 고른 뒤 백그라운드로 받아 쓴다. */
     /** ADAS 칸 버튼: 0 켜기(데모) 1 끄기 2 DB 업데이트 3 신호 스캔 4 캡쳐 시작 5 캡쳐 로그 받기
      *  6 구간 표시 76/80 7 표시 88/80 8 표시 끄기 9 재생 시험 10 재생 중지 11 HMI 프로세스 수집 12 순정 MOST 덤프 */
-    private void onExp(String name, boolean on) {
-        if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
-        new Thread(() -> {
-            try {
-                com.evo6.minihud.core.HudLayoutEngine e = new com.evo6.minihud.core.HudLayoutEngine(hu, this::log);
-                if (name != null) e.setExperimental(name, on);
-                log("· " + e.experimentalStatus());
-            } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
-        }, "exp").start();
-    }
-
     private void onAdas(int what) {
         if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
         new Thread(() -> {
@@ -2681,50 +2626,19 @@ public class DesktopMain {
         root.add(a3);
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
-        root.add(section("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
-        root.add(sub("iDrive 메뉴에 없는 실험 스위치라 AA 쪽엔 따로 켭니다. CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라 DB 는 설치 파일에서). CarPlay HUD 도 쓰면 'CarPlay 설정 가져오기'로 그대로 복사."));
+        // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼 삭제
+        root.add(section("CarPlay HUD 설정 가져오기"));
+        root.add(sub("CarPlay HUD 도 쓴다면 그쪽 메뉴 설정을 Android Auto HUD 로 그대로 복사합니다(2초 안에 반영)."));
         JPanel x1 = row();
         x1.add(button("CarPlay HUD 설정 가져오기", OK, e -> onNahCopyCp()));
-        x1.add(button("상태 보기", BTN, e -> onNahExp(null, false)));
-        x1.add(button("단속 카메라 켜기", BTN, e -> onNahCameras(true)));
-        x1.add(button("단속 카메라 끄기", BTN, e -> onNahCameras(false)));
         x1.add(Box.createHorizontalGlue());
         root.add(x1);
-        JPanel x1c = row();
-        x1c.add(button("HUD 색 번호 찾기 (약 1분)", BTN, e -> onColourTest(true)));
-        x1c.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
-        x1c.add(Box.createHorizontalGlue());
-        root.add(x1c);
-        JPanel x2 = row();
-        x2.add(button("차선 칸 켜기", BTN, e -> onNahExp("hud_lanes_strip", true)));
-        x2.add(button("차선 칸 끄기", BTN, e -> onNahExp("hud_lanes_strip", false)));
-        x2.add(button("거리 바 켜기", BTN, e -> onNahExp("hud_bar", true)));
-        x2.add(button("거리 바 끄기", BTN, e -> onNahExp("hud_bar", false)));
-        x2.add(Box.createHorizontalGlue());
-        root.add(x2);
         root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "
                 + "Android Auto 가 안 켜지거나 화면이 반복해서 꺼졌다 켜지면 '제거'를 누르세요."));
         root.add(sub("수동 시작·자동시작 모두 동작합니다. "
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
 
-        root.add(section("홈 화면 Android Auto 타일 (nbt-aa-tile)"));
-        root.add(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
-                + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
-                + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 PC 에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
-        JPanel t1 = row();
-        t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
-        t1.add(button("② 타일 설치", OK, e -> onNahTile("install", "follow", "홈 화면 타일 설치")));
-        t1.add(button("타일 그림 바꾸기", BTN, e -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, x -> {
-            x.ownImages = own;
-            x.factoryImages = factory;
-            if (x.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        }))));
-        t1.add(button("타일 상태", BTN, e -> onNahTile("status", null, "홈 화면 타일 상태")));
-        t1.add(button("타일 제거", WARN, e -> onNahTile("remove", null, "홈 화면 타일 제거")));
-        t1.add(Box.createHorizontalGlue());
-        root.add(t1);
+        // 2026-12-17: 홈 화면 타일 따로 시험·설치 칸 삭제 (타일은 위의 Android Auto HUD 설치·제거 때 같이 설치·제거됨)
 
         root.add(section("다른 기능과 함께 쓰기"));
         root.add(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. "

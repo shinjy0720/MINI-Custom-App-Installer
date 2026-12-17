@@ -450,45 +450,11 @@ public class MainActivity extends Activity {
         c4.addView(btnStatus);
         hudPane.addView(c4);
 
-        // --- 실험 칸 (실차 시험) ---
-        LinearLayout cExp = card();
-        cExp.addView(sectionLabel("실험 칸 (실차 시험)"));
-        cExp.addView(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐입니다. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 2초 안에 반영(재부팅 불필요, v1.6.34 부터)."));
-        cExp.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onExp("hud_lanes_strip", true)));
-        cExp.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onExp("hud_lanes_strip", false)));
-        cExp.addView(button("거리 바(0x16) 켜기", CARD2, v -> onExp("hud_bar", true)));
-        cExp.addView(button("거리 바(0x16) 끄기", CARD2, v -> onExp("hud_bar", false)));
-        cExp.addView(button("차선 칸 정보 줄 켜기", CARD2, v -> onExp("hud_strip_info", true)));
-        cExp.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onExp("hud_strip_info", false)));
-        cExp.addView(button("위치(MOST) 기록 켜기", CARD2, v -> onExp("hud_gps_log", true)));
-        cExp.addView(button("위치(MOST) 기록 끄기", CARD2, v -> onExp("hud_gps_log", false)));
-        cExp.addView(button("보이는 영역 눈금 켜기", CARD2, v -> onExp("hud_calib", true)));
-        cExp.addView(button("보이는 영역 눈금 끄기", CARD2, v -> onExp("hud_calib", false)));
-        cExp.addView(button("차선 칸 예전 좌표(y 0)로", CARD2, v -> onExp("hud_strip_y", true)));
-        cExp.addView(button("차선 칸 기본 좌표(y 73)로", CARD2, v -> onExp("hud_strip_y", false)));
-        cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
-        hudPane.addView(cExp);
-
-        // --- ADAS 과속카메라/제한속도 (실험) ---
+        // --- 과속카메라 DB (2026-12-17: 예전 ADAS 실험 버튼은 삭제, Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔) ---
         LinearLayout cAdas = card();
-        cAdas.addView(sectionLabel("ADAS 과속카메라/제한속도 (실험)"));
-        cAdas.addView(sub("공공데이터 카메라 + (캡쳐 후)GPS/KAFAS 로 전방 과속카메라·제한속도를 HUD 에 그립니다. '켜기'를 누르면 좌표가 없을 때 데모(서울)로 표지가 한 번 떠 동작을 확인할 수 있습니다. 실데이터는 아래 신호 캡쳐 후 연결됩니다."));
-        cAdas.addView(button("ADAS 켜기 (데모 좌표로 확인)", ACCENT, v -> onAdasEnable()));
-        cAdas.addView(button("ADAS 끄기", CARD2, v -> onAdasDisable()));
+        cAdas.addView(sectionLabel("과속카메라 DB"));
+        cAdas.addView(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
         cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
-        cAdas.addView(sub("단속 카메라·구간단속 색: 제한을 안 넘으면 초록(2번), 넘으면 주황(11번). 넘었는데 주황이 아니면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(넘을 때 색)에 넣으면 됩니다."));
-        cAdas.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(false)));
-        cAdas.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(false)));
-        cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
-        cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
-        cAdas.addView(button("ADAS 캡쳐 시작 (180초)", CARD2, v -> onAdasCapStart()));
-        cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
-        cAdas.addView(sub("구간단속 표시 시험(주행 없이): CarPlay 길안내를 켠 상태에서 누르세요. '표시' 는 고정값(2번 칸 '구간 80', 남은 1.2km, 평균속도)을, '재생' 은 데모 지도 위 가짜 GPS 로 진입→평균속도→남은 거리→종료(약 80초)를 보여 줍니다. 진짜 카메라 DB 는 건드리지 않습니다."));
-        cAdas.addView(button("구간단속 표시 시험 (평균 76/80)", CARD2, v -> onSecShow(76)));
-        cAdas.addView(button("구간단속 표시 시험 (과속 88/80)", CARD2, v -> onSecShow(88)));
-        cAdas.addView(button("구간단속 표시 끄기", CARD2, v -> onSecHide()));
-        cAdas.addView(button("구간단속 재생 시험 (약 80초)", CARD2, v -> onSecReplay(true)));
-        cAdas.addView(button("재생 시험 중지", CARD2, v -> onSecReplay(false)));
         hudPane.addView(cAdas);
 
         // --- 진단 로그 (풀레이아웃 분석용) ---
@@ -2428,40 +2394,13 @@ public class MainActivity extends Activity {
                 + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         nahPane.addView(cl);
 
+        // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼과 홈 화면 타일 따로 시험·설치 칸은 삭제
+        // (타일은 위의 Android Auto HUD 설치·제거 때 같이 설치·제거됨)
         LinearLayout cx = card();
-        cx.addView(sectionLabel("차선·다음 턴 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
-        cx.addView(sub("차선 칸(9/10)·거리 바·차선 칸 정보 줄은 iDrive 메뉴에 없는 실험 스위치라, CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. "
-                + "아래 버튼은 CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라는 전국 DB 를 설치 파일에서 올리고, 위치는 순정 내비 GPS). "
-                + "CarPlay HUD 도 쓴다면 'CarPlay 설정 가져오기'로 그쪽 스위치를 그대로 복사할 수 있습니다(배운 핸들·디버그 표식·데모 좌표는 빼고). 2초 안에 반영."));
+        cx.addView(sectionLabel("CarPlay HUD 설정 가져오기"));
+        cx.addView(sub("CarPlay HUD 도 쓴다면 그쪽 메뉴 설정을 Android Auto HUD 로 그대로 복사합니다(2초 안에 반영)."));
         cx.addView(button("CarPlay HUD 설정 가져오기", OK, v -> onNahCopyCp()));
-        cx.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onNahExp("hud_lanes_strip", true)));
-        cx.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onNahExp("hud_lanes_strip", false)));
-        cx.addView(button("거리 바 켜기", CARD2, v -> onNahExp("hud_bar", true)));
-        cx.addView(button("거리 바 끄기", CARD2, v -> onNahExp("hud_bar", false)));
-        cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
-        cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
-        cx.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(true)));
-        cx.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(true)));
-        cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));
         nahPane.addView(cx);
-
-        LinearLayout ct = card();
-        ct.addView(sectionLabel("홈 화면 Android Auto 타일 (nbt-aa-tile)"));
-        ct.addView(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
-                + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
-                + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 기기에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
-        ct.addView(button("① 타일 시험 (2분, 설치 안 함)", OK, v -> onNahTile("test", "follow", "홈 화면 타일 시험")));
-        ct.addView(button("② 타일 설치 (부팅 때 자동)", OK, v -> onNahTile("install", "follow", "홈 화면 타일 설치")));
-        ct.addView(button("타일 그림 바꾸기 (고르기)", CARD2, v -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, e -> {
-            e.ownImages = own;
-            e.factoryImages = factory;
-            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        }))));
-        ct.addView(button("타일 상태", CARD2, v -> onNahTile("status", null, "홈 화면 타일 상태")));
-        ct.addView(button("타일 제거", WARN, v -> onNahTile("remove", null, "홈 화면 타일 제거")));
-        nahPane.addView(ct);
 
         LinearLayout c3 = card();
         c3.addView(sectionLabel("다른 기능과 함께 쓰기"));
@@ -2844,17 +2783,6 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
-
-    private void onExp(String name, boolean on) {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try {
-                HudLayoutEngine e = new HudLayoutEngine(hu, this::log);
-                if (name != null) e.setExperimental(name, on);
-                log("· " + e.experimentalStatus());
-            } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
-        }).start();
-    }
 
     private void onMostDump() {
         if (!adasReady()) return;
