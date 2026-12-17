@@ -450,25 +450,6 @@ public class MainActivity extends Activity {
         c4.addView(btnStatus);
         hudPane.addView(c4);
 
-        // --- 실험 칸 (실차 시험) ---
-        LinearLayout cExp = card();
-        cExp.addView(sectionLabel("실험 칸 (실차 시험)"));
-        cExp.addView(sub("순정에서 안 쓰던 칸이라 기본은 꺼짐입니다. 하나씩 켜서 시험하세요. 길안내 중 HUD 전체가 꺼졌다 켜지면 방금 켠 것을 끄세요. 2초 안에 반영(재부팅 불필요, v1.6.34 부터)."));
-        cExp.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onExp("hud_lanes_strip", true)));
-        cExp.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onExp("hud_lanes_strip", false)));
-        cExp.addView(button("거리 바(0x16) 켜기", CARD2, v -> onExp("hud_bar", true)));
-        cExp.addView(button("거리 바(0x16) 끄기", CARD2, v -> onExp("hud_bar", false)));
-        cExp.addView(button("차선 칸 정보 줄 켜기", CARD2, v -> onExp("hud_strip_info", true)));
-        cExp.addView(button("차선 칸 정보 줄 끄기", CARD2, v -> onExp("hud_strip_info", false)));
-        cExp.addView(button("위치(MOST) 기록 켜기", CARD2, v -> onExp("hud_gps_log", true)));
-        cExp.addView(button("위치(MOST) 기록 끄기", CARD2, v -> onExp("hud_gps_log", false)));
-        cExp.addView(button("보이는 영역 눈금 켜기", CARD2, v -> onExp("hud_calib", true)));
-        cExp.addView(button("보이는 영역 눈금 끄기", CARD2, v -> onExp("hud_calib", false)));
-        cExp.addView(button("차선 칸 예전 좌표(y 0)로", CARD2, v -> onExp("hud_strip_y", true)));
-        cExp.addView(button("차선 칸 기본 좌표(y 73)로", CARD2, v -> onExp("hud_strip_y", false)));
-        cExp.addView(button("실험 칸 상태 보기", CARD2, v -> onExp(null, false)));
-        hudPane.addView(cExp);
-
         // --- ADAS 과속카메라/제한속도 (실험) ---
         LinearLayout cAdas = card();
         cAdas.addView(sectionLabel("ADAS 과속카메라/제한속도 (실험)"));
@@ -2844,17 +2825,6 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ ADAS (과속카메라/제한속도)
-
-    private void onExp(String name, boolean on) {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try {
-                HudLayoutEngine e = new HudLayoutEngine(hu, this::log);
-                if (name != null) e.setExperimental(name, on);
-                log("· " + e.experimentalStatus());
-            } catch (Exception ex) { log("· 실험 칸 설정 실패: " + ex.getMessage()); }
-        }).start();
-    }
 
     private void onMostDump() {
         if (!adasReady()) return;
