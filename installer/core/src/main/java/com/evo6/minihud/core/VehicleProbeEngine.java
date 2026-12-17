@@ -88,7 +88,8 @@ public final class VehicleProbeEngine extends HuEngine {
             byte[] mostNew = new byte[0];
             if (mostLines0 >= 0) {
                 try {
-                    mostNew = omap("tail -n +" + (mostLines0 + 1) + " " + MOSTLOG + " | head -n 40000", 120000).out;
+                    // 2026-12-17 (car: "head: cannot execute", the capture lost): hu-omap has no head; the capture stops at 2 MB anyway
+                    mostNew = omap("tail -n +" + (mostLines0 + 1) + " " + MOSTLOG, 120000).out;
                 } catch (HuShell.Disconnected e) {
                     throw e;
                 } catch (IOException e) {
