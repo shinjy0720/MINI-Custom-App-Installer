@@ -528,7 +528,7 @@ public class MainActivity extends Activity {
         liveMarkText.setTextColor(TEXT); liveMarkText.setHintTextColor(SUB); liveMarkText.setTextSize(13f);
         cLive.addView(liveMarkText);
         CheckBox liveAll = check("차속·GPS·카운터처럼 자주 바뀌는 줄도 보기");
-        liveAll.setOnCheckedChangeListener((bv, on) -> { liveShowAll = on; MostLive m = mostLive; if (m != null) m.setShowAll(on); });
+        liveAll.setOnCheckedChangeListener((bv, on) -> { liveShowAll = on; com.evo6.minihud.core.MostLive m = mostLive; if (m != null) m.setShowAll(on); });
         cLive.addView(liveAll);
         liveView = new TextView(this);
         liveView.setTextColor(TEXT);
