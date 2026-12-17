@@ -504,6 +504,54 @@ public class MainActivity extends Activity {
         c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
 
+        // --- MOST 실시간 보기 (2026-12-17) ---
+        LinearLayout cLive = card();
+        cLive.addView(sectionLabel("MOST 실시간 보기"));
+        cLive.addView(sub("헤드유닛이 MOST 로 주고받는 메시지를 1초마다 바로 보여 줍니다(바뀐 칸만, 아는 값은 뜻도). 메뉴 'MOST 기록'은 안 켜도 됩니다(Wide View 0.2.0-beta.44 이상). "
+                + "버튼을 누르기 직전에 '표시'를 누르면 그 자리에 표시 줄이 들어갑니다. '저장'은 받은 줄 전부를 다운로드 폴더에 남깁니다. 정차 중이나 동승자가 보세요."));
+        btnLive = button("실시간 보기 시작", ACCENT, v -> onMostLive());
+        cLive.addView(btnLive);
+        LinearLayout liveRow = new LinearLayout(this);
+        liveRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnMark = button("표시", CARD2, v -> onMostLiveMark());
+        Button btnLiveSave = button("저장", CARD2, v -> onMostLiveSave());
+        LinearLayout.LayoutParams lrp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lrp.rightMargin = dp(4); lrp.topMargin = dp(6);
+        liveRow.addView(btnMark, lrp);
+        LinearLayout.LayoutParams lrp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lrp2.leftMargin = dp(4); lrp2.topMargin = dp(6);
+        liveRow.addView(btnLiveSave, lrp2);
+        cLive.addView(liveRow);
+        liveMarkText = new EditText(this);
+        liveMarkText.setHint("표시에 붙일 말 (예: 운전석 열선 3단)");
+        liveMarkText.setSingleLine(true);
+        liveMarkText.setTextColor(TEXT); liveMarkText.setHintTextColor(SUB); liveMarkText.setTextSize(13f);
+        cLive.addView(liveMarkText);
+        CheckBox liveAll = check("차속·GPS·카운터처럼 자주 바뀌는 줄도 보기");
+        liveAll.setOnCheckedChangeListener((bv, on) -> { liveShowAll = on; MostLive m = mostLive; if (m != null) m.setShowAll(on); });
+        cLive.addView(liveAll);
+        liveView = new TextView(this);
+        liveView.setTextColor(TEXT);
+        liveView.setTextSize(11.5f);
+        liveView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        liveView.setPadding(dp(8), dp(8), dp(8), dp(8));
+        liveScroll = new ScrollView(this);
+        liveScroll.setOnTouchListener((v, e) -> {  // as the log: while touched, only this scrolls
+            int a = e.getActionMasked();
+            boolean canScroll = v.canScrollVertically(1) || v.canScrollVertically(-1);
+            if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_MOVE)
+                v.getParent().requestDisallowInterceptTouchEvent(canScroll);
+            else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL)
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            return false;
+        });
+        liveScroll.setBackgroundColor(BG);
+        liveScroll.addView(liveView);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320));
+        llp.topMargin = dp(6);
+        cLive.addView(withScrollbar(liveScroll), llp);
+        hudPane.addView(cLive);
+
         // ================= Android Auto 탭 =================
         buildAaPane();
 
@@ -2836,6 +2884,73 @@ public class MainActivity extends Activity {
                 log("· 차량 데이터 찾기 저장: " + where);
                 log("· 이 파일을 채팅에 올려주세요.");
             } catch (Exception ex) { log("· 차량 데이터 찾기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    // ------------------------------------------------------------------ MOST 실시간 보기 (2026-12-17)
+    private volatile com.evo6.minihud.core.MostLive mostLive;
+    private Button btnLive;
+    private TextView liveView;
+    private ScrollView liveScroll;
+    private EditText liveMarkText;
+    private volatile boolean liveShowAll, liveRunning;
+    private final java.util.ArrayDeque<String> liveLines = new java.util.ArrayDeque<>();
+
+    private void liveAppend(java.util.List<String> lines) {
+        runOnUiThread(() -> {
+            for (String l : lines) {
+                liveLines.addLast(l);
+                while (liveLines.size() > 400) liveLines.removeFirst();
+            }
+            StringBuilder b = new StringBuilder();
+            for (String l : liveLines) b.append(l).append('\n');
+            liveView.setText(b);
+            liveScroll.post(() -> liveScroll.fullScroll(View.FOCUS_DOWN));
+        });
+    }
+
+    private void onMostLive() {
+        com.evo6.minihud.core.MostLive m = mostLive;
+        if (liveRunning && m != null) {  // running: stop
+            m.stop();
+            return;
+        }
+        if (!adasReady()) return;
+        com.evo6.minihud.core.MostLive nm = new com.evo6.minihud.core.MostLive(hu, this::log);
+        nm.setShowAll(liveShowAll);
+        mostLive = nm;
+        liveRunning = true;
+        btnLive.setText("실시간 보기 끝");
+        liveLines.clear();
+        liveView.setText("");
+        new Thread(() -> {
+            try {
+                nm.run(this::liveAppend);
+            } catch (Exception ex) {
+                log("· MOST 실시간 보기 실패: " + ex.getMessage());
+            } finally {
+                liveRunning = false;
+                runOnUiThread(() -> btnLive.setText("실시간 보기 시작"));
+                // the last session stays for '저장' until a new one starts
+            }
+        }, "most-live").start();
+    }
+
+    private void onMostLiveMark() {
+        com.evo6.minihud.core.MostLive m = mostLive;
+        if (m == null || !liveRunning) { log("· 먼저 '실시간 보기 시작'을 누르세요."); return; }
+        String line = m.mark(liveMarkText.getText().toString());
+        liveAppend(java.util.Collections.singletonList(line));
+    }
+
+    private void onMostLiveSave() {
+        com.evo6.minihud.core.MostLive m = mostLive;
+        if (m == null || m.count() == 0) { log("· 저장할 내용이 없습니다. 실시간 보기를 먼저 하세요."); return; }
+        new Thread(() -> {
+            try {
+                String where = saveToDownloads("most-live-" + System.currentTimeMillis() + ".txt", "text/plain", m.saved());
+                log("· MOST 실시간 보기 저장: " + where + " (" + m.count() + "줄) — 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· 저장 실패: " + ex.getMessage()); }
         }).start();
     }
 

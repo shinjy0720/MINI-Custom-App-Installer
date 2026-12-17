@@ -531,8 +531,10 @@ public class DesktopMain {
         root.add(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름). 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 창 안내대로 공조·열선 버튼을 누르세요."));
         JPanel vpRow = row();
         vpRow.add(button("차량 데이터 찾기 (90초)", BTN, e -> onAdas(13)));
+        vpRow.add(button("MOST 실시간 보기", ACCENT, e -> openMostLive()));
         vpRow.add(Box.createHorizontalGlue());
         root.add(vpRow);
+        root.add(sub("MOST 실시간 보기: 헤드유닛이 MOST 로 주고받는 메시지를 1초마다 창에 바로 보여 줍니다(바뀐 칸만, 아는 값은 뜻도). 메뉴 'MOST 기록'은 안 켜도 됩니다(Wide View 0.2.0-beta.44 이상). 버튼 누르기 직전에 '표시', 끝나면 '저장'."));
 
         buildAaPane(aa);
         JPanel nbt = pane();
@@ -3716,6 +3718,88 @@ public class DesktopMain {
     private static boolean isDark(Color c) {
         return (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) < 140;
     }
+    // ------------------------------------------------------------------ MOST 실시간 보기 (2026-12-17)
+    private volatile com.evo6.minihud.core.MostLive mostLive;
+    private volatile boolean liveRunning;
+    private JFrame liveFrame;
+
+    private void openMostLive() {
+        if (liveFrame != null) { liveFrame.toFront(); return; }
+        JFrame f = new JFrame("MOST 실시간 보기");
+        JTextArea area = new JTextArea();
+        area.setEditable(false);
+        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        area.setBackground(new Color(0x10, 0x14, 0x1a));
+        area.setForeground(new Color(0xe6, 0xe6, 0xe6));
+        JScrollPane sp = new JScrollPane(area);
+        JButton start = new JButton("실시간 보기 시작");
+        JTextField markText = new JTextField(22);
+        markText.setToolTipText("표시에 붙일 말 (예: 운전석 열선 3단)");
+        JButton mark = new JButton("표시");
+        JCheckBox all = new JCheckBox("자주 바뀌는 줄도 보기");
+        JButton save = new JButton("저장");
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        top.add(start); top.add(new JLabel("표시 글:")); top.add(markText); top.add(mark); top.add(all); top.add(save);
+        f.getContentPane().add(top, BorderLayout.NORTH);
+        f.getContentPane().add(sp, BorderLayout.CENTER);
+        java.util.function.Consumer<java.util.List<String>> append = lines -> SwingUtilities.invokeLater(() -> {
+            for (String l : lines) area.append(l + "\n");
+            int over = area.getLineCount() - 2000;  // the last 2000 lines on screen (all of them in '저장')
+            if (over > 0) {
+                try { area.replaceRange("", 0, area.getLineEndOffset(over - 1)); } catch (Exception ignored) { }
+            }
+            area.setCaretPosition(area.getDocument().getLength());
+        });
+        start.addActionListener(e -> {
+            com.evo6.minihud.core.MostLive m = mostLive;
+            if (liveRunning && m != null) { m.stop(); return; }
+            if (hu == null || !hu.alive()) { log("· 먼저 '상태확인'으로 헤드유닛에 연결하세요."); return; }
+            com.evo6.minihud.core.MostLive nm = new com.evo6.minihud.core.MostLive(hu, this::log);
+            nm.setShowAll(all.isSelected());
+            mostLive = nm;
+            liveRunning = true;
+            area.setText("");
+            start.setText("실시간 보기 끝");
+            new Thread(() -> {
+                try { nm.run(append::accept); }
+                catch (Exception ex) { log("· MOST 실시간 보기 실패: " + ex.getMessage()); }
+                finally {
+                    liveRunning = false;
+                    SwingUtilities.invokeLater(() -> start.setText("실시간 보기 시작"));
+                }
+            }, "most-live").start();
+        });
+        mark.addActionListener(e -> {
+            com.evo6.minihud.core.MostLive m = mostLive;
+            if (m == null || !liveRunning) { log("· 먼저 '실시간 보기 시작'을 누르세요."); return; }
+            append.accept(java.util.Collections.singletonList(m.mark(markText.getText())));
+        });
+        all.addActionListener(e -> { com.evo6.minihud.core.MostLive m = mostLive; if (m != null) m.setShowAll(all.isSelected()); });
+        save.addActionListener(e -> {
+            com.evo6.minihud.core.MostLive m = mostLive;
+            if (m == null || m.count() == 0) { log("· 저장할 내용이 없습니다. 실시간 보기를 먼저 하세요."); return; }
+            JFileChooser fc = new JFileChooser();
+            fc.setSelectedFile(new File("most-live-" + System.currentTimeMillis() + ".txt"));
+            if (fc.showSaveDialog(f) != JFileChooser.APPROVE_OPTION) return;
+            try {
+                Files.write(fc.getSelectedFile().toPath(), m.saved());
+                log("· MOST 실시간 보기 저장: " + fc.getSelectedFile().getAbsolutePath() + " (" + m.count() + "줄) — 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· 저장 실패: " + ex.getMessage()); }
+        });
+        f.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) {
+                com.evo6.minihud.core.MostLive m = mostLive;
+                if (liveRunning && m != null) m.stop();
+                liveFrame = null;
+            }
+        });
+        f.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        f.setSize(1000, 640);
+        f.setLocationRelativeTo(frame);
+        liveFrame = f;
+        f.setVisible(true);
+    }
+
     private JButton button(String s, Color c, java.awt.event.ActionListener a) {
         final Color base = c;
         final int arc = 18, gap = 0;   // 버튼 사이 간격은 row() 가 넣는다(예전엔 버튼 오른쪽에 6px 를 붙여 오른쪽 정렬이 어긋났음)
