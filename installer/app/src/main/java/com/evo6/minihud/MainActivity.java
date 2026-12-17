@@ -160,6 +160,35 @@ public class MainActivity extends Activity {
     private volatile String lastHuIp;   // 이번 실행에서 마지막으로 성공한 헤드유닛 IP(저장 안 함 — 끊겼다 다시 붙을 때 먼저 재시도)
     private volatile String lastError;   // 직전 비동기 작업 실패 사유(성공이면 null) — 대화형 흐름 제어용
 
+    // 2026-12-17 (the user: on older phones such as the Galaxy Note 20 some texts did not show whole): the layout is made for about 380 dp
+    // of width at the normal font size. With the phone's font size above normal, or a narrower screen (a large display size), texts in
+    // the fixed rows (tabs, step chips, feature buttons) were cut. Here: the app's font scale at most 1.0, and on a screen narrower than
+    // 380 dp the app's density lowered so it lays out as 380 dp (everything a little smaller, nothing cut). Only this app, not the phone.
+    static final int FIT_DP = 380;
+    @Override protected void attachBaseContext(android.content.Context base) {
+        android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
+        boolean ch = false;
+        if (c.fontScale > 1.0f) {
+            c.fontScale = 1.0f;
+            ch = true;
+        }
+        int w = Math.min(c.screenWidthDp, c.screenHeightDp);  // the portrait width
+        if (w > 0 && w < FIT_DP && c.densityDpi > 0) {
+            c.densityDpi = c.densityDpi * w / FIT_DP;
+            c.screenWidthDp = c.screenWidthDp * FIT_DP / w;
+            c.screenHeightDp = c.screenHeightDp * FIT_DP / w;
+            c.smallestScreenWidthDp = FIT_DP;
+            ch = true;
+        }
+        super.attachBaseContext(ch ? base.createConfigurationContext(c) : base);
+    }
+
+    /** a one-line text that shrinks to fit its width (down to 8 sp) instead of being cut */
+    private static void fitOneLine(TextView t, float maxSp) {
+        t.setSingleLine(true);
+        t.setAutoSizeTextTypeUniformWithConfiguration(8, Math.max(9, Math.round(maxSp)), 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         // GitHub 다운로드: OBD Wi-Fi(인터넷 없음)에 붙어 있어도 인터넷 되는 네트워크(모바일 데이터)로
@@ -880,7 +909,7 @@ public class MainActivity extends Activity {
             lp.rightMargin = i == btns.length - 1 ? 0 : dp(4);
             lp.leftMargin = i == 0 ? 0 : dp(4);
             t.setTextSize(13f);
-            t.setSingleLine(true);
+            fitOneLine(t, 13f);
             t.setPadding(dp(6), t.getPaddingTop(), dp(6), t.getPaddingBottom());
             t.setLayoutParams(lp);
             row.addView(t);
@@ -994,8 +1023,8 @@ public class MainActivity extends Activity {
             chip.addView(num, new LinearLayout.LayoutParams(dp(22), dp(22)));
             TextView txt = new TextView(this);
             txt.setText(" " + STEP_NAMES[i]);
-            txt.setTextColor(SUB); txt.setTextSize(11f); txt.setSingleLine(true);
-            chip.addView(txt);
+            txt.setTextColor(SUB); txt.setTextSize(11f); fitOneLine(txt, 11f);
+            chip.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));  // a width to fit into (autosize)
             chipNums[i] = num; chipTexts[i] = txt;
             stepChips.addView(chip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -1026,7 +1055,7 @@ public class MainActivity extends Activity {
             final int idx = fs[i];
             boolean on = idx == curTab || (idx == TAB_CPHUD && curTab == TAB_EN2);   // 원작자/커스텀은 한 기능
             Button b = button(featureName(idx), on ? ACCENT : CARD2, v -> selectTab(idx == TAB_CPHUD ? cpHudTab() : idx));
-            b.setTextSize(13f); b.setSingleLine(true);
+            b.setTextSize(13f); fitOneLine(b, 13f);
             b.setPadding(dp(4), dp(10), dp(4), dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.rightMargin = i == fs.length - 1 ? 0 : dp(4);
