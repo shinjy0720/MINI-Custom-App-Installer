@@ -509,8 +509,14 @@ public class MainActivity extends Activity {
         cLive.addView(sectionLabel("MOST 실시간 보기"));
         cLive.addView(sub("헤드유닛이 MOST 로 주고받는 메시지를 1초마다 바로 보여 줍니다(바뀐 칸만, 아는 값은 뜻도). 메뉴 'MOST 기록'은 안 켜도 됩니다(Wide View 0.2.0-beta.44 이상). "
                 + "버튼을 누르기 직전에 '표시'를 누르면 그 자리에 표시 줄이 들어갑니다. '저장'은 받은 줄 전부를 다운로드 폴더에 남깁니다. 정차 중이나 동승자가 보세요."));
-        btnLive = button("실시간 보기 시작", ACCENT, v -> onMostLive());
+        btnLive = button("실시간 보기 시작", ACCENT, v -> onMostLive(false));
         cLive.addView(btnLive);
+        // 2026-12-18: 진단 연결 시험 보기 (Wide View 0.2.0-beta.50): 헤드유닛 메뉴 '진단 연결 시험'을 앱이 켜고 그 기록을 같은 창에
+        cLive.addView(sub("진단 연결 시험 보기: 공조·열선·기어 값을 진단 연결로 읽는 시험(읽기만)을 켜고 결과를 바로 보여 줍니다(Wide View 0.2.0-beta.50 이상). "
+                + "1~2분 뒤 'first round done' 이 나오면 시트열선·핸들열선·A/C·기어를 하나씩(10초 간격, 누르기 직전에 '표시'). 바뀐 값은 ★. "
+                + "'자주 바뀌는 줄도 보기'를 켜면 통신 원문(tx/rx)도 보입니다."));
+        btnDiagLive = button("진단 연결 시험 보기 시작", CARD2, v -> onMostLive(true));
+        cLive.addView(btnDiagLive);
         LinearLayout liveRow = new LinearLayout(this);
         liveRow.setOrientation(LinearLayout.HORIZONTAL);
         Button btnMark = button("표시", CARD2, v -> onMostLiveMark());
@@ -2889,7 +2895,7 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ MOST 실시간 보기 (2026-12-17)
     private volatile com.evo6.minihud.core.MostLive mostLive;
-    private Button btnLive;
+    private Button btnLive, btnDiagLive;
     private TextView liveView;
     private ScrollView liveScroll;
     private EditText liveMarkText;
@@ -2909,28 +2915,29 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void onMostLive() {
+    private void onMostLive(boolean diag) {
         com.evo6.minihud.core.MostLive m = mostLive;
-        if (liveRunning && m != null) {  // running: stop
+        if (liveRunning && m != null) {  // running (either kind): stop
             m.stop();
             return;
         }
         if (!adasReady()) return;
-        com.evo6.minihud.core.MostLive nm = new com.evo6.minihud.core.MostLive(hu, this::log);
+        com.evo6.minihud.core.MostLive nm = diag ? com.evo6.minihud.core.MostLive.diag(hu, this::log)
+                : new com.evo6.minihud.core.MostLive(hu, this::log);
         nm.setShowAll(liveShowAll);
         mostLive = nm;
         liveRunning = true;
-        btnLive.setText("실시간 보기 끝");
+        (diag ? btnDiagLive : btnLive).setText(diag ? "진단 연결 시험 보기 끝" : "실시간 보기 끝");
         liveLines.clear();
         liveView.setText("");
         new Thread(() -> {
             try {
                 nm.run(this::liveAppend);
             } catch (Exception ex) {
-                log("· MOST 실시간 보기 실패: " + ex.getMessage());
+                log("· " + (diag ? "진단 연결 시험 보기" : "MOST 실시간 보기") + " 실패: " + ex.getMessage());
             } finally {
                 liveRunning = false;
-                runOnUiThread(() -> btnLive.setText("실시간 보기 시작"));
+                runOnUiThread(() -> { btnLive.setText("실시간 보기 시작"); btnDiagLive.setText("진단 연결 시험 보기 시작"); });
                 // the last session stays for '저장' until a new one starts
             }
         }, "most-live").start();
@@ -2948,8 +2955,8 @@ public class MainActivity extends Activity {
         if (m == null || m.count() == 0) { log("· 저장할 내용이 없습니다. 실시간 보기를 먼저 하세요."); return; }
         new Thread(() -> {
             try {
-                String where = saveToDownloads("most-live-" + System.currentTimeMillis() + ".txt", "text/plain", m.saved());
-                log("· MOST 실시간 보기 저장: " + where + " (" + m.count() + "줄) — 채팅에 올려주세요.");
+                String where = saveToDownloads((m.isDiag() ? "diag-live-" : "most-live-") + System.currentTimeMillis() + ".txt", "text/plain", m.saved());
+                log("· " + (m.isDiag() ? "진단 연결 시험 보기" : "MOST 실시간 보기") + " 저장: " + where + " (" + m.count() + "줄) — 채팅에 올려주세요.");
             } catch (Exception ex) { log("· 저장 실패: " + ex.getMessage()); }
         }).start();
     }
