@@ -24,6 +24,9 @@ import java.util.Map;
 public final class MostLive extends HuEngine {
     public static final String LOG_FILE = "/dev/shmem/carplaymenu-most.log";
     public static final String LIVE_FILE = "/dev/shmem/carplaymenu-most-live";
+    /** Android Auto HUD(AA_HUD_WIDE_VIEW): 같은 코드가 /dev/shmem/carplaymenu → /dev/shmem/aahud 로 이름만 바뀌어 들어감(2026-12-17). */
+    public static final String AA_LOG_FILE = "/dev/shmem/aahud-most.log";
+    public static final String AA_LIVE_FILE = "/dev/shmem/aahud-most-live";
 
     /** 화면에 새로 보일 줄들(이미 걸러지고 풀이된 것). UI 스레드로 옮기는 것은 받는 쪽 몫. */
     public interface Sink { void show(List<String> lines); }
@@ -73,14 +76,16 @@ public final class MostLive extends HuEngine {
             while (!stop) {
                 long t0 = System.currentTimeMillis();
                 word++;
-                HuShell.Result r = omap("echo " + word + " > " + LIVE_FILE + "; if [ -f " + LOG_FILE + " ]; then wc -l < " + LOG_FILE
-                        + "; tail -n +" + nextLine + " " + LOG_FILE + "; else echo none; fi", 30000);
+                // CarPlay HUD 와 AA HUD 둘 다 깨움; 읽는 것은 있는 쪽(둘 다 있으면 CarPlay)
+                HuShell.Result r = omap("echo " + word + " > " + LIVE_FILE + "; echo " + word + " > " + AA_LIVE_FILE + "; L=" + LOG_FILE
+                        + "; [ -f $L ] || L=" + AA_LOG_FILE + "; if [ -f $L ]; then wc -l < $L; tail -n +" + nextLine
+                        + " $L; else echo none; fi", 30000);
                 String out = r.out == null ? "" : new String(r.out, StandardCharsets.UTF_8);  // not trimmed: the last line's newline counts
                 int nl = out.indexOf('\n');
                 String head = (nl < 0 ? out : out.substring(0, nl)).trim();
                 if (head.equals("none") || !head.matches("\\d+")) {
                     if (++quiet == 5)
-                        say("· 아직 기록 파일이 없습니다. Wide View 가 0.2.0-beta.44 이상인지, CarPlay/HUD 가 켜져 있는지 보세요.");
+                        say("· 아직 기록 파일이 없습니다. CarPlay HUD 는 Wide View 0.2.0-beta.44 이상, Android Auto HUD 는 aawide 0.1.0-beta.25 이상인지, HUD 가 켜져 있는지 보세요.");
                 } else {
                     long total = Long.parseLong(head);
                     if (total + 1 < nextLine) {  // the file started again (2 MB): from its first line
@@ -115,7 +120,7 @@ public final class MostLive extends HuEngine {
                 if (wait > 0) try { Thread.sleep(wait); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
             }
         } finally {
-            try { omap("rm -f " + LIVE_FILE, 15000); } catch (IOException ignored) { }
+            try { omap("rm -f " + LIVE_FILE + " " + AA_LIVE_FILE, 15000); } catch (IOException ignored) { }
             HuDiag.exit();
             say("· MOST 실시간 보기 끝 (받은 줄 " + count() + "개)");
         }
