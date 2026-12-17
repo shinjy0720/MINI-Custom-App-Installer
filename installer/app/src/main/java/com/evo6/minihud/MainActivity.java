@@ -2394,40 +2394,13 @@ public class MainActivity extends Activity {
                 + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         nahPane.addView(cl);
 
+        // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼과 홈 화면 타일 따로 시험·설치 칸은 삭제
+        // (타일은 위의 Android Auto HUD 설치·제거 때 같이 설치·제거됨)
         LinearLayout cx = card();
-        cx.addView(sectionLabel("차선·다음 턴 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
-        cx.addView(sub("차선 칸(9/10)·거리 바·차선 칸 정보 줄은 iDrive 메뉴에 없는 실험 스위치라, CarPlay 탭에서 켰어도 AA 쪽엔 따로 켜야 합니다. "
-                + "아래 버튼은 CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라는 전국 DB 를 설치 파일에서 올리고, 위치는 순정 내비 GPS). "
-                + "CarPlay HUD 도 쓴다면 'CarPlay 설정 가져오기'로 그쪽 스위치를 그대로 복사할 수 있습니다(배운 핸들·디버그 표식·데모 좌표는 빼고). 2초 안에 반영."));
+        cx.addView(sectionLabel("CarPlay HUD 설정 가져오기"));
+        cx.addView(sub("CarPlay HUD 도 쓴다면 그쪽 메뉴 설정을 Android Auto HUD 로 그대로 복사합니다(2초 안에 반영)."));
         cx.addView(button("CarPlay HUD 설정 가져오기", OK, v -> onNahCopyCp()));
-        cx.addView(button("차선 칸(9/10) 켜기", CARD2, v -> onNahExp("hud_lanes_strip", true)));
-        cx.addView(button("차선 칸(9/10) 끄기", CARD2, v -> onNahExp("hud_lanes_strip", false)));
-        cx.addView(button("거리 바 켜기", CARD2, v -> onNahExp("hud_bar", true)));
-        cx.addView(button("거리 바 끄기", CARD2, v -> onNahExp("hud_bar", false)));
-        cx.addView(button("단속 카메라(과속·구간) 켜기", CARD2, v -> onNahCameras(true)));
-        cx.addView(button("단속 카메라 끄기", CARD2, v -> onNahCameras(false)));
-        cx.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(true)));
-        cx.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(true)));
-        cx.addView(button("상태 보기", CARD2, v -> onNahExp(null, false)));
         nahPane.addView(cx);
-
-        LinearLayout ct = card();
-        ct.addView(sectionLabel("홈 화면 Android Auto 타일 (nbt-aa-tile)"));
-        ct.addView(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
-                + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
-                + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 기기에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
-        ct.addView(button("① 타일 시험 (2분, 설치 안 함)", OK, v -> onNahTile("test", "follow", "홈 화면 타일 시험")));
-        ct.addView(button("② 타일 설치 (부팅 때 자동)", OK, v -> onNahTile("install", "follow", "홈 화면 타일 설치")));
-        ct.addView(button("타일 그림 바꾸기 (고르기)", CARD2, v -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, e -> {
-            e.ownImages = own;
-            e.factoryImages = factory;
-            if (e.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        }))));
-        ct.addView(button("타일 상태", CARD2, v -> onNahTile("status", null, "홈 화면 타일 상태")));
-        ct.addView(button("타일 제거", WARN, v -> onNahTile("remove", null, "홈 화면 타일 제거")));
-        nahPane.addView(ct);
 
         LinearLayout c3 = card();
         c3.addView(sectionLabel("다른 기능과 함께 쓰기"));

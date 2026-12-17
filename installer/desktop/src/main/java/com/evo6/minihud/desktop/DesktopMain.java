@@ -2626,50 +2626,19 @@ public class DesktopMain {
         root.add(a3);
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
-        root.add(section("차선 칸·거리 바·단속 카메라 (AA HUD 따로 저장)"));
-        root.add(sub("iDrive 메뉴에 없는 실험 스위치라 AA 쪽엔 따로 켭니다. CarPlay HUD 없이 Android Auto HUD 만 깐 차에서도 됩니다(단속 카메라 DB 는 설치 파일에서). CarPlay HUD 도 쓰면 'CarPlay 설정 가져오기'로 그대로 복사."));
+        // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼 삭제
+        root.add(section("CarPlay HUD 설정 가져오기"));
+        root.add(sub("CarPlay HUD 도 쓴다면 그쪽 메뉴 설정을 Android Auto HUD 로 그대로 복사합니다(2초 안에 반영)."));
         JPanel x1 = row();
         x1.add(button("CarPlay HUD 설정 가져오기", OK, e -> onNahCopyCp()));
-        x1.add(button("상태 보기", BTN, e -> onNahExp(null, false)));
-        x1.add(button("단속 카메라 켜기", BTN, e -> onNahCameras(true)));
-        x1.add(button("단속 카메라 끄기", BTN, e -> onNahCameras(false)));
         x1.add(Box.createHorizontalGlue());
         root.add(x1);
-        JPanel x1c = row();
-        x1c.add(button("HUD 색 번호 찾기 (약 1분)", BTN, e -> onColourTest(true)));
-        x1c.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
-        x1c.add(Box.createHorizontalGlue());
-        root.add(x1c);
-        JPanel x2 = row();
-        x2.add(button("차선 칸 켜기", BTN, e -> onNahExp("hud_lanes_strip", true)));
-        x2.add(button("차선 칸 끄기", BTN, e -> onNahExp("hud_lanes_strip", false)));
-        x2.add(button("거리 바 켜기", BTN, e -> onNahExp("hud_bar", true)));
-        x2.add(button("거리 바 끄기", BTN, e -> onNahExp("hud_bar", false)));
-        x2.add(Box.createHorizontalGlue());
-        root.add(x2);
         root.add(sub("'설치'하고 재부팅하면 HUD 그리기와 함께 Connected 메뉴 'AA HUD 고급설정'이 생깁니다. 메뉴만 빼려면 'iDrive 메뉴 끄기', 다시 넣으려면 'iDrive 메뉴 켜기'. "
                 + "Android Auto 가 안 켜지거나 화면이 반복해서 꺼졌다 켜지면 '제거'를 누르세요."));
         root.add(sub("수동 시작·자동시작 모두 동작합니다. "
                 + "iDrive 의 Android Auto 설정에서 'Turn arrows in cluster/HUD' 는 꺼 두세요(원작자 HUD 그리기와 겹치지 않게)."));
 
-        root.add(section("홈 화면 Android Auto 타일 (nbt-aa-tile)"));
-        root.add(sub("Android Auto 가 연결돼 있을 때 iDrive 메인 화면에 Android Auto 타일을 띄우고, 누르면 Android Auto 로 돌아갑니다. "
-                + "HMI 에 원래 있는 중국용 CarLife 타일 자리를 빌려 씁니다(타일 자체는 헤드유닛 파일을 안 고침). 위의 Android Auto HUD 설치·제거 때 타일도 같이 설치·제거됩니다(실차 ID5_2307 동작 확인). 아래 버튼은 따로 시험·설치할 때만. "
-                + "① 시험을 먼저: 2분 동안 RAM 에서만 돌고 아무것도 설치하지 않습니다(Android Auto 연결 상태에서). 타일이 보이고 눌러서 돌아오면 ② 설치 → 재부팅. "
-                + "설치하면 타일 이름이 'Android Auto', 그림이 우리 아이콘으로 바뀝니다(MINI 문구 파일 text.db 와 CarLife 그림을 백업한 뒤 바꿈). 시험 때는 CarLife 이름·그림 그대로입니다. '타일 제거'는 이름까지 원래대로 되돌립니다. "
-                + "설치할 때 타일 그림을 고릅니다: 기본 아이콘 / 앱에 들어 있는 그림 / 내 그림 zip(이 PC 에 저장) / 순정 그대로(순정 그림은 처음 설치 때 백업). 원작: nbt-aa-tile (c) deathwalker80 · PolyForm Noncommercial 1.0.0. 이 HMI 빌드는 원작자가 시험하지 않았으니 꼭 시험부터."));
-        JPanel t1 = row();
-        t1.add(button("① 타일 시험 (2분)", OK, e -> onNahTile("test", "follow", "홈 화면 타일 시험")));
-        t1.add(button("② 타일 설치", OK, e -> onNahTile("install", "follow", "홈 화면 타일 설치")));
-        t1.add(button("타일 그림 바꾸기", BTN, e -> pickTileThen((own, factory) -> nahTask("홈 화면 타일 그림 바꾸기", true, true, x -> {
-            x.ownImages = own;
-            x.factoryImages = factory;
-            if (x.tile("install", "follow")) log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        }))));
-        t1.add(button("타일 상태", BTN, e -> onNahTile("status", null, "홈 화면 타일 상태")));
-        t1.add(button("타일 제거", WARN, e -> onNahTile("remove", null, "홈 화면 타일 제거")));
-        t1.add(Box.createHorizontalGlue());
-        root.add(t1);
+        // 2026-12-17: 홈 화면 타일 따로 시험·설치 칸 삭제 (타일은 위의 Android Auto HUD 설치·제거 때 같이 설치·제거됨)
 
         root.add(section("다른 기능과 함께 쓰기"));
         root.add(sub("· NBT-AAD(Android Auto 탭): 파일을 바꾸지 않고 NBT-AAD 설정 파일(nbt-aad.env)에 두 줄만 넣었다 뺍니다. "
