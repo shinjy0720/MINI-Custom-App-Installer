@@ -450,26 +450,11 @@ public class MainActivity extends Activity {
         c4.addView(btnStatus);
         hudPane.addView(c4);
 
-        // --- ADAS 과속카메라/제한속도 (실험) ---
+        // --- 과속카메라 DB (2026-12-17: 예전 ADAS 실험 버튼은 삭제, Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔) ---
         LinearLayout cAdas = card();
-        cAdas.addView(sectionLabel("ADAS 과속카메라/제한속도 (실험)"));
-        cAdas.addView(sub("공공데이터 카메라 + (캡쳐 후)GPS/KAFAS 로 전방 과속카메라·제한속도를 HUD 에 그립니다. '켜기'를 누르면 좌표가 없을 때 데모(서울)로 표지가 한 번 떠 동작을 확인할 수 있습니다. 실데이터는 아래 신호 캡쳐 후 연결됩니다."));
-        cAdas.addView(button("ADAS 켜기 (데모 좌표로 확인)", ACCENT, v -> onAdasEnable()));
-        cAdas.addView(button("ADAS 끄기", CARD2, v -> onAdasDisable()));
+        cAdas.addView(sectionLabel("과속카메라 DB"));
+        cAdas.addView(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
         cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
-        cAdas.addView(sub("단속 카메라·구간단속 색: 제한을 안 넘으면 초록(2번), 넘으면 주황(11번). 넘었는데 주황이 아니면: 'HUD 색 번호 찾기'를 정차·길안내 끈 상태에서 누르고 HUD 를 보세요. 그림 칸에 색 네모, 거리 자리에 번호가 2초씩 바뀝니다. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(넘을 때 색)에 넣으면 됩니다."));
-        cAdas.addView(button("HUD 색 번호 찾기 (약 1분)", CARD2, v -> onColourTest(false)));
-        cAdas.addView(button("카메라 색 번호 정하기", CARD2, v -> onCamColour(false)));
-        cAdas.addView(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(정차→출발→제한속도구간→구간단속 시작/끝) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
-        cAdas.addView(button("ADAS 신호 스캔", CARD2, v -> onAdasScan()));
-        cAdas.addView(button("ADAS 캡쳐 시작 (180초)", CARD2, v -> onAdasCapStart()));
-        cAdas.addView(button("ADAS 캡쳐 로그 받기", CARD2, v -> onAdasCapFetch()));
-        cAdas.addView(sub("구간단속 표시 시험(주행 없이): CarPlay 길안내를 켠 상태에서 누르세요. '표시' 는 고정값(2번 칸 '구간 80', 남은 1.2km, 평균속도)을, '재생' 은 데모 지도 위 가짜 GPS 로 진입→평균속도→남은 거리→종료(약 80초)를 보여 줍니다. 진짜 카메라 DB 는 건드리지 않습니다."));
-        cAdas.addView(button("구간단속 표시 시험 (평균 76/80)", CARD2, v -> onSecShow(76)));
-        cAdas.addView(button("구간단속 표시 시험 (과속 88/80)", CARD2, v -> onSecShow(88)));
-        cAdas.addView(button("구간단속 표시 끄기", CARD2, v -> onSecHide()));
-        cAdas.addView(button("구간단속 재생 시험 (약 80초)", CARD2, v -> onSecReplay(true)));
-        cAdas.addView(button("재생 시험 중지", CARD2, v -> onSecReplay(false)));
         hudPane.addView(cAdas);
 
         // --- 진단 로그 (풀레이아웃 분석용) ---

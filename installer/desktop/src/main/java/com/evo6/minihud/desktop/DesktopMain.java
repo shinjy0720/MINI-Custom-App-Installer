@@ -505,32 +505,13 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
 
-        root.add(section("ADAS 과속카메라/구간단속 (실험)"));
-        root.add(sub("공공데이터 카메라 + GPS 로 과속카메라·구간단속을 HUD 에 순정처럼 띄웁니다. 실데이터는 아래 신호 캡쳐로 GPS 신호를 찾은 뒤 연결됩니다."));
+        // 2026-12-17: 예전 ADAS 실험 버튼은 삭제 (Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔)
+        root.add(section("과속카메라 DB"));
+        root.add(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
         JPanel adasRow1 = row();
-        adasRow1.add(button("ADAS 켜기 (데모 좌표)", ACCENT, e -> onAdas(0)));
-        adasRow1.add(button("ADAS 끄기", BTN, e -> onAdas(1)));
         adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
-        adasRow1.add(button("HUD 색 번호 찾기", BTN, e -> onColourTest(false)));
-        adasRow1.add(button("카메라 색 번호 정하기", BTN, e -> onCamColour()));
         adasRow1.add(Box.createHorizontalGlue());
         root.add(adasRow1);
-        root.add(sub("신호 캡쳐: ①정차 중 '신호 스캔' → ②'캡쳐 시작' 누르고 주행(아무 도로) → ③'캡쳐 로그 받기'. 받은 파일을 채팅에 올려주세요."));
-        JPanel adasRow2 = row();
-        adasRow2.add(button("신호 스캔", BTN, e -> onAdas(3)));
-        adasRow2.add(button("캡쳐 시작 (180초)", BTN, e -> onAdas(4)));
-        adasRow2.add(button("캡쳐 로그 받기", BTN, e -> onAdas(5)));
-        adasRow2.add(Box.createHorizontalGlue());
-        root.add(adasRow2);
-        root.add(sub("구간단속 표시 시험(주행 없이, CarPlay 길안내 켠 상태에서): '표시'는 고정값, '재생'은 데모 지도 위 가짜 GPS 로 진입→평균속도→남은 거리→종료(약 80초). 진짜 카메라 DB 는 안 건드립니다."));
-        JPanel adasRow3 = row();
-        adasRow3.add(button("표시 76/80", BTN, e -> onAdas(6)));
-        adasRow3.add(button("표시 88/80(과속)", BTN, e -> onAdas(7)));
-        adasRow3.add(button("표시 끄기", BTN, e -> onAdas(8)));
-        adasRow3.add(button("재생 시험", BTN, e -> onAdas(9)));
-        adasRow3.add(button("재생 중지", BTN, e -> onAdas(10)));
-        adasRow3.add(Box.createHorizontalGlue());
-        root.add(adasRow3);
 
         root.add(section("진단 로그 (풀레이아웃 분석용)"));
         root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
