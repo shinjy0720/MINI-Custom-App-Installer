@@ -857,12 +857,26 @@ public class MainActivity extends Activity {
                     updateText.setText("v" + i.version() + " 이 나왔습니다 (지금 v" + BuildConfig.VERSION_NAME
                             + "). '지금 업데이트'를 누르면 바로 받아서 설치합니다.");
                     updateCard.setVisibility(View.VISIBLE);
+                    askUpdate(i);
                 });
                 log("· 새 앱 버전 v" + i.version() + " 이 있습니다 — 맨 위 '지금 업데이트'를 누르세요.");
             } catch (Exception e) {
                 if (manual) log("· 업데이트 확인 실패: " + e.getMessage());
             }
         }, "update-check").start();
+    }
+
+    private volatile int askedBuild = -1;   // 이번 실행에서 이미 물어본 새 버전(같은 버전은 한 번만)
+
+    /** 2026-12-19 사용자: 새 버전이 있으면 바로 확인 창. 위쪽 카드도 그대로 남는다. */
+    private void askUpdate(com.evo6.minihud.core.AppUpdate.Info i) {
+        if (askedBuild == i.build || isFinishing()) return;
+        askedBuild = i.build;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("새 버전이 있습니다")
+                .setMessage("v" + i.version() + " 이 나왔습니다 (지금 v" + BuildConfig.VERSION_NAME + ").\n지금 업데이트할까요?")
+                .setPositiveButton("업데이트", (d, w) -> onAppUpdate())
+                .setNegativeButton("나중에", null).show();
     }
 
     private void onAppUpdate() {

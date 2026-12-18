@@ -1883,12 +1883,26 @@ public class DesktopMain {
                     updateLabel.setText("새 버전 v" + i.version() + " 이 나왔습니다 (지금 v" + System.getProperty("app.version") + ").");
                     updatePanel.setVisible(true);
                     updatePanel.revalidate();
+                    askUpdate(i);
                 });
                 log("· 새 앱 버전 v" + i.version() + " 이 있습니다 — 위의 '지금 업데이트'를 누르세요.");
             } catch (Exception e) {
                 if (manual) log("· 업데이트 확인 실패: " + e.getMessage());
             }
         }, "update-check").start();
+    }
+
+    private volatile int askedBuild = -1;   // 이번 실행에서 이미 물어본 새 버전(같은 버전은 한 번만)
+
+    /** 2026-12-19 사용자: 새 버전이 있으면 바로 확인 창. 위쪽 안내도 그대로 남는다. */
+    private void askUpdate(com.evo6.minihud.core.AppUpdate.Info i) {
+        if (askedBuild == i.build) return;
+        askedBuild = i.build;
+        Object[] opts = {"업데이트", "나중에"};
+        int r = JOptionPane.showOptionDialog(frame,
+                "v" + i.version() + " 이 나왔습니다 (지금 v" + System.getProperty("app.version") + ").\n지금 업데이트할까요?",
+                "새 버전이 있습니다", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+        if (r == 0) onAppUpdate();
     }
 
     private void onAppUpdate() {
