@@ -1154,12 +1154,22 @@ public class MainActivity extends Activity {
     // ===================== 최신 빌드 전부 미리 받기 (버튼) =====================
 
     /** '최신 빌드 전부 미리 받기' 버튼: 인터넷(유선/Wi-Fi) 확인 후 모든 기능의 최신 빌드를 미리 받아둔다(무선 OBD 대비). */
-    private void prefetchAllLatest() {
+    private void prefetchAllLatest() { prefetchAll(true); }
+
+    // 초보용 대화의 '최신 릴리스 미리 다운로드' 결과(2026-12-19): 받은 수, 못 받은 수, 인터넷 없음
+    private volatile int pfOk, pfFail;
+    private volatile boolean pfNoNet;
+    private boolean pfAsked;   // 앱을 켠 뒤 초보용을 처음 시작할 때 한 번만 묻는다
+
+    /** retryDialog: 인터넷이 없을 때 다시 시도 창을 띄울지(버튼). 대화에서는 대화가 직접 묻는다. */
+    private void prefetchAll(boolean retryDialog) {
         if (busy) { log("· 다른 작업이 끝난 뒤 다시 시도하세요."); toast("다른 작업이 진행 중이에요. 끝난 뒤 다시 눌러 주세요."); return; }
+        pfOk = pfFail = 0; pfNoNet = false;
         bg("최신 빌드 미리 받기", () -> {
             if (!internetOk()) {
+                pfNoNet = true;
                 log("✗ 인터넷에 연결돼 있지 않아요. 유선 또는 Wi-Fi로 연결한 뒤 다시 받아 주세요.");
-                runOnUiThread(this::showPrefetchRetry);
+                if (retryDialog) runOnUiThread(this::showPrefetchRetry);
                 return;
             }
             log("· 인터넷 연결 확인됨(유선/Wi-Fi). 최신 빌드 미리 받기를 시작합니다…");
@@ -1173,6 +1183,7 @@ public class MainActivity extends Activity {
             if (prefetchOne("EntryNav2 HUD 커스텀", this::ensureEn2Payload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
             if (prefetchOne("Android Auto HUD", this::ensureNahPayload)) ok++; else fail++;
+            pfOk = ok; pfFail = fail;
             log("· 미리 받기 완료 — 성공 " + ok + ", 실패 " + fail + ". 이제 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.");
             if (fail > 0) log("· 일부는 못 받았어요. 인터넷을 확인하고 각 기능에서 '미리 받기'로 다시 받을 수 있어요.");
         });
@@ -1326,7 +1337,35 @@ public class MainActivity extends Activity {
 
     // ===================== 대화 흐름 =====================
 
+    /** 초보용 시작(2026-12-19 사용자): 앱을 켜고 처음이면 최신 릴리스를 모두 미리 받을지 먼저 묻는다(차에서 무선 OBD 는 인터넷이 없을 수 있음). */
     private void convStart() {
+        if (pfAsked) { convSafety(); return; }
+        pfAsked = true;
+        updateStepChips(0);
+        aiSay("시작하기 전에, 최신 릴리스를 모두 미리 다운로드할까요? 차에 무선 OBD 로 연결하면 인터넷이 끊길 수 있어서, "
+                + "지금 받아 두면 차에서 바로 설치할 수 있어요.");
+        choices(
+                ch("확인 (다운로드)", this::convPrefetch),
+                ch("건너뛰기", this::convSafety)
+        );
+    }
+
+    private void convPrefetch() {
+        if (busy) { aiSay("다른 작업이 끝나면 다시 받을게요. 우선 다음으로 넘어갈게요."); convSafety(); return; }
+        aiSay("최신 릴리스를 받을게요. 몇 분 걸릴 수 있어요. 잠깐만요…");
+        convRun(() -> prefetchAll(false), () -> {
+            if (pfNoNet) {
+                aiSay("인터넷에 연결돼 있지 않아요. 유선이나 Wi-Fi 로 인터넷에 연결한 뒤 다시 받을까요?");
+                choices(ch("다시 받기", this::convPrefetch), ch("건너뛰고 시작", this::convSafety));
+                return;
+            }
+            if (pfFail == 0) aiSay("모두 받았어요 ✓ (" + pfOk + "개)");
+            else aiSay(pfOk + "개는 받았고 " + pfFail + "개는 못 받았어요. 못 받은 건 인터넷이 될 때 다시 받을 수 있어요.");
+            convSafety();
+        });
+    }
+
+    private void convSafety() {
         updateStepChips(0);
         aiSay(carName(curCar) + " 작업을 시작할게요. 이 작업은 헤드유닛 고장 위험이 있고 책임은 본인에게 있어요. "
                 + "차는 정차한 채로 시동(ACC)을 켜 주세요. (SSH 는 이미 열려 있어야 해요.) 준비됐나요?");
