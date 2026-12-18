@@ -1,5 +1,5 @@
 {
-  "_note": "ID6 게이지 앱 한글화 번역표. XML text= 속성값을 '정확히 일치'할 때만 치환. 파일 경로/매니페스트 name/모델 ID/이미지는 건드리지 않음. 숫자(RPM 값 등)는 그대로 둠.",
+  "_note": "ID6 게이지 앱 한글화 번역표. XML text= 속성값을 '정확히 일치'할 때만 치환. 파일 경로/매니페스트 name/모델 ID/이미지는 건드리지 않음. 숫자(RPM 값 등)는 그대로 둠. 2026-12-19: 워밍업 게이지(WarmDeck)는 MINI 에서 변속기 온도(DA12 고정)가 안 나와 패키지에서 뺌. 유온 → 엔진 오일 온도.",
   "BoostDeck": {
     "BoostDeck": "실시간 게이지",
     "BoostDeck settings": "실시간 게이지 설정",
@@ -10,7 +10,7 @@
     "Gauge style": "게이지 스타일",
     "Alert mode": "경고 모드",
     "Coolant high": "수온 과열",
-    "Oil temp high": "유온 과열",
+    "Oil temp high": "엔진 오일 온도 과열",
     "Oil pressure low": "유압 저하",
     "Gauge color": "게이지 색상",
     "BMW Orange": "BMW 오렌지",
@@ -43,7 +43,7 @@
     "Oil pressure": "유압",
     "Coolant": "수온",
     "Active ethanol": "에탄올 %",
-    "Oil temp": "유온",
+    "Oil temp": "엔진 오일 온도",
     "Voltage": "전압",
     "Engine RPM": "엔진 RPM",
     "Engine load": "엔진 부하",
@@ -82,16 +82,5 @@
   },
   "LaunchDeck": {
     "LaunchDeck": "런치/가속 타이머"
-  },
-  "WarmDeck": {
-    "WarmDeck": "워밍업 게이지",
-    "Engine oil": "엔진 오일",
-    "Target 85 C": "목표 85°C",
-    "Coolant": "냉각수",
-    "Target 75 C": "목표 75°C",
-    "Transmission": "변속기",
-    "Target 40 C": "목표 40°C",
-    "DCT temperature": "DCT 온도",
-    "Temperature units": "온도 단위"
   }
 }
