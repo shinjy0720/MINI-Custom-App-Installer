@@ -759,6 +759,8 @@ public class MainActivity extends Activity {
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
         if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
+        // 2026-12-19 사용자: 무제한 승인이면 기본은 전문가용(앱을 켜고 처음 한 번, 사용자가 직접 고르지 않았을 때만)
+        if (!modeDefaulted && ok && expertAllowed()) { modeDefaulted = true; if (!modeChosen && !expertMode) setMode(true); }
     }
 
     private void updateAccessLabel() {
@@ -1123,7 +1125,7 @@ public class MainActivity extends Activity {
     }
 
     private Button modeButton(String label, boolean forExpert) {
-        Button b = button(label, (forExpert == expertMode) ? ACCENT : CARD2, v -> setMode(forExpert));
+        Button b = button(label, (forExpert == expertMode) ? ACCENT : CARD2, v -> { modeChosen = true; setMode(forExpert); });
         b.setTextSize(12f);
         b.setPadding(dp(10), dp(6), dp(10), dp(6));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1232,6 +1234,8 @@ public class MainActivity extends Activity {
 
     /** 초보(대화) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
     /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
+    private boolean modeChosen, modeDefaulted;   // 모드 버튼을 직접 눌렀는지 / 무제한 기본값을 이미 적용했는지
+
     private boolean expertAllowed() {
         if (gate == null) return true;
         com.evo6.minihud.core.AccessGate.Grant g = gate.current();

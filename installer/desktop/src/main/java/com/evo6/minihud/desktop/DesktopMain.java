@@ -203,6 +203,8 @@ public class DesktopMain {
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
         if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
+        // 2026-12-19 사용자: 무제한 승인이면 기본은 전문가용(앱을 켜고 처음 한 번, 사용자가 직접 고르지 않았을 때만)
+        if (!modeDefaulted && ok && expertAllowed()) { modeDefaulted = true; if (!modeChosen && !expertMode) setMode(true); }
     }
 
     private void updateAccessLabel() {
@@ -1736,7 +1738,7 @@ public class DesktopMain {
         b.setFont(b.getFont().deriveFont(Font.BOLD, 13f));
         b.setBorder(new EmptyBorder(8, 16, 8, 16));
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> setMode(forExpert));
+        b.addActionListener(e -> { modeChosen = true; setMode(forExpert); });
         return b;
     }
 
@@ -1787,6 +1789,8 @@ public class DesktopMain {
 
     /** 초보(대화) ↔ 전문가(컨트롤 한 화면) 전환. 컨트롤은 전문가 뷰에 상주하므로 카드만 바꾼다. */
     /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
+    private boolean modeChosen, modeDefaulted;   // 모드 버튼을 직접 눌렀는지 / 무제한 기본값을 이미 적용했는지
+
     private boolean expertAllowed() {
         if (gate == null) return true;
         com.evo6.minihud.core.AccessGate.Grant g = gate.current();
