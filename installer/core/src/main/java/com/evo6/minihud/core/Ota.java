@@ -222,6 +222,21 @@ public final class Ota {
 
     public static List<Release> listReleases(Log log) throws IOException { return listReleases(Source.OURS, log); }
 
+    /**
+     * 앱 화면의 릴리스 고르기용(2026-12-19 사용자: 항상 최신 릴리스 1개만): 정식(프리릴리스 아님) 중 최신, 없으면 맨 위 하나만.
+     * 앱 자체 업데이트(AppUpdate)·카메라 DB(AdasDb)는 전체 목록이 필요해 listReleases 를 그대로 쓴다.
+     */
+    public static List<Release> listLatestOnly(Source src, Log log) throws IOException {
+        List<Release> rs = listReleases(src, log);
+        List<Release> one = new ArrayList<>();
+        if (rs.isEmpty()) return one;
+        Release pick = null;
+        for (Release r : rs) if (!r.prerelease) { pick = r; break; }
+        one.add(pick != null ? pick : rs.get(0));
+        if (log != null) log.line("최신 릴리스만 씁니다: " + one.get(0).tag);
+        return one;
+    }
+
     /** 화면에서 고른 릴리스(목록·번호가 맞을 때), 아니면 그 소스의 최신 릴리스. 두 앱의 탭마다 같은 코드가 있던 것을 모음. */
     public static Release pickOrLatest(List<Release> rs, int idx, Source src, Log log) throws IOException {
         if (rs != null && idx >= 0 && idx < rs.size()) {
