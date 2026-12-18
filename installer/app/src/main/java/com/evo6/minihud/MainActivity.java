@@ -757,6 +757,7 @@ public class MainActivity extends Activity {
         body.setVisibility(ok ? View.VISIBLE : View.GONE);
         updateAccessLabel();
         if (!ok && hu != null) closeSession();
+        if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
     }
 
     private void updateAccessLabel() {
@@ -1229,7 +1230,15 @@ public class MainActivity extends Activity {
     }
 
     /** 초보(대화) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
+    /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
+    private boolean expertAllowed() {
+        if (gate == null) return true;
+        com.evo6.minihud.core.AccessGate.Grant g = gate.current();
+        return g != null && g.exp == 0 && !g.once();
+    }
+
     private void setMode(boolean expert) {
+        if (expert && !expertAllowed()) { toast("전문가용은 무제한 승인을 받은 분만 쓸 수 있어요. 초보용으로 진행해 주세요."); expert = false; }
         expertMode = expert;
         updateModeButtons();
         if (curCar < 0) return;   // 홈에선 모드만 기억(들어갈 때 적용)
@@ -1248,7 +1257,7 @@ public class MainActivity extends Activity {
     private static final class Choice { final String label; final Runnable act; Choice(String l, Runnable a){ label=l; act=a; } }
     private Choice ch(String label, Runnable act) { return new Choice(label, act); }
 
-    private void aiSay(String text) { addBubble(text, true); }
+    private void aiSay(String text) { addBubble(com.evo6.minihud.core.Ota.hideUrls(text), true); }   // 오류 글의 주소도 안 보이게
 
     /** 말풍선 추가: ai=true 왼쪽(아바타+스틸블루), false 오른쪽(파란 내 말풍선). */
     private void addBubble(String text, boolean ai) {
@@ -3948,7 +3957,8 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> { if (progBox != null) progBox.setVisibility(View.GONE); });
     }
 
-    private void log(final String s) {
+    private void log(final String s0) {
+        final String s = com.evo6.minihud.core.Ota.hideUrls(s0);   // 릴리스 받는 주소 등은 로그에 안 보이게
         runOnUiThread(() -> {
             logView.append(s + "\n");
             logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
