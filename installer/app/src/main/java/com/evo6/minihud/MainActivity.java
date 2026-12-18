@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private Spinner gaugeReleaseSpinner;
     private RadioGroup gaugeSourceGroup;
-    private RadioButton rbGaugeUpstream, rbGaugeKo;
+    private RadioButton rbGaugeUpstream, rbGaugeKo, rbGaugeKoBlack;
     private Button btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
@@ -2804,17 +2804,21 @@ public class MainActivity extends Activity {
     private void buildGaugePane() {
         LinearLayout g1 = card();
         g1.addView(sectionLabel("설치할 패키지"));
-        g1.addView(sub("원작자 전체(영문)와 MINI 한글 커스텀(5종) 중 하나를 고르세요. 그다음 '릴리스 불러오기'로 버전을 받아 고르세요."));
+        g1.addView(sub("MINI 한글 커스텀(4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드)을 화이트/블랙 중에서 고르거나, 원작자 전체(영문)를 고르세요. 그다음 '릴리스 불러오기'로 버전을 받아 고르세요."));
         gaugeSourceGroup = new RadioGroup(this);
         gaugeSourceGroup.setOrientation(LinearLayout.VERTICAL);
-        rbGaugeKo = radio("MINI 한글 커스텀 (5종: 실시간/변속/런치/워밍업/고장코드)");
+        rbGaugeKo = radio("MINI 한글 커스텀 4종 — 화이트");
+        rbGaugeKoBlack = radio("MINI 한글 커스텀 4종 — 블랙");
         rbGaugeUpstream = radio("원작자 전체 (영문, ID6 Apps 전부)");
         // radio() 는 가로 그룹용(너비 0 + weight) 파라미터라 세로 그룹에선 폭이 0이 됨 → 전체 폭으로 교정
         rbGaugeKo.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rbGaugeKoBlack.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rbGaugeUpstream.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rbGaugeKo.setId(View.generateViewId());
+        rbGaugeKoBlack.setId(View.generateViewId());
         rbGaugeUpstream.setId(View.generateViewId());
         gaugeSourceGroup.addView(rbGaugeKo);
+        gaugeSourceGroup.addView(rbGaugeKoBlack);
         gaugeSourceGroup.addView(rbGaugeUpstream);
         gaugeSourceGroup.check(rbGaugeKo.getId());
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스). check() 뒤에 등록해 초기 1회는 안 터지게.
@@ -2853,7 +2857,7 @@ public class MainActivity extends Activity {
         g3.addView(sub("· 각 게이지는 화면에 떠 있을 때만 진단을 읽고, 빠져나오면 멈춥니다."));
         g3.addView(sub("· 센터 화면에 한글이 보이려면 헤드유닛에 한글 폰트가 있어야 합니다(한국 사양이면 보통 OK, 아니면 □ 로 보일 수 있음)."));
         g3.addView(sub("· 설치해도 상태에서 '로드 안 됨'이면 펌웨어 프레임워크가 맞지 않을 수 있습니다(HMI 리셋을 먼저 해 보세요)."));
-        g3.addView(sub("· 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT. 한글 커스텀은 화면 문자열만 변경하고 바이너리는 원본과 동일합니다."));
+        g3.addView(sub("· 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT. 한글 커스텀은 화면 XML·이미지를 MINI GP 스타일로 바꿨고 프로그램은 원본과 같습니다. 설치 때 차에 설정이 없으면 MINI 기본값(bar·km/h·°C 등)을 써 줍니다."));
         gaugePane.addView(g3);
     }
 
@@ -2902,7 +2906,10 @@ public class MainActivity extends Activity {
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
         }
         log("· 패키지: MINI 한글 커스텀");
-        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO);
+        boolean black = rbGaugeKoBlack != null && rbGaugeKoBlack.isChecked();
+        log("· 테마: " + (black ? "블랙" : "화이트"));
+        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, black ? com.evo6.minihud.core.GaugePayload.ASSET_KO_BLACK : com.evo6.minihud.core.GaugePayload.ASSET_KO);
+        if (a == null && black) { log("· 이 릴리스에는 블랙 테마가 없어 기본 한글판으로 받습니다."); a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO); }
         if (a == null) a = com.evo6.minihud.core.GaugePayload.pickZip(r);
         return com.evo6.minihud.core.GaugePayload.ensure(r, a, cache, this::log);
     }

@@ -28,6 +28,8 @@ public final class Ota {
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
     /** EntryNav2 CarPlay HUD Wide View(2026-12-16): 별도 저장소, en2wv- 프리릴리스, en2hud 와 같은 payload. */
     public static final String EN2WV_REPO = "Entrynav2_Carplay_Hud_Wide_View";
+    // iDrive 게이지(MINI GP 한글판) gauge- 릴리스: 2026-12-19 설치 앱 레포에서 분리
+    public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Deck";
     public static final String EN2WV_TAG_PREFIX = "en2wv-";
     /** 2026-12-16: 'MINI용 커스텀' 빌드가 별도 레포로 분리되고 예전 릴리스도 그리로 옮겨짐 → 그 레포에서만 읽는다. */
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
@@ -181,8 +183,8 @@ public final class Ota {
         ENTRY_J43(Product.ENTRY, "Jiraiya43", "EntryNav2-Android-Auto", null, null, null),
         APP_ANDROID(Product.APP, OWNER, REPO, "app-android-v", null, null),
         APP_PC(Product.APP, OWNER, REPO, "app-pc-v", null, null),
-        // iDrive 게이지: MINI 한글 커스텀(우리 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
-        GAUGE_KO(Product.GAUGE, OWNER, REPO, GAUGE_TAG_PREFIX, null, null),
+        // iDrive 게이지: MINI 한글 커스텀(MINI_iDrive_Deck 의 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
+        GAUGE_KO(Product.GAUGE, OWNER, IDRIVE_DECK_REPO, GAUGE_TAG_PREFIX, null, null),
         GAUGE_UP(Product.GAUGE, "inotbarnacle", "ID6_apps_prerelease", null, null, null),
         // EntryNav2 CarPlay HUD: 우리 저장소의 cphud- 프리릴리스(cerary 코어를 스텁 링크로 크로스컴파일해 재포장)
         CPHUD(Product.CPHUD, OWNER, REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),

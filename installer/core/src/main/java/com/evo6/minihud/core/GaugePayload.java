@@ -25,7 +25,8 @@ import java.util.zip.ZipInputStream;
  * 각 App 폴더는 헤드유닛의 /var/opt/hmi/data/ID5/Plugins/&lt;App&gt;/ 로 그대로 들어간다.
  * manifest 의 &lt;file&gt;{pluginDir}/&lt;App&gt; 와 폴더 이름이 일치해야 하므로 폴더 이름은 보존한다.
  *
- * 한글 커스텀은 화면 문자열(XML text=)만 바뀌었고 .so·이미지·모델 ID 는 원본과 동일(바이트 동일)하다.
+ * 한글 커스텀(4종)은 화면 XML·이미지를 MINI GP 스타일로 바꿨고 .so·작업 프로그램은 원본과 같다.
+ * 최상위 _defaults/ 안의 파일은 ID5 폴더에 설정 파일이 없을 때만 써 주는 MINI 기본값이다.
  */
 public final class GaugePayload {
 
@@ -35,7 +36,8 @@ public final class GaugePayload {
 
     /** 릴리스(태그 gauge-…) 안의 두 자산 이름. */
     public static final String ASSET_UPSTREAM = "MINI-iDrive-ID6Apps-EN.zip";   // 원작자 릴리스 전체(영문, 무변경)
-    public static final String ASSET_KO       = "MINI-iDrive-Gauges-KO.zip";    // MINI 한글 커스텀(5종)
+    public static final String ASSET_KO       = "MINI-iDrive-Gauges-KO.zip";    // MINI 한글 커스텀(4종, GP 화이트)
+    public static final String ASSET_KO_BLACK = "MINI-iDrive-Gauges-KO-Black.zip"; // MINI 한글 커스텀(4종, GP 블랙)
 
     /** 설치 가능한 앱 1개(폴더 이름 + 폴더 안 상대경로→내용). */
     public static final class App {
@@ -50,10 +52,19 @@ public final class GaugePayload {
     public final String fileName;      // 받은 zip 이름
     public final String variant;       // "KO"(한글) / "EN"(영문) — 파일명에서 추정
     public final List<App> apps;       // 포함된 앱들(폴더 순)
+    /** _defaults/ 의 파일 이름 → 내용(ID5 폴더에 없을 때만 설치). 없으면 빈 맵. */
+    public final Map<String, byte[]> defaults;
 
     private GaugePayload(String fileName, String variant, List<App> apps) {
-        this.fileName = fileName; this.variant = variant; this.apps = apps;
+        this(fileName, variant, apps, new LinkedHashMap<>());
     }
+
+    private GaugePayload(String fileName, String variant, List<App> apps, Map<String, byte[]> defaults) {
+        this.fileName = fileName; this.variant = variant; this.apps = apps; this.defaults = defaults;
+    }
+
+    /** 기본값 파일 이름으로 허용하는 형식(예: BoostDeck.prefs, ShiftDeck.v2.prefs). */
+    private static final Pattern DEFAULT_NAME = Pattern.compile("[A-Za-z0-9]+(\\.[A-Za-z0-9]+)*\\.(prefs|signals)");
 
     private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9._/+-]+");
     /** 폴더 이름(최상위 1depth)로 허용되는 플러그인 이름. */
@@ -84,7 +95,9 @@ public final class GaugePayload {
         File base = dir(r, cacheRoot);
         File zipFile = new File(base, a.name), done = new File(base, a.name + ".done");
         if (!done.isFile() || !zipFile.isFile()) {
-            AaPayload.deleteRec(base);
+            // 같은 릴리스의 다른 테마 zip 캐시는 남겨 두고 이 파일만 새로 받는다
+            //noinspection ResultOfMethodCallIgnored
+            zipFile.delete();
             if (!base.mkdirs() && !base.isDirectory()) throw new IOException("폴더를 만들 수 없습니다: " + base);
             say(log, "게이지 다운로드: " + r.tag + " / " + a.name);
             byte[] data = Ota.downloadVerified(r, a, log);
@@ -203,7 +216,12 @@ public final class GaugePayload {
         for (App a : apps) names.append(names.length() == 0 ? "" : ", ").append(a.name);
         say(log, "게이지 패키지 읽음: " + apps.size() + "개 앱 [" + names + "]"
                 + (variant.equals("?") ? "" : " · " + (variant.equals("KO") ? "한글" : "영문")));
-        return new GaugePayload(fileName, variant, apps);
+        Map<String, byte[]> defaults = new LinkedHashMap<>();
+        Map<String, byte[]> d = byApp.get("_defaults");
+        if (d != null) for (Map.Entry<String, byte[]> en : d.entrySet())
+            if (DEFAULT_NAME.matcher(en.getKey()).matches() && en.getValue().length <= 64) defaults.put(en.getKey(), en.getValue());
+        if (!defaults.isEmpty()) say(log, "MINI 기본 설정 " + defaults.size() + "개 포함(차에 없을 때만 씀)");
+        return new GaugePayload(fileName, variant, apps, defaults);
     }
 
     private static byte[] resolve(Map<String, Map<String, byte[]>> byApp, Map<String, byte[]> top, String path) {
