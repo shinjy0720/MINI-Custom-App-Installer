@@ -98,6 +98,14 @@ public final class Ota {
         return b.toByteArray();
     }
 
+    /** 로그·화면 글에서 인터넷 주소(http/https)를 지운다(2026-12-19 사용자: 릴리스 받는 주소는 안 보이게). */
+    public static String hideUrls(String s) {
+        if (s == null || s.indexOf("://") < 0) return s;
+        // 라이선스 고지(PolyForm 의 Required Notice, 원작자 Copyright 줄)의 주소는 고지의 일부라 그대로 둔다
+        if (s.contains("Required Notice") || s.contains("Copyright") || s.contains("(c) ")) return s;
+        return s.replaceAll("(?i)\\b(?:https?|ftp)://[^\\s)\\]\"'<>]+", "(주소 생략)");
+    }
+
     /** GET 본문(문자열). 리다이렉트는 따라가되, 크로스호스트 리다이렉트는 수동 처리. */
     static byte[] get(String url, Log log) throws IOException {
         String u = url;
@@ -115,7 +123,7 @@ public final class Ota {
                 String err = "";
                 try { if (c.getErrorStream() != null) err = new String(readAll(c.getErrorStream())); } catch (Exception ignored) {}
                 c.disconnect();
-                throw new IOException("HTTP " + code + " (" + u + ") " + err);
+                throw new IOException("HTTP " + code + " " + hideUrls(err));   // 주소는 안 보임
             }
             try (InputStream in = c.getInputStream()) { return readAll(in); }
             finally { c.disconnect(); }
@@ -232,7 +240,7 @@ public final class Ota {
     public static List<Release> listReleases(Source src, Log log) throws IOException {
         List<Release> out = new ArrayList<>();
         String api = "https://api.github.com/repos/" + src.owner + "/" + src.repo + "/releases?per_page=100";
-        if (log != null) log.line("릴리스 목록 확인: " + api);
+        if (log != null) log.line("릴리스 목록 확인 중…");   // 주소는 로그에 안 남김(2026-12-19 사용자)
         // 한 번에 100개까지만 옴 → 우리 저장소처럼 릴리스가 많으면 다음 쪽도 읽음(2026-12-13: AA 'MINI용 커스텀'
         // aa-v* 가 2쪽으로 밀려 목록에서 사라졌던 것). 100개보다 적게 오면 마지막 쪽. 최대 10쪽.
         for (int page = 1; page <= 10; page++) {

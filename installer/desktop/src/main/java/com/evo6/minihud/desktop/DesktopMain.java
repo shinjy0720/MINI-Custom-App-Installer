@@ -201,6 +201,7 @@ public class DesktopMain {
         lockRoot.revalidate();
         lockRoot.repaint();
         if (!ok && hu != null) closeSession();
+        if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
     }
 
     private void updateAccessLabel() {
@@ -942,8 +943,8 @@ public class DesktopMain {
         selectFeature(fs.length > 0 ? fs[0] : TAB_HUD);   // 기본 기능 준비(전문가 뷰 + curTab)
         if (chatArea != null) chatArea.removeAll();       // 새 대화 시작
         mainLayout.show(mainStack, "work");
-        if (expertMode) setMode(true);
-        else { sidebarRef.setVisible(true); modeLayout.show(modeStack, "beginner"); convStart(); }
+        if (expertMode && expertAllowed()) setMode(true);
+        else { expertMode = false; if (tabBeginner != null) tabBeginner.repaint(); if (tabExpert != null) tabExpert.repaint(); sidebarRef.setVisible(true); modeLayout.show(modeStack, "beginner"); convStart(); }
     }
 
     /** 왼쪽 진행 단계 사이드바(준비 → 연결 → 기능 설치 → 마무리). */
@@ -1611,7 +1612,7 @@ public class DesktopMain {
     }
 
     /** AI 안내 말풍선 추가. */
-    private void aiSay(String text) { addBubble(text, true); }
+    private void aiSay(String text) { addBubble(com.evo6.minihud.core.Ota.hideUrls(text), true); }   // 오류 글의 주소도 안 보이게
 
     private void addBubble(String text, boolean ai) {
         if (chatArea == null) return;
@@ -1786,7 +1787,15 @@ public class DesktopMain {
     }
 
     /** 초보(대화) ↔ 전문가(컨트롤 한 화면) 전환. 컨트롤은 전문가 뷰에 상주하므로 카드만 바꾼다. */
+    /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
+    private boolean expertAllowed() {
+        if (gate == null) return true;
+        com.evo6.minihud.core.AccessGate.Grant g = gate.current();
+        return g != null && g.exp == 0 && !g.once();
+    }
+
     private void setMode(boolean expert) {
+        if (expert && !expertAllowed()) { JOptionPane.showMessageDialog(frame, "전문가용은 무제한 승인을 받은 분만 쓸 수 있어요. 초보용으로 진행해 주세요.", "전문가용", JOptionPane.INFORMATION_MESSAGE); expert = false; }
         expertMode = expert;
         if (tabBeginner != null) tabBeginner.repaint();
         if (tabExpert != null) tabExpert.repaint();
@@ -3679,7 +3688,8 @@ public class DesktopMain {
         }
     }
 
-    private void log(String s) {
+    private void log(String s0) {
+        final String s = com.evo6.minihud.core.Ota.hideUrls(s0);   // 릴리스 받는 주소 등은 로그에 안 보이게
         SwingUtilities.invokeLater(() -> {
             logArea.append(s + "\n");
             logArea.setCaretPosition(logArea.getDocument().getLength());
