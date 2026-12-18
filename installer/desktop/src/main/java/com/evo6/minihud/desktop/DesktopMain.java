@@ -882,7 +882,6 @@ public class DesktopMain {
     // 초보용 대화의 '최신 릴리스 미리 다운로드' 결과(2026-12-19): 받은 수, 못 받은 수, 인터넷 없음
     private volatile int pfOk, pfFail;
     private volatile boolean pfNoNet;
-    private boolean pfAsked;   // 앱을 켠 뒤 초보용을 처음 시작할 때 한 번만 묻는다
 
     /** retryDialog: 인터넷이 없을 때 다시 시도 창을 띄울지(버튼). 대화에서는 대화가 직접 묻는다. */
     private void prefetchAll(boolean retryDialog) {
@@ -1093,10 +1092,8 @@ public class DesktopMain {
 
     // ===================== 대화 흐름 =====================
 
-    /** 초보용 시작(2026-12-19 사용자): 앱을 켜고 처음이면 최신 릴리스를 모두 미리 받을지 먼저 묻는다(차에서 무선 OBD 는 인터넷이 없을 수 있음). */
+    /** 초보용 시작(2026-12-19 사용자): 시작할 때마다(처음 화면에서 돌아와도) 최신 릴리스를 모두 미리 받을지 먼저 묻는다(차에서 무선 OBD 는 인터넷이 없을 수 있음). */
     private void convStart() {
-        if (pfAsked) { convSafety(); return; }
-        pfAsked = true;
         updateSidebar(0);
         aiSay("시작하기 전에, 최신 릴리스를 모두 미리 다운로드할까요? 차에 무선 OBD 로 연결하면 인터넷이 끊길 수 있어서, "
                 + "지금 받아 두면 차에서 바로 설치할 수 있어요.");
