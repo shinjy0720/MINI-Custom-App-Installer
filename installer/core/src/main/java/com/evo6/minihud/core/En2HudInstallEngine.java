@@ -312,6 +312,8 @@ public final class En2HudInstallEngine extends HuEngine {
         section(b, "내 빌드 길안내 기록 /tmp/minihud-routeguidance", "cat /tmp/minihud-routeguidance 2>&1", 8 * 1024);
         section(b, "내 빌드 로그 " + LOG, "cat " + LOG + " 2>&1", 1024 * 1024);
         section(b, "내 빌드 디코더 로그 /tmp/minihud-rg.log", "cat /tmp/minihud-rg.log 2>&1", 512 * 1024);
+        section(b, "iDrive 메뉴 (MiniHudMenu)", "ls -l " + MENU_DIR + " 2>&1; cat " + MENU_DIR + "/.minihud-menu 2>/dev/null; "
+                + "echo \"menu_starts=$(cat " + SW + "/menu_starts 2>/dev/null)\"; cat " + MENU_LOG + " 2>&1", 64 * 1024);
         section(b, "systemd 기록 (이번 부팅, hud-bridge·CARPLAY·apnl6)",
                 "journalctl -b --no-pager -u hud-bridge.service -u CARPLAY.service -u apnl6.service 2>&1 | tail -n 400", 128 * 1024);
         b.append("\n=== 끝 ===\n");
@@ -354,8 +356,66 @@ public final class En2HudInstallEngine extends HuEngine {
         if (!st.isEmpty()) b.append("--- mini_hud 상태\n").append(st.trim()).append('\n');
         String lg = text(run("tail -n 40 " + LOG + " 2>/dev/null; true"));
         if (!lg.isEmpty()) b.append("--- mini_hud 로그(끝 40줄)\n").append(lg.trim()).append('\n');
+        b.append(menuStatus()).append('\n');
         return b.toString();
     }
 
     public boolean reboot() throws IOException { checkUnit(); return rebootLinux(); }
+
+    // ------------------------------------------------------------------ iDrive 메뉴 (Wide View 판, 시험)
+
+    /** iDrive 메뉴 'CP HUD 고급설정'(MiniHudMenu)이 들어가는 HMI 플러그인 폴더(entry-aad 의 EntryAad 옆). */
+    public static final String MENU_DIR = "/opt/hmi/data/ro/Plugins/MiniHudMenu";
+    public static final String MENU_LOG = "/tmp/minihud-menu.log";
+
+    /**
+     * iDrive 메뉴 켜기(시험): 루트를 잠깐 쓰기 가능으로 바꿔 플러그인 5개 파일을 MENU_DIR 에 두고 재부팅한다(HMI 는 시작할 때
+     * 플러그인을 읽음). place = "connected"(NBT Evo 와 같은 커넥티드 자리) 또는 "media"(미디어 메뉴). 메뉴의 각 줄은 mini_hud 가
+     * 읽는 설정 파일(SW)을 바꾼다 — 앱의 설정과 같은 파일. 안전장치: 플러그인이 60초를 못 넘기고 3번 연속 시작되면 줄을 등록하지
+     * 않는다(SW/menu_starts). 끄기는 {@link #menuOff}.
+     */
+    public boolean menuOn(En2HudPayload p, String place) throws IOException {
+        checkUnit();
+        java.util.Map<String, byte[]> files = p.menu.get(place);
+        if (files == null)
+            throw new IOException("이 릴리스(" + p.version + ")에는 iDrive 메뉴가 없습니다 — 소스 'Wide View' 의 최신 릴리스를 고르세요.");
+        say("iDrive 메뉴 켜기 (시험, 자리: " + ("media".equals(place) ? "미디어" : "커넥티드") + "): 루트를 잠깐 쓰기 가능으로…");
+        HuShell.Result mk = run("mount -o remount,rw / && mkdir -p " + MENU_DIR);
+        if (!mk.ok()) { run("mount -o remount,ro / || true"); throw new IOException("쓰기 모드/폴더 생성 실패: " + text(mk)); }
+        boolean failed = false; String err = "";
+        try {
+            for (java.util.Map.Entry<String, byte[]> f : files.entrySet())
+                putAtomic(f.getValue(), MENU_DIR + "/" + f.getKey(), f.getKey().endsWith(".so") ? "0755" : "0644", 120000);
+            putText(p.version + " " + place + "\n", MENU_DIR + "/.minihud-menu");
+        } catch (IOException e) { failed = true; err = e.getMessage(); }
+        if (failed) run("rm -rf " + MENU_DIR);
+        HuShell.Result ro = run("sync; mount -o remount,ro / || echo '@ro-failed'");
+        if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용으로 되돌리지 못했습니다 — 재부팅하면 돌아갑니다.");
+        if (failed) throw new IOException("메뉴 복사 실패(지움): " + err);
+        run("mkdir -p " + SW + " && chmod 0777 " + SW + "; rm -f " + SW + "/menu_starts " + MENU_LOG);
+        say("  메뉴 플러그인을 넣었습니다. 헤드유닛을 재부팅합니다 — 다시 켜지면 iDrive "
+                + ("media".equals(place) ? "미디어" : "커넥티드") + " 메뉴에 'CP HUD 고급설정' 이 생깁니다.");
+        say("  메뉴가 안 보이거나 iDrive 가 이상하면 'iDrive 메뉴 끄기' 를 누르세요(같은 방법으로 지우고 재부팅).");
+        return rebootLinux();
+    }
+
+    /** iDrive 메뉴 끄기: MENU_DIR 을 지우고 재부팅. 설정 파일은 그대로(mini_hud·앱 설정은 계속 씀). */
+    public boolean menuOff() throws IOException {
+        checkUnit();
+        if (!ok("test -d " + MENU_DIR)) { say("iDrive 메뉴가 깔려 있지 않습니다."); run("rm -f " + SW + "/menu_starts"); return true; }
+        say("iDrive 메뉴 끄기: 루트를 잠깐 쓰기 가능으로…");
+        HuShell.Result r = run("mount -o remount,rw / && rm -rf " + MENU_DIR + "; sync; mount -o remount,ro / || echo '@ro-failed'");
+        if (ok("test -d " + MENU_DIR)) throw new IOException("메뉴 폴더를 지우지 못했습니다: " + text(r));
+        run("rm -f " + SW + "/menu_starts");
+        say("  지웠습니다. 헤드유닛을 재부팅합니다.");
+        return rebootLinux();
+    }
+
+    /** iDrive 메뉴 상태: 설치 여부·자리·버전, 시작 횟수(안전장치), 메뉴 로그 끝. */
+    public String menuStatus() throws IOException {
+        String t = text(run("cat " + MENU_DIR + "/.minihud-menu 2>/dev/null || echo '@none'; echo \"starts=$(cat " + SW
+                + "/menu_starts 2>/dev/null)\"; tail -n 20 " + MENU_LOG + " 2>/dev/null; true"));
+        if (t.contains("@none")) return "iDrive 메뉴: 깔려 있지 않음";
+        return "iDrive 메뉴: " + t.trim();
+    }
 }

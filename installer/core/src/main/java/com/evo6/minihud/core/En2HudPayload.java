@@ -20,8 +20,19 @@ public final class En2HudPayload {
 
     public final String version;
     public final byte[] miniHud;
+    /**
+     * Wide View 판(en2wv 0.1.0-beta.3~)의 iDrive 메뉴 'CP HUD 고급설정'(MiniHudMenu): 자리별 파일 이름 → 내용.
+     * 키 "connected"(NBT Evo 와 같은 커넥티드 자리), "media"(미디어 메뉴, entry-aad 자리). 없으면 비어 있음(예전 판).
+     */
+    public final java.util.Map<String, java.util.Map<String, byte[]>> menu;
+    public static final String[] MENU_FILES = { "libMiniHudMenu.so", "MiniHudMenu.xml", "MiniHudMenu.manifest",
+            "MiniHudMenu_ALL_Texts.zip", "MiniHudMenu_ALL_Images.zip" };
 
-    private En2HudPayload(String version, byte[] miniHud) { this.version = version; this.miniHud = miniHud; }
+    private En2HudPayload(String version, byte[] miniHud, java.util.Map<String, java.util.Map<String, byte[]>> menu) {
+        this.version = version; this.miniHud = miniHud; this.menu = menu;
+    }
+
+    public boolean hasMenu() { return !menu.isEmpty(); }
 
     private static File dir(Ota.Release r, File cacheRoot) { return new File(cacheRoot, "EN2HUD_" + AaPayload.safe(r.tag)); }
 
@@ -67,8 +78,22 @@ public final class En2HudPayload {
         checkArmElf(b);
         File vf = new File(d, "VERSION.txt");
         String ver = vf.isFile() ? new String(Files.readAllBytes(vf.toPath()), StandardCharsets.UTF_8).trim() : "en2hud";
-        say(log, "EntryNav2 HUD 고급설정 " + ver + ": mini_hud " + (b.length / 1024) + " KB (32비트 ARM 확인)");
-        return new En2HudPayload(ver, b);
+        java.util.Map<String, java.util.Map<String, byte[]>> menu = new java.util.LinkedHashMap<>();
+        for (String place : new String[]{"connected", "media"}) {
+            File md = new File(d, "menu/MiniHudMenu-" + place);
+            java.util.Map<String, byte[]> files = new java.util.LinkedHashMap<>();
+            for (String f : MENU_FILES) {
+                File x = new File(md, f);
+                if (x.isFile()) files.put(f, Files.readAllBytes(x.toPath()));
+            }
+            if (files.size() == MENU_FILES.length) {
+                checkArmElf(files.get("libMiniHudMenu.so"));
+                menu.put(place, files);
+            }
+        }
+        say(log, "EntryNav2 HUD 고급설정 " + ver + ": mini_hud " + (b.length / 1024) + " KB (32비트 ARM 확인)"
+                + (menu.isEmpty() ? "" : ", iDrive 메뉴 플러그인 있음"));
+        return new En2HudPayload(ver, b, menu);
     }
 
     static File find(File root) {
@@ -85,9 +110,9 @@ public final class En2HudPayload {
 
     static void checkArmElf(byte[] d) throws IOException {
         if (d.length < 20 || d[0] != 0x7f || d[1] != 'E' || d[2] != 'L' || d[3] != 'F')
-            throw new IOException("mini_hud 가 ELF 실행 파일이 아닙니다.");
+            throw new IOException("mini_hud / 메뉴 플러그인이 ELF 파일이 아닙니다.");
         boolean arm32le = d[4] == 1 && d[5] == 1 && (d[18] & 0xff) == 40 && d[19] == 0;
-        if (!arm32le) throw new IOException("mini_hud 가 헤드유닛용(32비트 ARM) 프로그램이 아닙니다.");
+        if (!arm32le) throw new IOException("mini_hud / 메뉴 플러그인이 헤드유닛용(32비트 ARM)이 아닙니다.");
     }
 
     private static void say(Ota.Log log, String s) { if (log != null) log.line(s); }
