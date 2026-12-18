@@ -2318,6 +2318,15 @@ public class DesktopMain {
         r2.add(Box.createHorizontalGlue());
         root.add(r2);
         root.add(sub("원작자 렌더러가 (영구로) 없으면 먼저 함께 깝니다. 영구 설치는 시작 전 확인 두 항목 체크가 필요합니다."));
+        root.add(section("③ iDrive 메뉴 'CP HUD 고급설정' (시험 · Wide View 판 · 재부팅)"));
+        JPanel rm = row();
+        rm.add(button("메뉴 켜기 (커넥티드)", OK, e -> onEn2Menu("connected")));
+        rm.add(button("메뉴 켜기 (미디어)", BTN, e -> onEn2Menu("media")));
+        rm.add(button("메뉴 끄기", WARN, e -> en2Task("iDrive 메뉴 끄기", false, x -> x.menuOff())));
+        rm.add(Box.createHorizontalGlue());
+        root.add(rm);
+        root.add(sub("NBT Evo 와 같은 줄(Wide View 화면·도착시간·차로·곡·깜빡임·카메라·경로 없을 때 가운데 화면·차종)을 iDrive 에서 바로 바꿉니다. "
+                + "커넥티드 자리에 안 보이면 미디어로 다시 켜세요. 이상하면 '메뉴 끄기'."));
         root.add(section("설정 (몇 초 안에 반영)"));
         en2Toggles.clear();
         for (String[] tg : com.evo6.minihud.core.En2HudInstallEngine.TOGGLES) {
@@ -2421,6 +2430,11 @@ public class DesktopMain {
     }
 
     private void onEn2Uninstall() { en2Task("커스텀 제거", false, e -> e.uninstall()); }
+
+    /** iDrive 메뉴 켜기(시험): 고른 릴리스(Wide View 판)의 메뉴 플러그인을 넣고 재부팅. */
+    private void onEn2Menu(String place) {
+        en2Task("iDrive 메뉴 켜기", true, e -> e.menuOn(en2Payload, place));
+    }
 
     private void onEn2UninstallAll() {
         huTask("전체 복구", null, KIND_ENTRY, h -> new CpHudInstallEngine(h, this::log),
