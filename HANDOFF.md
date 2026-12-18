@@ -134,7 +134,7 @@ All builds are `workflow_dispatch` (manual). Key ones:
   `korean`, `debug_caps`, **`layout_values`** (emulator output baked as `carplaymenu-defaults`).
   Also bundles `cameras.bin` (ADAS DB; demo by default).
 - `nbt-aahud-release.yml` / `aahud-release.yml` — Android Auto HUD payloads (NBT EVO / EntryNav2).
-- `gauge-release.yml`, `cphud-release.yml`, `payload.yml`, `repack-*.yml` — other payloads.
+- `cphud-release.yml`, `payload.yml`, `repack-*.yml` — other payloads.
 - `installer-apk.yml` / `installer-exe.yml` — build the **app** (Android APK / desktop EXE).
 - `adas-db-release.yml` — build `cameras.bin` from a data.go.kr CSV, publish as the `adas-db` release.
 
@@ -312,3 +312,5 @@ New switches: `hud_lanes_free`, `hud_oem_dist_off`, `hud_glyph_lite`, `hud_adas_
 Verification: freestanding build clean (no `__aeabi_*`, 0 warnings); `tools/qa/hud-target-test.py` (11 checks, CI);
 upstream `tests/` unchanged result; emulator in headless Chromium (no JS errors, preset: no overlaps, ~190 polygons);
 engine transcript updated (`hud_adas 0` → `rm -f`). **Not tested on a car.**
+
+- iDrive gauges (gauge-* releases, tools/gauge, gauge-release.yml) moved to shinjy0720/MINI_iDrive_Deck on 2026-12-19.

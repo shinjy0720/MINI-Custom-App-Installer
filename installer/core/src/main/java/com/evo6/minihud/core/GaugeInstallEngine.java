@@ -81,9 +81,17 @@ public final class GaugeInstallEngine extends HuEngine {
             put(dir + "/" + MARKER, (p.variant + " " + nowTag() + "\n").getBytes(StandardCharsets.UTF_8));
             say("  " + a.name + " · 파일 " + a.files.size() + "개 설치·내용 검증 완료");
         }
+        // MINI 기본 설정(bar·km/h·°C, MINI 게이지 배치 등): 차에 이미 설정 파일이 있으면 그대로 둔다
+        for (java.util.Map.Entry<String, byte[]> d : p.defaults.entrySet()) {
+            String path = ROOT + "/" + d.getKey();
+            if (okSh("test -e " + q(path))) { say("  기본 설정 유지(이미 있음): " + d.getKey()); continue; }
+            put(path, d.getValue());
+            sh("chmod 644 " + q(path));
+            say("  기본 설정 씀: " + d.getKey());
+        }
         say("설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).");
         say("크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT"
-                + (p.variant.equals("KO") ? " · 한글화: MINI 커스텀(표시 문자열만 변경)" : ""));
+                + (p.variant.equals("KO") ? " · MINI GP 한글판(화면 XML·이미지 변경)" : ""));
         return true;
     }
 
