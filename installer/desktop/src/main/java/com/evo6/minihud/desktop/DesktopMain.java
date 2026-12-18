@@ -202,6 +202,7 @@ public class DesktopMain {
         lockRoot.repaint();
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
+        if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
     }
 
     private void updateAccessLabel() {
@@ -936,6 +937,7 @@ public class DesktopMain {
 
     /** 차를 골라 작업 화면으로. 초보=대화 시작, 전문가=컨트롤 화면. */
     private void selectCar(int car) {
+        if (car != CAR_NBTEVO && !expertAllowed()) { JOptionPane.showMessageDialog(frame, "엔트리내비2·NBT 는 무제한 승인을 받은 분만 쓸 수 있어요.", "승인 필요", JOptionPane.INFORMATION_MESSAGE); return; }   // 2026-12-19 사용자: EntryNav2·NBT 는 무제한 승인만
         curCar = car;
         workHeaderLabel.setText("내 차: " + carName(car));
         int[] fs = carFeatures(car);
@@ -2085,7 +2087,7 @@ public class DesktopMain {
         if (busy) return;
         bg("EntryNav2 릴리스", () -> {
             log("· EntryNav2 릴리스 (Jiraiya43/EntryNav2-Android-Auto)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.ENTRY_J43, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.ENTRY_J43, this::log);
             this.entryReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 entryReleaseCombo.removeAllItems();
@@ -2239,7 +2241,7 @@ public class DesktopMain {
         if (busy) return;
         bg("EntryNav2 HUD 릴리스", () -> {
             log("· EntryNav2 HUD 릴리스 (cphud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.CPHUD, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.CPHUD, this::log);
             this.cphudReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 cphudReleaseCombo.removeAllItems();
@@ -2417,7 +2419,7 @@ public class DesktopMain {
         bg("커스텀 릴리스", () -> {
             Ota.Source src = en2Source();
             log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (" + (src == Ota.Source.EN2HUD_WIDE ? "Wide View, en2wv-*" : "en2hud-*") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.en2Releases = rs;
             SwingUtilities.invokeLater(() -> {
                 en2ReleaseCombo.removeAllItems();
@@ -2572,7 +2574,7 @@ public class DesktopMain {
         if (busy) return;
         bg("EntryNav2 AA HUD 릴리스", () -> {
             log("· EntryNav2 AA HUD 릴리스 (aahud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.AAHUD, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.AAHUD, this::log);
             this.aahudReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 aahudReleaseCombo.removeAllItems();
@@ -2721,7 +2723,7 @@ public class DesktopMain {
         bg("Android Auto HUD 릴리스", () -> {
             Ota.Source src = nahSource();
             log("· Android Auto HUD 릴리스 (" + (src == Ota.Source.NBTAAHUD_WIDE ? "Wide View, aawide-*" : "nbt-aahud-*") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.nahReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 nahReleaseCombo.removeAllItems();
@@ -2999,7 +3001,7 @@ public class DesktopMain {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
                        : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.REPO + ", 태그 gauge-)");
-                List<Ota.Release> rs = Ota.listReleases(src, this::log);
+                List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
                 if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();
             } catch (Exception e) {
@@ -3116,7 +3118,7 @@ public class DesktopMain {
         if (busy) return;
         bg("NBT 릴리스", () -> {
             log("· NBT AA/CP 릴리스 (JayJay3071/nbt-android-auto)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.NBT_JJ, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.NBT_JJ, this::log);
             this.nbtReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 nbtReleaseCombo.removeAllItems();
@@ -3266,7 +3268,7 @@ public class DesktopMain {
         final Ota.Source src = aaSource();
         bg("AA 릴리스", () -> {
             log("· Android Auto 릴리스 (" + (src == Ota.Source.AA_OFFICIAL ? "Sq00ky 공식" : "MINI용 커스텀") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.aaReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 aaReleaseCombo.removeAllItems();
@@ -3400,7 +3402,7 @@ public class DesktopMain {
         if (busy) return;
         final Ota.Source src = selectedSource();
         bg("릴리스", () -> {
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.releases = rs;
             SwingUtilities.invokeLater(() -> {
                 releaseCombo.removeAllItems();

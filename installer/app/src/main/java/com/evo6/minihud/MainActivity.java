@@ -758,6 +758,7 @@ public class MainActivity extends Activity {
         updateAccessLabel();
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
+        if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
     }
 
     private void updateAccessLabel() {
@@ -1217,6 +1218,7 @@ public class MainActivity extends Activity {
 
     /** 차를 골라 작업(마법사) 화면으로. 첫 기능을 준비하고 1단계부터 안내. */
     private void selectCar(int car) {
+        if (car != CAR_NBTEVO && !expertAllowed()) { toast("엔트리내비2·NBT 는 무제한 승인을 받은 분만 쓸 수 있어요."); return; }   // 2026-12-19 사용자: EntryNav2·NBT 는 무제한 승인만
         curCar = car;
         workHeadLabel.setText("내 차: " + carName(car));
         int[] fs = carFeatures(car);
@@ -1933,7 +1935,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         bg("EntryNav2 릴리스", () -> {
             log("· EntryNav2 릴리스 (Jiraiya43/EntryNav2-Android-Auto)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.ENTRY_J43, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.ENTRY_J43, this::log);
             this.entryReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = "(릴리스 없음)";
@@ -2100,7 +2102,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         bg("EntryNav2 HUD 릴리스", () -> {
             log("· EntryNav2 HUD 릴리스 (cphud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.CPHUD, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.CPHUD, this::log);
             this.cphudReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = "(릴리스 없음)";
@@ -2271,7 +2273,7 @@ public class MainActivity extends Activity {
         bg("커스텀 릴리스", () -> {
             Ota.Source src = en2Source();
             log("· EntryNav2 CarPlay HUD 커스텀 릴리스 (" + (src == Ota.Source.EN2HUD_WIDE ? "Wide View, en2wv-*" : "en2hud-*") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.en2Releases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = src == Ota.Source.EN2HUD_WIDE ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
@@ -2425,7 +2427,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         bg("EntryNav2 AA HUD 릴리스", () -> {
             log("· EntryNav2 AA HUD 릴리스 (aahud-*)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.AAHUD, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.AAHUD, this::log);
             this.aahudReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = "(릴리스 없음)";
@@ -2561,7 +2563,7 @@ public class MainActivity extends Activity {
         bg("Android Auto HUD 릴리스", () -> {
             Ota.Source src = nahSource();
             log("· Android Auto HUD 릴리스 (" + (src == Ota.Source.NBTAAHUD_WIDE ? "Wide View, aawide-*" : "nbt-aahud-*") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.nahReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = src == Ota.Source.NBTAAHUD_WIDE ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
@@ -2867,7 +2869,7 @@ public class MainActivity extends Activity {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
                        : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.REPO + ", 태그 gauge-)");
-                List<Ota.Release> rs = Ota.listReleases(src, this::log);
+                List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
                 if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();   // 그새 소스 안 바뀌었으면 표시
             } catch (Exception e) {
@@ -3184,7 +3186,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         bg("NBT 릴리스", () -> {
             log("· NBT AA/CP 릴리스 (JayJay3071/nbt-android-auto)");
-            List<Ota.Release> rs = Ota.listReleases(Ota.Source.NBT_JJ, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.NBT_JJ, this::log);
             this.nbtReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = "(릴리스 없음)";
@@ -3419,7 +3421,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         final Ota.Source src = selectedSource();
         bg("릴리스", () -> {
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.releases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = src == Ota.Source.WIDEVIEW ? "(Wide View 릴리스 아직 없음)" : "(릴리스 없음)";
@@ -3491,7 +3493,7 @@ public class MainActivity extends Activity {
         final Ota.Source src = aaSource();
         bg("AA 릴리스", () -> {
             log("· Android Auto 릴리스 (" + (src == Ota.Source.AA_OFFICIAL ? "Sq00ky 공식" : "MINI용 커스텀") + ")");
-            List<Ota.Release> rs = Ota.listReleases(src, this::log);
+            List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
             this.aaReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = src == Ota.Source.AA_OURS ? "(MINI용 커스텀 릴리스 없음 — 공식을 고르세요)" : "(릴리스 없음)";
