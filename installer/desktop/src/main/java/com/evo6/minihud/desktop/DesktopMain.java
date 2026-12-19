@@ -533,8 +533,10 @@ public class DesktopMain {
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
         root.add(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름). 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 창 안내대로 공조·열선 버튼을 누르세요."));
+        root.add(sub("BDC 읽기 (엠비언트 조사): 엠비언트 색이 BDC 어디에 있는지 찾는 자료(코딩·상태 값)를 읽어 다운로드 폴더에 저장. 읽기만 합니다. 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더. 각 2~4분."));
         JPanel vpRow = row();
         vpRow.add(button("차량 데이터 찾기 (90초)", BTN, e -> onAdas(13)));
+        vpRow.add(button("BDC 읽기 (엠비언트 조사)", BTN, e -> onAdas(14)));
         vpRow.add(button("MOST·진단 실시간 보기", ACCENT, e -> openMostLive()));
         vpRow.add(Box.createHorizontalGlue());
         root.add(vpRow);
@@ -1366,6 +1368,19 @@ public class DesktopMain {
                         File f = new File(downloadsDir(), "vehicle-probe-" + System.currentTimeMillis() + ".zip");
                         try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(z); }
                         log("· 차량 데이터 찾기 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
+                        break;
+                    }
+                    case 14: {  // 12/19: 엠비언트 색이 BDC 어디에 있는지(읽기만)
+                        log("· BDC 읽기 시작 (읽기만 함, 2~4분). 그때 엠비언트 색을 메모해 두세요.");
+                        final String bdc = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(nbtGatewayField.getText().trim(), (h, p, ms) -> {
+                            java.net.Socket so = new java.net.Socket();
+                            so.connect(new java.net.InetSocketAddress(h, p), ms);
+                            so.setTcpNoDelay(true);
+                            return so;
+                        });
+                        File f = new File(downloadsDir(), "bdc-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(bdc.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                        log("· BDC 읽기 저장: " + f.getAbsolutePath() + " — 그때 엠비언트 색과 함께 채팅에 올려주세요.");
                         break;
                     }
                     case 11: {

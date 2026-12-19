@@ -1,5 +1,6 @@
 package com.evo6.minihud.core;
 
+import com.jcraft.jsch.ChannelDirectTCPIP;
 import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
@@ -103,6 +104,31 @@ public final class HuShell implements ShellExec {
             public boolean alive() { return b.alive(); }
             public void close() { b.close(); }
         }, host);
+    }
+
+    /** 12/19: a TCP connection made by the head unit (SSH direct-tcpip), e.g. to the car's diagnostic gateway. close() drops it. */
+    public static final class Tunnel implements java.io.Closeable {
+        public final InputStream in;
+        public final OutputStream out;
+        private final ChannelDirectTCPIP ch;
+        Tunnel(ChannelDirectTCPIP ch, InputStream in, OutputStream out) { this.ch = ch; this.in = in; this.out = out; }
+        public void close() { ch.disconnect(); }
+    }
+
+    /** Opens host:port from the head unit through this SSH session (needs the server to allow forwarding). */
+    public Tunnel openTcp(String host, int port, int timeoutMs) throws IOException {
+        if (!(be instanceof JschBackend)) throw new IOException("이 연결로는 헤드유닛을 거친 TCP 연결을 열 수 없습니다.");
+        try {
+            ChannelDirectTCPIP ch = (ChannelDirectTCPIP) ((JschBackend) be).session.openChannel("direct-tcpip");
+            ch.setHost(host);
+            ch.setPort(port);
+            InputStream in = ch.getInputStream();
+            OutputStream out = ch.getOutputStream();
+            ch.connect(timeoutMs);
+            return new Tunnel(ch, in, out);
+        } catch (JSchException e) {
+            throw new IOException("헤드유닛을 거쳐 " + host + ":" + port + " 에 연결하지 못했습니다: " + e.getMessage(), e);
+        }
     }
 
     public boolean alive() { return be.alive(); }
