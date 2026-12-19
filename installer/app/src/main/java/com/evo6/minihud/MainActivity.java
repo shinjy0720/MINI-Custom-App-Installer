@@ -500,8 +500,6 @@ public class MainActivity extends Activity {
         c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
         c6.addView(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름)를 모읍니다. 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 안내대로 공조·열선 버튼을 누르세요."));
         c6.addView(button("차량 데이터 찾기 (90초)", CARD2, v -> onVehicleProbe()));
-        c6.addView(sub("BDC 읽기 (엠비언트 조사): 실내 엠비언트 색이 BDC 어디에 들어 있는지 찾는 자료(코딩·상태 값)를 읽어 파일로 저장합니다. 읽기만 합니다(쓰기 없음). 시동 켠 채 천장 토글로 색을 하나 고르고 누르기 → 끝나면 다른 색으로 바꿔 한 번 더. 각각 무슨 색이었는지 메모해 두세요. 한 번에 2~4분."));
-        c6.addView(button("BDC 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         c6.addView(sub("순정 MOST 덤프: 순정 내비가 보낼 MOST 명령을 담는 공유 메모리(APN_Shm_MostTel…)를 1초 간격 10번 복사해 zip 으로 받습니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~2분)."));
         c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
@@ -2844,8 +2842,10 @@ public class MainActivity extends Activity {
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
         g2.addView(btnGaugeDiag);
+        g2.addView(button("BDC 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         g2.addView(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
         g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 저장합니다. 엔진 켠 상태에서 누르고 로그를 채팅에 올려주세요."));
+        g2.addView(sub("· 'BDC 읽기'는 실내 엠비언트 색이 BDC 어디에 들어 있는지 찾는 자료(코딩·상태 값)를 파일로 저장합니다. 읽기만 합니다(쓰기 없음). 시동 켠 채 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더. 각각 무슨 색이었는지 메모해 두세요. 한 번에 2~4분."));
         gaugePane.addView(g2);
 
         LinearLayout g3 = card();

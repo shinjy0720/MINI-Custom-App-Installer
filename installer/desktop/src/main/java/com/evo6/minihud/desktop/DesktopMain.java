@@ -533,10 +533,8 @@ public class DesktopMain {
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
         root.add(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름). 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 창 안내대로 공조·열선 버튼을 누르세요."));
-        root.add(sub("BDC 읽기 (엠비언트 조사): 엠비언트 색이 BDC 어디에 있는지 찾는 자료(코딩·상태 값)를 읽어 다운로드 폴더에 저장. 읽기만 합니다. 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더. 각 2~4분."));
         JPanel vpRow = row();
         vpRow.add(button("차량 데이터 찾기 (90초)", BTN, e -> onAdas(13)));
-        vpRow.add(button("BDC 읽기 (엠비언트 조사)", BTN, e -> onAdas(14)));
         vpRow.add(button("MOST·진단 실시간 보기", ACCENT, e -> openMostLive()));
         vpRow.add(Box.createHorizontalGlue());
         root.add(vpRow);
@@ -2991,9 +2989,11 @@ public class DesktopMain {
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
+        actions.add(button("BDC 읽기 (엠비언트)", BTN, e -> onAdas(14)));
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
         root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
+        root.add(sub("· 'BDC 읽기'는 엠비언트 색이 BDC 어디에 있는지 찾는 자료(코딩·상태 값)를 Downloads 에 저장합니다. 읽기만 합니다. 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더(각 2~4분). 각각 무슨 색이었는지 메모해 두세요."));
         root.add(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
 
         root.add(section("알아둘 것"));
