@@ -28,8 +28,11 @@ public final class En2HudPayload {
     public static final String[] MENU_FILES = { "libMiniHudMenu.so", "MiniHudMenu.xml", "MiniHudMenu.manifest",
             "MiniHudMenu_ALL_Texts.zip", "MiniHudMenu_ALL_Images.zip" };
 
-    private En2HudPayload(String version, byte[] miniHud, java.util.Map<String, java.util.Map<String, byte[]>> menu) {
-        this.version = version; this.miniHud = miniHud; this.menu = menu;
+    /** 과속·구간단속 카메라 DB(en2hud/cameras.bin, 'ACDB'). en2wv 0.1.0-beta.8~(12/19: 차의 GPS 로 카메라 안내). 없으면 null. */
+    public final byte[] cameras;
+
+    private En2HudPayload(String version, byte[] miniHud, java.util.Map<String, java.util.Map<String, byte[]>> menu, byte[] cameras) {
+        this.version = version; this.miniHud = miniHud; this.menu = menu; this.cameras = cameras;
     }
 
     public boolean hasMenu() { return !menu.isEmpty(); }
@@ -91,9 +94,12 @@ public final class En2HudPayload {
                 menu.put(place, files);
             }
         }
+        File cf = new File(d, "cameras.bin");
+        byte[] cam = cf.isFile() ? Files.readAllBytes(cf.toPath()) : null;
+        if (cam != null && (cam.length < 64 || cam[0] != 'A' || cam[1] != 'C' || cam[2] != 'D' || cam[3] != 'B')) cam = null;  // 'ACDB' 만
         say(log, "EntryNav2 HUD 고급설정 " + ver + ": mini_hud " + (b.length / 1024) + " KB (32비트 ARM 확인)"
-                + (menu.isEmpty() ? "" : ", iDrive 메뉴 플러그인 있음"));
-        return new En2HudPayload(ver, b, menu);
+                + (menu.isEmpty() ? "" : ", iDrive 메뉴 플러그인 있음") + (cam == null ? "" : ", 카메라 DB " + (cam.length / 1024) + " KB"));
+        return new En2HudPayload(ver, b, menu, cam);
     }
 
     static File find(File root) {

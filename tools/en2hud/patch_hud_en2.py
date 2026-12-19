@@ -55,6 +55,14 @@ once("  if (g_strip && strip) {  // 방위띠: 차선 칸(그 빌드 HUD 셀 3, 
 once("  else\n    cmpCellDraw(hidden, 2, dir, lost, night, 24 + g_boxDx, g_boxDy);",
      "#ifdef HUD_VMOST\n  else if (gpsRecent())  // EntryNav2: the compass only with a GPS\n#else\n  else\n#endif\n"
      "    cmpCellDraw(hidden, 2, dir, lost, night, 24 + g_boxDx, g_boxDy);")
+# 12/19 (the user: some EntryNav2 head units have a GNSS; the F57-HUD package showed cameras with it): the speed cameras' position from
+# en2_gps.c (the unit's GNSS ring, read only) when NBT's MOST GPS (hud_offnavi, c17) has none, i.e. always on EntryNav2. A heading
+# below 0.5 m/s comes as -1: the last one is kept.
+once("  if (ng < 3 && gpsLive() && g_gpsFix == 4) {  // MINI: hud_offnavi \u2014 \uc21c\uc815 \ub0b4\ube44\uc758 GPS(c17)\n",
+     "#ifdef HUD_VMOST\n  if (ng < 3) {  // EntryNav2: its own GNSS ring (en2_gps.c), on head units that have one\n"
+     "    static int s_en2Hdg;\n    int e[4];\n    if (en2_gps(e)) {\n      if (e[2] >= 0)\n        s_en2Hdg = e[2];\n"
+     "      gp[0] = (u32)e[0];\n      gp[1] = (u32)e[1];\n      gp[2] = (u32)s_en2Hdg;\n      gp[3] = (u32)e[3];\n      ng = 4;\n    }\n  }\n#endif\n"
+     "  if (ng < 3 && gpsLive() && g_gpsFix == 4) {  // MINI: hud_offnavi \u2014 \uc21c\uc815 \ub0b4\ube44\uc758 GPS(c17)\n")
 n16 = t.count("hBar ? hBar : 0x16")
 if n16 < 4:
     sys.exit(f"patch_hud_en2: the bar fallback 0x16 found {n16}x (4 expected)")

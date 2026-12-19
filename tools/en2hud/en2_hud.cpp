@@ -25,6 +25,7 @@ void *memcpy(void *, const void *, __SIZE_TYPE__);
 void *memset(void *, int, __SIZE_TYPE__);
 int en2_request(uint32_t id, const uint8_t *b, uint32_t n);
 int en2_open(void);
+int en2_gps(int *out);  // en2_gps.c (12/19): EntryNav2's own GNSS ring, for the speed cameras
 int rg_song(char *title, char *artist, unsigned cap, unsigned *seq);  // rg_core.c (rghook.c): the song line, 0x5001 via en2_main
 }
 #define open en2_qopen

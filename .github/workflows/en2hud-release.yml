@@ -100,6 +100,7 @@ jobs:
           set -euo pipefail
           T=$(mktemp -d)
           mkdir -p "$T/tmp" "$T/sw"
+          cc -O1 -Wall -Wextra -Werror -DEN2_GPS_PATH="\"$T/gnss.bin\"" tools/en2hud/test/test_gps.c -lpthread -o "$T/test_gps" && "$T/test_gps"  # the GNSS ring reader
           EN2_SW_DIR="$T/sw" EN2_TMP_DIR="$T/tmp" EN2_FAKE_VMOST="$PWD/tools/en2hud/test/fake_vmost.c" \
             bash tools/en2hud/build-en2hud.sh "$ROOT" cerary "$T/dist" test native
           timeout 180 python3 tools/en2hud/test/run_test.py "$T/dist/en2hud/bin/mini_hud" "$T/sw" "$T/tmp"
@@ -146,6 +147,7 @@ jobs:
           Required Notice: CarPlay->OEM MOST HUD core (c) 2026 cerary (https://github.com/$CERARY)
           NOTICE
           cd out
+          cp ../tools/adas/data/cameras.bin en2hud/cameras.bin  # 12/19: cameras (the car's GPS)
           zip -r -q "mini-en2hud-payload-V${VER}.zip" en2hud
           sha256sum "mini-en2hud-payload-V${VER}.zip" | tee SHA256SUMS.txt
           ls -la en2hud en2hud/bin

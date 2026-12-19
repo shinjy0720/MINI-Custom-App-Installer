@@ -36,13 +36,15 @@ fi
 
 echo "[2/5] hud.h for the libvmost transport"
 python3 "$HERE/patch_hud_en2.py" "$W/src"
-cp "$HERE/en2_hud.cpp" "$HERE/rg_core.c" "$HERE/en2_main.c" "$W/src/"
+cp "$HERE/en2_hud.cpp" "$HERE/rg_core.c" "$HERE/en2_main.c" "$HERE/en2_gps.c" "$W/src/"
 
 if [ "$TGT" = native ]; then T=(); else T=(-target "$TGT" -mcpu=cortex_a15+neon); fi
 echo "[3/5] compile ($TGT)"
 $ZIG c++ "${T[@]}" -Os -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wno-everything -DHUD_VMOST \
   -c "$W/src/en2_hud.cpp" -o "$W/obj/en2_hud.o"
 $ZIG cc "${T[@]}" -Os -std=gnu11 -Wno-everything -c "$W/src/rg_core.c" -I"$W/src" -o "$W/obj/rg_core.o"
+GPSDEF=(); [ -n "${EN2_GPS_PATH:-}" ] && GPSDEF=(-DEN2_GPS_PATH="\"$EN2_GPS_PATH\"")   # host tests: a ring file of their own
+$ZIG cc "${T[@]}" -Os -std=gnu11 -Wall -Wextra -Werror "${GPSDEF[@]}" -c "$W/src/en2_gps.c" -o "$W/obj/en2_gps.o"  # 12/19: the GNSS ring
 $ZIG cc "${T[@]}" -Os -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -DEN2_VERSION="\"$VER\"" -DEN2_SW="\"$SWD/\"" -DEN2_TMP="\"$TMPD/\"" -I"$CER/include" \
   ${EN2_EXTRA_CFLAGS:-} -c "$W/src/en2_main.c" -o "$W/obj/en2_main.o"
 

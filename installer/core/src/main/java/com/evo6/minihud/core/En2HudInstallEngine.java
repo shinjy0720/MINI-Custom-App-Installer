@@ -42,6 +42,7 @@ public final class En2HudInstallEngine extends HuEngine {
     public static final String[][] TOGGLES = {
             {"hud_guidance", "HUD 길안내 표시"},
             {"hud_en2_idle", "경로 없을 때 화면 (시험: 주행 시간·그림·곡 제목)"},
+            {"hud_adas", "과속·구간단속 카메라 (차에 GPS 가 있는 EntryNav2)"},
             {"hud_lanes_strip", "차선을 아래 차선 칸에 (시험)"},
             {"hud_eta_off", "위 줄(남은 거리·도착 시간) 끄기"},
             {"hud_art_off", "그림 화살표 대신 선 화살표"},
@@ -100,6 +101,21 @@ public final class En2HudInstallEngine extends HuEngine {
         say("  설정 폴더를 만들고 기본값을 넣었습니다 (" + SW + ").");
     }
 
+    /**
+     * 12/19: 과속·구간단속 카메라 DB. GPS 가 있는 EntryNav2 는 mini_hud 가 /dev/shm/Shm_GnsssvGpsInfo(읽기만)로 위치를 잡아
+     * 카메라를 띄운다. DB 를 처음 올릴 때는 카메라(hud_adas)도 켠다 — 그 뒤로는 메뉴에서 끈 걸 존중한다.
+     * NBT 쪽 '시험 좌표'(hud_adas_gps 데모)가 남아 있으면 차 GPS 보다 먼저 쓰이므로 그 데모 줄만 지운다.
+     */
+    private void putCameras(En2HudPayload p) throws IOException {
+        if (p.cameras == null) return;
+        boolean first = !ok("test -f " + SW + "/cameras.bin");
+        putAtomic(p.cameras, SW + "/cameras.bin", "0644", 300000);
+        if (first) run("echo 1 > " + SW + "/hud_adas");
+        run("f=" + SW + "/hud_adas_gps; [ -f $f ] && [ \"$(cat $f)\" = '3756650 12697800 0 60' ] && rm -f $f; true");
+        say("  과속카메라 DB 설치 (" + (p.cameras.length / 1024) + " KB)" + (first ? " · 카메라 안내 켬" : "")
+                + " — 차에 GPS 가 있는 EntryNav2 에서만 위치가 잡힙니다(없으면 아무것도 안 뜸).");
+    }
+
     private void restartRenderer() throws IOException {
         run("rm -f " + TRIES + "; systemctl daemon-reload; systemctl restart hud-bridge.service 2>/dev/null; true");
     }
@@ -115,6 +131,7 @@ public final class En2HudInstallEngine extends HuEngine {
         if (!ok("mkdir -p " + RUN_D)) throw new IOException(RUN_D + " 생성 실패.");
         putText(dropin(), RUN_D + "/" + DROPIN);
         seedSettings();
+        putCameras(p);
         run("rm -f " + SW + "/renderer-off");   // 커스텀을 깔면 커스텀으로(원작자 쪽에서 꺼 둔 표식 정리)
         restartRenderer();
         return afterStart(p.version);
@@ -142,6 +159,7 @@ public final class En2HudInstallEngine extends HuEngine {
         }
         run("rm -f " + RUN_D + "/" + DROPIN + " " + RAM_BIN + "; rmdir " + RUN_D + " 2>/dev/null; true");
         seedSettings();
+        putCameras(p);
         run("rm -f " + SW + "/renderer-off");
         restartRenderer();
         return afterStart(p.version);
