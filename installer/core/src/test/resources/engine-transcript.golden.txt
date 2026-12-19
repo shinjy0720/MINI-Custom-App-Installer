@@ -601,26 +601,32 @@
 - diagnose
   $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  · 게이지 진단 v9 — 환경 변수 비교(약 1분). 시동 켜고 iDrive 게이지 화면은 '닫은' 채로 누르세요.
-  $56 [t=60000 e=0] on -f hu-omap /bin/sh -c 'PL=/var/opt/hmi/data/ID5/Plugins; echo "### gauge-diag v9 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '\''### 돌고 있는 게이지 컬렉터 (게이지 화면을 닫았으면 없어야 함)'\''; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector|shift-deck|engine-codes'\'' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done; echo '\''### 셸 환경 변수'\''; env 2>/dev/null; echo '\''### env -i 있음?'\''; command -v env 2>&1' 2>&1
-  ·   ① 게이지와 같은 환경(LD 하나만)으로 20초, ② 셸 환경 그대로 20초 돌립니다…
-  $57 [t=120000 e=0] on -f hu-omap /bin/sh -c 'PL=/var/opt/hmi/data/ID5/Plugins; B=$PL/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; one() { nm=$1; shift; echo; echo "### $nm :: $*"; "$@" > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; r=0; if command -v grep >/dev/null 2>&1; then r=`grep -c '\''RAW '\'' /tmp/gd.$$ 2>/dev/null`; fi; echo "(출력 $n 줄, RAW $r 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; sleep 2; }; one '\''① 게이지와 같은 환경 (env -i LD 하나만)'\'' env -i LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib $B --host auto --session --signals 11919 --transport most --trace; one '\''② 셸 환경 그대로 + LD'\'' env LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib $B --host auto --session --signals 11919 --transport most --trace; echo; echo '\''### done'\''' 2>&1
-  · 결과: 둘 다 안 들어옴 → 인자(--session/--signals) 쪽 — 로그를 올려 주세요.
-  => QNX hu-jacinto | → 둘 다 안 들어옴 → 인자(--session/--signals) 쪽 | 
+  · 게이지 진단 v10 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.
+  $56 [t=60000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v10 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '\''### 깔린 파일'\''; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c -a NbtAad $B`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c -a MINIDeck.aahsfz $B`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '\''### 돌고 있는 게이지 컬렉터'\''; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector|shift-deck'\'' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done' 2>&1
+  ·   ① 게이지와 같은 인자로 셸에서 20초 돌립니다(게이지 화면은 닫아 두세요)…
+  $57 [t=90000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '\''### ① 셸에서 같은 인자 20초 :: '\''$B'\'' --host auto --session --signals 11919 --transport most --trace'\''; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ )' 2>&1
+  ·   ② 지금 iDrive 게이지(부스트) 화면을 여세요 — 45초 동안 게이지가 띄우는 컬렉터의 출력을 받습니다.
+  $58 [t=60000 e=0 in=259:90a59e24a0] on -f hu-omap /bin/sh -c 'cat > '\''/tmp/bd-wrap.sh.tmp'\'''
+  $59 [t=60000 e=259] on -f hu-omap /bin/sh -c 'cat '\''/tmp/bd-wrap.sh.tmp'\'''
+  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0755 '\''/tmp/bd-wrap.sh.tmp'\'' && mv '\''/tmp/bd-wrap.sh.tmp'\'' '\''/tmp/bd-wrap.sh'\''' 2>&1
+  $61 [t=150000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '\''(껍데기 둠)'\''; sleep 45; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector'\'' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '\''(원래 컬렉터로 되돌림)'\''; ls -l $B; echo; echo '\''### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'\''; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '\''(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'\''; fi; rm -f /tmp/bd-wrap.sh; echo; echo '\''### done'\''' 2>&1
+  $62 [t=180000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true' 2>&1
+  · 결과: 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 — 로그를 올려 주세요.
+  => QNX hu-jacinto | → 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 | 
 - status
-  $58 [t=60000 e=0] uname -s; uname -n
+  $63 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $59 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  $64 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $60 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
-  $61 [t=180000 e=0] on -f hu-omap /bin/sh -c 'p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true' 2>&1
+  $65 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  $66 [t=180000 e=0] on -f hu-omap /bin/sh -c 'p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true' 2>&1
   => 설치된 게이지 앱이 없습니다.
 - uninstall
-  $62 [t=60000 e=0] uname -s; uname -n
+  $67 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $63 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  $68 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $64 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  $69 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
   · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
   => true
 == GaugeInstallEngine hu-omap
@@ -708,26 +714,32 @@
 - diagnose
   $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  · 게이지 진단 v9 — 환경 변수 비교(약 1분). 시동 켜고 iDrive 게이지 화면은 '닫은' 채로 누르세요.
-  $56 [t=60000 e=0] PL=/var/opt/hmi/data/ID5/Plugins; echo "### gauge-diag v9 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '### 돌고 있는 게이지 컬렉터 (게이지 화면을 닫았으면 없어야 함)'; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck|engine-codes' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done; echo '### 셸 환경 변수'; env 2>/dev/null; echo '### env -i 있음?'; command -v env 2>&1 2>&1
-  ·   ① 게이지와 같은 환경(LD 하나만)으로 20초, ② 셸 환경 그대로 20초 돌립니다…
-  $57 [t=120000 e=0] PL=/var/opt/hmi/data/ID5/Plugins; B=$PL/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; one() { nm=$1; shift; echo; echo "### $nm :: $*"; "$@" > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; r=0; if command -v grep >/dev/null 2>&1; then r=`grep -c 'RAW ' /tmp/gd.$$ 2>/dev/null`; fi; echo "(출력 $n 줄, RAW $r 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; sleep 2; }; one '① 게이지와 같은 환경 (env -i LD 하나만)' env -i LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib $B --host auto --session --signals 11919 --transport most --trace; one '② 셸 환경 그대로 + LD' env LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib $B --host auto --session --signals 11919 --transport most --trace; echo; echo '### done' 2>&1
-  · 결과: 둘 다 안 들어옴 → 인자(--session/--signals) 쪽 — 로그를 올려 주세요.
-  => QNX hu-omap | → 둘 다 안 들어옴 → 인자(--session/--signals) 쪽 | 
+  · 게이지 진단 v10 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.
+  $56 [t=60000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v10 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '### 깔린 파일'; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c -a NbtAad $B`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c -a MINIDeck.aahsfz $B`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '### 돌고 있는 게이지 컬렉터'; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done 2>&1
+  ·   ① 게이지와 같은 인자로 셸에서 20초 돌립니다(게이지 화면은 닫아 두세요)…
+  $57 [t=90000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '### ① 셸에서 같은 인자 20초 :: '$B' --host auto --session --signals 11919 --transport most --trace'; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ ) 2>&1
+  ·   ② 지금 iDrive 게이지(부스트) 화면을 여세요 — 45초 동안 게이지가 띄우는 컬렉터의 출력을 받습니다.
+  $58 [t=60000 e=0 in=259:90a59e24a0] cat > '/tmp/bd-wrap.sh.tmp'
+  $59 [t=60000 e=259] cat '/tmp/bd-wrap.sh.tmp'
+  $60 [t=60000 e=0] chmod 0755 '/tmp/bd-wrap.sh.tmp' && mv '/tmp/bd-wrap.sh.tmp' '/tmp/bd-wrap.sh' 2>&1
+  $61 [t=150000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '(껍데기 둠)'; sleep 45; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '(원래 컬렉터로 되돌림)'; ls -l $B; echo; echo '### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'; fi; rm -f /tmp/bd-wrap.sh; echo; echo '### done' 2>&1
+  $62 [t=180000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true 2>&1
+  · 결과: 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 — 로그를 올려 주세요.
+  => QNX hu-omap | → 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 | 
 - status
-  $58 [t=60000 e=0] uname -s; uname -n
+  $63 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $59 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  $64 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $60 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
-  $61 [t=180000 e=0] p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true 2>&1
+  $65 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  $66 [t=180000 e=0] p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true 2>&1
   => 설치된 게이지 앱이 없습니다.
 - uninstall
-  $62 [t=60000 e=0] uname -s; uname -n
+  $67 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $63 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  $68 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $64 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  $69 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
   · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
   => true
 == GaugeInstallEngine linux
