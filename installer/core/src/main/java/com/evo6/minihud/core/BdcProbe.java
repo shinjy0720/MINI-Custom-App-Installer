@@ -63,38 +63,38 @@ public final class BdcProbe {
                 }
             }
             try {
-            if (how == null) {
-                if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
-                String gw = huGateway();
-                tun = hu.openTcp(gw, PORT, 5000);
-                in = tun.in;
-                out = tun.out;
-                how = "헤드유닛 경유 " + gw + ":" + PORT;
-            }
-            r.append("# 연결: ").append(how).append('\n');
-            say("BDC 읽기: " + how + " — 읽기만 합니다(BDC·헤드유닛 합쳐 4~8분).");
-            ident(r);
-            int pos = scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF)");
-            if (pos == 0) {  // nothing in the default session: the extended one (read-only too) and once more
-                if (session3(r)) scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
-            }
-            scan(r, 0xD000, 0xDFFF, "상태 값 (0xD000-0xDFFF)");
-            if (extended) request(new byte[]{0x10, 0x01}, 1000, null);  // back to the default session
-            // 헤드유닛 코딩(0x63) — 같은 연결, 읽기만
-            ecu = HU; extended = false;
-            r.append("\n# ---- 헤드유닛(0x63) ----\n");
-            say("헤드유닛 코딩 읽기(읽기만)…");
-            ident(r);
-            if (scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF)") == 0 && session3(r))
-                scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
-            if (extended) request(new byte[]{0x10, 0x01}, 1000, null);
+                if (how == null) {
+                    if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
+                    String gw = huGateway();
+                    tun = hu.openTcp(gw, PORT, 5000);
+                    in = tun.in;
+                    out = tun.out;
+                    how = "헤드유닛 경유 " + gw + ":" + PORT;
+                }
+                r.append("# 연결: ").append(how).append('\n');
+                say("BDC 읽기: " + how + " — 읽기만 합니다(BDC·헤드유닛 합쳐 4~8분).");
+                ident(r);
+                int pos = scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF)");
+                if (pos == 0) {  // nothing in the default session: the extended one (read-only too) and once more
+                    if (session3(r)) scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
+                }
+                scan(r, 0xD000, 0xDFFF, "상태 값 (0xD000-0xDFFF)");
+                if (extended) request(new byte[]{0x10, 0x01}, 1000, null);  // back to the default session
+                // 헤드유닛 코딩(0x63) — 같은 연결, 읽기만
+                ecu = HU; extended = false;
+                r.append("\n# ---- 헤드유닛(0x63) ----\n");
+                say("헤드유닛 코딩 읽기(읽기만)…");
+                ident(r);
+                if (scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF)") == 0 && session3(r))
+                    scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
+                if (extended) request(new byte[]{0x10, 0x01}, 1000, null);
             } catch (IOException e) {
                 r.append("# 게이트웨이(진단) 읽기 실패: ").append(e.getMessage()).append('\n');
                 say("  진단 읽기 실패: " + e.getMessage() + " — 헤드유닛 파일 부분만 합니다.");
             }
             huFiles(r);
             r.append("# 끝\n");
-            say("BDC 읽기 끝.");
+            say("BDC·헤드유닛 읽기 끝.");
             return r.toString();
         } finally {
             if (sock != null) try { sock.close(); } catch (IOException ignored) {}
