@@ -130,51 +130,52 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 v8 — 게이지가 띄운 컬렉터를 그대로 따라 돌려 봄(약 1분). 시동 켜고 iDrive 게이지 화면(부스트)을 '열어 둔' 채로 누르세요.");
-        // 12/19 v7 실차: AA 없음, MOST 로 45초 값 정상(4205 부스트 포함). 그런데 게이지(gauge-v19) 화면은 '--'.
-        // 플러그인과 컬렉터의 전송 형식은 같음(NBG8, 32칸). → 게이지가 실제로 띄운 컬렉터의 인자를 찍고, 그걸 멈춘 뒤
-        // 같은 인자(--session --signals ..)에 --trace 만 붙여 30초 돌린다. 이때 값은 게이지 화면으로도 간다(같은 UDP 포트).
-        String LD = "/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib";
+        say("게이지 진단 v9 — 환경 변수 비교(약 1분). 시동 켜고 iDrive 게이지 화면은 '닫은' 채로 누르세요.");
+        // 12/19 v8 실차: 게이지(gauge-v19)는 --host auto --session --signals 11919 --transport most 로 띄움. 같은 인자 시험은
+        // 게이지가 곧바로 다시 띄운 컬렉터가 MOST 를 먼저 잡아 결론이 안 남. 플러그인은 LD_LIBRARY_PATH '하나만' 넘기고(launch()),
+        // 값이 들어온 진단은 셸 환경 전체 + LD 였다 → 게이지 화면을 닫고 두 환경을 나란히 돌려 본다.
+        String LD = "/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib";   // 플러그인(gauge-v19)과 같은 목록은 /lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib
         String PL = "/var/opt/hmi/data/ID5/Plugins";
-        String info =
-            "PL=" + PL + "; echo \"### gauge-diag v8 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
-          + "echo '### 플러그인 파일 (gauge-v19 libBoostDeck.so = 136560 바이트)'; ls -l $PL/BoostDeck/libBoostDeck.so $PL/BoostDeck/boostdeck-collector-qnx $PL/EngineCodes/libEngineCodes.so $PL/ShiftDeck/libShiftDeck.so 2>&1; "
-          + "echo '### 엔진·전송 설정'; for f in /var/opt/hmi/data/ID5/MINIDeck.engine /var/opt/hmi/data/ID5/gateway-ip.txt $PL/BoostDeck/gateway-ip.txt; do [ -f $f ] && echo \"$f: `cat $f`\" || echo \"$f: 없음\"; done; "
-          + "echo '### 게이지가 띄운 컬렉터와 인자'; "
-          + "pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck|engine-codes' | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done";
-        String i1 = text(omap(info, 60000));
+        String pre =
+            "PL=" + PL + "; echo \"### gauge-diag v9 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo '### 돌고 있는 게이지 컬렉터 (게이지 화면을 닫았으면 없어야 함)'; "
+          + "pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck|engine-codes' | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done; "
+          + "echo '### 셸 환경 변수'; env 2>/dev/null; "
+          + "echo '### env -i 있음?'; command -v env 2>&1";
+        String i1 = text(omap(pre, 60000));
         StringBuilder out = new StringBuilder(i1);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("--signals\\s+(\\d+)").matcher(i1);
-        String mask = m.find() ? m.group(1) : "";
+        String mask = m.find() ? m.group(1) : "11919";
         java.util.List<String> pids = new java.util.ArrayList<>();
-        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("@pid (\\d+) \\S*boostdeck-collector").matcher(i1);
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("@pid (\\d+) \\S*(boostdeck-collector|shift-deck)").matcher(i1);
         while (pm.find()) pids.add(pm.group(1));
-        if (pids.isEmpty()) {
-            out.append("\n→ 게이지가 띄운 BoostDeck 컬렉터가 없음 — 게이지 화면(부스트)을 연 채로 다시 눌러 주세요"
-                    + " (화면을 열었는데도 없으면 플러그인이 컬렉터를 못 띄우는 것)\n");
-            say("  게이지가 띄운 컬렉터가 안 보입니다 — 게이지 화면을 연 채로 다시 눌러 주세요.");
-        } else {
-            out.append("\n→ 게이지 컬렉터 pid ").append(pids).append(mask.isEmpty() ? "" : ", --signals " + mask).append('\n');
+        if (!pids.isEmpty()) {
+            out.append("\n→ 게이지 컬렉터가 돌고 있음 ").append(pids).append(" — 멈추고 진행(게이지 화면이 열려 있으면 다시 떠서 결과가 흐려짐)\n");
+            say("  게이지 컬렉터가 돌고 있습니다 — 게이지 화면을 닫았는지 확인해 주세요. 멈추고 진행합니다.");
         }
-
-        say("  같은 인자로 30초 돌립니다 — 그동안 게이지 화면에 숫자가 뜨는지 봐 주세요.");
-        String args = "--host auto --session " + (mask.isEmpty() ? "" : "--signals " + mask + " ") + "--transport most --trace";
+        String args = "--host auto --session --signals " + mask + " --transport most --trace";
+        String plugLd = "/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib";
+        say("  ① 게이지와 같은 환경(LD 하나만)으로 20초, ② 셸 환경 그대로 20초 돌립니다…");
         String run =
             "PL=" + PL + "; B=$PL/BoostDeck/boostdeck-collector-qnx; "
           + "for p in " + String.join(" ", pids) + "; do kill $p 2>/dev/null; done; sleep 1; "
-          + "echo; echo '### 같은 인자로 30초 :: LD_LIBRARY_PATH=" + LD + " '$B' " + args + "'; "
-          + "( export LD_LIBRARY_PATH=" + LD + "; $B " + args + " > /tmp/gd.$$ 2>&1 & p=$!; sleep 30; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
-          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ ); "
-          + "sleep 4; echo; echo '### 그 뒤 게이지가 다시 띄운 컬렉터'; "
-          + "pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done; "
+          + "one() { nm=$1; shift; echo; echo \"### $nm :: $*\"; \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
+          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; r=0; if command -v grep >/dev/null 2>&1; then r=`grep -c 'RAW ' /tmp/gd.$$ 2>/dev/null`; fi; "
+          +   "echo \"(출력 $n 줄, RAW $r 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; sleep 2; }; "
+          + "one '① 게이지와 같은 환경 (env -i LD 하나만)' env -i LD_LIBRARY_PATH=" + plugLd + " $B " + args + "; "
+          + "one '② 셸 환경 그대로 + LD' env LD_LIBRARY_PATH=" + LD + " $B " + args + "; "
           + "echo; echo '### done'";
         String r = text(omap(run, 120000));
         out.append(r);
-        int at = r.indexOf("### 같은 인자로");
-        boolean raw = at >= 0 && r.indexOf("RAW ", at) >= 0;
-        out.append(raw ? "\n→ 게이지와 같은 인자로도 값이 들어옴 (RAW 있음) — 그때 게이지 화면에 숫자가 떴는지 알려 주세요\n"
-                       : "\n→ 게이지와 같은 인자로는 값이 안 들어옴 (RAW 없음) — 인자 쪽 문제\n");
-        say(raw ? "값이 들어왔습니다. 그동안 게이지 화면에 숫자가 떴는지 알려 주세요." : "같은 인자로는 값이 안 들어왔습니다 — 로그를 올려 주세요.");
+        int a1 = r.indexOf("### ①"), a2 = r.indexOf("### ②");
+        boolean raw1 = a1 >= 0 && a2 > a1 && r.substring(a1, a2).contains("RAW ");
+        boolean raw2 = a2 >= 0 && r.indexOf("RAW ", a2) >= 0;
+        String verdict = raw1 && raw2 ? "둘 다 값 들어옴 → 환경·인자 문제 아님, 플러그인이 받는 쪽을 볼 차례"
+                : !raw1 && raw2 ? "② 만 값 들어옴 → 원인은 환경 변수 (게이지가 HMI 환경을 넘기면 해결)"
+                : raw1 ? "① 만 값 들어옴 (예상 밖)"
+                : "둘 다 안 들어옴 → 인자(--session/--signals) 쪽";
+        out.append("\n→ ").append(verdict).append('\n');
+        say("결과: " + verdict + " — 로그를 올려 주세요.");
         return out.toString();
     }
 
