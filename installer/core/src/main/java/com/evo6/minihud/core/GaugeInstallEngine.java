@@ -130,7 +130,7 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 v6 — MOST(라이브러리 경로 붙여서) + 게이트웨이 다시 확인(약 2분, 시동 켠 상태, 게이지 화면은 닫고).");
+        say("게이지 진단 v7 — MOST 로 부스트·RPM 까지 길게 + 안드로이드 오토 설치 여부(약 2분, 시동 켠 상태, 게이지 화면은 닫고).");
         // 12/19 v5 실차: 우회 연결 정상, 차 쪽(.97/.186/.226) 6801 안 받음, 6801 응답은 jacinto 자기 창구(.99/.253)뿐 — DME 12 는 HSFZ0043 거절.
         // 컬렉터가 찾는 /opt/sys/lib/libsys_dsi_base.cpp-ne.so.4 는 있는데 "Library cannot be found" → 라이브러리 경로(/opt/sys/lib) 문제로 보고
         // LD_LIBRARY_PATH 를 붙여 MOST 로 돌려 본다. v5 가 잘못 저장한 gateway-ip(jacinto 주소)는 지운다.
@@ -138,12 +138,15 @@ public final class GaugeInstallEngine extends HuEngine {
         String LD = "/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib";
         String info =
             "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
-          + "echo \"### gauge-diag v6 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo \"### gauge-diag v7 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
           + "echo '### gateway-ip 파일'; for f in $ID5/gateway-ip.txt $PL/*/gateway-ip.txt; do [ -f \"$f\" ] || continue; v=`cat $f`; "
           +   "case \"$v\" in 160.48.199.99|160.48.199.253) rm -f \"$f\"; echo \"$f: $v → 지움(헤드유닛 자기 창구, v5 가 잘못 저장)\";; *) echo \"$f: $v\";; esac; done; "
           + "echo '### 이웃 (arp -an)'; arp -an 2>&1; "
           + "echo '### 돌고 있는 게이지 프로그램'; if command -v grep >/dev/null 2>&1; then pidin -f na 2>/dev/null | grep -iE 'collector|engine-codes|launch|shift|deck'; "
           + "else pidin -f na 2>/dev/null; fi; "
+          + "echo '### 안드로이드 오토(NbtAad) — 깔려 있으면 원작 컬렉터가 MOST 를 안 쓰고 HSFZ 로 고정'; "
+          + "for f in /opt/aa/nbt-aad /opt/hmi/ID5/data/ro/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest; do "
+          +   "[ -e $f ] && echo \"있음: $f\" || echo \"없음: $f\"; done; "
           + "echo '### 이 셸의 LD_LIBRARY_PATH'; echo \"[$LD_LIBRARY_PATH]\"; "
           + "echo '### HMI 의 환경(라이브러리 경로)'; for n in HmiMain3D HmiMain; do p=`pidof $n 2>/dev/null`; [ -n \"$p\" ] || continue; echo \"$n pid $p\"; "
           +   "if command -v grep >/dev/null 2>&1; then pidin -p $p env 2>/dev/null | grep -E 'LD_LIBRARY_PATH|PATH='; else pidin -p $p env 2>/dev/null; fi; done";
@@ -176,7 +179,7 @@ public final class GaugeInstallEngine extends HuEngine {
           +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
           + "B=$PL/BoostDeck/boostdeck-collector-qnx; E=$PL/EngineCodes/engine-codes-qnx; "
           + "( export LD_LIBRARY_PATH=" + LD + "; "
-          +   "runc 'BoostDeck MOST (경로 붙임)' 20 $B --host auto --transport most --trace --cycles 3; "
+          +   "runc 'BoostDeck MOST (경로 붙임)' 45 $B --host auto --transport most --trace --cycles 12; "
           +   "runc 'EngineCodes MOST (경로 붙임)' 15 $E --host auto --transport most --codes --trace ); "
           + "[ -n \"$GW\" ] && runc \"BoostDeck $GW HSFZ\" 18 $B --host $GW --transport hsfz --trace --cycles 3; "
           + "echo; echo \"### done\"";
