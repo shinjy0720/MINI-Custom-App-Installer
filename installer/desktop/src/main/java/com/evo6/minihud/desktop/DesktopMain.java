@@ -82,7 +82,7 @@ public class DesktopMain {
 
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private JComboBox<String> gaugeReleaseCombo;
-    private JRadioButton rbGaugeUpstream, rbGaugeKo, rbGaugeKoBlack;
+    private JRadioButton rbGaugeUpstream, rbGaugeKo;
     private JButton btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
@@ -2935,21 +2935,20 @@ public class DesktopMain {
 
     private void buildGaugePane(JPanel root) {
         root.add(section("설치할 패키지"));
-        root.add(sub("MINI 한글 커스텀(4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드)을 화이트/블랙 중에서 고르거나 원작자 전체(영문)를 고르고 '릴리스 불러오기'로 버전을 받으세요."));
+        root.add(sub("MINI 한글 커스텀(4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드)(바탕·칸 투명) 또는 원작자 전체(영문)를 고르고 '릴리스 불러오기'로 버전을 받으세요."));
         JPanel srcRow = row();
-        rbGaugeKo = radio("MINI 한글 4종 — 화이트");
-        rbGaugeKoBlack = radio("MINI 한글 4종 — 블랙");
+        rbGaugeKo = radio("MINI 한글 4종");
         rbGaugeUpstream = radio("원작자 전체 (영문)");
         ButtonGroup gg = new ButtonGroup();
-        gg.add(rbGaugeKo); gg.add(rbGaugeKoBlack); gg.add(rbGaugeUpstream);
+        gg.add(rbGaugeKo); gg.add(rbGaugeUpstream);
         rbGaugeKo.setSelected(true);
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스).
         java.awt.event.ItemListener gl = e -> {
             if (e.getStateChange() != java.awt.event.ItemEvent.SELECTED) return;
             showGaugeReleases();   // 캐시만 표시(네트워크 X). 없으면 '불러오기' 안내 → 버튼으로 받는다.
         };
-        rbGaugeKo.addItemListener(gl); rbGaugeKoBlack.addItemListener(gl); rbGaugeUpstream.addItemListener(gl);
-        srcRow.add(rbGaugeKo); srcRow.add(rbGaugeKoBlack); srcRow.add(rbGaugeUpstream);
+        rbGaugeKo.addItemListener(gl); rbGaugeUpstream.addItemListener(gl);
+        srcRow.add(rbGaugeKo); srcRow.add(rbGaugeUpstream);
         srcRow.add(Box.createHorizontalGlue());
         root.add(srcRow);
         JPanel relRow = row();
@@ -3035,10 +3034,7 @@ public class DesktopMain {
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
         }
         log("· 패키지: MINI 한글 커스텀");
-        boolean black = rbGaugeKoBlack != null && rbGaugeKoBlack.isSelected();
-        log("· 테마: " + (black ? "블랙" : "화이트"));
-        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, black ? com.evo6.minihud.core.GaugePayload.ASSET_KO_BLACK : com.evo6.minihud.core.GaugePayload.ASSET_KO);
-        if (a == null && black) { log("· 이 릴리스에는 블랙 테마가 없어 기본 한글판으로 받습니다."); a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO); }
+        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO);
         if (a == null) a = com.evo6.minihud.core.GaugePayload.pickZip(r);
         return com.evo6.minihud.core.GaugePayload.ensure(r, a, cache, this::log);
     }
