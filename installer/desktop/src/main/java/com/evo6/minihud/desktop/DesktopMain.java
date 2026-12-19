@@ -2989,7 +2989,7 @@ public class DesktopMain {
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
-        actions.add(button("BDC 읽기 (엠비언트)", BTN, e -> onAdas(14)));
+        actions.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
             final String code = en[0];
             actions.add(button("엔진 " + en[1], BTN, e -> gaugeEngine(code)));

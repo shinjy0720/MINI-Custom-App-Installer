@@ -18,13 +18,18 @@ import java.util.TreeMap;
  * 쓰는 법: 시동(또는 ACC) 켠 채 천장 토글로 엠비언트 색을 하나 고른 뒤 누르고, 다른 색으로 바꿔 한 번 더 — 두 파일의 차이로
  * '지금 몇 번째 색' 값과 색 목록(RGB) 자리를 찾는다.
  *
+ * 3.2.20: 헤드유닛(진단 주소 0x63)의 코딩 데이터(0x3000-0x3FFF)도 같은 방법으로 읽고, 헤드유닛 파일 중 엠비언트 이름이 든
+ * 설정·코딩 파일을 찾아 그 줄을 남긴다(SSH 로 읽기만). BMW 코딩에서 엠비언트 항목이 헤드유닛에도 있어서(메뉴·모드 연결).
+ * 게이트웨이 연결이 안 돼도 헤드유닛 파일 부분은 한다.
+ *
  * 연결: 폰/PC 가 차 ENET 링크에 있으면 게이트웨이(HSFZ 6801)에 직접, 아니면 헤드유닛 SSH 를 거쳐(direct-tcpip).
  * HSFZ: [길이 4B][제어 2B: 0x0001 진단][보낸 쪽 F4][받는 쪽 40][UDS]. 게이트웨이는 먼저 0x0002(받음)로 되돌려 주고, 그다음 답.
  */
 public final class BdcProbe {
     public interface Opener { Socket open(String host, int port, int timeoutMs) throws IOException; }
 
-    static final int BDC = 0x40, TESTER = 0xF4, PORT = 6801;
+    static final int BDC = 0x40, HU = 0x63, TESTER = 0xF4, PORT = 6801;
+    private int ecu = BDC;           // 지금 묻는 제어기(BDC, 그다음 헤드유닛)
     private final HuShell hu;
     private final HuEngine.Log log;
     private InputStream in;
@@ -43,7 +48,7 @@ public final class BdcProbe {
         Socket sock = null;
         HuShell.Tunnel tun = null;
         try {
-            r.append("# BDC 읽기 (엠비언트 조사) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
+            r.append("# BDC·헤드유닛 읽기 (엠비언트 조사) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
             r.append("# 읽기만: 0x22 ReadDataByIdentifier, 0x10 03 세션, 0x3E TesterPresent. 쓰기 없음.\n");
             String how = null;
             if (directGw != null && !directGw.isEmpty() && opener != null) {
@@ -57,6 +62,7 @@ public final class BdcProbe {
                     say("  게이트웨이 직접 연결 실패(" + directGw + "): " + e.getMessage() + " — 헤드유닛을 거쳐 시도합니다.");
                 }
             }
+            try {
             if (how == null) {
                 if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
                 String gw = huGateway();
@@ -66,7 +72,7 @@ public final class BdcProbe {
                 how = "헤드유닛 경유 " + gw + ":" + PORT;
             }
             r.append("# 연결: ").append(how).append('\n');
-            say("BDC 읽기: " + how + " — 읽기만 합니다(2~4분).");
+            say("BDC 읽기: " + how + " — 읽기만 합니다(BDC·헤드유닛 합쳐 4~8분).");
             ident(r);
             int pos = scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF)");
             if (pos == 0) {  // nothing in the default session: the extended one (read-only too) and once more
@@ -74,6 +80,19 @@ public final class BdcProbe {
             }
             scan(r, 0xD000, 0xDFFF, "상태 값 (0xD000-0xDFFF)");
             if (extended) request(new byte[]{0x10, 0x01}, 1000, null);  // back to the default session
+            // 헤드유닛 코딩(0x63) — 같은 연결, 읽기만
+            ecu = HU; extended = false;
+            r.append("\n# ---- 헤드유닛(0x63) ----\n");
+            say("헤드유닛 코딩 읽기(읽기만)…");
+            ident(r);
+            if (scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF)") == 0 && session3(r))
+                scan(r, 0x3000, 0x3FFF, "헤드유닛 코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
+            if (extended) request(new byte[]{0x10, 0x01}, 1000, null);
+            } catch (IOException e) {
+                r.append("# 게이트웨이(진단) 읽기 실패: ").append(e.getMessage()).append('\n');
+                say("  진단 읽기 실패: " + e.getMessage() + " — 헤드유닛 파일 부분만 합니다.");
+            }
+            huFiles(r);
             r.append("# 끝\n");
             say("BDC 읽기 끝.");
             return r.toString();
@@ -81,6 +100,31 @@ public final class BdcProbe {
             if (sock != null) try { sock.close(); } catch (IOException ignored) {}
             if (tun != null) tun.close();
             HuDiag.exit();
+        }
+    }
+
+    /** 헤드유닛 파일 중 이름이나 내용에 엠비언트가 든 설정·코딩 파일을 찾아 그 줄만(읽기만, 최대 400줄). */
+    private void huFiles(StringBuilder r) {
+        r.append("\n## 헤드유닛 파일 (엠비언트·코딩)\n");
+        if (hu == null || !hu.alive()) { r.append("# 헤드유닛에 연결되어 있지 않음 — 건너뜀\n"); return; }
+        say("헤드유닛 파일에서 엠비언트 설정 찾는 중(읽기만, 1~2분)…");
+        String cmd = "for d in /opt/conf /opt/sys/etc /etc /var/opt/sys /var/opt/hmi/data /opt/hmi/ID5/data/ro /var/opt/conf; do "
+                + "[ -d $d ] || continue; "
+                + "find $d -type f -size -600 \\( -name '*cafd*' -o -name '*CAFD*' -o -name '*cod*' -o -name '*Cod*' -o -name '*COD*' -o -name '*mbien*' -o -name '*MBIEN*' -o -name '*ight*' \\) -print 2>/dev/null | while read f; do echo \"NAME $f\"; done; "
+                + "find $d -type f -size -600 2>/dev/null | while read f; do grep -i -l -e ambien -e AMBI_ -e ambiente \"$f\" 2>/dev/null; done | while read f; do "
+                + "echo \"### $f\"; grep -i -n -e ambien -e AMBI_ -e ambiente \"$f\" 2>/dev/null; done; done; echo END";
+        try {
+            HuShell.Result res = hu.exec(cmd, 150000);
+            String[] lines = HuEngine.text(res).split("\n");
+            int n = 0;
+            for (String l : lines) {
+                if (l.trim().isEmpty() || l.trim().equals("END")) continue;
+                if (++n > 400) { r.append("# … 400줄 넘음, 나머지 생략\n"); break; }
+                r.append(l.length() > 300 ? l.substring(0, 300) + "…" : l).append('\n');
+            }
+            if (n == 0) r.append("# 찾은 것 없음\n");
+        } catch (IOException e) {
+            r.append("# 헤드유닛 파일 찾기 실패: ").append(e.getMessage()).append('\n');
         }
     }
 
@@ -155,7 +199,7 @@ public final class BdcProbe {
         byte[] f = new byte[8 + uds.length];
         int len = 2 + uds.length;
         f[0] = (byte) (len >>> 24); f[1] = (byte) (len >>> 16); f[2] = (byte) (len >>> 8); f[3] = (byte) len;
-        f[4] = 0; f[5] = 1; f[6] = (byte) TESTER; f[7] = (byte) BDC;
+        f[4] = 0; f[5] = 1; f[6] = (byte) TESTER; f[7] = (byte) ecu;
         System.arraycopy(uds, 0, f, 8, uds.length);
         out.write(f);
         out.flush();
@@ -170,7 +214,7 @@ public final class BdcProbe {
                 if (nrc != null) nrc[0] = 0x1000 | ctrl;
                 return new byte[]{0x7F, uds[0], 0};
             }
-            if (ctrl != 0x0001 || p.length < 3 || (p[0] & 0xFF) != BDC) continue;   // not the BDC's answer to us
+            if (ctrl != 0x0001 || p.length < 3 || (p[0] & 0xFF) != ecu) continue;   // not this ECU's answer to us
             byte[] u = java.util.Arrays.copyOfRange(p, 2, p.length);
             if ((u[0] & 0xFF) == 0x7F && u.length >= 3) {
                 if ((u[2] & 0xFF) == 0x78) { deadline = System.currentTimeMillis() + 5000; continue; }   // response pending
