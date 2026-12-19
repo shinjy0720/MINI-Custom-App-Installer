@@ -1369,7 +1369,7 @@ public class DesktopMain {
                         break;
                     }
                     case 14: {  // 12/19: 엠비언트 색이 BDC 어디에 있는지(읽기만)
-                        log("· BDC 읽기 시작 (읽기만 함, 2~4분). 그때 엠비언트 색을 메모해 두세요.");
+                        log("· BDC·헤드유닛 읽기 시작 (읽기만 함, 4~8분). 그때 엠비언트 색을 메모해 두세요.");
                         final String bdc = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(nbtGatewayField.getText().trim(), (h, p, ms) -> {
                             java.net.Socket so = new java.net.Socket();
                             so.connect(new java.net.InetSocketAddress(h, p), ms);
@@ -2997,7 +2997,7 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
         root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
-        root.add(sub("· 'BDC 읽기'는 엠비언트 색이 BDC 어디에 있는지 찾는 자료(코딩·상태 값)를 Downloads 에 저장합니다. 읽기만 합니다. 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더(각 2~4분). 각각 무슨 색이었는지 메모해 두세요."));
+        root.add(sub("· 'BDC·헤드유닛 읽기'는 엠비언트 색이 어디에 있는지 찾는 자료(BDC·헤드유닛 코딩, 헤드유닛 설정 파일)를 Downloads 에 저장합니다. 읽기만 합니다. 천장 토글을 앞으로 한 번 밀어 색 하나 → 누르기 → 다음 색 → 한 번 더(MID·SPORT·GREEN 각각, 각 4~8분). 각각 무슨 색이었는지 메모해 두세요."));
         root.add(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
 
         root.add(section("알아둘 것"));
