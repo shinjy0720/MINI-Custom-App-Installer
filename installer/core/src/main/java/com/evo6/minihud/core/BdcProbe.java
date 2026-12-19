@@ -1,0 +1,223 @@
+package com.evo6.minihud.core;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * BDC 읽기 (12/19, 엠비언트 라이트 색 조사): MINI F5x BDC(바디 도메인 컨트롤러, 진단 주소 0x40)의 코딩 데이터와 상태 값을
+ * UDS ReadDataByIdentifier(0x22)로만 읽어 글로 남긴다. 쓰기(0x2E)·코딩·루틴은 보내지 않는다(세션 바꾸기 0x10 03 과
+ * TesterPresent 0x3E 만 더 씀 — 둘 다 아무것도 바꾸지 않음).
+ *
+ * 쓰는 법: 시동(또는 ACC) 켠 채 천장 토글로 엠비언트 색을 하나 고른 뒤 누르고, 다른 색으로 바꿔 한 번 더 — 두 파일의 차이로
+ * '지금 몇 번째 색' 값과 색 목록(RGB) 자리를 찾는다.
+ *
+ * 연결: 폰/PC 가 차 ENET 링크에 있으면 게이트웨이(HSFZ 6801)에 직접, 아니면 헤드유닛 SSH 를 거쳐(direct-tcpip).
+ * HSFZ: [길이 4B][제어 2B: 0x0001 진단][보낸 쪽 F4][받는 쪽 40][UDS]. 게이트웨이는 먼저 0x0002(받음)로 되돌려 주고, 그다음 답.
+ */
+public final class BdcProbe {
+    public interface Opener { Socket open(String host, int port, int timeoutMs) throws IOException; }
+
+    static final int BDC = 0x40, TESTER = 0xF4, PORT = 6801;
+    private final HuShell hu;
+    private final HuEngine.Log log;
+    private InputStream in;
+    private OutputStream out;
+    private long lastTp;
+    private boolean extended;
+
+    public BdcProbe(HuShell hu, HuEngine.Log log) { this.hu = hu; this.log = log; }
+
+    private void say(String s) { if (log != null) log.line(s); }
+
+    /** directGw: 앱에 저장된 게이트웨이 주소(없으면 ""), opener: 폰/PC 쪽 소켓(그 네트워크로). */
+    public String run(String directGw, Opener opener) throws IOException {
+        HuDiag.enter("BDC 읽기");
+        StringBuilder r = new StringBuilder();
+        Socket sock = null;
+        HuShell.Tunnel tun = null;
+        try {
+            r.append("# BDC 읽기 (엠비언트 조사) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
+            r.append("# 읽기만: 0x22 ReadDataByIdentifier, 0x10 03 세션, 0x3E TesterPresent. 쓰기 없음.\n");
+            String how = null;
+            if (directGw != null && !directGw.isEmpty() && opener != null) {
+                try {
+                    sock = opener.open(directGw, PORT, 3000);
+                    sock.setSoTimeout(0);
+                    in = sock.getInputStream();
+                    out = sock.getOutputStream();
+                    how = "직접 " + directGw + ":" + PORT;
+                } catch (IOException e) {
+                    say("  게이트웨이 직접 연결 실패(" + directGw + "): " + e.getMessage() + " — 헤드유닛을 거쳐 시도합니다.");
+                }
+            }
+            if (how == null) {
+                if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
+                String gw = huGateway();
+                tun = hu.openTcp(gw, PORT, 5000);
+                in = tun.in;
+                out = tun.out;
+                how = "헤드유닛 경유 " + gw + ":" + PORT;
+            }
+            r.append("# 연결: ").append(how).append('\n');
+            say("BDC 읽기: " + how + " — 읽기만 합니다(2~4분).");
+            ident(r);
+            int pos = scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF)");
+            if (pos == 0) {  // nothing in the default session: the extended one (read-only too) and once more
+                if (session3(r)) scan(r, 0x3000, 0x3FFF, "코딩 데이터 (0x3000-0x3FFF, 확장 세션)");
+            }
+            scan(r, 0xD000, 0xDFFF, "상태 값 (0xD000-0xDFFF)");
+            if (extended) request(new byte[]{0x10, 0x01}, 1000, null);  // back to the default session
+            r.append("# 끝\n");
+            say("BDC 읽기 끝.");
+            return r.toString();
+        } finally {
+            if (sock != null) try { sock.close(); } catch (IOException ignored) {}
+            if (tun != null) tun.close();
+            HuDiag.exit();
+        }
+    }
+
+    private String huGateway() throws IOException {
+        HuShell.Result res = hu.exec("ID5=/var/opt/hmi/data/ID5; for f in $ID5/gateway-ip.txt $ID5/Plugins/EngineCodes/gateway-ip.txt "
+                + "$ID5/Plugins/BoostDeck/gateway-ip.txt; do [ -s $f ] && { cat $f; exit 0; }; done; echo 169.254.21.3", 15000);
+        String g = HuEngine.text(res).trim();
+        int nl = g.indexOf('\n');
+        if (nl >= 0) g = g.substring(0, nl).trim();
+        return g.isEmpty() ? "169.254.21.3" : g;
+    }
+
+    private void ident(StringBuilder r) throws IOException {
+        int[][] ids = {{0xF1, 0x90}, {0xF1, 0x50}, {0xF1, 0x8C}, {0xF1, 0x00}};
+        for (int[] d : ids) {
+            byte[] a = request(new byte[]{0x22, (byte) d[0], (byte) d[1]}, 1500, null);
+            r.append(String.format("id %02X%02X ", d[0], d[1])).append(a == null ? "(답 없음)" : show(a)).append('\n');
+        }
+    }
+
+    private boolean session3(StringBuilder r) throws IOException {
+        int[] nrc = new int[1];
+        byte[] a = request(new byte[]{0x10, 0x03}, 2000, nrc);
+        boolean ok = a != null && a.length > 0 && (a[0] & 0xFF) == 0x50;
+        r.append("# 확장 세션(10 03): ").append(ok ? "됨" : a == null ? "답 없음" : "거절 NRC " + hex(nrc[0])).append('\n');
+        extended = ok;
+        lastTp = System.currentTimeMillis();
+        return ok;
+    }
+
+    /** Reads every DID in [a, b]; positive replies in full, the refusals counted by their code. Returns the positive count. */
+    private int scan(StringBuilder r, int a, int b, String title) throws IOException {
+        long t0 = System.currentTimeMillis();
+        r.append("\n## ").append(title).append('\n');
+        Map<Integer, Integer> refused = new TreeMap<>();
+        int pos = 0, silent = 0;
+        for (int did = a; did <= b; did++) {
+            if (extended && System.currentTimeMillis() - lastTp > 2000) {  // keep the extended session alive
+                request(new byte[]{0x3E, 0x00}, 500, null);
+                lastTp = System.currentTimeMillis();
+            }
+            int[] nrc = new int[1];
+            byte[] ans = request(new byte[]{0x22, (byte) (did >> 8), (byte) did}, 400, nrc);
+            if (ans == null) {
+                if (++silent >= 40 && pos == 0 && did - a >= 40) {
+                    r.append("# 40번 연속 답 없음 — 이 범위는 건너뜀\n");
+                    break;
+                }
+                continue;
+            }
+            silent = 0;
+            if ((ans[0] & 0xFF) == 0x62) {
+                pos++;
+                r.append(String.format("%04X ", did)).append(show(java.util.Arrays.copyOfRange(ans, 3, ans.length))).append('\n');
+            } else {
+                Integer k = nrc[0];
+                refused.put(k, refused.containsKey(k) ? refused.get(k) + 1 : 1);
+            }
+            if ((did & 0xFF) == 0xFF)
+                say(String.format("  %04X 까지 (읽힌 것 %d개)", did, pos));
+        }
+        StringBuilder nr = new StringBuilder();
+        for (Map.Entry<Integer, Integer> e : refused.entrySet()) nr.append(' ').append(hex(e.getKey())).append('×').append(e.getValue());
+        r.append(String.format("# 읽힌 것 %d개, 거절(NRC):%s, %.0f초\n", pos, nr.length() == 0 ? " 없음" : nr, (System.currentTimeMillis() - t0) / 1000.0));
+        return pos;
+    }
+
+    // ---------------------------------------------------------------- HSFZ
+
+    /** One UDS request to the BDC: its positive (or 7F) reply, null when none came in time. nrc[0] = the refusal's code. */
+    private byte[] request(byte[] uds, int timeoutMs, int[] nrc) throws IOException {
+        byte[] f = new byte[8 + uds.length];
+        int len = 2 + uds.length;
+        f[0] = (byte) (len >>> 24); f[1] = (byte) (len >>> 16); f[2] = (byte) (len >>> 8); f[3] = (byte) len;
+        f[4] = 0; f[5] = 1; f[6] = (byte) TESTER; f[7] = (byte) BDC;
+        System.arraycopy(uds, 0, f, 8, uds.length);
+        out.write(f);
+        out.flush();
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            byte[][] fr = frame(deadline);
+            if (fr == null) return null;
+            int ctrl = ((fr[0][4] & 0xFF) << 8) | (fr[0][5] & 0xFF);
+            byte[] p = fr[1];
+            if (ctrl == 0x0002) continue;               // the gateway's acknowledgement (our request echoed)
+            if (ctrl >= 0x0040 && ctrl <= 0x0045) {     // the gateway refused the frame (no such ECU, bad length, ...)
+                if (nrc != null) nrc[0] = 0x1000 | ctrl;
+                return new byte[]{0x7F, uds[0], 0};
+            }
+            if (ctrl != 0x0001 || p.length < 3 || (p[0] & 0xFF) != BDC) continue;   // not the BDC's answer to us
+            byte[] u = java.util.Arrays.copyOfRange(p, 2, p.length);
+            if ((u[0] & 0xFF) == 0x7F && u.length >= 3) {
+                if ((u[2] & 0xFF) == 0x78) { deadline = System.currentTimeMillis() + 5000; continue; }   // response pending
+                if (nrc != null) nrc[0] = u[2] & 0xFF;
+                return u;
+            }
+            if ((u[0] & 0xFF) == ((uds[0] & 0xFF) | 0x40)) return u;
+        }
+    }
+
+    /** Reads one HSFZ frame: {header 6 bytes, payload}, null at the deadline. */
+    private byte[][] frame(long deadline) throws IOException {
+        byte[] h = readN(6, deadline);
+        if (h == null) return null;
+        int len = ((h[0] & 0xFF) << 24) | ((h[1] & 0xFF) << 16) | ((h[2] & 0xFF) << 8) | (h[3] & 0xFF);
+        if (len < 0 || len > 70000) throw new IOException("게이트웨이 응답 길이가 이상합니다: " + len);
+        byte[] p = readN(len, deadline + 2000);
+        if (p == null) throw new IOException("게이트웨이 응답이 중간에 끊겼습니다.");
+        return new byte[][]{h, p};
+    }
+
+    private byte[] readN(int n, long deadline) throws IOException {
+        byte[] b = new byte[n];
+        int got = 0;
+        while (got < n) {
+            if (in.available() > 0) {
+                int k = in.read(b, got, n - got);
+                if (k < 0) throw new IOException("게이트웨이 연결이 끊겼습니다.");
+                got += k;
+            } else {
+                if (System.currentTimeMillis() > deadline) {
+                    if (got == 0) return null;
+                    throw new IOException("게이트웨이 응답이 중간에 끊겼습니다.");
+                }
+                try { Thread.sleep(2); } catch (InterruptedException e) { throw new IOException("멈춤", e); }
+            }
+        }
+        return b;
+    }
+
+    static String hex(int v) { return v >= 0x1000 ? String.format("HSFZ%04X", v & 0xFFF) : String.format("%02X", v); }
+
+    static String show(byte[] a) {
+        StringBuilder s = new StringBuilder();
+        for (byte x : a) s.append(String.format("%02X", x & 0xFF));
+        s.append(" |");
+        for (byte x : a) { int c = x & 0xFF; s.append(c >= 0x20 && c < 0x7F ? (char) c : '.'); }
+        return s.append('|').toString();
+    }
+}

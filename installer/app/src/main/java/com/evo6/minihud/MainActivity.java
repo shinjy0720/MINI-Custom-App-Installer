@@ -500,6 +500,8 @@ public class MainActivity extends Activity {
         c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
         c6.addView(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름)를 모읍니다. 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 안내대로 공조·열선 버튼을 누르세요."));
         c6.addView(button("차량 데이터 찾기 (90초)", CARD2, v -> onVehicleProbe()));
+        c6.addView(sub("BDC 읽기 (엠비언트 조사): 실내 엠비언트 색이 BDC 어디에 들어 있는지 찾는 자료(코딩·상태 값)를 읽어 파일로 저장합니다. 읽기만 합니다(쓰기 없음). 시동 켠 채 천장 토글로 색을 하나 고르고 누르기 → 끝나면 다른 색으로 바꿔 한 번 더. 각각 무슨 색이었는지 메모해 두세요. 한 번에 2~4분."));
+        c6.addView(button("BDC 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         c6.addView(sub("순정 MOST 덤프: 순정 내비가 보낼 MOST 명령을 담는 공유 메모리(APN_Shm_MostTel…)를 1초 간격 10번 복사해 zip 으로 받습니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~2분)."));
         c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
@@ -2959,6 +2961,22 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void onBdcProbe() {
+        if (!adasReady()) return;
+        log("· BDC 읽기 시작 (읽기만 함, 2~4분)");
+        final android.net.Network net = lastNet;
+        final String gw = nbtGateway();
+        new Thread(() -> {
+            try {
+                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gw, (h, p, ms) -> NetTools.open(net, h, p, ms));
+                String where = saveToDownloads("bdc-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
+                                               "text/plain", t.getBytes("UTF-8"));
+                log("· BDC 읽기 저장: " + where);
+                log("· 그때 엠비언트가 무슨 색이었는지와 함께 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· BDC 읽기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
     private void onVehicleProbe() {
         if (!adasReady()) return;
         log("· 차량 데이터 찾기 시작 (읽기만 함)");
@@ -3841,9 +3859,12 @@ public class MainActivity extends Activity {
         }, 1000);
     }
 
+    private volatile android.net.Network lastNet;
+
     private void connect(String ip, int port, int mode, String pass) throws Exception {
         closeSession();
         Network net = NetTools.find(this, mode);
+        lastNet = net;  // 12/19: BDC 읽기가 게이트웨이에 같은 네트워크로 붙게
         if (net == null && mode != NetTools.MODE_DEFAULT)
             log("· 선택한 네트워크를 찾지 못해 기본 경로로 시도합니다.");
         log("· 접속: " + ip + ":" + port + (mode == NetTools.MODE_ETHERNET ? " (유선)" : " (무선)"));
