@@ -89,6 +89,9 @@ public final class GaugeInstallEngine extends HuEngine {
             sh("chmod 644 " + q(path));
             say("  기본 설정 씀: " + d.getKey());
         }
+        for (GaugePayload.App a : targets)
+            if (a.name.equals("MINIAmbient"))
+                say("  엠비언트 조명: 토글 칸별 색 고르기·저장까지 — 차 조명에 실제로 쓰는 기능은 BDC 컬러 표 확인 뒤 추가됩니다.");
         say("설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).");
         say("크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT"
                 + (p.variant.equals("KO") ? " · MINI GP 한글판(화면 XML·이미지 변경)" : ""));

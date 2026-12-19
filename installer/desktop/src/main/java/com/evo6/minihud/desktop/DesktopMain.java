@@ -2948,9 +2948,9 @@ public class DesktopMain {
 
     private void buildGaugePane(JPanel root) {
         root.add(section("설치할 패키지"));
-        root.add(sub("MINI 한글 커스텀(4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드)(바탕·칸 투명) 또는 원작자 전체(영문)를 고르고 '릴리스 불러오기'로 버전을 받으세요."));
+        root.add(sub("MINI 한글 커스텀(게이지 4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드 + 엠비언트 조명 — gauge-v33 부터)(바탕·칸 투명) 또는 원작자 전체(영문)를 고르고 '릴리스 불러오기'로 버전을 받으세요."));
         JPanel srcRow = row();
-        rbGaugeKo = radio("MINI 한글 4종");
+        rbGaugeKo = radio("MINI 한글 (게이지 4종 + 엠비언트)");
         rbGaugeUpstream = radio("원작자 전체 (영문)");
         ButtonGroup gg = new ButtonGroup();
         gg.add(rbGaugeKo); gg.add(rbGaugeUpstream);
