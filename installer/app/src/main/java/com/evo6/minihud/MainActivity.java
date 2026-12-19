@@ -2842,7 +2842,7 @@ public class MainActivity extends Activity {
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
         g2.addView(btnGaugeDiag);
-        g2.addView(button("BDC 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
+        g2.addView(button("BDC·헤드유닛 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         g2.addView(sectionLabel("엔진 (게이지 눈금·변속 알림)"));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
             final String code = en[0], label = en[1];
