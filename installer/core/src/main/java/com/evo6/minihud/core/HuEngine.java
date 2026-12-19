@@ -131,6 +131,46 @@ abstract class HuEngine {
     // ------------------------------------------------------------------ 재시작
 
     /** EntryNav2(리눅스) 재시작: 동기화 후 1초 뒤 reboot(명령이 돌아온 다음 끊기게). 연결이 끊겨도 재시작 중으로 본다. */
+    /**
+     * EntryNav2 CARPLAY.service 재시작. 이 유닛은 KillMode=none 이라 'systemctl restart' 하면 예전 CARPLAY 가 남은 채
+     * 새로 떠서 shim 이 안 들어가거나 둘이 부딪힌다 → stop, 남은 CARPLAY 에 TERM 후 최대 25초 기다림, 그래도 있으면 KILL, start.
+     */
+    protected final void restartCarplaySafely() throws IOException {
+        say("  CarPlay 를 안전하게 다시 시작합니다(멈춤 확인 후 시작, 최대 30초)…");
+        exec("systemctl stop CARPLAY.service 2>/dev/null; "
+                + "if command -v pidof >/dev/null 2>&1; then "
+                + "for p in $(pidof CARPLAY 2>/dev/null); do kill -TERM $p 2>/dev/null; done; "
+                + "i=0; while [ $i -lt 25 ] && [ -n \"$(pidof CARPLAY 2>/dev/null)\" ]; do sleep 1; i=$((i+1)); done; "
+                + "for p in $(pidof CARPLAY 2>/dev/null); do kill -KILL $p 2>/dev/null; done; sleep 1; fi; "
+                + "systemctl start CARPLAY.service 2>/dev/null; true", 90000);
+    }
+
+    /**
+     * 다른 사람이 만든 F57-HUD v5(딸깍툴) 가 깔려 있으면 그 경로들을 돌려준다(없으면 빈 문자열).
+     * v5 의 drop-in 이름(zz-f57v5*.conf)이 우리 것보다 이름순으로 뒤라 우리 설정을 덮어쓰고, 단독 유닛(f57-hud-v5.service)이면
+     * 렌더러 둘이 HUD 를 두고 다툰다 → 우리 EntryNav2 HUD 설치 전에 먼저 지우게 한다.
+     */
+    protected final String f57v5Traces() throws IOException {
+        StringBuilder c = new StringBuilder("for f in");
+        for (String d : new String[]{"/etc/systemd/system", "/run/systemd/system"})
+            c.append(' ').append(d).append("/f57-hud-v5.service ").append(d).append("/hud-bridge.service.d/zz-f57v5.conf ")
+             .append(d).append("/CARPLAY.service.d/zz-f57v5-shim.conf");
+        c.append(" /opt/f57-hud-v5 /tmp/f57-hud-v5; do [ -e \"$f\" ] && echo \"$f\"; done; true");
+        return text(run(c.toString())).trim();
+    }
+
+    /** F57-HUD v5 흔적이 있으면 설치를 멈춘다(지우는 방법 안내). */
+    protected final void refuseIfF57v5() throws IOException {
+        String t = f57v5Traces();
+        if (t.isEmpty()) return;
+        boolean persist = t.contains("/opt/f57-hud-v5") || t.contains("/etc/systemd");
+        throw new IOException("이 차에는 다른 HUD 패키지(F57-HUD v5, 딸깍툴)가 깔려 있습니다:\n  " + t.replace("\n", "\n  ")
+                + "\n같이 두면 그쪽 설정(zz-f57v5)이 우리 설정을 덮어쓰거나 렌더러 둘이 HUD 를 다툽니다. 먼저 지우세요: "
+                + (persist ? "딸깍툴 [8] 영구 설치 제거, 또는 SSH 로 'sh /opt/f57-hud-v5/tool.sh uninstall'."
+                           : "딸깍툴 [4] 테스트 종료, 또는 헤드유닛 재부팅.")
+                + " 지운 뒤 다시 설치하세요.");
+    }
+
     protected final boolean rebootLinux() {
         say("헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…");
         try {

@@ -109,6 +109,7 @@ public final class En2HudInstallEngine extends HuEngine {
     /** RAM 설치 — /tmp 와 /run 에만. 재부팅하면 cerary 렌더러로 돌아온다. */
     public boolean installRam(En2HudPayload p) throws IOException {
         checkUnit();
+        refuseIfF57v5();
         say("RAM 설치 (플래시 안 건드림 · 재부팅하면 원래 렌더러로)…");
         putAtomic(p.miniHud, RAM_BIN, "0755", 600000);
         if (!ok("mkdir -p " + RUN_D)) throw new IOException(RUN_D + " 생성 실패.");
@@ -122,6 +123,7 @@ public final class En2HudInstallEngine extends HuEngine {
     /** 영구 설치 — RAM 설치로 확인한 뒤. 루트를 잠깐 쓰기 가능으로 바꿔 /opt/hud-port 와 /etc 에 둔다. */
     public boolean installPersistent(En2HudPayload p) throws IOException {
         checkUnit();
+        refuseIfF57v5();
         say("영구 설치: 루트를 잠깐 쓰기 가능으로 바꿉니다 (시동 끄지 마세요)…");
         HuShell.Result mk = run("mount -o remount,rw / && mkdir -p " + PORT + " " + ETC_D);
         if (!mk.ok()) { run("mount -o remount,ro / || true"); throw new IOException("쓰기 모드/폴더 생성 실패: " + text(mk)); }
