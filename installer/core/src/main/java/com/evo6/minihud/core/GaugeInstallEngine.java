@@ -130,31 +130,48 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 v4 — 게이트웨이 찾기 + 컬렉터 응답(약 2분, 시동 켠 상태, 게이지 화면은 닫고).");
-        // 12/19 v3 실차: gateway-ip 없음, auto·169.254.21.3 HSFZ 무응답, MOST 라이브러리 없음 → 게이트웨이 주소부터 찾는다.
-        // hu-omap 에 head/awk/sed 없음 → cat, grep 은 있을 때만.
+        say("게이지 진단 v5 — 우회 연결 확인 + omap 에서 직접 게이트웨이 찾기 + MOST 라이브러리(약 3분, 시동 켠 상태, 게이지 화면은 닫고).");
+        // 12/19 v4 실차(4번 같음): jacinto 를 거친 우회 연결로 후보 8곳 모두 "연결 안 됨". 유력 후보는 한 장치(9c:1e:cf:..)의
+        // 160.48.199.97/.186/.226. 우회 연결이 막힌 건지, 게이트웨이가 안 받는 건지 가르려고 omap 에서 컬렉터로 직접 붙어 본다.
+        // hu-omap 에 head/awk/sed/printf 없음 → cat, grep 은 있을 때만. jacinto 에는 arp/netstat 도 없음.
+        String dsi = "echo \"### DSI(MOST) 라이브러리 `uname -n 2>/dev/null`\"; ls -l /opt/sys/lib/libsys_dsi* 2>&1; "
+          + "if command -v grep >/dev/null 2>&1; then for f in /opt/sys/lib/libsys_dsi*; do [ -f \"$f\" ] || continue; m=''; "
+          + "for y in DSIInit DSIClientInit DSIClientRun DSIClientSendRequest DSIClientSendRegister DSIOpen DSIWrite DSIRead DSIWriteString2; do "
+          + "grep -q $y \"$f\" 2>/dev/null && m=\"$m $y\"; done; echo \"$f 이름:$m\"; done; fi";
         String info =
             "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
-          + "echo \"### gauge-diag v4 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo \"### gauge-diag v5 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
           + "echo '### gateway-ip 파일'; for f in $ID5/gateway-ip.txt $PL/*/gateway-ip.txt; do [ -f \"$f\" ] && echo \"$f: `cat $f`\"; done; "
           + "echo '### 주소'; ifconfig -a 2>/dev/null; "
           + "echo '### 이웃 (arp -an)'; arp -an 2>&1; "
           + "echo '### 라우트 (netstat -rn)'; netstat -rn 2>&1; "
           + "echo '### 돌고 있는 게이지 프로그램'; if command -v grep >/dev/null 2>&1; then pidin -f na 2>/dev/null | grep -iE 'collector|engine-codes|launch|shift|deck'; "
-          + "else pidin -f na 2>/dev/null; fi";
+          + "else pidin -f na 2>/dev/null; fi; " + dsi;
         StringBuilder out = new StringBuilder(text(omap(info, 60000)));
-        String sshNode = on.isEmpty() ? "" : text(exec("echo \"### SSH 쪽 노드 `uname -n 2>/dev/null`\"; ifconfig -a 2>/dev/null; echo '### SSH 쪽 arp'; arp -an 2>&1; netstat -rn 2>&1", 60000));
+        String sshNode = on.isEmpty() ? "" : text(exec("echo \"### SSH 쪽 노드 `uname -n 2>/dev/null`\"; ifconfig -a 2>/dev/null; " + dsi, 60000));
         out.append('\n').append(sshNode);
 
         String saved = "";
         java.util.regex.Matcher sm = java.util.regex.Pattern.compile("gateway-ip.txt: *(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(out);
         if (sm.find()) saved = sm.group(1);
+        java.util.List<String> cand = GatewayScan.candidates(out.toString(), out.toString(), saved);
         String found = "";
-        out.append("\n### 게이트웨이 찾기 (HSFZ 6801, 읽기만: 0x22 F190 → DME 12 / 게이트웨이 10)\n");
+
+        // (1) 우회 연결(SSH direct-tcpip)이 되는지: 확실히 열려 있는 SSH 포트에 붙어 본다.
+        out.append("\n### 우회 연결 확인 (SSH 를 거친 TCP)\n");
+        boolean tunnelOk = false;
         if (!(hu instanceof HuShell)) {
-            out.append("(이 연결로는 헤드유닛을 거친 TCP 를 열 수 없음 — 건너뜀)\n");
+            out.append("(이 연결로는 헤드유닛을 거친 TCP 를 열 수 없음)\n");
         } else {
-            java.util.List<String> cand = GatewayScan.candidates(out.toString(), out.toString(), saved);
+            for (String t : new String[]{"127.0.0.1", "160.48.199.99", "160.48.199.254", "160.48.199.119"}) {
+                String r = GatewayScan.openOnly((HuShell) hu, t, 22);
+                out.append(t).append(":22 ").append(r).append('\n');
+                if (r.startsWith("열림")) tunnelOk = true;
+            }
+            out.append(tunnelOk ? "→ 우회 연결은 됩니다 (아래 6801 결과를 믿을 수 있음)\n"
+                                : "→ 우회 연결이 막혀 있음 — 아래 6801 '연결 안 됨'은 의미 없음, omap 직접 결과를 보세요\n");
+
+            out.append("\n### 우회 연결로 6801 (HSFZ, 읽기만: 0x22 F190 → DME 12 / 게이트웨이 10)\n");
             say("  게이트웨이 후보 " + cand.size() + "곳을 두드려 봅니다…");
             for (String c : cand) {
                 boolean[] ok = new boolean[1];
@@ -162,14 +179,34 @@ public final class GaugeInstallEngine extends HuEngine {
                 out.append(c).append(": ").append(r.isEmpty() ? "연결 안 됨" : r).append('\n');
                 if (ok[0] && found.isEmpty()) found = c;
             }
-            if (found.isEmpty()) {
-                out.append("→ HSFZ 로 답한 곳 없음\n");
-                say("  HSFZ 로 답한 게이트웨이가 없습니다.");
-            } else {
-                out.append("→ 게이트웨이: ").append(found).append(" (gateway-ip.txt 에 저장)\n");
-                say("  게이트웨이를 찾았습니다: " + found + " — 게이지가 쓰도록 저장합니다.");
-                sh("ID5=/var/opt/hmi/data/ID5; for d in $ID5 $ID5/Plugins/BoostDeck $ID5/Plugins/EngineCodes; do [ -d $d ] && echo " + found + " > $d/gateway-ip.txt; done; true");
-            }
+        }
+
+        // (2) omap 에서 직접: 컬렉터를 후보마다 --host 로 잠깐 돌린다. 답이 오면 --trace 가 RAW 줄을 찍는다(조용하면 연결/응답 없음).
+        StringBuilder hosts = new StringBuilder();
+        for (String c : cand) if (!c.equals("169.254.21.3")) hosts.append(c).append(' ');
+        say("  omap 에서 후보마다 게이지 컬렉터로 직접 붙어 봅니다(곳당 8초)…");
+        String direct =
+            "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; B=$PL/BoostDeck/boostdeck-collector-qnx; "
+          + "echo; echo '### omap 에서 직접 (컬렉터 --host 후보 --transport hsfz, 곳당 8초; RAW 줄 = 응답 옴)'; "
+          + "if [ ! -f $B ]; then echo '(collector 파일 없음)'; else for h in " + hosts + "; do "
+          +   "$B --host $h --transport hsfz --trace --cycles 2 > /tmp/gd.$$ 2>&1 & p=$!; sleep 8; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
+          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"@@ $h (출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; done; fi";
+        String dout = text(omap(direct, 240000));
+        out.append(dout);
+        String omapFound = "";
+        for (String part : dout.split("@@ ")) {
+            int sp = part.indexOf(' ');
+            if (sp > 0 && part.contains("RAW ") && omapFound.isEmpty()) omapFound = part.substring(0, sp);
+        }
+        out.append(omapFound.isEmpty() ? "\n→ omap 직접: 답한 곳 없음\n" : "\n→ omap 직접: " + omapFound + " 가 답함\n");
+        if (found.isEmpty()) found = omapFound;
+
+        if (found.isEmpty()) {
+            say("  HSFZ 로 답한 게이트웨이가 없습니다.");
+        } else {
+            out.append("→ 게이트웨이: ").append(found).append(" (gateway-ip.txt 에 저장)\n");
+            say("  게이트웨이를 찾았습니다: " + found + " — 게이지가 쓰도록 저장합니다.");
+            sh("ID5=/var/opt/hmi/data/ID5; for d in $ID5 $ID5/Plugins/BoostDeck $ID5/Plugins/EngineCodes; do [ -d $d ] && echo " + found + " > $d/gateway-ip.txt; done; true");
         }
 
         String GW = !found.isEmpty() ? found : saved;
@@ -181,8 +218,8 @@ public final class GaugeInstallEngine extends HuEngine {
           +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
           + "B=$PL/BoostDeck/boostdeck-collector-qnx; "
           + "[ -n \"$GW\" ] && runc \"BoostDeck $GW HSFZ\" 18 $B --host $GW --transport hsfz --trace --cycles 3; "
-          + "runc 'BoostDeck auto' 15 $B --host auto --transport auto --trace --cycles 3; "
           + "[ -n \"$GW\" ] && runc \"EngineCodes $GW\" 15 $PL/EngineCodes/engine-codes-qnx --host $GW --transport hsfz --codes --trace; "
+          + "runc 'BoostDeck MOST' 12 $B --host auto --transport most --trace --cycles 2; "
           + "echo; echo \"### done\"";
         out.append(text(omap(s, 240000)));   // on hu-omap, where the plugins and collectors run
         say(out.indexOf("### done") >= 0 ? "진단 수집 완료 — 로그를 저장합니다." : "진단이 중간에 끝났을 수 있습니다(로그 확인).");

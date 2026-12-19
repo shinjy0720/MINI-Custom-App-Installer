@@ -64,6 +64,33 @@ final class GatewayScan {
 
     static String str(long v) { return ((v >> 24) & 255) + "." + ((v >> 16) & 255) + "." + ((v >> 8) & 255) + "." + (v & 255); }
 
+    /** 그냥 TCP 가 열리는지만(우회 연결 확인용). 열리면 첫 바이트(SSH 인사)도 조금 읽어 본다. */
+    static String openOnly(HuShell hu, String host, int port) {
+        HuShell.Tunnel t;
+        try {
+            t = hu.openTcp(host, port, 2500);
+        } catch (IOException e) {
+            String m = e.getMessage();
+            return "막힘" + (m == null || m.isEmpty() ? "" : " (" + (m.length() > 80 ? m.substring(0, 80) : m) + ")");
+        }
+        try {
+            long end = System.currentTimeMillis() + 1500;
+            StringBuilder b = new StringBuilder();
+            while (System.currentTimeMillis() < end && b.length() < 24) {
+                if (t.in.available() > 0) {
+                    int c = t.in.read();
+                    if (c < 0 || c == '\n' || c == '\r') break;
+                    b.append(c >= 0x20 && c < 0x7F ? (char) c : '.');
+                } else try { Thread.sleep(10); } catch (InterruptedException e) { break; }
+            }
+            return "열림" + (b.length() > 0 ? " (" + b + ")" : "");
+        } catch (IOException e) {
+            return "열림";
+        } finally {
+            t.close();
+        }
+    }
+
     /** One candidate: "" = no TCP, else a line of what came back. ok[0] = a HSFZ answer came. */
     static String probe(HuShell hu, String host, boolean[] ok) {
         HuShell.Tunnel t = null;
