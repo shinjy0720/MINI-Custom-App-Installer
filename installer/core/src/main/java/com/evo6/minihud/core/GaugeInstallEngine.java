@@ -130,64 +130,51 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 v7 — MOST 로 부스트·RPM 까지 길게 + 안드로이드 오토 설치 여부(약 2분, 시동 켠 상태, 게이지 화면은 닫고).");
-        // 12/19 v5 실차: 우회 연결 정상, 차 쪽(.97/.186/.226) 6801 안 받음, 6801 응답은 jacinto 자기 창구(.99/.253)뿐 — DME 12 는 HSFZ0043 거절.
-        // 컬렉터가 찾는 /opt/sys/lib/libsys_dsi_base.cpp-ne.so.4 는 있는데 "Library cannot be found" → 라이브러리 경로(/opt/sys/lib) 문제로 보고
-        // LD_LIBRARY_PATH 를 붙여 MOST 로 돌려 본다. v5 가 잘못 저장한 gateway-ip(jacinto 주소)는 지운다.
-        // hu-omap 에 head/awk/sed/printf 없음 → cat, grep 은 있을 때만.
+        say("게이지 진단 v8 — 게이지가 띄운 컬렉터를 그대로 따라 돌려 봄(약 1분). 시동 켜고 iDrive 게이지 화면(부스트)을 '열어 둔' 채로 누르세요.");
+        // 12/19 v7 실차: AA 없음, MOST 로 45초 값 정상(4205 부스트 포함). 그런데 게이지(gauge-v19) 화면은 '--'.
+        // 플러그인과 컬렉터의 전송 형식은 같음(NBG8, 32칸). → 게이지가 실제로 띄운 컬렉터의 인자를 찍고, 그걸 멈춘 뒤
+        // 같은 인자(--session --signals ..)에 --trace 만 붙여 30초 돌린다. 이때 값은 게이지 화면으로도 간다(같은 UDP 포트).
         String LD = "/opt/sys/lib:/lib:/usr/lib:/opt/hmi/lib:/boot/lib";
+        String PL = "/var/opt/hmi/data/ID5/Plugins";
         String info =
-            "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
-          + "echo \"### gauge-diag v7 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
-          + "echo '### gateway-ip 파일'; for f in $ID5/gateway-ip.txt $PL/*/gateway-ip.txt; do [ -f \"$f\" ] || continue; v=`cat $f`; "
-          +   "case \"$v\" in 160.48.199.99|160.48.199.253) rm -f \"$f\"; echo \"$f: $v → 지움(헤드유닛 자기 창구, v5 가 잘못 저장)\";; *) echo \"$f: $v\";; esac; done; "
-          + "echo '### 이웃 (arp -an)'; arp -an 2>&1; "
-          + "echo '### 돌고 있는 게이지 프로그램'; if command -v grep >/dev/null 2>&1; then pidin -f na 2>/dev/null | grep -iE 'collector|engine-codes|launch|shift|deck'; "
-          + "else pidin -f na 2>/dev/null; fi; "
-          + "echo '### 안드로이드 오토(NbtAad) — 깔려 있으면 원작 컬렉터가 MOST 를 안 쓰고 HSFZ 로 고정'; "
-          + "for f in /opt/aa/nbt-aad /opt/hmi/ID5/data/ro/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest; do "
-          +   "[ -e $f ] && echo \"있음: $f\" || echo \"없음: $f\"; done; "
-          + "echo '### 이 셸의 LD_LIBRARY_PATH'; echo \"[$LD_LIBRARY_PATH]\"; "
-          + "echo '### HMI 의 환경(라이브러리 경로)'; for n in HmiMain3D HmiMain; do p=`pidof $n 2>/dev/null`; [ -n \"$p\" ] || continue; echo \"$n pid $p\"; "
-          +   "if command -v grep >/dev/null 2>&1; then pidin -p $p env 2>/dev/null | grep -E 'LD_LIBRARY_PATH|PATH='; else pidin -p $p env 2>/dev/null; fi; done";
-        StringBuilder out = new StringBuilder(text(omap(info, 60000)));
+            "PL=" + PL + "; echo \"### gauge-diag v8 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo '### 플러그인 파일 (gauge-v19 libBoostDeck.so = 136560 바이트)'; ls -l $PL/BoostDeck/libBoostDeck.so $PL/BoostDeck/boostdeck-collector-qnx $PL/EngineCodes/libEngineCodes.so $PL/ShiftDeck/libShiftDeck.so 2>&1; "
+          + "echo '### 엔진·전송 설정'; for f in /var/opt/hmi/data/ID5/MINIDeck.engine /var/opt/hmi/data/ID5/gateway-ip.txt $PL/BoostDeck/gateway-ip.txt; do [ -f $f ] && echo \"$f: `cat $f`\" || echo \"$f: 없음\"; done; "
+          + "echo '### 게이지가 띄운 컬렉터와 인자'; "
+          + "pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck|engine-codes' | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done";
+        String i1 = text(omap(info, 60000));
+        StringBuilder out = new StringBuilder(i1);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("--signals\\s+(\\d+)").matcher(i1);
+        String mask = m.find() ? m.group(1) : "";
+        java.util.List<String> pids = new java.util.ArrayList<>();
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile("@pid (\\d+) \\S*boostdeck-collector").matcher(i1);
+        while (pm.find()) pids.add(pm.group(1));
+        if (pids.isEmpty()) {
+            out.append("\n→ 게이지가 띄운 BoostDeck 컬렉터가 없음 — 게이지 화면(부스트)을 연 채로 다시 눌러 주세요"
+                    + " (화면을 열었는데도 없으면 플러그인이 컬렉터를 못 띄우는 것)\n");
+            say("  게이지가 띄운 컬렉터가 안 보입니다 — 게이지 화면을 연 채로 다시 눌러 주세요.");
+        } else {
+            out.append("\n→ 게이지 컬렉터 pid ").append(pids).append(mask.isEmpty() ? "" : ", --signals " + mask).append('\n');
+        }
 
-        String found = "";
-        out.append("\n### 게이트웨이 다시 확인 (HSFZ 6801, 읽기만: 0x22 F190 → DME 12 / 게이트웨이 10 — DME 가 답해야 찾은 것)\n");
-        if (hu instanceof HuShell) {
-            String ifc = text(omap("ifconfig -a 2>/dev/null", 30000));
-            java.util.List<String> cand = GatewayScan.candidates(ifc, out.toString(), "");
-            for (String c : cand) {
-                boolean[] ok = new boolean[1];
-                String r = GatewayScan.probe((HuShell) hu, c, ok);
-                out.append(c).append(": ").append(r.isEmpty() ? "연결 안 됨" : r).append('\n');
-                if (ok[0] && found.isEmpty()) found = c;
-            }
-        } else out.append("(이 연결로는 헤드유닛을 거친 TCP 를 열 수 없음)\n");
-        if (!found.isEmpty()) {
-            out.append("→ DME 가 답한 게이트웨이: ").append(found).append(" (gateway-ip.txt 에 저장)\n");
-            say("  게이트웨이를 찾았습니다: " + found + " — 게이지가 쓰도록 저장합니다.");
-            sh("ID5=/var/opt/hmi/data/ID5; for d in $ID5 $ID5/Plugins/BoostDeck $ID5/Plugins/EngineCodes; do [ -d $d ] && echo " + found + " > $d/gateway-ip.txt; done; true");
-        } else out.append("→ DME 가 답한 곳 없음 (HSFZ 길은 막힘)\n");
-
-        say("  MOST 로 게이지 컬렉터를 돌려 봅니다(라이브러리 경로 붙여서)…");
-        String s =
-            "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; GW=" + found + "; "
-          + "runc() { nm=$1; secs=$2; bin=$3; shift 3; echo; echo \"### $nm ($secs s) :: LD_LIBRARY_PATH=[$LD_LIBRARY_PATH] $bin $*\"; "
-          +   "if [ ! -f \"$bin\" ]; then echo \"(collector 파일 없음)\"; return; fi; "
-          +   "\"$bin\" \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep $secs; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
-          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
-          + "B=$PL/BoostDeck/boostdeck-collector-qnx; E=$PL/EngineCodes/engine-codes-qnx; "
-          + "( export LD_LIBRARY_PATH=" + LD + "; "
-          +   "runc 'BoostDeck MOST (경로 붙임)' 45 $B --host auto --transport most --trace --cycles 12; "
-          +   "runc 'EngineCodes MOST (경로 붙임)' 15 $E --host auto --transport most --codes --trace ); "
-          + "[ -n \"$GW\" ] && runc \"BoostDeck $GW HSFZ\" 18 $B --host $GW --transport hsfz --trace --cycles 3; "
-          + "echo; echo \"### done\"";
-        String mo = text(omap(s, 240000));   // on hu-omap, where the plugins and collectors run
-        out.append(mo);
-        boolean mostRaw = mo.contains("MOST (경로 붙임)") && mo.indexOf("RAW ", mo.indexOf("MOST (경로 붙임)")) >= 0;
-        out.append(mostRaw ? "\n→ MOST 로 값이 들어옴 (RAW 줄 있음)\n" : "\n→ MOST 로도 값이 안 들어옴 (RAW 줄 없음)\n");
-        say(mostRaw ? "MOST 로 엔진 값이 들어옵니다 — 로그를 올려 주세요." : "MOST 로도 값이 안 들어왔습니다 — 로그를 올려 주세요.");
+        say("  같은 인자로 30초 돌립니다 — 그동안 게이지 화면에 숫자가 뜨는지 봐 주세요.");
+        String args = "--host auto --session " + (mask.isEmpty() ? "" : "--signals " + mask + " ") + "--transport most --trace";
+        String run =
+            "PL=" + PL + "; B=$PL/BoostDeck/boostdeck-collector-qnx; "
+          + "for p in " + String.join(" ", pids) + "; do kill $p 2>/dev/null; done; sleep 1; "
+          + "echo; echo '### 같은 인자로 30초 :: LD_LIBRARY_PATH=" + LD + " '$B' " + args + "'; "
+          + "( export LD_LIBRARY_PATH=" + LD + "; $B " + args + " > /tmp/gd.$$ 2>&1 & p=$!; sleep 30; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
+          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ ); "
+          + "sleep 4; echo; echo '### 그 뒤 게이지가 다시 띄운 컬렉터'; "
+          + "pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done; "
+          + "echo; echo '### done'";
+        String r = text(omap(run, 120000));
+        out.append(r);
+        int at = r.indexOf("### 같은 인자로");
+        boolean raw = at >= 0 && r.indexOf("RAW ", at) >= 0;
+        out.append(raw ? "\n→ 게이지와 같은 인자로도 값이 들어옴 (RAW 있음) — 그때 게이지 화면에 숫자가 떴는지 알려 주세요\n"
+                       : "\n→ 게이지와 같은 인자로는 값이 안 들어옴 (RAW 없음) — 인자 쪽 문제\n");
+        say(raw ? "값이 들어왔습니다. 그동안 게이지 화면에 숫자가 떴는지 알려 주세요." : "같은 인자로는 값이 안 들어왔습니다 — 로그를 올려 주세요.");
         return out.toString();
     }
 
