@@ -104,7 +104,8 @@ final class GatewayScan {
             for (int ecu : new int[]{0x12, 0x10}) {
                 String a = ask(t.in, t.out, ecu, new byte[]{0x22, (byte) 0xF1, (byte) 0x90}, 2000);
                 b.append(String.format(" · %02X: ", ecu)).append(a == null ? "답 없음" : a);
-                if (a != null) ok[0] = true;
+                // v6: DME 가 진짜 답했을 때만(거절 HSFZ004x·ack 만은 아님 — v5 가 jacinto 자기 창구를 게이트웨이로 잘못 저장)
+                if (ecu == 0x12 && a != null && (a.startsWith("VIN") || a.startsWith("UDS "))) ok[0] = true;
             }
             return b.toString();
         } catch (IOException e) {
