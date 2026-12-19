@@ -81,6 +81,7 @@ public final class CpHudInstallEngine extends HuEngine {
      */
     public boolean installRam(CpHudPayload p) throws IOException {
         checkUnit();
+        refuseIfF57v5();
         if (!text(run("pidof hud_bridge; true")).isEmpty()) {
             say("이미 브리지가 돌고 있습니다 — 먼저 정리합니다.");
             cleanupRam();
@@ -112,7 +113,7 @@ public final class CpHudInstallEngine extends HuEngine {
             cleanupRam();
             throw new IOException("hud-bridge 를 시작하지 못했습니다 — 설치를 되돌렸습니다(아무것도 안 바뀜).");
         }
-        run("systemctl restart CARPLAY.service");
+        restartCarplaySafely();
         if (apnl6) run("systemctl try-restart apnl6.service");
         Thread.yield();
         say("RAM 설치 완료. 이제 '검증'을 눌러 확인하세요. 폰에서 CarPlay 길안내를 켜면 계기판/HUD 에 떠야 합니다.");
@@ -202,6 +203,7 @@ public final class CpHudInstallEngine extends HuEngine {
      */
     public boolean installPersistent(CpHudPayload p) throws IOException {
         checkUnit();
+        refuseIfF57v5();
         boolean apnl6 = hasApnl6();
         List<String> created = new ArrayList<>();
         // 영구 설치가 만들 파일 목록(복구 기준)
@@ -250,7 +252,7 @@ public final class CpHudInstallEngine extends HuEngine {
         run("systemctl daemon-reload");
         run("systemctl enable hud-bridge.service 2>/dev/null; true");
         run("systemctl restart hud-bridge.service");
-        run("systemctl restart CARPLAY.service");
+        restartCarplaySafely();
         if (apnl6) run("systemctl try-restart apnl6.service");
 
         say("영구 설치 완료 (버전 " + p.version + "). 재부팅해도 유지됩니다.");
@@ -295,7 +297,7 @@ public final class CpHudInstallEngine extends HuEngine {
         }
 
         run("systemctl daemon-reload");
-        run("systemctl restart CARPLAY.service");
+        restartCarplaySafely();
         if (hasApnl6()) run("systemctl try-restart apnl6.service");
         say("복구 완료. 순정 CarPlay 로 돌아갔습니다" + (hadPersist ? " (영구 설치 제거됨)." : " (RAM 설치는 재부팅으로도 사라집니다)."));
         return true;
