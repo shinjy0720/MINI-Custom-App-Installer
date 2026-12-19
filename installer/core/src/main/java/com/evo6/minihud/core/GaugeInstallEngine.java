@@ -130,7 +130,7 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 v10 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.");
+        say("게이지 진단 v11 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.");
         // 12/20 실차(안드오토 깔린 차, gauge-v21): 게이지 화면 숫자 없음. v9 는 omap 에 env 가 없어 실행조차 안 됐음(판정도 'RAW 0 줄' 글자를 잘못 셈).
         // v10: (1) 깔린 컬렉터가 v21(안드오토 고정 해제)인지, (2) 게이지와 같은 인자로 셸에서 20초,
         // (3) 컬렉터 자리에 잠깐 기록용 껍데기를 두고 게이지가 '실제로' 띄운 컬렉터의 환경·출력(--trace)을 받은 뒤 원래대로.
@@ -138,10 +138,10 @@ public final class GaugeInstallEngine extends HuEngine {
         String B = "/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx";
         String pre =
             "B=" + B + "; [ -f $B.real ] && mv -f $B.real $B; "   // 지난번에 중간에 끊겼으면 원래대로
-          + "echo \"### gauge-diag v10 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo \"### gauge-diag v11 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
           + "echo '### 깔린 파일'; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; "
-          + "if command -v grep >/dev/null 2>&1; then echo \"안드오토 확인 경로 남음(0 이어야 v21): `grep -c -a NbtAad $B`\"; "
-          +   "echo \"되돌리기 스위치 글자(1 이어야 v21): `grep -c -a MINIDeck.aahsfz $B`\"; fi; "
+          + "if command -v grep >/dev/null 2>&1; then echo \"안드오토 확인 경로 남음(0 이어야 v21): `grep -c NbtAad $B 2>&1`\"; "
+          +   "echo \"되돌리기 스위치 글자(1 이어야 v21): `grep -c MINIDeck.aahsfz $B 2>&1`\"; fi; "
           + "for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo \"있음: $f\" || echo \"없음: $f\"; done; "
           + "echo '### 돌고 있는 게이지 컬렉터'; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck' | while read pid name; do echo \"@pid $pid $name\"; pidin -p $pid arg 2>/dev/null; done";
         String i1 = text(omap(pre, 60000));
@@ -179,7 +179,10 @@ public final class GaugeInstallEngine extends HuEngine {
           + "mv -f $B.real $B && echo '(원래 컬렉터로 되돌림)'; ls -l $B; "
           + "echo; echo '### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'; "
           + "if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo \"(기록 $n 줄)\"; cat /tmp/bd-plugin.log; else echo '(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'; fi; "
-          + "rm -f /tmp/bd-wrap.sh; echo; echo '### done'";
+          + "rm -f /tmp/bd-wrap.sh; "
+          + "echo; echo '### ③ 게이지 플러그인이 받는 쪽 상태 (gauge-v23 부터, /tmp/boostdeck-status.txt)'; "
+          + "if [ -f /tmp/boostdeck-status.txt ]; then cat /tmp/boostdeck-status.txt; else echo '(상태 파일 없음 — gauge-v23 이 아니거나 게이지 화면을 안 열었음)'; fi; "
+          + "echo; echo '### done'";
         String r2;
         try {
             r2 = text(omap(capture, 150000));
@@ -195,6 +198,13 @@ public final class GaugeInstallEngine extends HuEngine {
                 : raw2 > 0 ? "게이지가 띄운 컬렉터도 값을 받음(RAW " + raw2 + ") → 플러그인이 값을 받거나 그리는 쪽 문제"
                 : raw1 > 0 ? "셸에선 값(RAW " + raw1 + ")이 오는데 게이지가 띄우면 안 옴" + (most2 ? "(MOST 는 붙음)" : "(MOST 도 못 붙음)") + " → 띄우는 환경 차이"
                 : "셸에서도 값 없음 → 이 인자/차에서 MOST 가 안 됨";
+        java.util.regex.Matcher sm = java.util.regex.Pattern.compile("packets=(\\d+) accepted=(\\d+) parse_fail=(\\d+) demo=(\\d+) future=(\\d+) older=(\\d+)").matcher(r2);
+        if (sm.find()) {
+            long pk = Long.parseLong(sm.group(1)), ok = Long.parseLong(sm.group(2));
+            verdict += pk == 0 ? " / 플러그인이 패킷을 하나도 못 받음(UDP 길)"
+                    : ok > 0 ? " / 플러그인은 값을 받아들임(" + ok + ") → 화면에 그리는 쪽"
+                    : " / 패킷은 오는데 전부 거절(해석 " + sm.group(3) + ", 시각 " + sm.group(5) + ", 순서 " + sm.group(6) + ")";
+        }
         out.append("\n→ ").append(verdict).append('\n');
         say("결과: " + verdict + " — 로그를 올려 주세요.");
         return out.toString();
