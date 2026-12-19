@@ -130,23 +130,28 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 — 컬렉터를 잠깐 실행해 차량 응답을 수집합니다(약 25초, 엔진 켠 상태 권장)…");
+        say("게이지 진단 — 연결 상태와 컬렉터 응답을 모읍니다(약 1분, 시동 켠 상태, 게이지 화면은 닫고).");
+        // 12/19 실차: 7초씩 돌린 컬렉터가 아무 말도 없었음(--trace 는 값을 읽어야 찍힘) → 연결 단계부터 보이게:
+        // 주소·설정 파일·돌고 있는 컬렉터(화면이 잡고 있는지), 그다음 같은 컬렉터를 auto / 저장 주소 / MOST 로 각 18초.
         String s =
             "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
-          + "GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; "
-          + "[ -z \"$GW\" ] && GW=`cat $PL/EngineCodes/gateway-ip.txt 2>/dev/null`; "
-          + "[ -z \"$GW\" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; "
-          + "[ -z \"$GW\" ] && GW=169.254.21.3; "
-          + "echo \"### gauge-diag node=`uname -n 2>/dev/null` gw=$GW `date 2>/dev/null`\"; "
-          + "runc() { nm=$1; bin=$2; shift 2; echo; echo \"### $nm :: $bin $*\"; "
+          + "echo \"### gauge-diag v2 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo '### gateway-ip 파일'; for f in $ID5/gateway-ip.txt $PL/*/gateway-ip.txt; do [ -f \"$f\" ] && echo \"$f: `cat $f`\"; done; "
+          + "echo '### 주소'; ifconfig -a 2>/dev/null | grep -E '^[a-z]|inet ' | head -40; "
+          + "echo '### 돌고 있는 게이지 프로그램'; pidin -f na 2>/dev/null | grep -iE 'collector|engine-codes|launch|shift' | head; "
+          + "GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; [ -z \"$GW\" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; "
+          + "runc() { nm=$1; secs=$2; bin=$3; shift 3; echo; echo \"### $nm ($secs s) :: $bin $*\"; "
           +   "if [ ! -f \"$bin\" ]; then echo \"(collector 파일 없음)\"; return; fi; "
-          +   "\"$bin\" \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep 7; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
-          +   "head -140 /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
-          + "runc EngineCodes $PL/EngineCodes/engine-codes-qnx --host $GW --transport auto --codes --trace; "
-          + "runc BoostDeck $PL/BoostDeck/boostdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; "
-          + "runc WarmDeck $PL/WarmDeck/warmdeck-collector-qnx --host $GW --transport auto --trace --cycles 3; "
+          +   "\"$bin\" \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep $secs; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
+          +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; head -120 /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
+          + "B=$PL/BoostDeck/boostdeck-collector-qnx; "
+          + "runc 'BoostDeck auto' 18 $B --host auto --transport auto --trace --cycles 3; "
+          + "[ -n \"$GW\" ] && runc \"BoostDeck $GW\" 18 $B --host $GW --transport auto --trace --cycles 3; "
+          + "runc 'BoostDeck 169.254.21.3 HSFZ' 10 $B --host 169.254.21.3 --transport hsfz --trace --cycles 3; "
+          + "runc 'BoostDeck MOST' 18 $B --host auto --transport most --trace --cycles 3; "
+          + "runc 'EngineCodes auto' 15 $PL/EngineCodes/engine-codes-qnx --host auto --transport auto --codes --trace; "
           + "echo; echo \"### done\"";
-        String out = text(sh(s));
+        String out = text(omap(s, 240000));   // on hu-omap, where the plugins and collectors run
         say(out.contains("### done") ? "진단 수집 완료 — 로그를 저장합니다." : "진단이 중간에 끝났을 수 있습니다(로그 확인).");
         return out;
     }
