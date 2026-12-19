@@ -2942,7 +2942,7 @@ public class MainActivity extends Activity {
             String where = saveToDownloads("gauge-diag-" + System.currentTimeMillis() + ".log", "text/plain",
                                            diag.getBytes("UTF-8"));
             log("· 진단 로그 저장됨: " + where);
-            log("· 이 파일을 채팅에 올려주세요 — 어떤 PID 가 값/NRC 로 오는지 보고 미니용으로 맞춥니다.");
+            log("· 이 파일을 채팅에 올려주세요 — 게이트웨이를 찾았는지, 컬렉터가 값을 받는지 봅니다.");
         });
     }
 
