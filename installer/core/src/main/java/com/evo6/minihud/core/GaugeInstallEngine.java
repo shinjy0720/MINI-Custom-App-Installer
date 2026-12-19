@@ -130,32 +130,63 @@ public final class GaugeInstallEngine extends HuEngine {
      */
     public String diagnose() throws IOException {
         detectNode();
-        say("게이지 진단 — 연결 상태와 컬렉터 응답을 모읍니다(약 1분, 시동 켠 상태, 게이지 화면은 닫고).");
-        // 12/19 실차: 7초씩 돌린 컬렉터가 아무 말도 없었음(--trace 는 값을 읽어야 찍힘) → 연결 단계부터 보이게:
-        // 12/19 16:34: hu-omap 에 head 가 없어 출력이 다 날아감 → head 안 씀(cat), grep 은 있을 때만.
-        // 주소·설정 파일·돌고 있는 컬렉터(화면이 잡고 있는지), 그다음 같은 컬렉터를 auto / 저장 주소 / MOST 로 각 18초.
-        String s =
+        say("게이지 진단 v4 — 게이트웨이 찾기 + 컬렉터 응답(약 2분, 시동 켠 상태, 게이지 화면은 닫고).");
+        // 12/19 v3 실차: gateway-ip 없음, auto·169.254.21.3 HSFZ 무응답, MOST 라이브러리 없음 → 게이트웨이 주소부터 찾는다.
+        // hu-omap 에 head/awk/sed 없음 → cat, grep 은 있을 때만.
+        String info =
             "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; "
-          + "echo \"### gauge-diag v3 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
+          + "echo \"### gauge-diag v4 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; "
           + "echo '### gateway-ip 파일'; for f in $ID5/gateway-ip.txt $PL/*/gateway-ip.txt; do [ -f \"$f\" ] && echo \"$f: `cat $f`\"; done; "
           + "echo '### 주소'; ifconfig -a 2>/dev/null; "
+          + "echo '### 이웃 (arp -an)'; arp -an 2>&1; "
+          + "echo '### 라우트 (netstat -rn)'; netstat -rn 2>&1; "
           + "echo '### 돌고 있는 게이지 프로그램'; if command -v grep >/dev/null 2>&1; then pidin -f na 2>/dev/null | grep -iE 'collector|engine-codes|launch|shift|deck'; "
-          + "else pidin -f na 2>/dev/null; fi; "
-          + "GW=`cat $ID5/gateway-ip.txt 2>/dev/null`; [ -z \"$GW\" ] && GW=`cat $PL/BoostDeck/gateway-ip.txt 2>/dev/null`; "
+          + "else pidin -f na 2>/dev/null; fi";
+        StringBuilder out = new StringBuilder(text(omap(info, 60000)));
+        String sshNode = on.isEmpty() ? "" : text(exec("echo \"### SSH 쪽 노드 `uname -n 2>/dev/null`\"; ifconfig -a 2>/dev/null; echo '### SSH 쪽 arp'; arp -an 2>&1; netstat -rn 2>&1", 60000));
+        out.append('\n').append(sshNode);
+
+        String saved = "";
+        java.util.regex.Matcher sm = java.util.regex.Pattern.compile("gateway-ip.txt: *(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(out);
+        if (sm.find()) saved = sm.group(1);
+        String found = "";
+        out.append("\n### 게이트웨이 찾기 (HSFZ 6801, 읽기만: 0x22 F190 → DME 12 / 게이트웨이 10)\n");
+        if (!(hu instanceof HuShell)) {
+            out.append("(이 연결로는 헤드유닛을 거친 TCP 를 열 수 없음 — 건너뜀)\n");
+        } else {
+            java.util.List<String> cand = GatewayScan.candidates(out.toString(), out.toString(), saved);
+            say("  게이트웨이 후보 " + cand.size() + "곳을 두드려 봅니다…");
+            for (String c : cand) {
+                boolean[] ok = new boolean[1];
+                String r = GatewayScan.probe((HuShell) hu, c, ok);
+                out.append(c).append(": ").append(r.isEmpty() ? "연결 안 됨" : r).append('\n');
+                if (ok[0] && found.isEmpty()) found = c;
+            }
+            if (found.isEmpty()) {
+                out.append("→ HSFZ 로 답한 곳 없음\n");
+                say("  HSFZ 로 답한 게이트웨이가 없습니다.");
+            } else {
+                out.append("→ 게이트웨이: ").append(found).append(" (gateway-ip.txt 에 저장)\n");
+                say("  게이트웨이를 찾았습니다: " + found + " — 게이지가 쓰도록 저장합니다.");
+                sh("ID5=/var/opt/hmi/data/ID5; for d in $ID5 $ID5/Plugins/BoostDeck $ID5/Plugins/EngineCodes; do [ -d $d ] && echo " + found + " > $d/gateway-ip.txt; done; true");
+            }
+        }
+
+        String GW = !found.isEmpty() ? found : saved;
+        String s =
+            "ID5=/var/opt/hmi/data/ID5; PL=$ID5/Plugins; GW=" + (GW.isEmpty() ? "" : GW) + "; "
           + "runc() { nm=$1; secs=$2; bin=$3; shift 3; echo; echo \"### $nm ($secs s) :: $bin $*\"; "
           +   "if [ ! -f \"$bin\" ]; then echo \"(collector 파일 없음)\"; return; fi; "
           +   "\"$bin\" \"$@\" > /tmp/gd.$$ 2>&1 & p=$!; sleep $secs; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; "
           +   "n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo \"(출력 $n 줄)\"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$; }; "
           + "B=$PL/BoostDeck/boostdeck-collector-qnx; "
-          + "runc 'BoostDeck auto' 18 $B --host auto --transport auto --trace --cycles 3; "
-          + "[ -n \"$GW\" ] && runc \"BoostDeck $GW\" 18 $B --host $GW --transport auto --trace --cycles 3; "
-          + "runc 'BoostDeck 169.254.21.3 HSFZ' 10 $B --host 169.254.21.3 --transport hsfz --trace --cycles 3; "
-          + "runc 'BoostDeck MOST' 18 $B --host auto --transport most --trace --cycles 3; "
-          + "runc 'EngineCodes auto' 15 $PL/EngineCodes/engine-codes-qnx --host auto --transport auto --codes --trace; "
+          + "[ -n \"$GW\" ] && runc \"BoostDeck $GW HSFZ\" 18 $B --host $GW --transport hsfz --trace --cycles 3; "
+          + "runc 'BoostDeck auto' 15 $B --host auto --transport auto --trace --cycles 3; "
+          + "[ -n \"$GW\" ] && runc \"EngineCodes $GW\" 15 $PL/EngineCodes/engine-codes-qnx --host $GW --transport hsfz --codes --trace; "
           + "echo; echo \"### done\"";
-        String out = text(omap(s, 240000));   // on hu-omap, where the plugins and collectors run
-        say(out.contains("### done") ? "진단 수집 완료 — 로그를 저장합니다." : "진단이 중간에 끝났을 수 있습니다(로그 확인).");
-        return out;
+        out.append(text(omap(s, 240000)));   // on hu-omap, where the plugins and collectors run
+        say(out.indexOf("### done") >= 0 ? "진단 수집 완료 — 로그를 저장합니다." : "진단이 중간에 끝났을 수 있습니다(로그 확인).");
+        return out.toString();
     }
 
     /** 설치 상태: 각 앱 존재 여부 + HmiMain3D 가 로드했는지. */
