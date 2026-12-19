@@ -1183,145 +1183,150 @@
   · EntryNav2 HUD cphud-1: 실행 파일 5개(32비트 ARM 확인) + 설치 템플릿 6개
   $02 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
-  $03 [t=180000 e=0] pidof hud_bridge; true
+  $03 [t=180000 e=0] for f in /etc/systemd/system/f57-hud-v5.service /etc/systemd/system/hud-bridge.service.d/zz-f57v5.conf /etc/systemd/system/CARPLAY.service.d/zz-f57v5-shim.conf /run/systemd/system/f57-hud-v5.service /run/systemd/system/hud-bridge.service.d/zz-f57v5.conf /run/systemd/system/CARPLAY.service.d/zz-f57v5-shim.conf /opt/f57-hud-v5 /tmp/f57-hud-v5; do [ -e "$f" ] && echo "$f"; done; true
+  $04 [t=180000 e=0] pidof hud_bridge; true
   · RAM 설치 (플래시 안 건드림 · 재부팅하면 원복)…
   ·   실행 파일을 /tmp 로 올리는 중…
-  $04 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_bridge'
-  $05 [t=300000 e=64] cat '/tmp/hud_bridge'
-  $06 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/carplay-shim.so'
-  $07 [t=300000 e=64] cat '/tmp/carplay-shim.so'
-  $08 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/apnl6-hud-shim.so'
-  $09 [t=300000 e=64] cat '/tmp/apnl6-hud-shim.so'
-  $10 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/rgd_listen'
-  $11 [t=300000 e=64] cat '/tmp/rgd_listen'
-  $12 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_probe'
-  $13 [t=300000 e=64] cat '/tmp/hud_probe'
-  $14 [t=180000 e=0] chmod 0755 /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe
+  $05 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_bridge'
+  $06 [t=300000 e=64] cat '/tmp/hud_bridge'
+  $07 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/carplay-shim.so'
+  $08 [t=300000 e=64] cat '/tmp/carplay-shim.so'
+  $09 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/apnl6-hud-shim.so'
+  $10 [t=300000 e=64] cat '/tmp/apnl6-hud-shim.so'
+  $11 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/rgd_listen'
+  $12 [t=300000 e=64] cat '/tmp/rgd_listen'
+  $13 [t=600000 e=0 in=64:ed72416088] cat > '/tmp/hud_probe'
+  $14 [t=300000 e=64] cat '/tmp/hud_probe'
+  $15 [t=180000 e=0] chmod 0755 /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe
   ·   systemd drop-in 을 /run 에 쓰는 중…
-  $15 [t=180000 e=0] mkdir -p /run/systemd/system /run/systemd/system/CARPLAY.service.d
-  $16 [t=60000 e=0 in=27:f4b5257bd7] cat > '/run/systemd/system/hud-bridge.service'
-  $17 [t=60000 e=27] cat '/run/systemd/system/hud-bridge.service'
-  $18 [t=60000 e=0 in=40:551d32fc79] cat > '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
-  $19 [t=60000 e=40] cat '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
-  $20 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
-  $21 [t=180000 e=0] mkdir -p /run/systemd/system/apnl6.service.d
-  $22 [t=60000 e=0 in=41:bffdc02c8d] cat > '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
-  $23 [t=60000 e=41] cat '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $16 [t=180000 e=0] mkdir -p /run/systemd/system /run/systemd/system/CARPLAY.service.d
+  $17 [t=60000 e=0 in=27:f4b5257bd7] cat > '/run/systemd/system/hud-bridge.service'
+  $18 [t=60000 e=27] cat '/run/systemd/system/hud-bridge.service'
+  $19 [t=60000 e=0 in=40:551d32fc79] cat > '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $20 [t=60000 e=40] cat '/run/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $21 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $22 [t=180000 e=0] mkdir -p /run/systemd/system/apnl6.service.d
+  $23 [t=60000 e=0 in=41:bffdc02c8d] cat > '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $24 [t=60000 e=41] cat '/run/systemd/system/apnl6.service.d/hud-oem-obs.conf'
   ·   systemd 다시 읽고 브리지 시작, CarPlay 재시작…
-  $24 [t=180000 e=0] systemctl daemon-reload
-  $25 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries 2>/dev/null; true
-  $26 [t=180000 e=0] systemctl start hud-bridge.service
-  $27 [t=180000 e=0] systemctl restart CARPLAY.service
-  $28 [t=180000 e=0] systemctl try-restart apnl6.service
+  $25 [t=180000 e=0] systemctl daemon-reload
+  $26 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries 2>/dev/null; true
+  $27 [t=180000 e=0] systemctl start hud-bridge.service
+  ·   CarPlay 를 안전하게 다시 시작합니다(멈춤 확인 후 시작, 최대 30초)…
+  $28 [t=90000 e=0] systemctl stop CARPLAY.service 2>/dev/null; if command -v pidof >/dev/null 2>&1; then for p in $(pidof CARPLAY 2>/dev/null); do kill -TERM $p 2>/dev/null; done; i=0; while [ $i -lt 25 ] && [ -n "$(pidof CARPLAY 2>/dev/null)" ]; do sleep 1; i=$((i+1)); done; for p in $(pidof CARPLAY 2>/dev/null); do kill -KILL $p 2>/dev/null; done; sleep 1; fi; systemctl start CARPLAY.service 2>/dev/null; true
+  $29 [t=180000 e=0] systemctl try-restart apnl6.service
   · RAM 설치 완료. 이제 '검증'을 눌러 확인하세요. 폰에서 CarPlay 길안내를 켜면 계기판/HUD 에 떠야 합니다.
   · 되돌리려면: 그냥 재부팅하거나 '복구'를 누르세요.
   => true
 - verify
-  $29 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $30 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
-  $30 [t=180000 e=0] test -x /opt/hud-port/hud_probe
+  $31 [t=180000 e=0] test -x /opt/hud-port/hud_probe
   · 검증: hud_probe --status (MOST 연결·주소 확인)…
-  $31 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --status 2>&1; true
+  $32 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --status 2>&1; true
   · 검증: hud_probe --probe-read (HUD 장치 0x82/0x00 조회)…
-  $32 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --probe-read 2>&1; true
-  $33 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
-  $34 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  $33 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --probe-read 2>&1; true
+  $34 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  $35 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
   ·   hud-bridge.service: 멈춤 · 길안내 소켓: 준비됨 · MOST own_addr: ? · HUD 장치(0x82/0x00): 미확인
   · 검증 미통과: MOST(vmostd) 연결이 안 됩니다 — 시동이 완전히 켜진 상태에서 다시 해 보세요. / hud-bridge 가 멈춰 있습니다 — 다시 설치하거나 로그를 확인하세요. / HUD 장치(0x82/0x00)를 레지스트리에서 못 봤습니다 — 아날로그 계기판이거나 아직 준비 전일 수 있습니다. '화면 테스트'로 눈으로 확인해 보세요.
   => Verify{ok=false vmost=false bridgeActive=false sockReady=true hudDevice=false ownAddr=? notes=[MOST(vmostd) 연결이 안 됩니다 — 시동이 완전히 켜진 상태에서 다시 해 보세요., hud-bridge 가 멈춰 있습니다 — 다시 설치하거나 로그를 확인하세요., HUD 장치(0x82/0x00)를 레지스트리에서 못 봤습니다 — 아날로그 계기판이거나 아직 준비 전일 수 있습니다. '화면 테스트'로 눈으로 확인해 보세요.] }
 - testDraw
-  $35 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $36 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
-  $36 [t=180000 e=0] test -x /opt/hud-port/hud_probe
-  $37 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  $37 [t=180000 e=0] test -x /opt/hud-port/hud_probe
+  $38 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
   · 화면 테스트: 8초 동안 계기판/HUD 에 테스트 그림을 그립니다 (끝나면 자동으로 지웁니다)…
-  $38 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --test-draw 2>&1; true
+  $39 [t=180000 e=0] cd /tmp && LD_LIBRARY_PATH=/usr/local/lib /opt/hud-port/hud_probe --test-draw 2>&1; true
   · 화면 테스트 끝. 계기판/HUD 에 화살표와 글자가 잠깐 떴다면 전체 경로가 정상입니다.
   => true
 - installPersistent
   · EntryNav2 HUD cphud-1: 실행 파일 5개(32비트 ARM 확인) + 설치 템플릿 6개
-  $39 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $40 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
-  $40 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $41 [t=180000 e=0] for f in /etc/systemd/system/f57-hud-v5.service /etc/systemd/system/hud-bridge.service.d/zz-f57v5.conf /etc/systemd/system/CARPLAY.service.d/zz-f57v5-shim.conf /run/systemd/system/f57-hud-v5.service /run/systemd/system/hud-bridge.service.d/zz-f57v5.conf /run/systemd/system/CARPLAY.service.d/zz-f57v5-shim.conf /opt/f57-hud-v5 /tmp/f57-hud-v5; do [ -e "$f" ] && echo "$f"; done; true
+  $42 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
   · 영구 설치 전 현재 상태를 기록합니다(복구용)…
-  $41 [t=180000 e=0] test -e '/etc/systemd/system/hud-bridge.service'
+  $43 [t=180000 e=0] test -e '/etc/systemd/system/hud-bridge.service'
   ·     /etc/systemd/system/hud-bridge.service : 새로 만듦
-  $42 [t=180000 e=0] test -e '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $44 [t=180000 e=0] test -e '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
   ·     /etc/systemd/system/CARPLAY.service.d/hud-shim.conf : 새로 만듦
-  $43 [t=180000 e=0] test -e '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $45 [t=180000 e=0] test -e '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
   ·     /etc/systemd/system/apnl6.service.d/hud-oem-obs.conf : 새로 만듦
-  $44 [t=180000 e=0] test -d /opt/hud-port
+  $46 [t=180000 e=0] test -d /opt/hud-port
   ·     /opt/hud-port : 이미 있음(이전 설치)
   · 루트를 잠깐 쓰기 가능으로 바꾸고 /opt/hud-port 로 복사합니다 (시동 끄지 마세요)…
-  $45 [t=180000 e=0] mount -o remount,rw / && mkdir -p /opt/hud-port /etc/systemd/system/CARPLAY.service.d /etc/systemd/system/apnl6.service.d
-  $46 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_bridge'
-  $47 [t=300000 e=64] cat '/opt/hud-port/hud_bridge'
-  $48 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/carplay-shim.so'
-  $49 [t=300000 e=64] cat '/opt/hud-port/carplay-shim.so'
-  $50 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/apnl6-hud-shim.so'
-  $51 [t=300000 e=64] cat '/opt/hud-port/apnl6-hud-shim.so'
-  $52 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/rgd_listen'
-  $53 [t=300000 e=64] cat '/opt/hud-port/rgd_listen'
-  $54 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_probe'
-  $55 [t=300000 e=64] cat '/opt/hud-port/hud_probe'
-  $56 [t=180000 e=0] chmod 0755 /opt/hud-port/hud_bridge /opt/hud-port/carplay-shim.so /opt/hud-port/apnl6-hud-shim.so /opt/hud-port/rgd_listen /opt/hud-port/hud_probe
-  $57 [t=60000 e=0 in=35:5cee49bd8f] cat > '/etc/systemd/system/hud-bridge.service'
-  $58 [t=60000 e=35] cat '/etc/systemd/system/hud-bridge.service'
-  $59 [t=60000 e=0 in=48:ab8306d4de] cat > '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
-  $60 [t=60000 e=48] cat '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
-  $61 [t=60000 e=0 in=49:63c7cfeb9c] cat > '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
-  $62 [t=60000 e=49] cat '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
-  $63 [t=60000 e=0 in=144] cat > '/opt/hud-port/.installed-by-mini'
-  $64 [t=60000 e=144] cat '/opt/hud-port/.installed-by-mini'
-  $65 [t=60000 e=0 in=8:3577fcaf75] cat > '/opt/hud-port/.version'
-  $66 [t=60000 e=8] cat '/opt/hud-port/.version'
+  $47 [t=180000 e=0] mount -o remount,rw / && mkdir -p /opt/hud-port /etc/systemd/system/CARPLAY.service.d /etc/systemd/system/apnl6.service.d
+  $48 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_bridge'
+  $49 [t=300000 e=64] cat '/opt/hud-port/hud_bridge'
+  $50 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/carplay-shim.so'
+  $51 [t=300000 e=64] cat '/opt/hud-port/carplay-shim.so'
+  $52 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/apnl6-hud-shim.so'
+  $53 [t=300000 e=64] cat '/opt/hud-port/apnl6-hud-shim.so'
+  $54 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/rgd_listen'
+  $55 [t=300000 e=64] cat '/opt/hud-port/rgd_listen'
+  $56 [t=600000 e=0 in=64:ed72416088] cat > '/opt/hud-port/hud_probe'
+  $57 [t=300000 e=64] cat '/opt/hud-port/hud_probe'
+  $58 [t=180000 e=0] chmod 0755 /opt/hud-port/hud_bridge /opt/hud-port/carplay-shim.so /opt/hud-port/apnl6-hud-shim.so /opt/hud-port/rgd_listen /opt/hud-port/hud_probe
+  $59 [t=60000 e=0 in=35:5cee49bd8f] cat > '/etc/systemd/system/hud-bridge.service'
+  $60 [t=60000 e=35] cat '/etc/systemd/system/hud-bridge.service'
+  $61 [t=60000 e=0 in=48:ab8306d4de] cat > '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $62 [t=60000 e=48] cat '/etc/systemd/system/CARPLAY.service.d/hud-shim.conf'
+  $63 [t=60000 e=0 in=49:63c7cfeb9c] cat > '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $64 [t=60000 e=49] cat '/etc/systemd/system/apnl6.service.d/hud-oem-obs.conf'
+  $65 [t=60000 e=0 in=144] cat > '/opt/hud-port/.installed-by-mini'
+  $66 [t=60000 e=144] cat '/opt/hud-port/.installed-by-mini'
+  $67 [t=60000 e=0 in=8:3577fcaf75] cat > '/opt/hud-port/.version'
+  $68 [t=60000 e=8] cat '/opt/hud-port/.version'
   ·   flash 동기화하고 루트를 다시 읽기 전용으로…
-  $67 [t=180000 e=0] sync; mount -o remount,ro / || echo '@ro-failed'
+  $69 [t=180000 e=0] sync; mount -o remount,ro / || echo '@ro-failed'
   ·   RAM drop-in 정리하고 영구 유닛 적용…
-  $68 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
-  $69 [t=180000 e=0] systemctl daemon-reload
-  $70 [t=180000 e=0] systemctl enable hud-bridge.service 2>/dev/null; true
-  $71 [t=180000 e=0] systemctl restart hud-bridge.service
-  $72 [t=180000 e=0] systemctl restart CARPLAY.service
-  $73 [t=180000 e=0] systemctl try-restart apnl6.service
+  $70 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
+  $71 [t=180000 e=0] systemctl daemon-reload
+  $72 [t=180000 e=0] systemctl enable hud-bridge.service 2>/dev/null; true
+  $73 [t=180000 e=0] systemctl restart hud-bridge.service
+  ·   CarPlay 를 안전하게 다시 시작합니다(멈춤 확인 후 시작, 최대 30초)…
+  $74 [t=90000 e=0] systemctl stop CARPLAY.service 2>/dev/null; if command -v pidof >/dev/null 2>&1; then for p in $(pidof CARPLAY 2>/dev/null); do kill -TERM $p 2>/dev/null; done; i=0; while [ $i -lt 25 ] && [ -n "$(pidof CARPLAY 2>/dev/null)" ]; do sleep 1; i=$((i+1)); done; for p in $(pidof CARPLAY 2>/dev/null); do kill -KILL $p 2>/dev/null; done; sleep 1; fi; systemctl start CARPLAY.service 2>/dev/null; true
+  $75 [t=180000 e=0] systemctl try-restart apnl6.service
   · 영구 설치 완료 (버전 cphud-1). 재부팅해도 유지됩니다.
   · 안전장치: CARPLAY 가 한 부팅에 3번 이상 재시작하면 자동으로 순정 CARPLAY 로 되돌아갑니다.
   · 크레딧: CarPlay→OEM MOST HUD core (c) 2026 cerary · PolyForm Noncommercial 1.0.0(무료·판매 금지) · https://github.com/cerary/mini-entrynav2-carplay-hud
   => true
 - status
-  $74 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $76 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
-  $75 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
-  $76 [t=180000 e=0] test -x /tmp/hud_bridge
-  $77 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
-  $78 [t=180000 e=0] pidof hud_bridge; true
-  $79 [t=180000 e=0] cat /opt/hud-port/.version 2>/dev/null; true
-  $80 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
-  $81 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $77 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  $78 [t=180000 e=0] test -x /tmp/hud_bridge
+  $79 [t=180000 e=0] systemctl is-active hud-bridge.service 2>/dev/null; true
+  $80 [t=180000 e=0] pidof hud_bridge; true
+  $81 [t=180000 e=0] cat /opt/hud-port/.version 2>/dev/null; true
+  $82 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
+  $83 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
   => EntryNav2 HUD: 영구 설치됨 (cphud-1) | 브리지 동작: 아니오 | 길안내 소켓: 준비됨 | 중규 내비(apnl6): 있음(과속카메라 양보 연동) | iDrive 소프트웨어: 24-03-540
 - uninstall
-  $82 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $84 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
   · 복구: 이 앱이 설치한 HUD 파일만 지우고 순정 CarPlay 로 되돌립니다…
-  $83 [t=180000 e=0] systemctl stop hud-bridge.service 2>/dev/null; true
-  $84 [t=180000 e=0] systemctl disable hud-bridge.service 2>/dev/null; true
-  $85 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
-  $86 [t=180000 e=0] rmdir /run/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /run/systemd/system/apnl6.service.d 2>/dev/null; true
-  $87 [t=180000 e=0] rm -f /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe 2>/dev/null; true
-  $88 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries /tmp/carplay_rgd.sock /tmp/hud_log.sock /tmp/hud_log_ingest.sock /tmp/hud_oem_obs.sock 2>/dev/null; true
-  $89 [t=180000 e=0] systemctl daemon-reload
-  $90 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  $85 [t=180000 e=0] systemctl stop hud-bridge.service 2>/dev/null; true
+  $86 [t=180000 e=0] systemctl disable hud-bridge.service 2>/dev/null; true
+  $87 [t=180000 e=0] rm -f /run/systemd/system/hud-bridge.service /run/systemd/system/CARPLAY.service.d/hud-shim.conf /run/systemd/system/apnl6.service.d/hud-oem-obs.conf 2>/dev/null; true
+  $88 [t=180000 e=0] rmdir /run/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /run/systemd/system/apnl6.service.d 2>/dev/null; true
+  $89 [t=180000 e=0] rm -f /tmp/hud_bridge /tmp/carplay-shim.so /tmp/apnl6-hud-shim.so /tmp/rgd_listen /tmp/hud_probe 2>/dev/null; true
+  $90 [t=180000 e=0] rm -f /tmp/.hud_shim_tries /tmp/.hud_apnl6_tries /tmp/carplay_rgd.sock /tmp/hud_log.sock /tmp/hud_log_ingest.sock /tmp/hud_oem_obs.sock 2>/dev/null; true
+  $91 [t=180000 e=0] systemctl daemon-reload
+  $92 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
   ·   영구 설치 흔적을 지웁니다(루트 쓰기 모드)…
-  $91 [t=180000 e=0] mount -o remount,rw / || exit 1; rm -f /etc/systemd/system/hud-bridge.service /etc/systemd/system/CARPLAY.service.d/hud-shim.conf /etc/systemd/system/apnl6.service.d/hud-oem-obs.conf; rmdir /etc/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /etc/systemd/system/apnl6.service.d 2>/dev/null; rm -rf /opt/hud-port; e=$?; sync; mount -o remount,ro / || echo '@ro-failed'; exit $e
-  $92 [t=180000 e=0] systemctl daemon-reload
-  $93 [t=180000 e=0] systemctl restart CARPLAY.service
-  $94 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
-  $95 [t=180000 e=0] systemctl try-restart apnl6.service
+  $93 [t=180000 e=0] mount -o remount,rw / || exit 1; rm -f /etc/systemd/system/hud-bridge.service /etc/systemd/system/CARPLAY.service.d/hud-shim.conf /etc/systemd/system/apnl6.service.d/hud-oem-obs.conf; rmdir /etc/systemd/system/CARPLAY.service.d 2>/dev/null; rmdir /etc/systemd/system/apnl6.service.d 2>/dev/null; rm -rf /opt/hud-port; e=$?; sync; mount -o remount,ro / || echo '@ro-failed'; exit $e
+  $94 [t=180000 e=0] systemctl daemon-reload
+  ·   CarPlay 를 안전하게 다시 시작합니다(멈춤 확인 후 시작, 최대 30초)…
+  $95 [t=90000 e=0] systemctl stop CARPLAY.service 2>/dev/null; if command -v pidof >/dev/null 2>&1; then for p in $(pidof CARPLAY 2>/dev/null); do kill -TERM $p 2>/dev/null; done; i=0; while [ $i -lt 25 ] && [ -n "$(pidof CARPLAY 2>/dev/null)" ]; do sleep 1; i=$((i+1)); done; for p in $(pidof CARPLAY 2>/dev/null); do kill -KILL $p 2>/dev/null; done; sleep 1; fi; systemctl start CARPLAY.service 2>/dev/null; true
+  $96 [t=180000 e=0] test -x /opt/navi/asia_navi/apnl6
+  $97 [t=180000 e=0] systemctl try-restart apnl6.service
   · 복구 완료. 순정 CarPlay 로 돌아갔습니다 (영구 설치 제거됨).
   => true
 - reboot
-  $96 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
+  $98 [t=180000 e=0] uname -s; head -n 1 /etc/version 2>/dev/null; test -x /usr/local/bin/CARPLAY && echo @carplay; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/navi/asia_navi/apnl6 && echo @apnl6; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · iDrive 소프트웨어 24-03-540 · CarPlay 있음 · 중규 내비(apnl6) 있음
   · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
-  $97 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
+  $99 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
   => true
