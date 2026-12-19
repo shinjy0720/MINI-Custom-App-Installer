@@ -2849,7 +2849,7 @@ public class MainActivity extends Activity {
             g2.addView(button(label, CARD2, v -> gaugeTask("엔진 설정", false, e -> e.setEngine(code))));
         }
         g2.addView(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
-        g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 저장합니다. 엔진 켠 상태에서 누르고 로그를 채팅에 올려주세요."));
+        g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 시동 켜고 iDrive 게이지(부스트) 화면을 연 채로 누르면, 게이지가 띄운 컬렉터를 그대로 따라 돌려 로그로 저장합니다(약 1분). 로그를 채팅에 올려주세요."));
         g2.addView(sub("· 'BDC 읽기'는 실내 엠비언트 색이 BDC 어디에 들어 있는지 찾는 자료(코딩·상태 값)를 파일로 저장합니다. 읽기만 합니다(쓰기 없음). 시동 켠 채 천장 토글로 색 하나 → 누르기 → 다른 색 → 한 번 더. 각각 무슨 색이었는지 메모해 두세요. 한 번에 2~4분."));
         gaugePane.addView(g2);
 
