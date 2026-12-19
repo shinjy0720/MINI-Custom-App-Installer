@@ -189,6 +189,37 @@ public final class GaugeInstallEngine extends HuEngine {
         return out.toString();
     }
 
+    /** 미니 엔진 3종(12/19 사용자: "B48 / B46 / 3기통 3개 트림에 맞춰"): 코드, 이름, 변속 알림 칸(6000 + 100×칸). */
+    public static final String[][] ENGINES = {
+            {"b38", "3기통 B38 1.5 (부스트 막대 1.5 bar · 변속 알림 6,200)", "2"},
+            {"b46", "4기통 B46 2.0 (부스트 막대 1.7 bar · 변속 알림 6,300)", "3"},
+            {"b48", "4기통 B48 2.0 (부스트 막대 2.1 bar · 변속 알림 6,500)", "5"},
+    };
+
+    /**
+     * 엔진에 맞춘 게이지: /var/opt/hmi/data/ID5/MINIDeck.engine(부스트 막대 끝값·RPM 7,000 — 한글 BoostDeck 이 시작할 때 읽음)
+     * + ShiftDeck.v2.prefs(변속 알림 RPM, km/h). 'HMI 리셋' 뒤에 반영. 값을 읽는 방법(DID·OBD)은 세 엔진 모두 같다.
+     */
+    public void setEngine(String code) throws IOException {
+        String[] e = null;
+        for (String[] x : ENGINES) if (x[0].equals(code)) e = x;
+        if (e == null) throw new IOException("모르는 엔진: " + code);
+        detectNode();
+        String id5 = "/var/opt/hmi/data/ID5";
+        // hu-omap 에는 printf 가 없다 → cat 으로 바이트 그대로 쓰고 다시 읽어 확인(putAtomic)
+        putAtomic((e[0] + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII), id5 + "/MINIDeck.engine", "0644", 60000);
+        putAtomic(new byte[]{'G', 1, (byte) Integer.parseInt(e[2]), 1}, id5 + "/ShiftDeck.v2.prefs", "0644", 60000);
+        say("엔진: " + e[1] + " — 'HMI 리셋'을 누르면 게이지에 반영됩니다.");
+    }
+
+    /** 지금 설정된 엔진 코드(없으면 ""). */
+    public String engine() throws IOException {
+        detectNode();
+        String t = text(sh("cat /var/opt/hmi/data/ID5/MINIDeck.engine 2>/dev/null; true")).trim();
+        for (String[] x : ENGINES) if (t.startsWith(x[0])) return x[0];
+        return "";
+    }
+
     /** 설치 상태: 각 앱 존재 여부 + HmiMain3D 가 로드했는지. */
     public String status() throws IOException {
         checkUnit();

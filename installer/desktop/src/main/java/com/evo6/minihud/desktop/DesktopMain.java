@@ -2990,6 +2990,10 @@ public class DesktopMain {
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
         actions.add(button("BDC 읽기 (엠비언트)", BTN, e -> onAdas(14)));
+        for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
+            final String code = en[0];
+            actions.add(button("엔진 " + en[1], BTN, e -> gaugeEngine(code)));
+        }
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
         root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
@@ -3081,6 +3085,8 @@ public class DesktopMain {
         });
     }
 
+    private void gaugeEngine(String code) { gaugeTask("엔진 설정", false, e -> e.setEngine(code)); }
+
     private void onGaugeDiagnose() {
         gaugeTask("게이지 진단", false, e -> {
             String diag = e.diagnose();
@@ -3089,7 +3095,7 @@ public class DesktopMain {
                 os.write(diag.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             log("· 진단 로그 저장됨: " + f.getAbsolutePath());
-            log("· 이 파일을 채팅에 올려주세요 — 어떤 PID 가 값/NRC 로 오는지 보고 미니용으로 맞춥니다.");
+            log("· 이 파일을 채팅에 올려주세요 — 게이트웨이를 찾았는지, 컬렉터가 값을 받는지 봅니다.");
         });
     }
 
