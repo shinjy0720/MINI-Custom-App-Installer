@@ -151,6 +151,7 @@ public class MainActivity extends Activity {
 
     // --- 텔레그램 승인 잠금 ---
     private com.evo6.minihud.core.AccessGate gate;
+    private TextView lockBanText, lockHelpText;
     private LinearLayout body, lockCard;
     private TextView accessLabel, lockStatus;
     private EditText lockNick;
@@ -714,7 +715,11 @@ public class MainActivity extends Activity {
         lockCard = card();
         lockCard.setVisibility(View.GONE);
         lockCard.addView(sectionLabel("접속 승인이 필요합니다"));
-        lockCard.addView(sub("닉네임을 넣고 '승인 요청'을 누르세요. 관리자가 승인하면 바로 열립니다. "
+        lockBanText = sub("⛔ 이 기기는 사용할 수 없습니다. 관리자가 이 기기를 차단했습니다.");
+        lockBanText.setTextColor(0xFFE5484D);
+        lockBanText.setVisibility(View.GONE);
+        lockCard.addView(lockBanText);
+        lockCard.addView(lockHelpText = sub("닉네임을 넣고 '승인 요청'을 누르세요. 관리자가 승인하면 바로 열립니다. "
                 + "무선 OBD 에 연결하면 인터넷이 끊기니, 차에 연결하기 전에 미리 승인을 받아 두세요."));
         lockNick = input("닉네임", 1f);
         lockNick.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -729,6 +734,10 @@ public class MainActivity extends Activity {
 
     private void initGate() {
         if (!com.evo6.minihud.core.AccessGate.enabled()) return;   // 서버 설정 전: 잠금 없음
+        try {   // 12/20 차단용: 앱을 지웠다 깔아도 같은 폰 ID (공장 초기화 때만 바뀜)
+            com.evo6.minihud.core.AccessGate.setHardwareId("a-",
+                    android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
+        } catch (Exception ignored) { }
         final android.content.SharedPreferences sp = getSharedPreferences("minihud_access", MODE_PRIVATE);
         gate = new com.evo6.minihud.core.AccessGate(new com.evo6.minihud.core.AccessGate.Store() {
             @Override public String get(String k) { return sp.getString(k, null); }
@@ -741,7 +750,11 @@ public class MainActivity extends Activity {
         // 인터넷이 되면 취소 여부 확인
         new Thread(() -> {
             try {
-                if (!gate.revalidate()) { log("· 승인이 취소되었습니다. 다시 요청하세요."); runOnUiThread(this::applyGate); }
+                if (gate.banned()) { if (!gate.refreshBan()) runOnUiThread(this::applyGate); }   // 차단이 풀렸으면 다시 요청 가능
+                else if (!gate.revalidate()) {
+                    if (!gate.banned()) log("· 승인이 취소되었습니다. 다시 요청하세요.");
+                    runOnUiThread(this::applyGate);
+                }
             } catch (Exception ignored) { }
         }, "access-check").start();
         // 남은 시간 표시 + 끝나면 잠금 (30초마다)
@@ -751,14 +764,22 @@ public class MainActivity extends Activity {
         }, 30000);
         // 앱을 다시 열었을 때 기다리던 요청이 있으면 이어서 확인
         String pending = sp.getString("acc_req", null);
-        if (pending != null && gate.current() == null) startPolling(pending);
+        if (pending != null && gate.current() == null && !gate.banned()) startPolling(pending);
     }
 
     /** 승인 상태에 맞춰 잠금 화면 / 본 화면을 보인다. */
     private void applyGate() {
         if (gate == null) return;
         boolean ok = gate.current() != null;
+        boolean ban = gate.banned();
         lockCard.setVisibility(ok ? View.GONE : View.VISIBLE);
+        // 12/20 차단된 기기: 요청 칸·업데이트 칸을 숨기고 안내만
+        lockNick.setVisibility(ban ? View.GONE : View.VISIBLE);
+        btnLockRequest.setVisibility(ban ? View.GONE : View.VISIBLE);
+        if (lockBanText != null) lockBanText.setVisibility(ban ? View.VISIBLE : View.GONE);
+        if (lockHelpText != null) lockHelpText.setVisibility(ban ? View.GONE : View.VISIBLE);
+        if (ban) { lockStatus.setText(""); pollingId = null; }
+        if (updateCard != null && ban) updateCard.setVisibility(View.GONE);
         body.setVisibility(ok ? View.VISIBLE : View.GONE);
         updateAccessLabel();
         if (!ok && hu != null) closeSession();
@@ -786,6 +807,7 @@ public class MainActivity extends Activity {
                 String id = gate.request(nick);
                 startPolling(id);
             } catch (Exception e) {
+                if (gate.banned()) { runOnUiThread(this::applyGate); return; }
                 runOnUiThread(() -> { lockStatus.setText("요청 실패: " + e.getMessage() + " (인터넷 연결을 확인하세요)"); btnLockRequest.setEnabled(true); });
             }
         }, "access-request").start();
@@ -806,6 +828,11 @@ public class MainActivity extends Activity {
                         runOnUiThread(() -> { lockStatus.setText(""); btnLockRequest.setEnabled(true); applyGate(); });
                         com.evo6.minihud.core.AccessGate.Grant g = gate.current();
                         log("· 승인되었습니다: " + (g == null ? "" : g.label(System.currentTimeMillis())));
+                        return;
+                    }
+                    if (st.equals("banned")) {
+                        pollingId = null;
+                        runOnUiThread(this::applyGate);
                         return;
                     }
                     if (st.equals("rejected") || st.equals("expired")) {
@@ -849,6 +876,7 @@ public class MainActivity extends Activity {
 
     /** 새 앱 버전 확인(백그라운드). manual=true 면 결과를 로그에 남긴다. */
     private void checkAppUpdate(final boolean manual) {
+        if (gate != null && gate.banned()) { if (manual) log("· 이 기기는 사용이 차단되었습니다."); return; }
         new Thread(() -> {
             try {
                 final com.evo6.minihud.core.AppUpdate.Info i = com.evo6.minihud.core.AppUpdate.check(
@@ -885,6 +913,7 @@ public class MainActivity extends Activity {
     }
 
     private void onAppUpdate() {
+        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); return; }
         if (busy) return;
         final com.evo6.minihud.core.AppUpdate.Info i = pendingUpdate;
         if (i == null) { checkAppUpdate(true); return; }
@@ -3938,6 +3967,7 @@ public class MainActivity extends Activity {
     private File cacheDir() { return new File(getFilesDir(), "cache"); }
 
     private void bg(final String what, final Task task) {
+        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); applyGate(); return; }
         if (!"앱 업데이트".equals(what) && gate != null && gate.current() == null) {   // 승인이 끝났으면 새 작업은 막는다
             log("· 승인 시간이 끝났습니다. 다시 승인을 요청하세요.");
             applyGate();
