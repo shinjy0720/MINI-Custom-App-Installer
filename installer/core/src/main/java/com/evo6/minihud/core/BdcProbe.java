@@ -82,12 +82,31 @@ public final class BdcProbe {
             try {
                 if (how == null) {
                     if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
-                    String gw = huGateway();
-                    try {
-                        tun = hu.openTcp(gw, PORT, 5000);
-                    } catch (IOException e) {
-                        throw new IOException(e.getMessage()
-                                + " (MINI 게이트웨이는 헤드유닛 쪽 연결을 받지 않습니다. 폰/PC 를 ENET 케이블이나 무선 OBD 로 차에 붙이고 다시 해 보세요)");
+                    // 12/20: 기본값 169.254.21.3 하나만 시도하다 실패했다(그 주소에 장치가 없을 수 있음). 헤드유닛의 네트워크 정보를
+                    // 남기고, 넣은 주소·설정 파일 주소·헤드유닛 ARP 표의 이웃을 차례로 6801 에 시도한다.
+                    java.util.LinkedHashSet<String> cand = new java.util.LinkedHashSet<>();
+                    if (directGw != null && !directGw.isEmpty()) cand.add(directGw);
+                    cand.add(huGateway());
+                    cand.addAll(huNeighbours(r));
+                    String gw = null;
+                    StringBuilder tried = new StringBuilder();
+                    for (String c : cand) {
+                        try {
+                            tun = hu.openTcp(c, PORT, 3000);
+                            gw = c;
+                            break;
+                        } catch (IOException e) {
+                            tried.append("#   ").append(c).append(":").append(PORT).append(" → ").append(e.getMessage().replaceAll(".*: ", "")).append('\n');
+                        }
+                    }
+                    if (tried.length() > 0) r.append("# 헤드유닛 경유 시도:\n").append(tried);
+                    if (gw == null) {
+                        // 헤드유닛 SSH 가 중계 자체를 막는지: 헤드유닛 자기 SSH(127.0.0.1:22)로 시험
+                        String self;
+                        try { hu.openTcp("127.0.0.1", 22, 3000).close(); self = "중계 자체는 됨(헤드유닛 SSH 에 닿음) → 게이트웨이 주소를 못 찾은 것"; }
+                        catch (IOException e) { self = "중계 자체가 막혀 있음(헤드유닛 SSH 가 거절) → 이 길로는 안 됨"; }
+                        r.append("# 헤드유닛 중계 시험: ").append(self).append('\n');
+                        throw new IOException("헤드유닛을 거쳐 게이트웨이(6801)에 닿는 주소를 찾지 못했습니다 (" + cand.size() + "곳 시도, " + self + ")");
                     }
                     in = tun.in;
                     out = tun.out;
@@ -148,6 +167,32 @@ public final class BdcProbe {
         } catch (IOException e) {
             r.append("# 헤드유닛 파일 찾기 실패: ").append(e.getMessage()).append('\n');
         }
+    }
+
+    /** 헤드유닛 네트워크 정보(인터페이스·경로·ARP)를 보고서에 남기고, ARP 표의 IPv4 이웃(헤드유닛 자기 주소 빼고)을 돌려준다. */
+    private java.util.List<String> huNeighbours(StringBuilder r) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            HuShell.Result res = hu.exec("echo '== ifconfig'; ifconfig -a 2>&1; echo '== netstat -rn'; netstat -rn 2>&1; echo '== arp -an'; arp -an 2>&1", 15000);
+            String t = HuEngine.text(res);
+            r.append("\n## 헤드유닛 네트워크\n");
+            int n = 0;
+            for (String l : t.split("\n")) { if (++n > 120) break; r.append("# ").append(l).append('\n'); }
+            java.util.Set<String> mine = new java.util.HashSet<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("inet (\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(t);
+            while (m.find()) mine.add(m.group(1));
+            int arp = t.indexOf("== arp -an");
+            if (arp >= 0) {
+                m = java.util.regex.Pattern.compile("\\((\\d+\\.\\d+\\.\\d+\\.\\d+)\\)").matcher(t.substring(arp));
+                while (m.find()) {
+                    String ip = m.group(1);
+                    if (!mine.contains(ip) && !ip.endsWith(".255") && !ip.startsWith("224.") && !out.contains(ip)) out.add(ip);
+                }
+            }
+        } catch (IOException e) {
+            r.append("# 헤드유닛 네트워크 정보 실패: ").append(e.getMessage()).append('\n');
+        }
+        return out;
     }
 
     private String huGateway() throws IOException {
