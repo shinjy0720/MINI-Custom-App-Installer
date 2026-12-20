@@ -131,7 +131,8 @@ public final class BdcProbe {
                 if (extended) request(new byte[]{0x10, 0x01}, 1000, null);
             } catch (IOException e) {
                 r.append("# 게이트웨이(진단) 읽기 실패: ").append(e.getMessage()).append('\n');
-                say("  진단 읽기 실패: " + e.getMessage() + " — 헤드유닛 파일 부분만 합니다.");
+                say("  게이트웨이 직접 읽기 실패: " + e.getMessage());
+                viaWideView(r);   // 12/20: 헤드유닛 안 MOST 진단 통로로(공조·기어를 읽은 길)
             }
             huFiles(r);
             r.append("# 끝\n");
@@ -166,6 +167,53 @@ public final class BdcProbe {
             if (n == 0) r.append("# 찾은 것 없음\n");
         } catch (IOException e) {
             r.append("# 헤드유닛 파일 찾기 실패: ").append(e.getMessage()).append('\n');
+        }
+    }
+
+    /**
+     * 12/20: 게이트웨이에 닿지 못하면 CarPlay Wide View(1.0.11~) 플러그인에게 맡긴다 — 스위치 bdc_read 를 쓰면 플러그인이 헤드유닛의
+     * MOST 진단 통로(06.f0, 공조·기어를 읽은 길)로 UDS 22 범위를 읽어 /dev/shmem/carplaymenu-bdc.log 에 쓰고 'bdc read: done' 으로 끝낸다.
+     * 읽기만. 최대 40분 기다린다.
+     */
+    private void viaWideView(StringBuilder r) {
+        r.append("\n## 헤드유닛 MOST 진단 통로로 읽기 (CarPlay Wide View 1.0.11 이상)\n");
+        if (hu == null || !hu.alive()) { r.append("# 헤드유닛에 연결되어 있지 않음 — 건너뜀\n"); return; }
+        final String sw = "/var/opt/hmi/data/rw/carplaymenu/bdc_read", log = "/dev/shmem/carplaymenu-bdc.log";
+        try {
+            say("헤드유닛 안 MOST 진단 통로로 읽기 시작(CarPlay Wide View 가 읽음, 읽기만, 10~30분)…");
+            hu.exec("rm -f " + log + "; mkdir -p /var/opt/hmi/data/rw/carplaymenu && : > " + sw + " && echo ok", 15000);
+            long start = System.currentTimeMillis(), lastSay = 0;
+            boolean started = false, done = false;
+            String last = "";
+            while (System.currentTimeMillis() - start < 40 * 60_000L) {
+                try { Thread.sleep(5000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+                String t = HuEngine.text(hu.exec("[ -f " + log + " ] && tail -n 1 " + log + " || echo '(none)'", 15000)).trim();
+                if (!t.equals("(none)")) started = true;
+                if (!started && System.currentTimeMillis() - start > 20000) {
+                    r.append("# 플러그인이 시작하지 않음 — CarPlay HUD Wide View 1.0.11 이상이 설치되어 있고 iDrive 가 켜져 있어야 합니다\n");
+                    say("  Wide View 가 읽기를 시작하지 않았습니다 — CarPlay HUD 를 Wide View 1.0.11 이상으로 설치(업데이트)해 주세요.");
+                    break;
+                }
+                if (t.contains("bdc read: done")) { done = true; break; }
+                if (!t.equals(last) && System.currentTimeMillis() - lastSay > 30000) {
+                    say("  " + t);
+                    lastSay = System.currentTimeMillis();
+                }
+                last = t;
+            }
+            String all = HuEngine.text(hu.exec("cat " + log + " 2>/dev/null", 60000));
+            int n = 0;
+            for (String l : all.split("\n")) {
+                if (l.trim().isEmpty()) continue;
+                if (++n > 6000) { r.append("# … 6000줄 넘음, 나머지 생략\n"); break; }
+                r.append(l).append('\n');
+            }
+            if (!done && started) r.append("# (40분 안에 끝나지 않음 — 여기까지)\n");
+            say(done ? "  헤드유닛 MOST 진단 통로 읽기 끝." : "  헤드유닛 MOST 진단 통로 읽기를 끝까지 못 했습니다.");
+        } catch (IOException e) {
+            r.append("# MOST 진단 통로 읽기 실패: ").append(e.getMessage()).append('\n');
+        } finally {
+            try { hu.exec("rm -f " + sw, 15000); } catch (IOException ignored) { }
         }
     }
 
