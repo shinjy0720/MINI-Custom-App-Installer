@@ -127,17 +127,6 @@ public final class HudLayoutEngine extends HuEngine {
         putAtomic(data, dir + name, "0644", data.length > 64 * 1024 ? 300000 : 120000);   // 큰 DB 는 넉넉히
     }
 
-    // ── 실험 칸(실차 시험용 스위치) ─────────────────────────────────────────
-    /** 실험 스위치 켜기/끄기: hud_lanes_strip(차선 칸 9/10), hud_bar(거리 바 0x16), hud_strip_info(차선 칸 정보 줄). 다음 그림부터 반영. */
-    public void setExperimental(String name, boolean on) throws IOException {
-        if (!name.equals("hud_lanes_strip") && !name.equals("hud_bar") && !name.equals("hud_strip_info") && !name.equals("hud_gps_log") && !name.equals("hud_calib")
-                && !name.equals("hud_strip_y"))
-            throw new IOException("알 수 없는 실험 스위치: " + name);
-        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 HUD 플러그인을 설치하세요.");
-        // hud_strip_y: 차선 칸 안 y 시작. 켜기 = "0"(예전 칸 자기 좌표 y 0..16), 끄기 = 지움(기본 73, 그림 칸 아래로 이어지는 좌표)
-        if (name.equals("hud_strip_y")) { if (on) put(name, "0"); else rm(name); return; }
-        flag(name, on);
-    }
     /** 실험 스위치 상태 한 줄. */
     public String experimentalStatus() throws IOException {
         return "차선 칸 9/10: " + (exists("hud_lanes_strip") ? "켜짐" : "꺼짐")
@@ -155,29 +144,6 @@ public final class HudLayoutEngine extends HuEngine {
         flag("hud_adas", on);
         if (!on) rm("hud_adas_gps");  // 데모 좌표가 남아 카메라 경고가 길안내를 계속 덮던 것(실차 2026-12-10)
     }
-    public boolean adasOn() throws IOException { return exists("hud_adas"); }
-
-    /**
-     * 단속 카메라(ADAS) 켜기/끄기 — 데모 좌표 없이(위치는 순정 내비 GPS). 켤 때 이 폴더에 카메라 DB(cameras.bin)가 없으면
-     * db(앱이 받아 둔 설치 파일의 전국 DB)를 올리고, 그것도 없으면 CarPlay 폴더의 것을 복사한다 — CarPlay HUD 없이 Android Auto HUD
-     * 만 깐 차도 이것만으로 된다. 상태 한 줄을 돌려준다.
-     */
-    public String setCameras(boolean on, byte[] db) throws IOException {
-        if (!available()) throw new IOException(what() + " 스위치 폴더가 없습니다 — 먼저 설치하세요.");
-        if (on) {
-            if (!exists("cameras.bin")) {
-                if (db != null && db.length >= 64) { say("카메라 DB 가 없어 설치 파일의 전국 DB 를 올립니다…"); pushCameraDb(db); }
-                else if (!dir.equals(DIR) && sw("test -f " + q(DIR + "cameras.bin")).ok())
-                    sw("cp " + q(DIR + "cameras.bin") + " " + q(dir + "cameras.bin"));
-            }
-            put("hud_adas", "1");
-        } else {
-            rm("hud_adas");
-        }
-        rm("hud_adas_gps");   // 앱 데모 좌표가 남아 있으면 실제 위치 대신 쓰지 않게
-        return "단속 카메라 " + (exists("hud_adas") ? "켜짐" : "꺼짐") + " · 카메라 DB " + (exists("cameras.bin") ? "있음" : "없음(카메라 경고 안 뜸)");
-    }
-    public boolean adasDbPresent() throws IOException { return exists("cameras.bin"); }
 
     /** ADAS 켜기 + 좌표 미설정 시 데모 좌표(서울 북향) 주입 → 실차에서 그리기 동작을 바로 확인(= "A 해보기"). */
     public void enableAdasDemo() throws IOException {
@@ -201,49 +167,9 @@ public final class HudLayoutEngine extends HuEngine {
         say("과속카메라 DB 적용 완료 (" + db.length + " bytes)");
     }
 
-    // ── HUD 색 번호 찾기 ─────────────────────────────────────────────────────
-    /**
-     * HUD 색 시험: 그림 칸에 색 번호 first..last 를 차례로(번호마다 secs 초) 네모로 칠하고, 거리 칸에 그 번호를 띄운다.
-     * 계기판 색표는 주간/야간·차마다 달라(MINI 실차: 2 는 낮·밤 초록) 낮·밤 주황인 번호를 차에서 찾는 용도.
-     * 플러그인의 시험 통로(/dev/shmem/…-hudcmd, 한 줄에 HUDTerminal 호출 하나) 로 보낸다 — 길안내를 끄고(정차) 보세요.
-     */
-    public void colourTest(int first, int last, int secs) throws IOException {
-        ensureEvoNode();
-        int buf = 7;   // 그림 칸: 배운 hud_handles 의 다섯째 값(이 차 7/8), 없으면 7
-        String[] hv = cat("hud_handles").trim().split("\\s+");
-        if (hv.length >= 5) try { int b = Integer.parseInt(hv[4]); if (b > 0 && b < 0x40 && b != 9 && b != 10) buf = b; } catch (NumberFormatException ignored) {}
-        String cmd = dir.equals(AA_DIR) ? "/dev/shmem/aahud-hudcmd" : "/dev/shmem/carplaymenu-hudcmd";
-        String b = String.format("%04x", buf);
-        StringBuilder s = new StringBuilder();
-        s.append(send(cmd, "204 000101\n204 " + b + "01\n204 000301\n")).append("sleep 1\n");
-        for (int c = first; c <= last; c++) {
-            StringBuilder txt = new StringBuilder("00");
-            for (char ch : Integer.toString(c).toCharArray()) txt.append(String.format("%04x", (int) ch));
-            s.append(send(cmd, "220 " + b + "\n21b " + b + String.format("%02x", c) + "\n219 " + b + "00\n"
-                    + "21d " + b + "0000030400280014005000140050003f0028003f\n210 0003" + txt + "0000\n"));
-            s.append("sleep ").append(secs).append("\n");
-        }
-        s.append(send(cmd, "220 " + b + "\n210 0003000000\n"));
-        say("HUD 색 시험: 그림 칸 " + buf + ", 색 " + first + "~" + last + " 을 " + secs + "초씩 — HUD 거리 자리에 번호가 뜹니다");
-        sw(s.toString());
-    }
-
     /** 시험 통로 파일을 통째로 바꿔 씀(플러그인이 반쯤 쓴 파일을 읽지 않게 .tmp 에 쓰고 mv). */
     private static String send(String cmd, String lines) {
         return "cat > " + cmd + ".tmp <<'EOF'\n" + lines + "EOF\nmv -f " + cmd + ".tmp " + cmd + "\n";
-    }
-
-    /** CarPlay HUD·Android Auto HUD 스위치 폴더 중 있는 곳 모두에 카메라 색 번호. 반환: 적용한 곳 수. */
-    public int setCamColourAll(int n) throws IOException {
-        int k = 0;
-        for (String d : new String[]{DIR, AA_DIR}) {
-            HudLayoutEngine e = new HudLayoutEngine(hu, log, d);
-            if (!e.sw("test -d " + q(d)).ok()) continue;
-            e.setCamColour(n);
-            k++;
-        }
-        if (k == 0) throw new IOException("CarPlay HUD·Android Auto HUD 설정 폴더가 없습니다(HUD 를 먼저 설치하세요)");
-        return k;
     }
 
     /** 제한을 넘을 때 단속 카메라 아이콘·글자·제한속도 테두리 색 번호(hud_cam_colour, hud_adas_colour "<n> 4 <n>"). 안 넘을 때는 hud_cam_ok_colour(기본 2 초록). 2초 안에 반영. */

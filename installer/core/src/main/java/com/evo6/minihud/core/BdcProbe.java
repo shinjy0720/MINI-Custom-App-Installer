@@ -1,6 +1,5 @@
 package com.evo6.minihud.core;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

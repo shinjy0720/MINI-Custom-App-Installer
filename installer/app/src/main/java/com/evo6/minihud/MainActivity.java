@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.Network;
 import android.os.Bundle;
-import android.text.method.ScrollingMovementMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -993,26 +992,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 탭 바: [CarPlay HUD] [Android Auto] [NBT AA/CP]. */
-    private View buildTabBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = dp(14);
-        bar.setLayoutParams(blp);
-        tabHud = button("CarPlay HUD", CARD2, v -> selectTab(TAB_HUD));
-        tabAa = button("Android Auto", CARD2, v -> selectTab(TAB_AA));
-        tabNbt = button("NBT AA/CP", CARD2, v -> selectTab(TAB_NBT));
-        tabEntry = button("EntryNav2 AA", CARD2, v -> selectTab(TAB_ENTRY));
-        tabGauge = button("iDrive 게이지", CARD2, v -> selectTab(TAB_GAUGE));
-        tabCphud = button("EntryNav2 CarPlay HUD", CARD2, v -> selectTab(TAB_CPHUD));
-        // 두 줄 × 3개(풀네임). 윗줄=NBT Evo, 아랫줄=EntryNav2·구형 NBT
-        bar.setOrientation(LinearLayout.VERTICAL);
-        bar.addView(tabRow(new Button[]{tabHud, tabAa, tabGauge}, dp(0)));
-        bar.addView(tabRow(new Button[]{tabEntry, tabCphud, tabNbt}, dp(4)));
-        return bar;
-    }
-
     /** 탭 한 줄(버튼 3개 균등 분할). */
     private LinearLayout tabRow(Button[] btns, int topMargin) {
         LinearLayout row = new LinearLayout(this);
@@ -1938,18 +1917,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void setActions(Button... btns) {
-        if (actionRow == null) return;
-        actionRow.removeAllViews();
-        for (int i = 0; i < btns.length; i++) {
-            Button b = btns[i];
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.rightMargin = i == btns.length - 1 ? 0 : dp(6);
-            b.setLayoutParams(lp);
-            actionRow.addView(b);
-        }
-    }
-
     // ------------------------------------------------------------------ EntryNav2 탭 (Jiraiya43)
 
     private void buildEntryPane() {
@@ -2687,15 +2654,6 @@ public class MainActivity extends Activity {
 
     private void onNahReboot() { nahTask("Android Auto HUD 재부팅", false, e -> e.reboot()); }
 
-    /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status. 받아 둔 설치 파일로도 된다. */
-    private void onNahTile(String action, String arg, String what) {
-        nahTask(what, true, true, e -> {
-            boolean ok = e.tile(action, arg);
-            if (ok && ("install".equals(action) || "remove".equals(action)))
-                log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        });
-    }
-
     // ===================== 홈 화면 타일 그림 고르기 (AA HUD 설치 전·타일 카드) =====================
     // 기본 아이콘(설치 파일) / 앱에 들어 있는 그림(assets/tile-images/*.zip, 저장소 주인이 넣은 것) / 저장해 둔 내 그림 /
     // 내 그림 zip 고르기(이 기기에 저장, 다음부터 목록에) / 순정 그대로. zip 안은 헤드유닛 경로대로 된 PNG(mini/… bmw/…).
@@ -2768,53 +2726,6 @@ public class MainActivity extends Activity {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
-
-    private void onNahExp(String name, boolean on) {
-        huTask("AA HUD 실험 스위치", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
-            if (name != null) e.setExperimental(name, on);
-            log("· AA HUD: " + e.experimentalStatus() + " · 단속 카메라: " + (e.adasOn() ? "켜짐" : "꺼짐") + " · 카메라 DB: " + (e.adasDbPresent() ? "있음" : "없음"));
-        });
-    }
-
-    private void onNahCameras(boolean on) {
-        // 켤 때는 받아 둔 AA HUD 설치 파일(인터넷 없으면 캐시)의 전국 카메라 DB 를 준비 — CarPlay HUD 없이 AA HUD 만 깐 차도 되게
-        huTask("AA HUD 단속 카메라", on ? this::ensureNahPayloadOrCached : null, KIND_EVO,
-                h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
-            byte[] db = null;
-            java.io.File f = on && nahDir != null ? new java.io.File(nahDir, "cameras.bin") : null;
-            if (f != null && f.isFile()) db = java.nio.file.Files.readAllBytes(f.toPath());
-            log("· AA HUD: " + e.setCameras(on, db) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
-        });
-    }
-
-    /** HUD 색 시험(색 0~31 을 2초씩): aa = Android Auto HUD 쪽 시험 통로, 아니면 CarPlay HUD 쪽. */
-    private void onColourTest(boolean aa) {
-        huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
-                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
-            e.colourTest(0, 31, 2);
-            log("· 끝. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(제한 넘을 때 색)에 넣으세요.");
-        });
-    }
-
-    /** 제한을 넘을 때 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
-    private void onCamColour(boolean aa) {
-        final EditText in = new EditText(this);
-        in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        in.setHint("0~31 (예: 11)");
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("카메라 색 번호 (제한 넘을 때)")
-                .setMessage("'HUD 색 번호 찾기'에서 낮·밤 주황으로 보인 번호 (안 넘을 때는 초록 2번 그대로)")
-                .setView(in)
-                .setPositiveButton("정하기", (d, w) -> {
-                    final int n;
-                    try { n = Integer.parseInt(in.getText().toString().trim()); }
-                    catch (NumberFormatException ex) { log("· 번호를 숫자로 넣으세요."); return; }
-                    if (n < 0 || n > 31) { log("· 색 번호는 0~31 입니다."); return; }
-                    huTask("카메라 색 번호 " + n, null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log),
-                            e -> log("· 카메라 색 번호 " + n + " 적용(" + e.setCamColourAll(n) + "곳, 2초 안에 반영)"));
-                })
-                .setNegativeButton("취소", null).show();
-    }
 
     private void onNahCopyCp() {
         huTask("CarPlay HUD 설정 → AA HUD", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
@@ -3128,88 +3039,12 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private void onAdasEnable() {
-        if (!adasReady()) return;
-        log("· ADAS 켜는 중…");
-        new Thread(() -> {
-            try { new HudLayoutEngine(hu, this::log).enableAdasDemo(); }
-            catch (Exception ex) { log("· ADAS 켜기 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onSecShow(int avg) {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try { new com.evo6.minihud.core.AdasTestEngine(hu, this::log).sectionShow(avg, 1200, 80); }
-            catch (Exception ex) { log("· 구간단속 표시 시험 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onSecHide() {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try { new com.evo6.minihud.core.AdasTestEngine(hu, this::log).sectionHide(); }
-            catch (Exception ex) { log("· 구간단속 표시 끄기 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onSecReplay(boolean start) {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try {
-                com.evo6.minihud.core.AdasTestEngine e = new com.evo6.minihud.core.AdasTestEngine(hu, this::log);
-                if (start) e.replayStart(); else e.replayStop();
-            } catch (Exception ex) { log("· 구간단속 재생 시험 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onAdasDisable() {
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try { new HudLayoutEngine(hu, this::log).setAdas(false); log("· ADAS 껐습니다."); }
-            catch (Exception ex) { log("· ADAS 끄기 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
     private void onAdasDbUpdate() {
         if (!adasReady()) return;
         log("· 과속카메라 DB: 최신본 받는 중… (인터넷 필요)");
         new Thread(() -> {
             try { com.evo6.minihud.core.AdasDb.update(hu, this::log); }
             catch (Exception ex) { log("· 과속카메라 DB 업데이트 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onAdasScan() {
-        if (!adasReady()) return;
-        log("· ADAS 신호 후보 스캔 중…");
-        new Thread(() -> {
-            try {
-                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).scan();
-                for (String ln : s.split("\n")) log("  │ " + ln);
-            } catch (Exception ex) { log("· 신호 스캔 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onAdasCapStart() {
-        if (!adasReady()) return;
-        log("· ADAS 캡쳐 시작 — 지금부터 주행하세요(정차→출발→제한속도구간→구간단속 시작/끝).");
-        new Thread(() -> {
-            try { new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).startLog(180); }
-            catch (Exception ex) { log("· 캡쳐 시작 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onAdasCapFetch() {
-        if (!adasReady()) return;
-        log("· ADAS 캡쳐 로그 받는 중…");
-        new Thread(() -> {
-            try {
-                String s = new com.evo6.minihud.core.AdasCaptureEngine(hu, this::log).fetchLog();
-                String where = saveToDownloads("adas-capture-" + System.currentTimeMillis() + ".log", "text/plain", s.getBytes("UTF-8"));
-                log("· 캡쳐 로그 저장: " + where);
-                log("· 이 파일을 채팅에 올려주세요 — 신호를 특정해 adas-feed.sh 에 연결합니다.");
-            } catch (Exception ex) { log("· 캡쳐 로그 받기 실패: " + ex.getMessage()); }
         }).start();
     }
 
@@ -3968,7 +3803,8 @@ public class MainActivity extends Activity {
     private void closeSession() {
         HuShell h = hu;
         hu = null;
-        if (h != null) h.close();
+        // 12/20: 끊기는 화면(UI) 스레드에서 부르면 안드로이드가 네트워크 쓰기를 막아(NetworkOnMainThreadException) 반쯤만 닫혔다 → 따로 닫음
+        if (h != null) new Thread(h::close, "minihud-close").start();
         setConn(false);
     }
 
@@ -3984,6 +3820,7 @@ public class MainActivity extends Activity {
             applyGate();
             return;
         }
+        if (busy) { lastError = "다른 작업이 진행 중입니다"; log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }   // 12/20: 두 번 눌러 작업 두 개가 겹치던 것
         busy = true; lastError = null;
         refreshButtons();
         updateKeepAlive();   // 작업 시작(화면에서 누른 순간): 연결 유지 + 화면 켜 둠

@@ -50,7 +50,6 @@ public class DesktopMain {
     private static final String ENTRY_PASS = "Entry0?Evo!1"; // EntryNav2 기본 SSH 비밀번호
     private static final int KIND_EVO = 0, KIND_NBT = 1, KIND_ENTRY = 2;
     private static final int TAB_HUD = 0, TAB_AA = 1, TAB_NBT = 2, TAB_ENTRY = 3, TAB_GAUGE = 4, TAB_CPHUD = 5, TAB_SAFETY = 6, TAB_AAHUD = 7, TAB_NAH = 8, TAB_EN2 = 9;
-    private static final int TAB_MAX = 5;
     private static final String ENTRY_DEFAULT_IP = "169.254.1.0";
     private volatile int curTab = -1;
     private JLabel connHelp;
@@ -119,12 +118,10 @@ public class DesktopMain {
     // 대화형 마법사
     private JPanel chatArea, actionRow, stepHolder;
     private JScrollPane chatScroll, centerScroll;
-    private CardLayout stepLayout;
     private int wizStep = -1;
     private JPanel[] stepRows;
     private JLabel[] stepNums, stepTexts;
     private static final String[] STEP_NAMES = {"준비 (SSH 확인)", "연결", "기능 설치", "마무리"};
-    private static final String[] STEP_KEYS = {"prep", "connect", "install", "done"};
     // 초보/전문가 모드 전환 + 재배치용 참조
     private JPanel startCardRef, connCardRef, installStepRef, sidebarRef, beginnerView, expertView, modeStack;
     private CardLayout modeLayout;
@@ -2009,32 +2006,6 @@ public class DesktopMain {
         });
     }
 
-    /** '업데이트 설치' 버튼: 확인된 새 버전이 있으면 바로 설치, 없으면 확인 후 있으면 설치(최신이면 안내). */
-    private void onInstallUpdate() {
-        if (busy) return;
-        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); return; }
-        if (pendingUpdate != null) { onAppUpdate(); return; }
-        final int cur = appBuild();
-        if (cur <= 0) { log("· 개발 실행(설치된 exe 아님)이라 업데이트할 수 없습니다. 릴리스에서 설치 버전을 받아 쓰세요."); return; }
-        log("· 업데이트 확인 중…");
-        new Thread(() -> {
-            try {
-                com.evo6.minihud.core.AppUpdate.Info i = com.evo6.minihud.core.AppUpdate.check(
-                        Ota.Source.APP_PC, cur, ".zip", "win64", null);
-                if (i == null) { log("· 이미 최신 버전입니다 (v" + System.getProperty("app.version") + ")."); return; }
-                pendingUpdate = i;
-                SwingUtilities.invokeLater(() -> {
-                    updateLabel.setText("새 버전 v" + i.version() + " 이 나왔습니다 (지금 v" + System.getProperty("app.version") + ").");
-                    updatePanel.setVisible(true);
-                    updatePanel.revalidate();
-                    onAppUpdate();   // 바로 설치 진행
-                });
-            } catch (Exception e) {
-                log("· 업데이트 확인 실패: " + e.getMessage());
-            }
-        }, "update-install").start();
-    }
-
     private static File findExeDir(File dir) {
         File[] ch = dir.listFiles();
         if (ch == null) return null;
@@ -2927,15 +2898,6 @@ public class DesktopMain {
         if (pick != null) acts.get(labels.indexOf(pick)).run();
     }
 
-    /** 홈 화면 Android Auto 타일(nbt-aa-tile): test/install/remove/status. 받아 둔 설치 파일로도 된다. */
-    private void onNahTile(String action, String arg, String what) {
-        nahTask(what, true, true, e -> {
-            boolean ok = e.tile(action, arg);
-            if (ok && ("install".equals(action) || "remove".equals(action)))
-                log("· 끝. 헤드유닛을 재부팅하면 적용됩니다.");
-        });
-    }
-
     private void onNahUninstall() { nahTask("Android Auto HUD 제거", true, true, e -> e.uninstall()); }
 
     private void onNahReboot() { nahTask("Android Auto HUD 재부팅", false, e -> e.reboot()); }
@@ -2943,44 +2905,6 @@ public class DesktopMain {
     private void onNahMenuOn() { nahTask("AA HUD iDrive 메뉴 켜기", true, e -> e.menuOn()); }
 
     private void onNahMenuOff() { nahTask("AA HUD iDrive 메뉴 끄기", true, true, e -> e.menuOff()); }
-
-    private void onNahExp(String name, boolean on) {
-        huTask("AA HUD 실험 스위치", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
-            if (name != null) e.setExperimental(name, on);
-            log("· AA HUD: " + e.experimentalStatus() + " · 단속 카메라: " + (e.adasOn() ? "켜짐" : "꺼짐") + " · 카메라 DB: " + (e.adasDbPresent() ? "있음" : "없음"));
-        });
-    }
-
-    /** HUD 색 시험(색 0~31 을 2초씩, 정차·길안내 끈 상태): 그림 칸에 색 네모, 거리 자리에 번호. aa = Android Auto HUD 쪽. */
-    private void onColourTest(boolean aa) {
-        huTask("HUD 색 번호 찾기", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log,
-                aa ? com.evo6.minihud.core.HudLayoutEngine.AA_DIR : com.evo6.minihud.core.HudLayoutEngine.DIR), e -> {
-            e.colourTest(0, 31, 2);
-            log("· 끝. 낮·밤 주황으로 보인 번호를 '카메라 색 번호 정하기'(제한 넘을 때 색)에 넣으세요.");
-        });
-    }
-
-    /** 제한을 넘을 때 카메라·제한속도 색 번호를 CarPlay HUD 와 Android Auto HUD 중 설치된 곳 모두에. */
-    private void onCamColour() {
-        String s = JOptionPane.showInputDialog(frame, "'HUD 색 번호 찾기'에서 낮·밤 주황으로 보인 번호 (0~31) — 제한을 넘을 때 색, 안 넘을 때는 초록 2번 그대로", "카메라 색 번호 (제한 넘을 때)", JOptionPane.QUESTION_MESSAGE);
-        if (s == null) return;
-        final int n;
-        try { n = Integer.parseInt(s.trim()); } catch (NumberFormatException ex) { log("· 번호를 숫자로 넣으세요."); return; }
-        if (n < 0 || n > 31) { log("· 색 번호는 0~31 입니다."); return; }
-        huTask("카메라 색 번호 " + n, null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log),
-                e -> log("· 카메라 색 번호 " + n + " 적용(" + e.setCamColourAll(n) + "곳, 2초 안에 반영)"));
-    }
-
-    private void onNahCameras(boolean on) {
-        // 켤 때는 받아 둔 AA HUD 설치 파일(인터넷 없으면 캐시)의 전국 카메라 DB 를 준비 — CarPlay HUD 없이 AA HUD 만 깐 차도 되게
-        huTask("AA HUD 단속 카메라", on ? this::ensureNahPayloadOrCached : null, KIND_EVO,
-                h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
-            byte[] db = null;
-            java.io.File f = on && nahDir != null ? new java.io.File(nahDir, "cameras.bin") : null;
-            if (f != null && f.isFile()) db = java.nio.file.Files.readAllBytes(f.toPath());
-            log("· AA HUD: " + e.setCameras(on, db) + " (2초 안에 반영 · 위치는 순정 내비 GPS)");
-        });
-    }
 
     private void onNahCopyCp() {
         huTask("CarPlay HUD 설정 → AA HUD", null, KIND_EVO, h -> new com.evo6.minihud.core.HudLayoutEngine(h, this::log, com.evo6.minihud.core.HudLayoutEngine.AA_DIR), e -> {
@@ -3752,6 +3676,7 @@ public class DesktopMain {
             SwingUtilities.invokeLater(this::applyGate);
             return;
         }
+        if (busy) { lastError = "다른 작업이 진행 중입니다"; log("· 다른 작업이 끝난 뒤 다시 시도하세요."); return; }   // 12/20: 두 번 눌러 작업 두 개가 겹치던 것
         busy = true; lastError = null; refresh();
         new Thread(() -> {
             try { task.run(); }

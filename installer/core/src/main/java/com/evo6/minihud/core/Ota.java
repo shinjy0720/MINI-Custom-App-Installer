@@ -81,9 +81,14 @@ public final class Ota {
     public interface Opener { java.net.URLConnection open(URL u) throws IOException; }
     public static volatile Opener opener;
 
-    private static HttpURLConnection open(String url) throws IOException {
+    /** 정한 경로(opener)로 연결을 연다. 승인 서버(AccessGate)도 같은 경로를 써야 OBD Wi-Fi 에 붙은 채로 요청이 나간다. */
+    static HttpURLConnection connect(String url) throws IOException {
         Opener o = opener;
-        HttpURLConnection c = (HttpURLConnection) (o != null ? o.open(new URL(url)) : new URL(url).openConnection());
+        return (HttpURLConnection) (o != null ? o.open(new URL(url)) : new URL(url).openConnection());
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        HttpURLConnection c = connect(url);
         c.setConnectTimeout(TIMEOUT);
         c.setReadTimeout(TIMEOUT);
         c.setInstanceFollowRedirects(true);
@@ -118,13 +123,18 @@ public final class Ota {
                 String loc = c.getHeaderField("Location");
                 c.disconnect();
                 if (loc == null) throw new IOException("리다이렉트에 Location 없음");
-                u = loc;
+                u = new URL(new URL(u), loc).toString();   // 상대 주소(/path)로 와도 따라감
                 continue;
             }
             if (code != 200) {
                 String err = "";
                 try { if (c.getErrorStream() != null) err = new String(readAll(c.getErrorStream())); } catch (Exception ignored) {}
+                String remain = c.getHeaderField("X-RateLimit-Remaining");
                 c.disconnect();
+                // GitHub 는 로그인 없이 인터넷 주소(IP)당 시간당 60번까지만 답한다. 넘으면 403/429 + 영어 JSON 이라 사용자가 알아보기 어려웠다
+                if ((code == 403 || code == 429) && ("0".equals(remain) || err.toLowerCase().contains("rate limit")))
+                    throw new IOException("GitHub 요청 한도(인터넷 주소당 시간당 60번)를 넘었습니다. 잠시(최대 1시간) 뒤 다시 해 보세요. "
+                            + "와이파이를 바꾸거나 모바일 데이터로 하면 바로 될 수도 있어요.");
                 throw new IOException("HTTP " + code + " " + hideUrls(err));   // 주소는 안 보임
             }
             try (InputStream in = c.getInputStream()) { return readAll(in); }
