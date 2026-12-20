@@ -62,6 +62,7 @@ public final class AccessGate {
     // 앱 프로세스가 실제로 끝날 때(완전 종료·최근앱에서 제거·OS 종료)만 사라진다.
     private static volatile String sMemTok;
     private static volatile String sHw;   // 하드웨어 ID(플랫폼이 넣음), 없으면 null
+    private static volatile String sHw2;  // v3.2.26: 더 질긴 ID — 폰 Widevine 기기 ID / PC 메인보드 UUID (해시), 없으면 null
 
     /** 플랫폼이 시작할 때 한 번: 폰/PC 의 바뀌지 않는 ID. 영문·숫자·'-' 만 남기고 8~80자일 때만 씀. */
     public static void setHardwareId(String prefix, String raw) {
@@ -71,6 +72,22 @@ public final class AccessGate {
         if (v.length() >= 8 + prefix.length()) sHw = v;
     }
     public static String hardwareId() { return sHw; }
+
+    /** 두 번째 하드웨어 ID: 원래 값을 SHA-256 으로 줄여(앞 32자) 보낸다. 서버는 둘 중 하나라도 차단돼 있으면 막는다. */
+    public static void setHardwareId2(String prefix, byte[] raw) {
+        if (raw == null || raw.length < 4) return;
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(raw);
+            StringBuilder b = new StringBuilder(prefix);
+            for (int i = 0; i < 16; i++) b.append(String.format("%02x", h[i] & 0xff));
+            sHw2 = b.toString();
+        } catch (Exception ignored) { }
+    }
+    public static String hardwareId2() { return sHw2; }
+
+    private static String hwJson() {
+        return (sHw != null ? ",\"hw\":" + js(sHw) : "") + (sHw2 != null ? ",\"hw2\":" + js(sHw2) : "");
+    }
     private static volatile long sMemSeen;
 
     private final Store store;
@@ -100,7 +117,7 @@ public final class AccessGate {
     /** 차단 상태일 때 인터넷이 되면: 풀렸으면 표시를 지우고 false, 아직 차단이면 true. 연결 실패는 예외. */
     public boolean refreshBan() throws IOException {
         if (!banned()) return false;
-        String q = "/ban?device=" + enc(deviceId()) + (sHw != null ? "&hw=" + enc(sHw) : "");
+        String q = "/ban?device=" + enc(deviceId()) + (sHw != null ? "&hw=" + enc(sHw) : "") + (sHw2 != null ? "&hw2=" + enc(sHw2) : "");
         String r = http("GET", q, null);
         if (r.contains("\"banned\":false")) { store.put("acc_ban", null); return false; }
         if (r.contains("\"banned\":true")) return true;
@@ -136,7 +153,7 @@ public final class AccessGate {
         if (n.isEmpty() || n.length() > 20) throw new IOException("닉네임을 1~20자로 넣으세요.");
         store.put("acc_nick", n);
         if (banned()) throw new IOException("이 기기는 사용이 차단되었습니다.");
-        String body = "{\"device\":" + js(deviceId()) + (sHw != null ? ",\"hw\":" + js(sHw) : "") + ",\"nick\":" + js(n)
+        String body = "{\"device\":" + js(deviceId()) + hwJson() + ",\"nick\":" + js(n)
                 + ",\"app\":" + js(app) + ",\"ver\":" + js(ver) + "}";
         String r = http("POST", "/request", body);
         if (r.contains("\"banned\":true")) { markBanned(); throw new IOException("이 기기는 사용이 차단되었습니다."); }
@@ -179,7 +196,7 @@ public final class AccessGate {
         boolean mem = sMemTok != null;
         String tok = mem ? sMemTok : store.get("acc_tok");
         if (!enabled() || tok == null) return true;
-        String r = http("POST", "/check", "{\"device\":" + js(deviceId()) + (sHw != null ? ",\"hw\":" + js(sHw) : "")
+        String r = http("POST", "/check", "{\"device\":" + js(deviceId()) + hwJson()
                 + ",\"token\":" + js(tok) + "}");
         if (r.contains("\"ok\":true")) return true;
         if (r.contains("\"banned\"")) { markBanned(); return false; }
