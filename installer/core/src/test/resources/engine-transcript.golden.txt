@@ -2,304 +2,318 @@
 - install
   $01 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 예전 HUD 흔적 찾는 중(읽기만)…
+  $03 [t=240000 e=0] on -f hu-omap /bin/sh -c 'for d in /fs/sda1/opt /var/opt; do [ -d $d ] && find $d \( -name '\''librghook*'\'' -o -name '\''libCarPlayMenu*'\'' -o -name '\''libclusterhud*'\'' \) -print 2>/dev/null; done; echo @END' 2>&1
+  $04 [t=60000 e=0] on -f hu-omap /bin/sh -c 'for f in /fs/sda1/opt/hmi/data/ID5/Plugins/*/*.manifest; do [ -f "$f" ] && grep -l '\''CarPlayMenu'\'' "$f" 2>/dev/null; done; echo @END' 2>&1
+  $05 [t=120000 e=0] on -f hu-omap /bin/sh -c 'pidin mem 2>/dev/null; echo @END' 2>&1
+  ·   예전 HUD 흔적 없음.
   · 업로드 폴더 준비…
-  $02 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu' 2>&1
+  $06 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $03 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $04 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $07 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $08 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
   · 업로드: librghook.so (17 바이트)
-  $05 [t=180000 e=0 in=17:d3671d040b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
-  $06 [t=90000 e=17] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
+  $09 [t=180000 e=0 in=17:d3671d040b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
+  $10 [t=90000 e=17] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'\'''
   · 업로드: librghook-kombi.so (23 바이트)
-  $07 [t=180000 e=0 in=23:185324f2bd] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
-  $08 [t=90000 e=23] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
+  $11 [t=180000 e=0 in=23:185324f2bd] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
+  $12 [t=90000 e=23] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'\'''
   · 업로드: librghook-most.so (22 바이트)
-  $09 [t=180000 e=0 in=22:54c31509a5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
-  $10 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
+  $13 [t=180000 e=0 in=22:54c31509a5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
+  $14 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'\'''
   · 업로드: librghook-both.so (22 바이트)
-  $11 [t=180000 e=0 in=22:c33c990018] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
-  $12 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
+  $15 [t=180000 e=0 in=22:c33c990018] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
+  $16 [t=90000 e=22] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'\'''
   · 업로드: libcpprobe.so (18 바이트)
-  $13 [t=180000 e=0 in=18:42da826c3e] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
-  $14 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
+  $17 [t=180000 e=0 in=18:42da826c3e] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
+  $18 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'\'''
   · 업로드: libcpreboot.so (19 바이트)
-  $15 [t=180000 e=0 in=19:178a7737e5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
-  $16 [t=90000 e=19] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
+  $19 [t=180000 e=0 in=19:178a7737e5] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
+  $20 [t=90000 e=19] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'\'''
   · 업로드: boot.sh (12 바이트)
-  $17 [t=180000 e=0 in=12:16863391f0] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
-  $18 [t=90000 e=12] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
+  $21 [t=180000 e=0 in=12:16863391f0] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
+  $22 [t=90000 e=12] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'\'''
   · 업로드: restart.sh (15 바이트)
-  $19 [t=180000 e=0 in=15:0c339fe9d4] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
-  $20 [t=90000 e=15] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
+  $23 [t=180000 e=0 in=15:0c339fe9d4] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
+  $24 [t=90000 e=15] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'\'''
   · 업로드: CarPlayMenu.manifest (25 바이트)
-  $21 [t=180000 e=0 in=25:89515e4448] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
-  $22 [t=90000 e=25] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
+  $25 [t=180000 e=0 in=25:89515e4448] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
+  $26 [t=90000 e=25] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'\'''
   · 업로드: CarPlayMenu-hud.xml (24 바이트)
-  $23 [t=180000 e=0 in=24:309edbca46] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
-  $24 [t=90000 e=24] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
+  $27 [t=180000 e=0 in=24:309edbca46] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
+  $28 [t=90000 e=24] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'\'''
   · 업로드: CarPlayMenu_ALL_Texts.zip (30 바이트)
-  $25 [t=180000 e=0 in=30:f2408c1732] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
-  $26 [t=90000 e=30] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
+  $29 [t=180000 e=0 in=30:f2408c1732] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
+  $30 [t=90000 e=30] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'\'''
   · 업로드: libCarPlayMenu-hud.so (26 바이트)
-  $27 [t=180000 e=0 in=26:4c11088bba] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
-  $28 [t=90000 e=26] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
+  $31 [t=180000 e=0 in=26:4c11088bba] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
+  $32 [t=90000 e=26] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 설치 실행 중…
-  $29 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes' 2>&1
+  $33 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes' 2>&1
   · 업로드 폴더 정리…
-  $30 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $34 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: cameras.bin (8 바이트)
-  $31 [t=180000 e=0 in=8:18ae08cad4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
-  $32 [t=90000 e=8] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
+  $35 [t=180000 e=0 in=8:18ae08cad4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
+  $36 [t=90000 e=8] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/cameras.bin'\'''
   · 과속카메라 DB(cameras.bin) 설치 완료 — ADAS 는 hud_adas 스위치로 켭니다.
   · 업로드: hud_canvas (1 바이트)
-  $33 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
-  $34 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  $37 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
+  $38 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_canvas'\'''
   · 업로드: hud_divider (11 바이트)
-  $35 [t=180000 e=0 in=11:81247466c8] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
-  $36 [t=90000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
+  $39 [t=180000 e=0 in=11:81247466c8] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
+  $40 [t=90000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_divider'\'''
   · 업로드: hud_only (1 바이트)
-  $37 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
-  $38 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
-  $39 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
+  $41 [t=180000 e=0 in=1:6b86b273ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
+  $42 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_only'\'''
+  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas'\''' 2>&1
   · 업로드: hud_adas_cam_bar (1 바이트)
-  $40 [t=180000 e=0 in=1:5feceb66ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
-  $41 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
+  $44 [t=180000 e=0 in=1:5feceb66ff] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
+  $45 [t=90000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'\'''
   · 레이아웃 기본값 적용 완료 (5개 스위치).
   · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
   => true
 - status
-  $42 [t=60000 e=0] uname -s; uname -n
+  $46 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $44 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $45 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $46 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status' 2>&1
-  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $48 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $49 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $50 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status' 2>&1
+  $51 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   => 
 - enableDebugLog
-  $48 [t=60000 e=0] uname -s; uname -n
+  $52 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $49 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
-  $50 [t=60000 e=0] on -f hu-omap /bin/sh -c ': > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK' 2>&1
+  $53 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $54 [t=60000 e=0] on -f hu-omap /bin/sh -c ': > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK' 2>&1
   · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
   => true
 - fetchLog
-  $51 [t=60000 e=0] uname -s; uname -n
+  $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $52 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu.log'\'''
+  $56 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu.log'\'''
   · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
-  $53 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/iap/rghook.log'\'''
+  $57 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/var/iap/rghook.log'\'''
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
-  $54 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu-most.log'\'''
+  $58 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu-most.log'\'''
   · · MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만): 없음/비어 있음
-  $55 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu-diag.log'\'''
+  $59 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/carplaymenu-diag.log'\'''
   · · 진단 연결 시험 (carplaymenu-diag.log, 카플레이 메뉴 '진단 연결 시험'): 없음/비어 있음
-  $56 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/aahud-diag.log'\'''
+  $60 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/aahud-diag.log'\'''
   · · 진단 연결 시험 (aahud-diag.log, 안드로이드 오토 메뉴 '진단 연결 시험'): 없음/비어 있음
-  $57 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- /dev 에서 can'\''; ls /dev 2>&1 | grep -iE '\''can|kcan|vcan'\''; echo '\''--- /dev 전체'\''; ls /dev 2>&1 | tr '\''\n'\'' '\'' '\''; echo; echo '\''--- CAN 관련 프로그램'\''; pidin -f an 2>&1 | grep -iE '\''can|kcan|vehicle|vdm|body|clim|ihk|hvac'\'''
+  $61 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- /dev 에서 can'\''; ls /dev 2>&1 | grep -iE '\''can|kcan|vcan'\''; echo '\''--- /dev 전체'\''; ls /dev 2>&1 | tr '\''\n'\'' '\'' '\''; echo; echo '\''--- CAN 관련 프로그램'\''; pidin -f an 2>&1 | grep -iE '\''can|kcan|vehicle|vdm|body|clim|ihk|hvac'\'''
   · · CAN 장치 확인 (hu-omap, 읽기만): 없음
-  $58 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
+  $62 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
   · · CAN 장치 확인 (hu-jacinto, 읽기만): 없음
-  $59 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/clusterhud.log'\'''
+  $63 [t=120000 e=0] on -f hu-omap /bin/sh -c 'cat '\''/dev/shmem/clusterhud.log'\'''
   · · clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0): 없음/비어 있음
-  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f anA 2>&1 | grep -iE '\''clusterhud|bin/cat'\'' | grep -v grep; echo '\''--- 환경에 clusterhud 가 있는 프로세스'\''; pidin env 2>/dev/null | grep -i '\''clusterhud'\'' | tail -n 20; echo '\''--- 서비스 폴더'\''; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1'
+  $64 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f anA 2>&1 | grep -iE '\''clusterhud|bin/cat'\'' | grep -v grep; echo '\''--- 환경에 clusterhud 가 있는 프로세스'\''; pidin env 2>/dev/null | grep -i '\''clusterhud'\'' | tail -n 20; echo '\''--- 서비스 폴더'\''; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1'
   · · clusterhud 서비스: 살아 있는지 (hu-omap pidin): 없음
-  $61 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core'\'' | tail -n 200'
+  $65 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core'\'' | tail -n 200'
   · · 시스템 로그: clusterhud·비정상 종료 (hu-omap sloginfo): 없음
-  $62 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ifconfig 2>&1'
+  $66 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ifconfig 2>&1'
   · · 네트워크 장치 (hu-omap ifconfig): 없음
-  $63 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f an 2>&1 | grep -iE '\''wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'\'''
+  $67 [t=60000 e=0] on -f hu-omap /bin/sh -c 'pidin -f an 2>&1 | grep -iE '\''wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'\'''
   · · 연결 관련 프로그램 (hu-omap pidin): 없음
-  $64 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad'\'' | tail -n 400'
+  $68 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad'\'' | tail -n 400'
   · · 시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo): 없음
-  $65 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | tail -n 800'
+  $69 [t=60000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | tail -n 800'
   · · 시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄): 없음
-  $66 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '\''--- 원래 위치 (.path)'\''; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '\''--- 지금 파일 (링크면 -> 표시)'\''; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '\''--- 체크섬 (지금 / 보관본)'\''; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '\''--- carplay.ini 차이'\''; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | tail -n 60; echo '\''--- 부팅 훅'\''; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1'
+  $70 [t=60000 e=0] on -f hu-omap /bin/sh -c 'ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '\''--- 원래 위치 (.path)'\''; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '\''--- 지금 파일 (링크면 -> 표시)'\''; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '\''--- 체크섬 (지금 / 보관본)'\''; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '\''--- carplay.ini 차이'\''; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | tail -n 60; echo '\''--- 부팅 훅'\''; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1'
   · · CarPlay 실행 파일 (원본과 보관본): 없음
-  $67 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- 드라이버 로그'\''; sloginfo 2>&1 | grep -iE '\''uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802'\'' | tail -n 200; echo '\''--- io-pkt 에 붙은 드라이버'\''; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE '\''devnp|\.so'\'' | tail -n 40; echo '\''--- Wi-Fi 관련 파일'\''; ls -l /lib/dll 2>&1 | grep -iE '\''mlan|uap|wlan|wifi|sd8|marvell'\''; find /lib /etc /opt/conn /usr/lib -iname '\''*sd8*'\'' -o -iname '\''*mlan*'\'' -o -iname '\''*uap*'\'' -o -iname '\''*wlan*'\'' 2>/dev/null | tail -n 40; echo '\''--- 저장된 설정 (persistence, 최근 바뀐 순)'\''; ls -lt /var/opt/sys/persistence/normal 2>&1 | tail -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE '\''wlan|wifi|conn|carplay|a4a|blue|phone|device'\'' ; echo '\''--- conn 설정 폴더'\''; ls -lR /var/opt/conn 2>&1 | tail -n 80'
+  $71 [t=60000 e=0] on -f hu-omap /bin/sh -c 'echo '\''--- 드라이버 로그'\''; sloginfo 2>&1 | grep -iE '\''uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802'\'' | tail -n 200; echo '\''--- io-pkt 에 붙은 드라이버'\''; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE '\''devnp|\.so'\'' | tail -n 40; echo '\''--- Wi-Fi 관련 파일'\''; ls -l /lib/dll 2>&1 | grep -iE '\''mlan|uap|wlan|wifi|sd8|marvell'\''; find /lib /etc /opt/conn /usr/lib -iname '\''*sd8*'\'' -o -iname '\''*mlan*'\'' -o -iname '\''*uap*'\'' -o -iname '\''*wlan*'\'' 2>/dev/null | tail -n 40; echo '\''--- 저장된 설정 (persistence, 최근 바뀐 순)'\''; ls -lt /var/opt/sys/persistence/normal 2>&1 | tail -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE '\''wlan|wifi|conn|carplay|a4a|blue|phone|device'\'' ; echo '\''--- conn 설정 폴더'\''; ls -lR /var/opt/conn 2>&1 | tail -n 80'
   · · Wi-Fi 칩·드라이버 (hu-omap, 읽기만): 없음
-  $68 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
+  $72 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
   · · 연결 관련 프로그램 (hu-jacinto pidin): 없음
-  $69 [t=60000 e=0] ifconfig 2>&1
+  $73 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-jacinto ifconfig): 없음
-  $70 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
+  $74 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
   · · 시스템 로그: Wi-Fi (hu-jacinto sloginfo): 없음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $71 [t=60000 e=0] uname -s; uname -n
+  $75 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $72 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
+  $76 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE' 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $73 [t=60000 e=0] uname -s; uname -n
+  $77 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $74 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $78 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $75 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $76 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $79 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $80 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
   · 헤드유닛에서 되돌리기 실행 중…
-  $77 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
-  $78 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $81 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
+  $82 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $79 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $83 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine hu-omap
 - install
   $01 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
+  $02 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 예전 HUD 흔적 찾는 중(읽기만)…
+  $03 [t=240000 e=0] for d in /fs/sda1/opt /var/opt; do [ -d $d ] && find $d \( -name 'librghook*' -o -name 'libCarPlayMenu*' -o -name 'libclusterhud*' \) -print 2>/dev/null; done; echo @END 2>&1
+  $04 [t=60000 e=0] for f in /fs/sda1/opt/hmi/data/ID5/Plugins/*/*.manifest; do [ -f "$f" ] && grep -l 'CarPlayMenu' "$f" 2>/dev/null; done; echo @END 2>&1
+  $05 [t=120000 e=0] pidin mem 2>/dev/null; echo @END 2>&1
+  ·   예전 HUD 흔적 없음.
   · 업로드 폴더 준비…
-  $02 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu 2>&1
+  $06 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $03 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $04 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $07 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $08 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
   · 업로드: librghook.so (17 바이트)
-  $05 [t=180000 e=0 in=17:d3671d040b] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
-  $06 [t=90000 e=17] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
+  $09 [t=180000 e=0 in=17:d3671d040b] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
+  $10 [t=90000 e=17] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook.so'
   · 업로드: librghook-kombi.so (23 바이트)
-  $07 [t=180000 e=0 in=23:185324f2bd] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
-  $08 [t=90000 e=23] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
+  $11 [t=180000 e=0 in=23:185324f2bd] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
+  $12 [t=90000 e=23] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-kombi.so'
   · 업로드: librghook-most.so (22 바이트)
-  $09 [t=180000 e=0 in=22:54c31509a5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
-  $10 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
+  $13 [t=180000 e=0 in=22:54c31509a5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
+  $14 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-most.so'
   · 업로드: librghook-both.so (22 바이트)
-  $11 [t=180000 e=0 in=22:c33c990018] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
-  $12 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
+  $15 [t=180000 e=0 in=22:c33c990018] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
+  $16 [t=90000 e=22] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/librghook-both.so'
   · 업로드: libcpprobe.so (18 바이트)
-  $13 [t=180000 e=0 in=18:42da826c3e] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
-  $14 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
+  $17 [t=180000 e=0 in=18:42da826c3e] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
+  $18 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpprobe.so'
   · 업로드: libcpreboot.so (19 바이트)
-  $15 [t=180000 e=0 in=19:178a7737e5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
-  $16 [t=90000 e=19] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
+  $19 [t=180000 e=0 in=19:178a7737e5] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
+  $20 [t=90000 e=19] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libcpreboot.so'
   · 업로드: boot.sh (12 바이트)
-  $17 [t=180000 e=0 in=12:16863391f0] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
-  $18 [t=90000 e=12] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
+  $21 [t=180000 e=0 in=12:16863391f0] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
+  $22 [t=90000 e=12] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/boot.sh'
   · 업로드: restart.sh (15 바이트)
-  $19 [t=180000 e=0 in=15:0c339fe9d4] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
-  $20 [t=90000 e=15] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
+  $23 [t=180000 e=0 in=15:0c339fe9d4] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
+  $24 [t=90000 e=15] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/restart.sh'
   · 업로드: CarPlayMenu.manifest (25 바이트)
-  $21 [t=180000 e=0 in=25:89515e4448] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
-  $22 [t=90000 e=25] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
+  $25 [t=180000 e=0 in=25:89515e4448] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
+  $26 [t=90000 e=25] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu.manifest'
   · 업로드: CarPlayMenu-hud.xml (24 바이트)
-  $23 [t=180000 e=0 in=24:309edbca46] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
-  $24 [t=90000 e=24] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
+  $27 [t=180000 e=0 in=24:309edbca46] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
+  $28 [t=90000 e=24] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu-hud.xml'
   · 업로드: CarPlayMenu_ALL_Texts.zip (30 바이트)
-  $25 [t=180000 e=0 in=30:f2408c1732] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
-  $26 [t=90000 e=30] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
+  $29 [t=180000 e=0 in=30:f2408c1732] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
+  $30 [t=90000 e=30] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/CarPlayMenu_ALL_Texts.zip'
   · 업로드: libCarPlayMenu-hud.so (26 바이트)
-  $27 [t=180000 e=0 in=26:4c11088bba] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
-  $28 [t=90000 e=26] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
+  $31 [t=180000 e=0 in=26:4c11088bba] cat > '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
+  $32 [t=90000 e=26] cat '/fs/sda1/opt/carplay-advanced-upload/CarPlayMenu/libCarPlayMenu-hud.so'
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 설치 실행 중…
-  $29 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes 2>&1
+  $33 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh install --payload /fs/sda1/opt/carplay-advanced-upload/CarPlayMenu --kind id6 --mode hud --yes 2>&1
   · 업로드 폴더 정리…
-  $30 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $34 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: cameras.bin (8 바이트)
-  $31 [t=180000 e=0 in=8:18ae08cad4] cat > '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
-  $32 [t=90000 e=8] cat '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
+  $35 [t=180000 e=0 in=8:18ae08cad4] cat > '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
+  $36 [t=90000 e=8] cat '/var/opt/hmi/data/rw/carplaymenu/cameras.bin'
   · 과속카메라 DB(cameras.bin) 설치 완료 — ADAS 는 hud_adas 스위치로 켭니다.
   · 업로드: hud_canvas (1 바이트)
-  $33 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
-  $34 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
+  $37 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
+  $38 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_canvas'
   · 업로드: hud_divider (11 바이트)
-  $35 [t=180000 e=0 in=11:81247466c8] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
-  $36 [t=90000 e=11] cat '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
+  $39 [t=180000 e=0 in=11:81247466c8] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
+  $40 [t=90000 e=11] cat '/var/opt/hmi/data/rw/carplaymenu/hud_divider'
   · 업로드: hud_only (1 바이트)
-  $37 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_only'
-  $38 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_only'
-  $39 [t=180000 e=0] rm -f '/var/opt/hmi/data/rw/carplaymenu/hud_adas' 2>&1
+  $41 [t=180000 e=0 in=1:6b86b273ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_only'
+  $42 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_only'
+  $43 [t=180000 e=0] rm -f '/var/opt/hmi/data/rw/carplaymenu/hud_adas' 2>&1
   · 업로드: hud_adas_cam_bar (1 바이트)
-  $40 [t=180000 e=0 in=1:5feceb66ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
-  $41 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
+  $44 [t=180000 e=0 in=1:5feceb66ff] cat > '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
+  $45 [t=90000 e=1] cat '/var/opt/hmi/data/rw/carplaymenu/hud_adas_cam_bar'
   · 레이아웃 기본값 적용 완료 (5개 스위치).
   · 설치 완료. 길안내는 다음 CarPlay 연결부터 표시됩니다. HUD 메뉴는 재부팅 후 표시됩니다.
   => true
 - status
-  $42 [t=60000 e=0] uname -s; uname -n
+  $46 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $43 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $47 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $44 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $45 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $46 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status 2>&1
-  $47 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $48 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $49 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $50 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh status 2>&1
+  $51 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   => 
 - enableDebugLog
-  $48 [t=60000 e=0] uname -s; uname -n
+  $52 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $49 [t=180000 e=0] mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
-  $50 [t=60000 e=0] : > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK 2>&1
+  $53 [t=180000 e=0] mkdir -p /var/opt/hmi/data/rw/carplaymenu; : > /var/opt/hmi/data/rw/carplaymenu/debug_log; echo <시각> > /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $54 [t=60000 e=0] : > /dev/shmem/carplaymenu.log 2>/dev/null; : > /var/iap/rghook.log 2>/dev/null; echo OK 2>&1
   · 디버그 로그 ON + 기존 로그 초기화. 이제 한 가지만 골라 안내를 시작하세요(순정 내비 또는 카플레이), 턴 몇 번 지난 뒤 해당 버튼으로 가져오기.
   => true
 - fetchLog
-  $51 [t=60000 e=0] uname -s; uname -n
+  $55 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $52 [t=120000 e=0] cat '/dev/shmem/carplaymenu.log'
+  $56 [t=120000 e=0] cat '/dev/shmem/carplaymenu.log'
   · · HUD 그리기 로그 (carplaymenu.log): 없음/비어 있음
-  $53 [t=120000 e=0] cat '/var/iap/rghook.log'
+  $57 [t=120000 e=0] cat '/var/iap/rghook.log'
   · · 카플레이 데이터 로그 (rghook.log): 없음/비어 있음
-  $54 [t=120000 e=0] cat '/dev/shmem/carplaymenu-most.log'
+  $58 [t=120000 e=0] cat '/dev/shmem/carplaymenu-most.log'
   · · MOST 기록 (carplaymenu-most.log, 메뉴 'MOST 기록'을 켰을 때만): 없음/비어 있음
-  $55 [t=120000 e=0] cat '/dev/shmem/carplaymenu-diag.log'
+  $59 [t=120000 e=0] cat '/dev/shmem/carplaymenu-diag.log'
   · · 진단 연결 시험 (carplaymenu-diag.log, 카플레이 메뉴 '진단 연결 시험'): 없음/비어 있음
-  $56 [t=120000 e=0] cat '/dev/shmem/aahud-diag.log'
+  $60 [t=120000 e=0] cat '/dev/shmem/aahud-diag.log'
   · · 진단 연결 시험 (aahud-diag.log, 안드로이드 오토 메뉴 '진단 연결 시험'): 없음/비어 있음
-  $57 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- /dev 전체'; ls /dev 2>&1 | tr '\n' ' '; echo; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
+  $61 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- /dev 전체'; ls /dev 2>&1 | tr '\n' ' '; echo; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
   · · CAN 장치 확인 (hu-omap, 읽기만): 없음
-  $58 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
+  $62 [t=60000 e=0] echo '--- /dev 에서 can'; ls /dev 2>&1 | grep -iE 'can|kcan|vcan'; echo '--- CAN 관련 프로그램'; pidin -f an 2>&1 | grep -iE 'can|kcan|vehicle|vdm|body|clim|ihk|hvac'
   · · CAN 장치 확인 (hu-jacinto, 읽기만): 없음
-  $59 [t=120000 e=0] cat '/dev/shmem/clusterhud.log'
+  $63 [t=120000 e=0] cat '/dev/shmem/clusterhud.log'
   · · clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0): 없음/비어 있음
-  $60 [t=60000 e=0] pidin -f anA 2>&1 | grep -iE 'clusterhud|bin/cat' | grep -v grep; echo '--- 환경에 clusterhud 가 있는 프로세스'; pidin env 2>/dev/null | grep -i 'clusterhud' | tail -n 20; echo '--- 서비스 폴더'; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1
+  $64 [t=60000 e=0] pidin -f anA 2>&1 | grep -iE 'clusterhud|bin/cat' | grep -v grep; echo '--- 환경에 clusterhud 가 있는 프로세스'; pidin env 2>/dev/null | grep -i 'clusterhud' | tail -n 20; echo '--- 서비스 폴더'; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1
   · · clusterhud 서비스: 살아 있는지 (hu-omap pidin): 없음
-  $61 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core' | tail -n 200
+  $65 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'clusterhud|chs|SIGSEGV|SIGBUS|SIGABRT|fault|terminat|dumper|core' | tail -n 200
   · · 시스템 로그: clusterhud·비정상 종료 (hu-omap sloginfo): 없음
-  $62 [t=60000 e=0] ifconfig 2>&1
+  $66 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-omap ifconfig): 없음
-  $63 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'
+  $67 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'wlan|wifi|hostapd|wpa|dhcp|io-pkt|ipod|carplay|aad|conn|bt|blue'
   · · 연결 관련 프로그램 (hu-omap pidin): 없음
-  $64 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400
+  $68 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|airplay|iap|ipod|bluetooth|aad' | tail -n 400
   · · 시스템 로그: Wi-Fi·CarPlay (hu-omap sloginfo): 없음
-  $65 [t=60000 e=0] sloginfo 2>&1 | tail -n 800
+  $69 [t=60000 e=0] sloginfo 2>&1 | tail -n 800
   · · 시스템 로그 전체 끝부분 (hu-omap sloginfo, 마지막 800줄): 없음
-  $66 [t=60000 e=0] ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | tail -n 60; echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1
+  $70 [t=60000 e=0] ls -l /opt/conn/bin/carplay/ /var/opt/carplay-advanced-backups/originals/ 2>&1; O=/var/opt/carplay-advanced-backups/originals; echo '--- 원래 위치 (.path)'; for f in $O/*.path; do echo "$f -> $(cat $f)"; done; echo '--- 지금 파일 (링크면 -> 표시)'; ls -l /opt/conn/bin/Connectivity /opt/conn/data/carplay/carplay.ini /opt/conn/bin/Connectivity.orig /var/opt/hmi/data/rw/carplaymenu 2>&1; echo '--- 체크섬 (지금 / 보관본)'; cksum /opt/conn/bin/Connectivity $O/Connectivity /opt/conn/bin/carplay/mm-ipod $O/mm-ipod /opt/conn/data/carplay/carplay.ini $O/carplay.ini 2>&1; echo '--- carplay.ini 차이'; diff $O/carplay.ini /opt/conn/data/carplay/carplay.ini 2>&1 | tail -n 60; echo '--- 부팅 훅'; ls -l /var/opt/hmi/data/rw/carplaymenu/boot.sh /fs/sda1/opt/hmi/data/ID5/carplaymenu 2>&1
   · · CarPlay 실행 파일 (원본과 보관본): 없음
-  $67 [t=60000 e=0] echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\.so' | tail -n 40; echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | tail -n 40; echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | tail -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | tail -n 80
+  $71 [t=60000 e=0] echo '--- 드라이버 로그'; sloginfo 2>&1 | grep -iE 'uap|mlan|sdio|sd8|fw|firmware|wlan|wifi|marvell|802' | tail -n 200; echo '--- io-pkt 에 붙은 드라이버'; pidin -p io-pkt-v6-hc mem 2>&1 | grep -iE 'devnp|\.so' | tail -n 40; echo '--- Wi-Fi 관련 파일'; ls -l /lib/dll 2>&1 | grep -iE 'mlan|uap|wlan|wifi|sd8|marvell'; find /lib /etc /opt/conn /usr/lib -iname '*sd8*' -o -iname '*mlan*' -o -iname '*uap*' -o -iname '*wlan*' 2>/dev/null | tail -n 40; echo '--- 저장된 설정 (persistence, 최근 바뀐 순)'; ls -lt /var/opt/sys/persistence/normal 2>&1 | tail -n 40; ls -l /var/opt/sys/persistence/early /var/opt/sys/persistence/normal 2>&1 | grep -iE 'wlan|wifi|conn|carplay|a4a|blue|phone|device' ; echo '--- conn 설정 폴더'; ls -lR /var/opt/conn 2>&1 | tail -n 80
   · · Wi-Fi 칩·드라이버 (hu-omap, 읽기만): 없음
-  $68 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
+  $72 [t=60000 e=0] pidin -f an 2>&1 | grep -iE 'bt|blue|iap|carplay|aad|conn|wlan|wifi'
   · · 연결 관련 프로그램 (hu-jacinto pidin): 없음
-  $69 [t=60000 e=0] ifconfig 2>&1
+  $73 [t=60000 e=0] ifconfig 2>&1
   · · 네트워크 장치 (hu-jacinto ifconfig): 없음
-  $70 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
+  $74 [t=60000 e=0] sloginfo 2>&1 | grep -iE 'wlan|wifi|wi-fi|hostapd|wpa|firmware|carplay|bluetooth' | tail -n 300
   · · 시스템 로그: Wi-Fi (hu-jacinto sloginfo): 없음
   !! IOException: 로그가 비어 있습니다. 디버그 로그를 켠 뒤 안내를 시작하고(턴을 몇 번 지나가야 기록됨), 시동 끄기 전에 가져오세요.
 - disableDebugLog
-  $71 [t=60000 e=0] uname -s; uname -n
+  $75 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $72 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
+  $76 [t=180000 e=0] rm -f /var/opt/hmi/data/rw/carplaymenu/debug_log /var/opt/hmi/data/rw/carplaymenu/hud_debug; echo DONE 2>&1
   · 디버그 로그 OFF.
   => true
 - uninstall
-  $73 [t=60000 e=0] uname -s; uname -n
+  $77 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $74 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $78 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $75 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $76 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $79 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $80 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
   · 헤드유닛에서 되돌리기 실행 중…
-  $77 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
-  $78 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $81 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
+  $82 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $79 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $83 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine wrong node

@@ -477,6 +477,8 @@ public class MainActivity extends Activity {
         c4.addView(btnReboot);
         c4.addView(btnUninstall);
         c4.addView(btnStatus);
+        c4.addView(button("예전 HUD 흔적 찾아 정리", CARD2, v -> onOldHud()));   // 12/20
+        c4.addView(sub("예전 CarPlay HUD 위에 덮어 설치한 차에서 예전 것이 남아 HUD 화면이 잠깐씩 끼어들 때. 찾은 파일은 지우지 않고 백업 폴더로 옮깁니다(설치할 때도 자동으로 함). 끝나면 재부팅."));
         hudPane.addView(c4);
 
         // --- 과속카메라 DB (2026-12-17: 예전 ADAS 실험 버튼은 삭제, Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔) ---
@@ -3635,6 +3637,23 @@ public class MainActivity extends Activity {
             String ip = resolveIp(typed, mode, port, pw);
             connect(ip, port, mode, pw);
             new InstallEngine(hu, carplay, this::log).uninstall();
+        });
+    }
+
+    private void onOldHud() {   // 12/20: 예전 HUD 흔적 찾기·정리
+        if (busy) return;
+        final String typed = ipField.getText().toString().trim();
+        final int port = parsePort();
+        final int mode = selectedMode();
+        final String pw = passField.getText().toString();
+        bg("예전 HUD 흔적 정리", () -> {
+            String ip = resolveIp(typed, mode, port, pw);
+            connect(ip, port, mode, pw);
+            com.evo6.minihud.core.OldHudScan os = new com.evo6.minihud.core.OldHudScan(hu, this::log);
+            com.evo6.minihud.core.OldHudScan.Report r = os.scan();
+            if (!r.stray.isEmpty()) { os.clean(r); log("· 정리했습니다. '헤드유닛 재부팅'을 눌러 주세요."); }
+            else if (!r.notes.isEmpty()) log("· 옮길 파일은 없지만 위 알림이 있습니다. 재부팅 뒤에도 계속되면 'HMI 프로세스 수집' 결과를 보내 주세요.");
+            else log("· 예전 HUD 흔적이 없습니다.");
         });
     }
 
