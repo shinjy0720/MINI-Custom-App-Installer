@@ -24,6 +24,10 @@ import java.util.UUID;
  * 증서 = base64url(JSON) "." base64url(ECDSA P-256 서명, r||s). JSON: {"d":기기,"n":닉네임,"t":"1h|2h|inf","iat":ms,"exp":ms|0,"rid":요청}
  * 앱은 저장된 증서를 내장 공개키로 확인하므로 인터넷이 없어도(무선 OBD) 승인 기간 동안 열린다. 증서는 이 기기 ID 에만 맞는다.
  * 기기 시계를 뒤로 돌리면(마지막으로 본 시각보다 10분 이상 이전) 잠근다. 인터넷이 되면 /check 로 취소 여부를 확인한다.
+ *
+ * 12/20 기기 차단: 요청·확인 때 하드웨어 ID(hw — 안드로이드 ANDROID_ID / 윈도우 MachineGuid, 앱을 지웠다 깔아도 같음)를 함께
+ * 보낸다. 관리자가 차단하면 서버가 banned 로 답하고, 앱은 'acc_ban' 을 남겨 승인 요청·작업·앱 업데이트를 모두 막는다
+ * (업데이트로 새로 깔아도 설정과 hw 가 같아 계속 막힘). 차단이 풀렸는지는 인터넷이 될 때 GET /ban 으로 확인(refreshBan).
  */
 public final class AccessGate {
 
@@ -57,6 +61,16 @@ public final class AccessGate {
     // static 이라 화면 회전·Activity 재생성·백그라운드 복귀에도 유지되고,
     // 앱 프로세스가 실제로 끝날 때(완전 종료·최근앱에서 제거·OS 종료)만 사라진다.
     private static volatile String sMemTok;
+    private static volatile String sHw;   // 하드웨어 ID(플랫폼이 넣음), 없으면 null
+
+    /** 플랫폼이 시작할 때 한 번: 폰/PC 의 바뀌지 않는 ID. 영문·숫자·'-' 만 남기고 8~80자일 때만 씀. */
+    public static void setHardwareId(String prefix, String raw) {
+        if (raw == null) return;
+        String v = (prefix + raw).replaceAll("[^A-Za-z0-9-]", "");
+        if (v.length() > 80) v = v.substring(0, 80);
+        if (v.length() >= 8 + prefix.length()) sHw = v;
+    }
+    public static String hardwareId() { return sHw; }
     private static volatile long sMemSeen;
 
     private final Store store;
@@ -78,9 +92,25 @@ public final class AccessGate {
 
     public String lastNick() { String n = store.get("acc_nick"); return n == null ? "" : n; }
 
-    /** 저장된 증서가 지금 유효하면 Grant, 아니면 null. 잠금이 꺼져 있으면 무제한으로 본다. */
+    /** 이 기기가 차단됐는지(서버가 한 번이라도 banned 로 답했고, 아직 풀린 걸 확인 못 함). */
+    public boolean banned() { return enabled() && "1".equals(store.get("acc_ban")); }
+
+    private void markBanned() { clear(); store.put("acc_req", null); store.put("acc_ban", "1"); }
+
+    /** 차단 상태일 때 인터넷이 되면: 풀렸으면 표시를 지우고 false, 아직 차단이면 true. 연결 실패는 예외. */
+    public boolean refreshBan() throws IOException {
+        if (!banned()) return false;
+        String q = "/ban?device=" + enc(deviceId()) + (sHw != null ? "&hw=" + enc(sHw) : "");
+        String r = http("GET", q, null);
+        if (r.contains("\"banned\":false")) { store.put("acc_ban", null); return false; }
+        if (r.contains("\"banned\":true")) return true;
+        throw new IOException(err(r, "확인 실패"));
+    }
+
+    /** 저장된 증서가 지금 유효하면 Grant, 아니면 null. 잠금이 꺼져 있으면 무제한으로 본다. 차단된 기기는 null. */
     public Grant current() {
         if (!enabled()) return new Grant("-", "inf", 0);
+        if (banned()) return null;
         long now = System.currentTimeMillis();
         // 1회성(메모리 전용) 증서 우선
         String mem = sMemTok;
@@ -105,15 +135,18 @@ public final class AccessGate {
         String n = nick == null ? "" : nick.trim();
         if (n.isEmpty() || n.length() > 20) throw new IOException("닉네임을 1~20자로 넣으세요.");
         store.put("acc_nick", n);
-        String body = "{\"device\":" + js(deviceId()) + ",\"nick\":" + js(n) + ",\"app\":" + js(app) + ",\"ver\":" + js(ver) + "}";
+        if (banned()) throw new IOException("이 기기는 사용이 차단되었습니다.");
+        String body = "{\"device\":" + js(deviceId()) + (sHw != null ? ",\"hw\":" + js(sHw) : "") + ",\"nick\":" + js(n)
+                + ",\"app\":" + js(app) + ",\"ver\":" + js(ver) + "}";
         String r = http("POST", "/request", body);
+        if (r.contains("\"banned\":true")) { markBanned(); throw new IOException("이 기기는 사용이 차단되었습니다."); }
         String id = Ota.firstString(r, "id");
         if (id == null) throw new IOException(err(r, "요청을 보내지 못했습니다"));
         store.put("acc_req", id);
         return id;
     }
 
-    /** 요청 상태: "pending" / "approved" / "rejected" / "expired". 승인이면 증서를 확인해 저장한다. */
+    /** 요청 상태: "pending" / "approved" / "rejected" / "expired" / "banned"(차단). 승인이면 증서를 확인해 저장한다. */
     public String poll(String id) throws IOException {
         String r = http("GET", "/status?id=" + enc(id) + "&device=" + enc(deviceId()), null);
         String state = Ota.firstString(r, "state");
@@ -135,6 +168,8 @@ public final class AccessGate {
             store.put("acc_req", null);
         } else if (state.equals("rejected") || state.equals("expired")) {
             store.put("acc_req", null);
+        } else if (state.equals("banned")) {
+            markBanned();
         }
         return state;
     }
@@ -144,8 +179,10 @@ public final class AccessGate {
         boolean mem = sMemTok != null;
         String tok = mem ? sMemTok : store.get("acc_tok");
         if (!enabled() || tok == null) return true;
-        String r = http("POST", "/check", "{\"device\":" + js(deviceId()) + ",\"token\":" + js(tok) + "}");
+        String r = http("POST", "/check", "{\"device\":" + js(deviceId()) + (sHw != null ? ",\"hw\":" + js(sHw) : "")
+                + ",\"token\":" + js(tok) + "}");
         if (r.contains("\"ok\":true")) return true;
+        if (r.contains("\"banned\"")) { markBanned(); return false; }
         if (r.contains("\"ok\":false")) { if (mem) sMemTok = null; else store.put("acc_tok", null); return false; }
         throw new IOException(err(r, "확인 실패"));
     }

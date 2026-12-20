@@ -143,6 +143,20 @@ public class DesktopMain {
     private JTextField lockNick;
     private JButton btnLockRequest;
     private volatile String pollingId;
+    private JLabel lockBanText;
+    private Component lockHelpText, lockReqRow;
+
+    /** 12/20 차단용: 윈도우 MachineGuid(윈도우를 다시 깔 때만 바뀜). 못 읽으면 null. */
+    private static String machineGuid() {
+        try {
+            Process pr = new ProcessBuilder("reg", "query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid")
+                    .redirectErrorStream(true).start();
+            String out = new String(pr.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            pr.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("MachineGuid\\s+REG_SZ\\s+([0-9A-Fa-f-]{16,})").matcher(out);
+            return m.find() ? m.group(1) : null;
+        } catch (Exception e) { return null; }
+    }
 
     private JPanel buildLockPanel() {
         lockPanel = new JPanel();
@@ -151,7 +165,13 @@ public class DesktopMain {
         lockPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         lockPanel.setVisible(false);
         lockPanel.add(section("접속 승인이 필요합니다"));
-        lockPanel.add(sub("닉네임을 넣고 '승인 요청'을 누르세요. 관리자가 승인하면 바로 열립니다. "
+        lockBanText = new JLabel("⛔ 이 기기는 사용할 수 없습니다. 관리자가 이 기기를 차단했습니다.");
+        lockBanText.setForeground(new Color(0xE5484D));
+        lockBanText.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lockBanText.setBorder(new EmptyBorder(6, 0, 6, 0));
+        lockBanText.setVisible(false);
+        lockPanel.add(lockBanText);
+        lockPanel.add(lockHelpText = sub("닉네임을 넣고 '승인 요청'을 누르세요. 관리자가 승인하면 바로 열립니다. "
                 + "무선 OBD 에 연결하면 인터넷이 끊기니, 차에 연결하기 전에 미리 승인을 받아 두세요."));
         JPanel r = row();
         lockNick = field("", 220);
@@ -162,6 +182,7 @@ public class DesktopMain {
         r.add(btnLockRequest);
         r.add(Box.createHorizontalGlue());
         lockPanel.add(r);
+        lockReqRow = r;
         lockStatus = new JLabel(" ");
         lockStatus.setForeground(TEXT);
         lockStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -172,6 +193,8 @@ public class DesktopMain {
 
     private void initGate() {
         if (!com.evo6.minihud.core.AccessGate.enabled()) return;   // 서버 설정 전: 잠금 없음
+        if (System.getProperty("os.name", "").toLowerCase().contains("win"))
+            com.evo6.minihud.core.AccessGate.setHardwareId("w-", machineGuid());
         final java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node("minihud-access");
         gate = new com.evo6.minihud.core.AccessGate(new com.evo6.minihud.core.AccessGate.Store() {
             @Override public String get(String k) { return p.get(k, null); }
@@ -184,18 +207,28 @@ public class DesktopMain {
         applyGate();
         new Thread(() -> {
             try {
-                if (!gate.revalidate()) { log("· 승인이 취소되었습니다. 다시 요청하세요."); SwingUtilities.invokeLater(this::applyGate); }
+                if (gate.banned()) { if (!gate.refreshBan()) SwingUtilities.invokeLater(this::applyGate); }   // 차단이 풀렸으면 다시 요청 가능
+                else if (!gate.revalidate()) {
+                    if (!gate.banned()) log("· 승인이 취소되었습니다. 다시 요청하세요.");
+                    SwingUtilities.invokeLater(this::applyGate);
+                }
             } catch (Exception ignored) { }
         }, "access-check").start();
         new javax.swing.Timer(30000, e -> { if (!busy) applyGate(); else updateAccessLabel(); }).start();
         String pending = p.get("acc_req", null);
-        if (pending != null && gate.current() == null) startPolling(pending);
+        if (pending != null && gate.current() == null && !gate.banned()) startPolling(pending);
     }
 
     private void applyGate() {
         if (gate == null) return;
         boolean ok = gate.current() != null;
+        boolean ban = gate.banned();
         lockPanel.setVisible(!ok);
+        // 12/20 차단된 기기: 요청 칸·업데이트 칸을 숨기고 안내만
+        lockBanText.setVisible(ban);
+        lockHelpText.setVisible(!ban);
+        lockReqRow.setVisible(!ban);
+        if (ban) { lockStatus.setText(" "); pollingId = null; if (updatePanel != null) updatePanel.setVisible(false); }
         for (int i = lockedFrom; i < lockedTo && i < lockRoot.getComponentCount(); i++) lockRoot.getComponent(i).setVisible(ok);
         updateAccessLabel();
         lockRoot.revalidate();
@@ -223,6 +256,7 @@ public class DesktopMain {
         new Thread(() -> {
             try { startPolling(gate.request(nick)); }
             catch (Exception e) {
+                if (gate.banned()) { SwingUtilities.invokeLater(this::applyGate); return; }
                 SwingUtilities.invokeLater(() -> { lockStatus.setText("요청 실패: " + e.getMessage() + " (인터넷 연결을 확인하세요)"); btnLockRequest.setEnabled(true); });
             }
         }, "access-request").start();
@@ -244,6 +278,7 @@ public class DesktopMain {
                         log("· 승인되었습니다: " + (g == null ? "" : g.label(System.currentTimeMillis())));
                         return;
                     }
+                    if (st.equals("banned")) { pollingId = null; SwingUtilities.invokeLater(this::applyGate); return; }
                     if (st.equals("rejected") || st.equals("expired")) {
                         pollingId = null;
                         String msg = st.equals("rejected") ? "거절되었습니다." : "요청이 만료되었습니다. 다시 요청하세요.";
@@ -1887,6 +1922,7 @@ public class DesktopMain {
     }
 
     private void checkAppUpdate(boolean manual) {
+        if (gate != null && gate.banned()) { if (manual) log("· 이 기기는 사용이 차단되었습니다."); return; }
         final int cur = appBuild();
         if (cur <= 0) { if (manual) log("· 개발 실행(설치된 exe 아님)이라 자동 업데이트를 하지 않습니다."); return; }
         new Thread(() -> {
@@ -1922,6 +1958,7 @@ public class DesktopMain {
     }
 
     private void onAppUpdate() {
+        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); return; }
         if (busy) return;
         final com.evo6.minihud.core.AppUpdate.Info i = pendingUpdate;
         if (i == null) { checkAppUpdate(true); return; }
@@ -1949,6 +1986,7 @@ public class DesktopMain {
     /** '업데이트 설치' 버튼: 확인된 새 버전이 있으면 바로 설치, 없으면 확인 후 있으면 설치(최신이면 안내). */
     private void onInstallUpdate() {
         if (busy) return;
+        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); return; }
         if (pendingUpdate != null) { onAppUpdate(); return; }
         final int cur = appBuild();
         if (cur <= 0) { log("· 개발 실행(설치된 exe 아님)이라 업데이트할 수 없습니다. 릴리스에서 설치 버전을 받아 쓰세요."); return; }
@@ -3682,6 +3720,7 @@ public class DesktopMain {
     private static File cacheDir() { return new File(System.getProperty("user.home"), ".minihud/cache"); }
 
     private void bg(String what, Task task) {
+        if (gate != null && gate.banned()) { log("· 이 기기는 사용이 차단되었습니다."); applyGate(); return; }
         if (!"앱 업데이트".equals(what) && gate != null && gate.current() == null) {   // 승인이 끝났으면 새 작업은 막는다
             log("· 승인 시간이 끝났습니다. 다시 승인을 요청하세요.");
             SwingUtilities.invokeLater(this::applyGate);
