@@ -9,7 +9,9 @@
 // 12/20 기기 차단: 요청 메시지의 [⛔ 차단] 버튼, /ban <기기코드>, /unban <기기코드>, /bans(차단 목록 + 풀기 버튼).
 //   앱은 기기 ID(앱이 만든 번호)와 함께 hw(폰 ANDROID_ID / 윈도우 MachineGuid — 앱을 지웠다 깔아도 같음)를 보낸다. 둘 다 차단.
 //   차단된 기기: /request → {banned:true}(텔레그램 알림 없음), /status → banned, /check → {ok:false, reason:"banned"},
-//   GET /ban?device=&hw= → {banned} (앱이 차단 상태일 때 풀렸는지 확인)
+//   GET /ban?device=&hw=&hw2= → {banned} (앱이 차단 상태일 때 풀렸는지 확인)
+// 12/20 v3.2.26~: hw2 도 보냄 — 폰 Widevine 기기 ID(공장 초기화해도 대부분 같음) / PC 메인보드(BIOS) UUID(윈도우 재설치해도 같음).
+//   hw 와 hw2 를 '|' 로 이어 한 값(hw)처럼 다룬다: 차단할 때 둘 다 ban:, 확인할 때 둘 중 하나라도 걸리면 차단.
 //
 // 바인딩: KV 이름 ACCESS. 비밀값(Secrets): BOT_TOKEN (BotFather), ADMIN_CODE (아무 긴 문자열, 직접 정함)
 //
@@ -83,35 +85,40 @@ async function listGrants(env, now) {
 
 // ---- 12/20 기기 차단
 const okId = (s) => /^[A-Za-z0-9-]{8,80}$/.test(s);
+const hwParts = (hw) => String(hw || "").split("|").filter(okId);
+// 앱이 보낸 hw, hw2 를 'a|b' 하나로 (잘못된 값은 버림)
+const hwOf = (a, b) => [String(a || ""), String(b || "")].filter(okId).join("|");
 async function bannedOf(env, device, hw) {
   if (device && (await env.ACCESS.get("ban:" + device))) return true;
-  if (hw && (await env.ACCESS.get("ban:" + hw))) return true;
+  for (const h of hwParts(hw)) if (await env.ACCESS.get("ban:" + h)) return true;
   return false;
 }
 // 메시지에 보이는 앞 8자리로 찾으려고, 요청마다 기기 정보를 남김(dv8:<앞8> = {device,hw,nick})
 async function remember(env, device, hw, nick) {
   await env.ACCESS.put("dv8:" + device.slice(0, 8), JSON.stringify({ device, hw, nick, at: Date.now() }));
-  if (hw) await env.ACCESS.put("dv8:" + hw.slice(0, 8), JSON.stringify({ device, hw, nick, at: Date.now() }));
+  for (const h of hwParts(hw)) await env.ACCESS.put("dv8:" + h.slice(0, 8), JSON.stringify({ device, hw, nick, at: Date.now() }));
 }
 async function lookup(env, code) {
   code = String(code || "").trim();
   if (!code) return null;
   const k = JSON.parse((await env.ACCESS.get("dv8:" + code.slice(0, 8))) || "null");
-  if (k && (k.device.startsWith(code) || (k.hw && k.hw.startsWith(code)))) return k;
+  if (k && (k.device.startsWith(code) || hwParts(k.hw).some((h) => h.startsWith(code)))) return k;
   return okId(code) ? { device: code, hw: "", nick: "?" } : null;
 }
 async function ban(env, who) {
   const rec = JSON.stringify({ nick: who.nick, device: who.device, hw: who.hw || "", at: Date.now() });
   await env.ACCESS.put("ban:" + who.device, rec);
-  if (who.hw) await env.ACCESS.put("ban:" + who.hw, rec);
+  for (const h of hwParts(who.hw)) await env.ACCESS.put("ban:" + h, rec);
   const g = JSON.parse((await env.ACCESS.get("dev:" + who.device)) || "null");
   if (g) { g.revoked = true; await env.ACCESS.put("dev:" + who.device, JSON.stringify(g)); }
 }
 async function unban(env, who) {
-  const b = JSON.parse((await env.ACCESS.get("ban:" + who.device)) || (who.hw && (await env.ACCESS.get("ban:" + who.hw))) || "null");
+  let raw = await env.ACCESS.get("ban:" + who.device);
+  for (const h of hwParts(who.hw)) if (!raw) raw = await env.ACCESS.get("ban:" + h);
+  const b = JSON.parse(raw || "null");
   const dev = b ? b.device : who.device, hw = b ? b.hw : who.hw;
   if (dev) await env.ACCESS.delete("ban:" + dev);
-  if (hw) await env.ACCESS.delete("ban:" + hw);
+  for (const h of hwParts(hw)) await env.ACCESS.delete("ban:" + h);
   return b;
 }
 async function listBans(env) {
@@ -128,8 +135,9 @@ async function listBans(env) {
   return out;
 }
 async function onBanQuery(url, env) {
-  const device = url.searchParams.get("device") || "", hw = url.searchParams.get("hw") || "";
-  return json({ banned: await bannedOf(env, okId(device) ? device : "", okId(hw) ? hw : "") });
+  const device = url.searchParams.get("device") || "";
+  const hw = hwOf(url.searchParams.get("hw"), url.searchParams.get("hw2"));
+  return json({ banned: await bannedOf(env, okId(device) ? device : "", hw) });
 }
 
 async function onRequest(req, env) {
@@ -137,7 +145,7 @@ async function onRequest(req, env) {
   const device = String(b.device || ""), nick = String(b.nick || "").trim();
   if (!/^[A-Za-z0-9-]{8,64}$/.test(device)) return json({ error: "기기 ID 가 올바르지 않습니다." }, 400);
   if (!nick || nick.length > 20) return json({ error: "닉네임을 1~20자로 넣으세요." }, 400);
-  const hw = okId(String(b.hw || "")) ? String(b.hw) : "";
+  const hw = hwOf(b.hw, b.hw2);
   if (await bannedOf(env, device, hw)) return json({ banned: true });   // 차단: 텔레그램에 알리지 않음
   const admin = await env.ACCESS.get("admin");
   if (!admin) return json({ error: "관리자가 아직 설정되지 않았습니다." }, 503);
@@ -147,7 +155,7 @@ async function onRequest(req, env) {
   const app = String(b.app || "?").slice(0, 10), ver = String(b.ver || "?").slice(0, 20);
   await remember(env, device, hw, nick);
   const text = `🔐 <b>접속 요청</b>\n닉네임: <b>${esc(nick)}</b>\n앱: ${esc(app)} v${esc(ver)}\n기기: <code>${esc(device.slice(0, 8))}</code>` +
-    (hw ? ` · 하드웨어 <code>${esc(hw.slice(0, 8))}</code>` : "");
+    (hw ? ` · 하드웨어 ${hwParts(hw).map((h) => `<code>${esc(h.slice(0, 8))}</code>`).join(" ")}` : "");
   const m = await tg(env, "sendMessage", {
     chat_id: admin, text, parse_mode: "HTML",
     reply_markup: { inline_keyboard: [
@@ -174,7 +182,7 @@ async function onStatus(url, env) {
 async function onCheck(req, env) {
   const b = await req.json().catch(() => ({}));
   const device = String(b.device || ""), token = String(b.token || "");
-  const hw = okId(String(b.hw || "")) ? String(b.hw) : "";
+  const hw = hwOf(b.hw, b.hw2);
   if (await bannedOf(env, okId(device) ? device : "", hw)) return json({ ok: false, reason: "banned" });
   const g = JSON.parse((await env.ACCESS.get("dev:" + device)) || "null");
   let p = null;
@@ -215,14 +223,14 @@ async function onTelegram(req, env) {
         await tg(env, "sendMessage", { chat_id: chat, text: b ? `✅ ${b.nick} (${b.device.slice(0, 8)}) 차단을 풀었습니다.` : "차단된 기기가 아닙니다." });
       } else {
         await ban(env, who);
-        await tg(env, "sendMessage", { chat_id: chat, text: `⛔ ${who.nick} (${who.device.slice(0, 8)}${who.hw ? " · " + who.hw.slice(0, 8) : ""}) 차단 — 승인 요청을 못 보내고, 받아 둔 승인도 인터넷에 연결되면 잠깁니다.` });
+        await tg(env, "sendMessage", { chat_id: chat, text: `⛔ ${who.nick} (${who.device.slice(0, 8)}${who.hw ? " · " + hwParts(who.hw).map((h) => h.slice(0, 8)).join(" ") : ""}) 차단 — 승인 요청을 못 보내고, 받아 둔 승인도 인터넷에 연결되면 잠깁니다.` });
       }
     } else if (chat === admin && t.startsWith("/bans")) {
       const bs = await listBans(env);
       if (!bs.length) await tg(env, "sendMessage", { chat_id: chat, text: "차단된 기기가 없습니다." });
       else await tg(env, "sendMessage", {
         chat_id: chat,
-        text: "차단 목록 (누르면 풀기)\n" + bs.map((b) => `• ${b.nick} (${b.device.slice(0, 8)}${b.hw ? " · " + b.hw.slice(0, 8) : ""})`).join("\n"),
+        text: "차단 목록 (누르면 풀기)\n" + bs.map((b) => `• ${b.nick} (${b.device.slice(0, 8)}${b.hw ? " · " + hwParts(b.hw).map((h) => h.slice(0, 8)).join(" ") : ""})`).join("\n"),
         reply_markup: { inline_keyboard: bs.slice(0, 50).map((b) => [{ text: `풀기: ${b.nick} (${b.device.slice(0, 8)})`, callback_data: `u|${b.device}` }]) },
       });
     } else if (chat === admin) {

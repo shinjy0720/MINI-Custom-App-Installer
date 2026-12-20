@@ -146,6 +146,29 @@ public class DesktopMain {
     private JLabel lockBanText;
     private Component lockHelpText, lockReqRow;
 
+    /** v3.2.26 차단용: 메인보드(BIOS) UUID. 제조사가 비워 둔 값(전부 0·F, 흔한 가짜 값)은 버림. 못 읽으면 null. */
+    private static String biosUuid() {
+        String[][] cmds = {
+            { "powershell", "-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_ComputerSystemProduct).UUID" },
+            { "wmic", "csproduct", "get", "uuid" },   // 예전 윈도우(파워셸 CIM 없음)
+        };
+        for (String[] c : cmds) {
+            try {
+                Process pr = new ProcessBuilder(c).redirectErrorStream(true).start();
+                String out = new String(pr.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                pr.waitFor(10, java.util.concurrent.TimeUnit.SECONDS);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}").matcher(out);
+                if (!m.find()) continue;
+                String u = m.group().toUpperCase();
+                String digits = u.replace("-", "");
+                if (digits.matches("0+") || digits.matches("F+") || u.equals("03000200-0400-0500-0006-000700080009")) return null;
+                return u;
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
     /** 12/20 차단용: 윈도우 MachineGuid(윈도우를 다시 깔 때만 바뀜). 못 읽으면 null. */
     private static String machineGuid() {
         try {
@@ -193,8 +216,11 @@ public class DesktopMain {
 
     private void initGate() {
         if (!com.evo6.minihud.core.AccessGate.enabled()) return;   // 서버 설정 전: 잠금 없음
-        if (System.getProperty("os.name", "").toLowerCase().contains("win"))
+        if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
             com.evo6.minihud.core.AccessGate.setHardwareId("w-", machineGuid());
+            String bu = biosUuid();   // v3.2.26: 윈도우를 다시 깔아도 같은 메인보드 UUID
+            if (bu != null) com.evo6.minihud.core.AccessGate.setHardwareId2("b-", bu.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        }
         final java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node("minihud-access");
         gate = new com.evo6.minihud.core.AccessGate(new com.evo6.minihud.core.AccessGate.Store() {
             @Override public String get(String k) { return p.get(k, null); }

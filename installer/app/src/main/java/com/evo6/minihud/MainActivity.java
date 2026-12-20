@@ -738,6 +738,17 @@ public class MainActivity extends Activity {
             com.evo6.minihud.core.AccessGate.setHardwareId("a-",
                     android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
         } catch (Exception ignored) { }
+        // v3.2.26: Widevine(DRM) 기기 ID — 앱 재설치는 물론 대부분 기종에서 공장 초기화해도 같음. 못 읽는 기종은 건너뜀.
+        android.media.MediaDrm drm = null;
+        try {
+            drm = new android.media.MediaDrm(new java.util.UUID(0xEDEF8BA979D64ACEL, 0xA3C827DCD51D21EDL));
+            com.evo6.minihud.core.AccessGate.setHardwareId2("m-", drm.getPropertyByteArray(android.media.MediaDrm.PROPERTY_DEVICE_UNIQUE_ID));
+        } catch (Throwable ignored) {
+        } finally {
+            if (drm != null) {
+                try { if (android.os.Build.VERSION.SDK_INT >= 28) drm.close(); else drm.release(); } catch (Throwable ignored) { }
+            }
+        }
         final android.content.SharedPreferences sp = getSharedPreferences("minihud_access", MODE_PRIVATE);
         gate = new com.evo6.minihud.core.AccessGate(new com.evo6.minihud.core.AccessGate.Store() {
             @Override public String get(String k) { return sp.getString(k, null); }
