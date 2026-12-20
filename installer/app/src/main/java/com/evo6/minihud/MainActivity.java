@@ -706,6 +706,8 @@ public class MainActivity extends Activity {
     private static final String CONN_ENTRY = "연결 방법 (EntryNav2): 유선 ENET 케이블(기본 169.254.1.0) 또는 무선 Wi-Fi OBD. "
             + "아이디는 root 로 자동 접속되고, 비밀번호는 EntryNav2 기본값(Entry0?Evo!1)이 자동으로 들어갑니다(다르면 고쳐 넣으면 기억됨). "
             + "IP는 비워두면 자동으로 찾습니다. SSH 가 먼저 열려 있어야 합니다.";
+    // 12/20: 안심주행 탭에 CarPlay HUD 설명이 나오던 것
+    private static final String SUB_SAFETY = "CarPlay 길안내를 목적지 없이 쓸 때도 안내음이 나오게 헤드유닛 Connectivity 를 패치합니다. 원본은 자동으로 백업되고 되돌릴 수 있습니다. NBT Evo(EVO ID6) 전용.";
     private static final String SUB_AA = "NBT Evo 에서 Android Auto 를 쓰게 해주는 NBT-AAD 를 설치합니다. 길안내는 계기판·HUD 에도 표시됩니다. MINI 전용 · iDrive6.";
 
     // ------------------------------------------------------------------ 텔레그램 승인 잠금
@@ -1041,7 +1043,7 @@ public class MainActivity extends Activity {
         rebuildFeatureButtons();   // 기능 버튼 색(선택=파랑) 갱신
         subView.setText(tab == TAB_AA ? SUB_AA : tab == TAB_NBT ? SUB_NBT : tab == TAB_ENTRY ? SUB_ENTRY
                 : tab == TAB_GAUGE ? SUB_GAUGE : tab == TAB_CPHUD ? SUB_CPHUD : tab == TAB_EN2 ? SUB_EN2 : tab == TAB_AAHUD ? SUB_AAHUD
-                : tab == TAB_NAH ? SUB_NAH : SUB_HUD);
+                : tab == TAB_NAH ? SUB_NAH : tab == TAB_SAFETY ? SUB_SAFETY : SUB_HUD);
         connHelp.setText(tab == TAB_NBT ? CONN_NBT : isEntryClass(tab) ? CONN_ENTRY : CONN_EVO);
         sp.edit().putInt("tab", tab).apply();
         // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
@@ -2855,7 +2857,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
-                       : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.REPO + ", 태그 gauge-)");
+                       : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.IDRIVE_DECK_REPO + ", 태그 gauge-)");
                 List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
                 if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();   // 그새 소스 안 바뀌었으면 표시
