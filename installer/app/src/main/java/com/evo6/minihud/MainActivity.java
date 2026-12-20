@@ -452,7 +452,10 @@ public class MainActivity extends Activity {
         sourceGroup.addView(rbOurs);
         sourceGroup.addView(rbUp);
         sourceGroup.addView(rbWide);
-        rbOurs.setChecked(true);
+        // 12/20 (the user): CarPlay HUD 는 Wide View 만 보임(MINI용 커스텀·bugfinderx 원본은 숨김, 코드 경로는 그대로)
+        rbOurs.setVisibility(View.GONE);
+        rbUp.setVisibility(View.GONE);
+        rbWide.setChecked(true);
         sourceGroup.setOnCheckedChangeListener((g, id) -> setReleaseNames(new String[]{"(릴리스 불러오기를 누르세요)"}));
         c3.addView(sourceGroup);
         releaseSpinner = new Spinner(this);
@@ -2524,7 +2527,8 @@ public class MainActivity extends Activity {
         rbNahWide.setId(View.generateViewId());
         nahSourceGroup.addView(rbNahOld);
         nahSourceGroup.addView(rbNahWide);
-        rbNahOld.setChecked(true);
+        rbNahOld.setVisibility(View.GONE);   // 12/20: Android Auto HUD 는 Wide View 만
+        rbNahWide.setChecked(true);
         nahSourceGroup.setOnCheckedChangeListener((g, id) -> { nahReleases = new ArrayList<>(); setReleaseNames(nahReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"}); });
         c1.addView(nahSourceGroup);
         nahReleaseSpinner = new Spinner(this);
@@ -2806,7 +2810,7 @@ public class MainActivity extends Activity {
     private void buildGaugePane() {
         LinearLayout g1 = card();
         g1.addView(sectionLabel("설치할 패키지"));
-        g1.addView(sub("MINI 한글 커스텀(게이지 4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드 + 엠비언트 조명 — gauge-v33 부터)(바탕·칸 투명이라 iDrive 테마와 어울림) 또는 원작자 전체(영문)를 고르세요. 그다음 '릴리스 불러오기'로 버전을 받아 고르세요."));
+        g1.addView(sub("MINI 한글 커스텀(게이지 4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드 + 엠비언트 조명 — gauge-v33 부터)(바탕·칸 투명이라 iDrive 테마와 어울림) '릴리스 불러오기'로 버전을 받아 고르세요."));
         gaugeSourceGroup = new RadioGroup(this);
         gaugeSourceGroup.setOrientation(LinearLayout.VERTICAL);
         rbGaugeKo = radio("MINI 한글 커스텀 (게이지 4종 + 엠비언트)");
@@ -2819,6 +2823,7 @@ public class MainActivity extends Activity {
         gaugeSourceGroup.addView(rbGaugeKo);
         gaugeSourceGroup.addView(rbGaugeUpstream);
         gaugeSourceGroup.check(rbGaugeKo.getId());
+        rbGaugeUpstream.setVisibility(View.GONE);   // 12/20: iDrive 게이지는 MINI 한글 커스텀만
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스). check() 뒤에 등록해 초기 1회는 안 터지게.
         gaugeSourceGroup.setOnCheckedChangeListener((grp, id) -> showGaugeReleases());   // 캐시만 표시(네트워크 X). 없으면 '불러오기' 안내
         g1.addView(gaugeSourceGroup);
@@ -3346,6 +3351,7 @@ public class MainActivity extends Activity {
         aaSourceGroup.addView(rbAaOurs);
         aaSourceGroup.addView(rbAaOfficial);
         rbAaOurs.setChecked(true);
+        rbAaOfficial.setVisibility(View.GONE);   // 12/20: Android Auto 는 MINI용 커스텀만
         aaSourceGroup.setOnCheckedChangeListener((g, id) -> {
             aaReleases = new ArrayList<>();
             setReleaseNames(aaReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
