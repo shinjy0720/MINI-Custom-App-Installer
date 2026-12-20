@@ -477,7 +477,8 @@ public class DesktopMain {
         rbSrcWide = radio("Wide View");
         ButtonGroup sg = new ButtonGroup();
         sg.add(rbSrcOurs); sg.add(rbSrcUp); sg.add(rbSrcWide);
-        rbSrcOurs.setSelected(true);
+        rbSrcWide.setSelected(true);   // 12/20 (the user): CarPlay HUD 는 Wide View 만(나머지 숨김)
+        rbSrcOurs.setVisible(false); rbSrcUp.setVisible(false);
         srcRow.add(rbSrcOurs); srcRow.add(rbSrcUp); srcRow.add(rbSrcWide);
         srcRow.add(Box.createHorizontalGlue());
         root.add(srcRow);
@@ -2682,7 +2683,8 @@ public class DesktopMain {
         rbNahWide = radio("Wide View");
         ButtonGroup nsg = new ButtonGroup();
         nsg.add(rbNahOld); nsg.add(rbNahWide);
-        rbNahOld.setSelected(true);
+        rbNahWide.setSelected(true);   // 12/20: Android Auto HUD 는 Wide View 만
+        rbNahOld.setVisible(false);
         java.awt.event.ActionListener nsReset = e -> { nahReleases = new ArrayList<>(); if (nahReleaseCombo != null) { nahReleaseCombo.removeAllItems(); nahReleaseCombo.addItem("(릴리스 불러오기를 누르세요)"); } };
         rbNahOld.addActionListener(nsReset); rbNahWide.addActionListener(nsReset);
         nsRow.add(rbNahOld); nsRow.add(rbNahWide);
@@ -2950,13 +2952,14 @@ public class DesktopMain {
 
     private void buildGaugePane(JPanel root) {
         root.add(section("설치할 패키지"));
-        root.add(sub("MINI 한글 커스텀(게이지 4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드 + 엠비언트 조명 — gauge-v33 부터)(바탕·칸 투명) 또는 원작자 전체(영문)를 고르고 '릴리스 불러오기'로 버전을 받으세요."));
+        root.add(sub("MINI 한글 커스텀(게이지 4종: 실시간 게이지·변속 게이지·런치/가속 타이머·엔진 고장 코드 + 엠비언트 조명 — gauge-v33 부터)(바탕·칸 투명) '릴리스 불러오기'로 버전을 받으세요."));
         JPanel srcRow = row();
         rbGaugeKo = radio("MINI 한글 (게이지 4종 + 엠비언트)");
         rbGaugeUpstream = radio("원작자 전체 (영문)");
         ButtonGroup gg = new ButtonGroup();
         gg.add(rbGaugeKo); gg.add(rbGaugeUpstream);
         rbGaugeKo.setSelected(true);
+        rbGaugeUpstream.setVisible(false);   // 12/20: iDrive 게이지는 MINI 한글 커스텀만
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스).
         java.awt.event.ItemListener gl = e -> {
             if (e.getStateChange() != java.awt.event.ItemEvent.SELECTED) return;
@@ -3257,6 +3260,7 @@ public class DesktopMain {
         ButtonGroup g = new ButtonGroup();
         g.add(rbAaOurs); g.add(rbAaOfficial);
         rbAaOurs.setSelected(true);
+        rbAaOfficial.setVisible(false);   // 12/20: Android Auto 는 MINI용 커스텀만
         java.awt.event.ActionListener reset = e -> {
             aaReleases = new ArrayList<>();
             aaReleaseCombo.removeAllItems();
