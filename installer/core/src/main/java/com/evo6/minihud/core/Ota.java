@@ -60,9 +60,15 @@ public final class Ota {
         /** 화면 표시용: 릴리스 이름이 있으면 그대로, 없으면 태그. 프리릴리스면 표시를 붙인다. */
         public String label() {
             String base = name != null && !name.isEmpty() ? name : (tag != null ? tag : "(이름 없음)");
-            String bareTag = tag == null ? null : (tag.startsWith(AA_TAG_PREFIX) ? tag.substring(AA_TAG_PREFIX.length()) : tag);
-            if (bareTag != null && name != null && !name.isEmpty() && !name.toLowerCase().contains(bareTag.toLowerCase())) base = tag + " · " + name;
+            // 12/20 사용자: 이름에 버전이 들어 있으면 이름만(예전에는 'aawide-V1.0.10 · AA Wide View V1.0.10' 처럼 태그가 앞에 붙었다).
+            // 이름에 버전이 없을 때만 태그를 앞에 붙여 어떤 빌드인지 알 수 있게 한다.
+            if (tag != null && name != null && !name.isEmpty() && !name.toLowerCase().contains(tagVersion(tag).toLowerCase())) base = tag + " · " + name;
             return prerelease ? base + "  [프리릴리스]" : base;
+        }
+        /** 태그에서 버전 부분: 'aawide-V1.0.10' → '1.0.10', 'en2wv-V0.1.0-beta.11' → '0.1.0-beta.11', 'aa-1.0.0' → '1.0.0'. 숫자 버전이 없으면 태그 그대로. */
+        static String tagVersion(String tag) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)+(?:[-+][0-9A-Za-z.-]+)?)$").matcher(tag);
+            return m.find() ? m.group(1) : tag;
         }
         /** 이름이 정확히 같은 자산(없으면 null). */
         public Asset asset(String fileName) {
