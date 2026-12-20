@@ -2818,6 +2818,7 @@ public class MainActivity extends Activity {
         bdcGwField.setHintTextColor(0xFF7F8C9A);
         g2.addView(bdcGwField);
         g2.addView(button("BDC·헤드유닛 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
+        g2.addView(button("엠비언트 천장 토글 시험 (2분)", CARD2, v -> onAmbientToggle()));   // 12/21
         g2.addView(sectionLabel("엔진 (게이지 눈금·변속 알림)"));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
             final String code = en[0], label = en[1];
@@ -2960,6 +2961,18 @@ public class MainActivity extends Activity {
                 log("· BDC 읽기 저장: " + where);
                 log("· 그때 엠비언트가 무슨 색이었는지와 함께 채팅에 올려주세요.");
             } catch (Exception ex) { log("· BDC 읽기 실패: " + ex.getMessage()); }
+        }).start();
+    }
+
+    private void onAmbientToggle() {   // 12/21: 천장 토글을 누르며 MOST·시스템 로그·이더넷 기록(읽기만)
+        if (!adasReady()) return;
+        new Thread(() -> {
+            try {
+                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).toggleWatch(120);
+                String where = saveToDownloads("ambient-toggle-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
+                                               "text/plain", t.getBytes("UTF-8"));
+                log("· 천장 토글 시험 저장: " + where + " — 토글 누른 시각(초) 메모와 함께 채팅에 올려주세요.");
+            } catch (Exception ex) { log("· 천장 토글 시험 실패: " + ex.getMessage()); }
         }).start();
     }
 

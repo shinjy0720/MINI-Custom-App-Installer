@@ -1451,6 +1451,13 @@ public class DesktopMain {
                         log("· BDC 읽기 저장: " + f.getAbsolutePath() + " — 그때 엠비언트 색과 함께 채팅에 올려주세요.");
                         break;
                     }
+                    case 15: {  // 12/21: 천장 토글을 누르며 MOST·시스템 로그·이더넷 기록(읽기만)
+                        final String tw = new com.evo6.minihud.core.BdcProbe(hu, this::log).toggleWatch(120);
+                        File f = new File(downloadsDir(), "ambient-toggle-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(tw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                        log("· 천장 토글 시험 저장: " + f.getAbsolutePath() + " — 토글 누른 시각(초) 메모와 함께 채팅에 올려주세요.");
+                        break;
+                    }
                     case 11: {
                         log("· HMI 프로세스 수집 중… (1~3분, 읽기만 함)");
                         final String r = new com.evo6.minihud.core.HmiProbeEngine(hu, this::log).collect();
@@ -3021,6 +3028,7 @@ public class DesktopMain {
         bdcGwField.setToolTipText("비워 두면 자동으로 찾습니다. 못 찾으면 cmd 의 'arp -a' 에서 헤드유닛이 아닌 169.254.x 주소");
         probeRow.add(bdcGwField);
         probeRow.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
+        probeRow.add(button("천장 토글 시험 (2분)", BTN, e -> onAdas(15)));   // 12/21
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
         root.add(sub("· 게이트웨이 주소: 비워 두면 자동으로 찾습니다. 못 찾으면 명령 프롬프트에서 'arp -a' 를 쳐서 헤드유닛(169.254.199.99)이 아닌 169.254.x 주소를 넣으세요."));
