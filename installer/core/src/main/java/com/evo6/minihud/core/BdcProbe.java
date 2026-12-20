@@ -22,6 +22,9 @@ import java.util.TreeMap;
  * 게이트웨이 연결이 안 돼도 헤드유닛 파일 부분은 한다.
  *
  * 연결: 폰/PC 가 차 ENET 링크에 있으면 게이트웨이(HSFZ 6801)에 직접, 아니면 헤드유닛 SSH 를 거쳐(direct-tcpip).
+ * 12/20 실차: 게이트웨이 주소를 저장해 두지 않아 직접 연결을 건너뛰었고, 헤드유닛 경유는 'channel is not opened'(MINI 게이트웨이는
+ * 헤드유닛 쪽에서 6801 을 안 받음 — 게이지도 그래서 MOST 로 읽음)로 실패했다. 그래서 주소가 비어 있으면 폰/PC 가 있는 차 네트워크
+ * (ENET 케이블·무선 OBD)에 HSFZ 차량 식별 브로드캐스트(UDP 6811)를 보내 게이트웨이를 찾아 직접 붙는다.
  * HSFZ: [길이 4B][제어 2B: 0x0001 진단][보낸 쪽 F4][받는 쪽 40][UDS]. 게이트웨이는 먼저 0x0002(받음)로 되돌려 주고, 그다음 답.
  */
 public final class BdcProbe {
@@ -41,7 +44,10 @@ public final class BdcProbe {
     private void say(String s) { if (log != null) log.line(s); }
 
     /** directGw: 앱에 저장된 게이트웨이 주소(없으면 ""), opener: 폰/PC 쪽 소켓(그 네트워크로). */
-    public String run(String directGw, Opener opener) throws IOException {
+    public String run(String directGw, Opener opener) throws IOException { return run(directGw, opener, null); }
+
+    /** binder: 게이트웨이 찾기 브로드캐스트를 차 쪽 네트워크로 보내게(안드로이드: 그 Wi-Fi 에 묶음), 없으면 null. */
+    public String run(String directGw, Opener opener, NbtInstallEngine.SocketBinder binder) throws IOException {
         HuDiag.enter("BDC 읽기");
         StringBuilder r = new StringBuilder();
         Socket sock = null;
@@ -50,6 +56,18 @@ public final class BdcProbe {
             r.append("# BDC·헤드유닛 읽기 (엠비언트 조사) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
             r.append("# 읽기만: 0x22 ReadDataByIdentifier, 0x10 03 세션, 0x3E TesterPresent. 쓰기 없음.\n");
             String how = null;
+            if ((directGw == null || directGw.isEmpty()) && opener != null && hu != null) {
+                say("게이트웨이 주소가 없어 차 네트워크에서 찾는 중(3초)…");
+                String found = NbtInstallEngine.findGateway(hu.host, 3000, binder);
+                if (found != null) {
+                    directGw = found;
+                    r.append("# 게이트웨이 자동 찾기: ").append(found).append('\n');
+                    say("  게이트웨이 찾음: " + found);
+                } else {
+                    r.append("# 게이트웨이 자동 찾기: 응답 없음 (폰/PC 가 ENET 케이블이나 무선 OBD 로 차에 붙어 있는지 확인)\n");
+                    say("  게이트웨이를 찾지 못했습니다 — 헤드유닛을 거쳐 시도합니다.");
+                }
+            }
             if (directGw != null && !directGw.isEmpty() && opener != null) {
                 try {
                     sock = opener.open(directGw, PORT, 3000);
@@ -65,7 +83,12 @@ public final class BdcProbe {
                 if (how == null) {
                     if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
                     String gw = huGateway();
-                    tun = hu.openTcp(gw, PORT, 5000);
+                    try {
+                        tun = hu.openTcp(gw, PORT, 5000);
+                    } catch (IOException e) {
+                        throw new IOException(e.getMessage()
+                                + " (MINI 게이트웨이는 헤드유닛 쪽 연결을 받지 않습니다. 폰/PC 를 ENET 케이블이나 무선 OBD 로 차에 붙이고 다시 해 보세요)");
+                    }
                     in = tun.in;
                     out = tun.out;
                     how = "헤드유닛 경유 " + gw + ":" + PORT;

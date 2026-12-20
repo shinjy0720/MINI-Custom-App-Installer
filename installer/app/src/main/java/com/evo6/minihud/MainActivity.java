@@ -2940,7 +2940,8 @@ public class MainActivity extends Activity {
         final String gw = nbtGateway();
         new Thread(() -> {
             try {
-                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gw, (h, p, ms) -> NetTools.open(net, h, p, ms));
+                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gw, (h, p, ms) -> NetTools.open(net, h, p, ms),
+                        net == null ? null : sock -> net.bindSocket(sock));   // 12/20: 게이트웨이 찾기 브로드캐스트를 차 Wi-Fi 로
                 String where = saveToDownloads("bdc-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
                                                "text/plain", t.getBytes("UTF-8"));
                 log("· BDC 읽기 저장: " + where);
