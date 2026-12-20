@@ -19,6 +19,18 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
 
 한 번 설치하면 이후 버전은 앱이 알려 주고 바로 업데이트합니다.
 
+## 화면
+
+### PC (Windows)
+
+| 차 고르기 | 초보용 (대화형) |
+|---|---|
+| ![PC 차 고르기](docs/screenshots/pc-home.png) | ![PC 초보용](docs/screenshots/pc-beginner.png) |
+
+**전문가용** — 연결, 기능 탭, 릴리스 고르기를 한 화면에서. 오른쪽은 실시간 로그.
+
+![PC 전문가용](docs/screenshots/pc-expert.png)
+
 ## 지원 차량과 기능
 
 앱을 켜면 차(헤드유닛)를 먼저 고르고, 그 차에서 되는 기능만 보입니다.
