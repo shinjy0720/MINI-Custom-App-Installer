@@ -259,6 +259,8 @@ public class DesktopMain {
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
         if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
+        if (curCar >= 0 && curTab == TAB_GAUGE && !expertAllowed()) selectFeature(TAB_HUD);   // 2026-12-20: iDrive 게이지도 무제한만
+        if (expertAllowed() != lastFullAccess) { lastFullAccess = expertAllowed(); rebuildFeatureBar(); }   // 승인 종류가 바뀌면 기능 버튼(게이지)도 다시
         // 2026-12-19 사용자: 무제한 승인이면 기본은 전문가용(앱을 켜고 처음 한 번, 사용자가 직접 고르지 않았을 때만)
         if (!modeDefaulted && ok && expertAllowed()) { modeDefaulted = true; if (!modeChosen && !expertMode) setMode(true); }
     }
@@ -876,7 +878,9 @@ public class DesktopMain {
     private int[] carFeatures(int car) {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
-            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY};
+            // 2026-12-20 사용자: iDrive 게이지는 무제한 승인만
+            case CAR_NBTEVO: return expertAllowed() ? new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY}
+                                                     : new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_SAFETY};
             case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_AAHUD};
             default:         return new int[0];
         }
@@ -963,7 +967,7 @@ public class DesktopMain {
             if (prefetchOne("Android Auto", () -> ensureAaPayload(aaSource()))) ok++; else fail++;
             if (prefetchOne("NBT AA/CP", this::ensureNbtPayload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
-            if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++;
+            if (expertAllowed()) { if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++; }   // 무제한 승인만
             if (prefetchOne("EntryNav2 HUD", this::ensureCpHudPayload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
             if (prefetchOne("Android Auto HUD", this::ensureNahPayload)) ok++; else fail++;
@@ -1865,6 +1869,8 @@ public class DesktopMain {
     /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
     private boolean modeChosen, modeDefaulted;   // 모드 버튼을 직접 눌렀는지 / 무제한 기본값을 이미 적용했는지
 
+    private boolean lastFullAccess = true;   // 기능 버튼을 마지막으로 그린 때의 무제한 승인 여부
+
     private boolean expertAllowed() {
         if (gate == null) return true;
         com.evo6.minihud.core.AccessGate.Grant g = gate.current();
@@ -1884,6 +1890,10 @@ public class DesktopMain {
 
     /** 현재 차의 기능 하나를 연다(기능 버튼 다시 그림 + 본문 전환 + 설명/릴리스 갱신). */
     private void selectFeature(int idx) {
+        if (idx == TAB_GAUGE && !expertAllowed()) {   // 2026-12-20 사용자: iDrive 게이지는 무제한 승인만
+            JOptionPane.showMessageDialog(frame, "iDrive 게이지는 무제한 승인을 받은 분만 쓸 수 있어요.", "승인 필요", JOptionPane.INFORMATION_MESSAGE);
+            idx = TAB_HUD;
+        }
         featLayout.show(featPanes, String.valueOf(idx));
         applyTab(idx);          // 설명·연결안내·비밀번호·릴리스 콤보 갱신(curTab=idx)
         rebuildFeatureBar();

@@ -795,6 +795,8 @@ public class MainActivity extends Activity {
         if (!ok && hu != null) closeSession();
         if (expertMode && !expertAllowed()) setMode(false);   // 무제한이 아니면 전문가용 닫기
         if (curCar >= 0 && curCar != CAR_NBTEVO && !expertAllowed()) showHome();   // EntryNav2·NBT 도 무제한만
+        if (curCar >= 0 && curTab == TAB_GAUGE && !expertAllowed()) selectTab(TAB_HUD);   // 2026-12-20: iDrive 게이지도 무제한만
+        if (expertAllowed() != lastFullAccess) { lastFullAccess = expertAllowed(); rebuildFeatureButtons(); }   // 승인 종류가 바뀌면 기능 버튼(게이지)도 다시
         // 2026-12-19 사용자: 무제한 승인이면 기본은 전문가용(앱을 켜고 처음 한 번, 사용자가 직접 고르지 않았을 때만)
         if (!modeDefaulted && ok && expertAllowed()) { modeDefaulted = true; if (!modeChosen && !expertMode) setMode(true); }
     }
@@ -1017,6 +1019,7 @@ public class MainActivity extends Activity {
 
     private void selectTab(int tab) {
         if (tab != TAB_AA && tab != TAB_NBT && tab != TAB_ENTRY && tab != TAB_GAUGE && tab != TAB_CPHUD && tab != TAB_SAFETY && tab != TAB_AAHUD && tab != TAB_NAH && tab != TAB_EN2) tab = TAB_HUD;
+        if (tab == TAB_GAUGE && !expertAllowed()) { toast("iDrive 게이지는 무제한 승인을 받은 분만 쓸 수 있어요."); tab = TAB_HUD; }   // 2026-12-20 사용자
         // 비밀번호: EntryNav2·EntryNav2 HUD 는 따로 기억(기본 Entry0?Evo!1), 나머지 탭은 공통(기본 ts&SK412)
         boolean wasEntry = isEntryClass(curTab), isEntry = isEntryClass(tab);
         android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);
@@ -1049,7 +1052,9 @@ public class MainActivity extends Activity {
     private int[] carFeatures(int car) {
         switch (car) {
             case CAR_NBT:    return new int[]{TAB_NBT};
-            case CAR_NBTEVO: return new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY};
+            // 2026-12-20 사용자: iDrive 게이지는 무제한 승인만
+            case CAR_NBTEVO: return expertAllowed() ? new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_GAUGE, TAB_SAFETY}
+                                                     : new int[]{TAB_HUD, TAB_AA, TAB_NAH, TAB_SAFETY};
             case CAR_ENTRY:  return new int[]{TAB_ENTRY, TAB_CPHUD, TAB_AAHUD};
             default:         return new int[0];
         }
@@ -1219,7 +1224,7 @@ public class MainActivity extends Activity {
             if (prefetchOne("Android Auto", () -> ensureAaPayload(aaSource()))) ok++; else fail++;
             if (prefetchOne("NBT AA/CP", this::ensureNbtPayload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
-            if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++;
+            if (expertAllowed()) { if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++; }   // 무제한 승인만
             if (prefetchOne("EntryNav2 HUD", this::ensureCpHudPayload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 HUD 커스텀", this::ensureEn2Payload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
@@ -1273,6 +1278,8 @@ public class MainActivity extends Activity {
     /** 초보(대화) ↔ 전문가(한 화면) 전환. 안드로이드는 보이기/숨기기로. */
     /** 전문가용(2026-12-19 사용자): 무제한 승인만. 승인 잠금이 꺼진 빌드(gate 없음)는 그대로 쓸 수 있다. */
     private boolean modeChosen, modeDefaulted;   // 모드 버튼을 직접 눌렀는지 / 무제한 기본값을 이미 적용했는지
+
+    private boolean lastFullAccess = true;   // 기능 버튼을 마지막으로 그린 때의 무제한 승인 여부
 
     private boolean expertAllowed() {
         if (gate == null) return true;
