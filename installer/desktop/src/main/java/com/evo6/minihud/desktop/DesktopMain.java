@@ -215,9 +215,12 @@ public class DesktopMain {
     private void initGate() {
         if (!com.evo6.minihud.core.AccessGate.enabled()) return;   // 서버 설정 전: 잠금 없음
         if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
-            com.evo6.minihud.core.AccessGate.setHardwareId("w-", machineGuid());
-            String bu = biosUuid();   // v3.2.26: 윈도우를 다시 깔아도 같은 메인보드 UUID
-            if (bu != null) com.evo6.minihud.core.AccessGate.setHardwareId2("b-", bu.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            // 12/21: reg·파워셸 실행에 1~3초 걸려 첫 화면이 멈추던 것 → 따로(승인 요청·확인은 그 뒤라 대개 이미 준비됨)
+            new Thread(() -> {
+                com.evo6.minihud.core.AccessGate.setHardwareId("w-", machineGuid());
+                String bu = biosUuid();   // v3.2.26: 윈도우를 다시 깔아도 같은 메인보드 UUID
+                if (bu != null) com.evo6.minihud.core.AccessGate.setHardwareId2("b-", bu.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }, "minihud-hwid").start();
         }
         final java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node("minihud-access");
         gate = new com.evo6.minihud.core.AccessGate(new com.evo6.minihud.core.AccessGate.Store() {
