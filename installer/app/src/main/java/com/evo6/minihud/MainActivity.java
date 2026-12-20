@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
     private Spinner nbtReleaseSpinner;
     private Button btnNbtLoad, btnNbtPrefetch, btnNbtGwSearch, btnNbtInstall, btnNbtRestart, btnNbtUninstall, btnNbtStatus;
     private EditText nbtGatewayField;
+    private EditText bdcGwField;   // 12/20: BDC 읽기용 게이트웨이 주소(게이지 탭)
     private volatile List<Ota.Release> nbtReleases = new ArrayList<>();
 
     private volatile HuShell hu;        // 열린 세션
@@ -2809,6 +2810,13 @@ public class MainActivity extends Activity {
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
         g2.addView(btnGaugeDiag);
+        bdcGwField = new EditText(this);
+        bdcGwField.setSingleLine(true);
+        bdcGwField.setHint("게이트웨이 주소 (비우면 자동 찾기)");
+        bdcGwField.setText(getSharedPreferences("minihud", MODE_PRIVATE).getString("bdc_gateway", ""));
+        bdcGwField.setTextColor(TEXT);
+        bdcGwField.setHintTextColor(0xFF7F8C9A);
+        g2.addView(bdcGwField);
         g2.addView(button("BDC·헤드유닛 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         g2.addView(sectionLabel("엔진 (게이지 눈금·변속 알림)"));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
@@ -2937,7 +2945,12 @@ public class MainActivity extends Activity {
         if (!adasReady()) return;
         log("· BDC·헤드유닛 읽기 시작 (읽기만 함, 4~8분)");
         final android.net.Network net = lastNet;
-        final String gw = nbtGateway();
+        String typed = bdcGwField != null ? bdcGwField.getText().toString().trim() : "";
+        if (typed.isEmpty()) typed = nbtGateway();
+        try { typed = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(typed); }
+        catch (java.io.IOException e) { log("· " + e.getMessage()); return; }
+        getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("bdc_gateway", typed).apply();
+        final String gw = typed;
         new Thread(() -> {
             try {
                 String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gw, (h, p, ms) -> NetTools.open(net, h, p, ms),
