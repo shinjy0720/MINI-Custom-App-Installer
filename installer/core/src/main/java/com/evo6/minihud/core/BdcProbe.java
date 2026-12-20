@@ -218,6 +218,55 @@ public final class BdcProbe {
         }
     }
 
+    /**
+     * 12/21: 천장 토글 시험 — 헤드유닛에서 iDrive 게이지의 ambient-bdc-qnx watch(MOST C0.0A 앰비언트 색 CD0 후보, Get 만)와
+     * sloginfo -w(시스템 로그), tcpdump(있으면, SSH 빼고)를 함께 돌리고, 그동안 운전자가 천장 토글을 눌러 바뀌는 값을 찾는다. 읽기만.
+     * 10초마다 경과 시간을 앱 로그에 남겨 누른 시각과 맞출 수 있게 한다.
+     */
+    public String toggleWatch(int secs) throws IOException {
+        if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
+        HuDiag.enter("천장 토글 시험");
+        try { return toggleWatch0(secs); } finally { HuDiag.exit(); }
+    }
+
+    private String toggleWatch0(int secs) throws IOException {
+        final String tool = "/var/opt/hmi/data/ID5/Plugins/MINIAmbient/ambient-bdc-qnx";
+        final String w = "/dev/shmem/mini-ambient-watch.log", sl = "/dev/shmem/mini-ambient-slog.log", td = "/dev/shmem/mini-ambient-tcp.log";
+        StringBuilder r = new StringBuilder();
+        r.append("# 엠비언트 천장 토글 시험 ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append('\n');
+        r.append("# 읽기만: MOST Get, 시스템 로그, 이더넷 캡처. 앱 로그의 'N초' 와 아래 ms 를 맞춰 누른 때를 찾음\n");
+        if (!HuEngine.text(hu.exec("[ -x " + tool + " ] && echo yes || echo no", 15000)).trim().startsWith("yes"))
+            throw new IOException("iDrive 게이지 패키지에 조사 도구가 없습니다 — iDrive 게이지를 최신(gauge-v42 이상)으로 설치해 주세요.");
+        String tcp = HuEngine.text(hu.exec("which tcpdump 2>/dev/null || ls /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump 2>/dev/null | head -1", 15000)).trim();
+        r.append("# tcpdump: ").append(tcp.isEmpty() ? "없음" : tcp).append('\n');
+        hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + " " + sl + " " + td
+                + "; ( " + tool + " watch " + secs + " > " + w + " 2>&1 & )"
+                + "; ( sloginfo -w > " + sl + " 2>&1 & )"
+                + (tcp.isEmpty() ? "" : "; ( " + tcp + " -n -l -c 5000 not port 22 > " + td + " 2>&1 & )")
+                + "; echo started", 15000);
+        say("천장 토글 시험 시작 — 앞 10초는 준비(MOST 훑기), 그다음부터 10초 간격으로 토글을 한 번씩 눌러 주세요. 누를 때 아래 'N초'를 메모하면 좋아요.");
+        long start = System.currentTimeMillis();
+        boolean done = false;
+        for (int el = 0; el < secs + 40; el += 5) {
+            try { Thread.sleep(5000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+            int sec = (int) ((System.currentTimeMillis() - start) / 1000);
+            if (sec % 10 < 5) say("  " + sec + "초" + (sec >= 10 && sec <= secs ? " — 토글 한 번" : ""));
+            String t = HuEngine.text(hu.exec("tail -n 1 " + w + " 2>/dev/null", 15000));
+            if (t.contains("watch: done")) { done = true; break; }
+        }
+        try { hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; slay -f sloginfo >/dev/null 2>&1; slay -f tcpdump >/dev/null 2>&1; echo ok", 15000); }
+        catch (IOException ignored) { }
+        String[][] parts = { { "MOST (ambient-bdc-qnx watch)", w }, { "시스템 로그 sloginfo -w", sl }, { "이더넷 tcpdump", td } };
+        for (String[] pt : parts) {
+            r.append("\n## ").append(pt[0]).append('\n');
+            String all = HuEngine.text(hu.exec("cat " + pt[1] + " 2>/dev/null | head -n 6000", 60000));
+            r.append(all.trim().isEmpty() ? "# (없음)\n" : all).append(all.endsWith("\n") ? "" : "\n");
+        }
+        if (!done) r.append("# (MOST 기록이 끝 표시 없이 멈춤)\n");
+        say(done ? "천장 토글 시험 끝." : "천장 토글 시험: MOST 기록이 끝까지 가지 않았습니다(파일에 남은 것만).");
+        return r.toString();
+    }
+
     /** 헤드유닛 네트워크 정보(인터페이스·경로·ARP)를 보고서에 남기고, ARP 표의 IPv4 이웃(헤드유닛 자기 주소 빼고)을 돌려준다. */
     private java.util.List<String> huNeighbours(StringBuilder r) {
         java.util.List<String> out = new java.util.ArrayList<>();
