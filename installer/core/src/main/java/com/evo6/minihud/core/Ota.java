@@ -187,15 +187,16 @@ public final class Ota {
         GAUGE_KO(Product.GAUGE, OWNER, IDRIVE_DECK_REPO, GAUGE_TAG_PREFIX, null, null),
         GAUGE_UP(Product.GAUGE, "inotbarnacle", "ID6_apps_prerelease", null, null, null),
         // EntryNav2 CarPlay HUD: 우리 저장소의 cphud- 프리릴리스(cerary 코어를 스텁 링크로 크로스컴파일해 재포장)
-        CPHUD(Product.CPHUD, OWNER, REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
+        // 12/20 (the user): EntryNav2 builds all live in Entrynav2_Carplay_Hud_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
+        CPHUD(Product.CPHUD, OWNER, EN2WV_REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
-        AAHUD(Product.AAHUD, OWNER, REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
+        AAHUD(Product.AAHUD, OWNER, EN2WV_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
         NBTAAHUD(Product.NBTAAHUD, OWNER, AA_CUSTOM_REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다
         NBTAAHUD_WIDE(Product.NBTAAHUD, OWNER, AAWIDE_REPO, AAWIDE_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // EntryNav2 HUD 고급설정: 우리 저장소의 en2hud- 프리릴리스(mini_hud: NBT 플러그인 그리기 코드의 EntryNav2 빌드)
-        EN2HUD(Product.EN2HUD, OWNER, REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload"),
+        EN2HUD(Product.EN2HUD, OWNER, EN2WV_REPO, EN2HUD_TAG_PREFIX, null, "mini-en2hud-payload"),
         // EntryNav2 CarPlay HUD — Wide View 판: 별도 저장소의 en2wv- 프리릴리스(설치 경로·payload 는 en2hud 와 같음)
         EN2HUD_WIDE(Product.EN2HUD, OWNER, EN2WV_REPO, EN2WV_TAG_PREFIX, null, "mini-en2hud-payload");
         public final Product product;
