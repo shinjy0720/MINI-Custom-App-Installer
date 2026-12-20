@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
@@ -257,7 +256,8 @@ public final class AccessGate {
     // ------------------------------------------------------------------ HTTP / JSON
 
     private static String http(String method, String path, String body) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(AccessConfig.URL + path).openConnection();
+        // 12/20: Ota 와 같은 경로로 — 예전에는 폰이 인터넷 없는 OBD Wi-Fi 에 붙어 있으면 모바일 데이터가 있어도 승인 요청이 실패했다
+        HttpURLConnection c = Ota.connect(AccessConfig.URL + path);
         c.setConnectTimeout(10000);
         c.setReadTimeout(15000);
         c.setRequestMethod(method);
