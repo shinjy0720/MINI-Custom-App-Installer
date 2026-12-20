@@ -2057,6 +2057,8 @@ public class DesktopMain {
     }
 
     private static final String SUB_HUD = "CarPlay 길안내를 계기판·HUD에 표시하는 플러그인을 설치합니다. MINI 전용 · iDrive5/6, 아날로그/디지털 계기판 공용.";
+    // 12/20: 안심주행 탭에 CarPlay HUD 설명이 나오던 것
+    private static final String SUB_SAFETY = "CarPlay 길안내를 목적지 없이 쓸 때도 안내음이 나오게 헤드유닛 Connectivity 를 패치합니다. 원본은 자동으로 백업되고 되돌릴 수 있습니다. NBT Evo(EVO ID6) 전용.";
     private static final String SUB_AA = "NBT Evo 에서 Android Auto 를 쓰게 해주는 NBT-AAD 를 설치합니다. 길안내는 계기판·HUD 에도 표시됩니다. MINI 전용 · iDrive6.";
 
     // ------------------------------------------------------------------ NBT AA/CP 탭 (JayJay3071, 구형 NBT)
@@ -2088,7 +2090,7 @@ public class DesktopMain {
         curTab = ti;
         subLabel.setText(subHtml(ti == TAB_AA ? SUB_AA : ti == TAB_NBT ? SUB_NBT : ti == TAB_ENTRY ? SUB_ENTRY
                 : ti == TAB_GAUGE ? SUB_GAUGE : ti == TAB_CPHUD ? SUB_CPHUD : ti == TAB_EN2 ? SUB_EN2 : ti == TAB_AAHUD ? SUB_AAHUD
-                : ti == TAB_NAH ? SUB_NAH : SUB_HUD));
+                : ti == TAB_NAH ? SUB_NAH : ti == TAB_SAFETY ? SUB_SAFETY : SUB_HUD));
         connHelp.setText(subHtml(ti == TAB_NBT ? CONN_NBT : isEntryClass(ti) ? CONN_ENTRY : CONN_EVO));
         p.putInt("tab", ti);
         // 자동 로드 없음: 릴리스는 '릴리스 불러오기'를 눌렀을 때만 받는다(GitHub API 한도 보호).
@@ -2992,13 +2994,25 @@ public class DesktopMain {
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
-        actions.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
-        for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
-            final String code = en[0];
-            actions.add(button("엔진 " + en[1], BTN, e -> gaugeEngine(code)));
-        }
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
+        // 12/20: 한 줄에 다 넣어 창 오른쪽으로 잘리던 것 → 엔진 맞추기·엠비언트 조사는 줄을 나눔(엔진 버튼은 짧은 이름 + 풍선 도움말)
+        root.add(section("엔진에 맞추기"));
+        JPanel engines = row();
+        for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
+            final String code = en[0];
+            int cut = en[1].indexOf(" (");
+            JButton b = button(cut > 0 ? en[1].substring(0, cut) : en[1], BTN, e -> gaugeEngine(code));
+            b.setToolTipText(en[1]);
+            engines.add(b);
+        }
+        engines.add(Box.createHorizontalGlue());
+        root.add(engines);
+        root.add(sub("· 차 엔진을 고르면 부스트 막대 끝값과 변속 알림 RPM 을 맞춥니다(마우스를 올리면 값이 보임). 'HMI 리셋' 뒤에 반영."));
+        JPanel probeRow = row();
+        probeRow.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
+        probeRow.add(Box.createHorizontalGlue());
+        root.add(probeRow);
         root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
         root.add(sub("· 'BDC·헤드유닛 읽기'는 엠비언트 색이 어디에 있는지 찾는 자료(BDC·헤드유닛 코딩, 헤드유닛 설정 파일)를 Downloads 에 저장합니다. 읽기만 합니다. 천장 토글을 앞으로 한 번 밀어 색 하나 → 누르기 → 다음 색 → 한 번 더(MID·SPORT·GREEN 각각, 각 4~8분). 각각 무슨 색이었는지 메모해 두세요."));
         root.add(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
@@ -3037,7 +3051,7 @@ public class DesktopMain {
         new Thread(() -> {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
-                       : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.REPO + ", 태그 gauge-)");
+                       : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.IDRIVE_DECK_REPO + ", 태그 gauge-)");
                 List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
                 if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();
