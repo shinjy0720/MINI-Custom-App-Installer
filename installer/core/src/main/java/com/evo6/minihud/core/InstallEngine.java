@@ -339,7 +339,13 @@ public final class InstallEngine extends HuEngine {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다.");
         detectNode();
-        cleanOldHud();   // 12/21: 되돌리기 때도 예전 HUD 흔적(다른 앱·예전 버전이 남긴 HUD 프로그램)을 알아서 정리
+        // 12/21: 되돌리기(제거) 때는 예전 HUD 흔적(다른 앱·예전 버전이 남긴 HUD 프로그램)과 예전에 옮겨 둔 백업까지 지운다
+        try {
+            OldHudScan os = new OldHudScan(hu, log);
+            os.remove(os.scan());
+        } catch (IOException e) {
+            say("예전 HUD 흔적 지우기 건너뜀: " + e.getMessage());
+        }
         HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");
