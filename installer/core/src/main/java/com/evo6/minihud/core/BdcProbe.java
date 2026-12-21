@@ -44,13 +44,28 @@ public final class BdcProbe {
     /** iDrive 게이지(MINIAmbient 패키지)의 엠비언트 조사 도구 — 헤드유닛 MOST 진단 통로로 읽기만 함. */
     static final String TOOL = "/var/opt/hmi/data/ID5/Plugins/MINIAmbient/ambient-bdc-qnx";
 
+    /**
+     * 12/21 실차: NBT Evo 헤드유닛은 노드가 둘이라 SSH 는 hu-jacinto 에 붙고 iDrive 화면·게이지 플러그인(/var/opt/hmi/data/ID5)과
+     * MOST 는 hu-omap 에 있다. 조사 도구·그 기록(/dev/shmem 은 노드마다 따로)·헤드유닛 파일 찾기는 hu-omap 에서 해야 한다
+     * (예전에는 jacinto 에서 찾아 '도구 없음'이라고 잘못 알림). 지금 노드가 hu-omap 이면 그대로.
+     */
+    private HuShell om;
+    private HuShell omap() throws IOException {
+        if (om == null) {
+            String node = HuEngine.text(hu.exec("uname -n", 15000)).trim();
+            om = node.startsWith("hu-jacinto") ? hu.onNode("hu-omap") : hu;
+            say("  (헤드유닛 노드: " + (node.isEmpty() ? "?" : node) + (om != hu ? " → hu-omap 에서 실행" : "") + ")");
+        }
+        return om;
+    }
+
     private boolean hasTool() throws IOException {
-        return HuEngine.text(hu.exec("[ -x " + TOOL + " ] && echo yes || echo no", 15000)).trim().startsWith("yes");
+        return HuEngine.text(omap().exec("[ -x " + TOOL + " ] && echo yes || echo no", 15000)).trim().startsWith("yes");
     }
 
     /** 헤드유닛 파일 하나를 보고서에 붙임(빈 줄 빼고 최대 max 줄). 붙인 줄 수. */
     private int append(StringBuilder r, String path, int max) throws IOException {
-        String all = HuEngine.text(hu.exec("cat " + path + " 2>/dev/null | head -n " + (max + 1), 60000));
+        String all = HuEngine.text(omap().exec("cat " + path + " 2>/dev/null | head -n " + (max + 1), 60000));
         int n = 0;
         for (String l : all.split("\n")) {
             if (l.trim().isEmpty()) continue;
@@ -106,7 +121,8 @@ public final class BdcProbe {
                     java.util.LinkedHashSet<String> cand = new java.util.LinkedHashSet<>();
                     if (directGw != null && !directGw.isEmpty()) cand.add(directGw);
                     cand.add(huGateway());
-                    cand.addAll(huNeighbours(r));
+                    java.util.List<String> nets = new java.util.ArrayList<>();
+                    cand.addAll(huNeighbours(r, nets));
                     String gw = null;
                     StringBuilder tried = new StringBuilder();
                     for (String c : cand) {
@@ -119,6 +135,10 @@ public final class BdcProbe {
                         }
                     }
                     if (tried.length() > 0) r.append("# 헤드유닛 경유 시도:\n").append(tried);
+                    if (gw == null && !nets.isEmpty()) {   // 12/21: 헤드유닛 내부 차량 이더넷(예: vlan73 160.48.199.x/25) 전체를 6801 로
+                        gw = scanNets(r, nets);
+                        if (gw != null) tun = hu.openTcp(gw, PORT, 5000);
+                    }
                     if (gw == null) {
                         // 헤드유닛 SSH 가 중계 자체를 막는지: 헤드유닛 자기 SSH(127.0.0.1:22)로 시험
                         String self;
@@ -175,7 +195,7 @@ public final class BdcProbe {
                 + "find $d -type f -size -600 2>/dev/null | while read f; do grep -i -l -e ambien -e AMBI_ -e ambiente \"$f\" 2>/dev/null; done | while read f; do "
                 + "echo \"### $f\"; grep -i -n -e ambien -e AMBI_ -e ambiente \"$f\" 2>/dev/null; done; done; echo END";
         try {
-            HuShell.Result res = hu.exec(cmd, 150000);
+            HuShell.Result res = omap().exec(cmd, 150000);
             String[] lines = HuEngine.text(res).split("\n");
             int n = 0;
             for (String l : lines) {
@@ -205,13 +225,14 @@ public final class BdcProbe {
                 return;
             }
             say("헤드유닛 안 MOST 진단 통로로 읽기 시작(읽기만, 10~30분 — 그동안 iDrive 게이지 화면은 열지 마세요)…");
-            hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + log + "; ( " + TOOL + " > " + log + " 2>&1 & ) ; echo started", 15000);
+            // 표준입력까지 끊어야 on -f hu-omap 이 백그라운드를 기다리지 않고 바로 돌아온다(AdasCaptureEngine 과 같음)
+            omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + log + "; " + TOOL + " </dev/null > " + log + " 2>&1 & echo started", 20000);
             long start = System.currentTimeMillis(), lastSay = 0;
             boolean done = false;
             String last = "";
             while (System.currentTimeMillis() - start < 50 * 60_000L) {
                 try { Thread.sleep(5000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
-                String t = HuEngine.text(hu.exec("[ -f " + log + " ] && tail -n 1 " + log + " || echo '(none)'", 15000)).trim();
+                String t = HuEngine.text(omap().exec("[ -f " + log + " ] && tail -n 1 " + log + " || echo '(none)'", 15000)).trim();
                 if (t.contains("bdc read: done")) { done = true; break; }
                 if (!t.equals(last) && System.currentTimeMillis() - lastSay > 30000) {
                     say("  " + t);
@@ -226,7 +247,7 @@ public final class BdcProbe {
         } catch (IOException e) {
             r.append("# MOST 진단 통로 읽기 실패: ").append(e.getMessage()).append('\n');
         } finally {
-            try { hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; echo ok", 15000); } catch (IOException ignored) { }
+            try { omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; echo ok", 15000); } catch (IOException ignored) { }
         }
     }
 
@@ -248,13 +269,13 @@ public final class BdcProbe {
         r.append("# 읽기만: MOST Get, 시스템 로그, 이더넷 캡처. 앱 로그의 'N초' 와 아래 ms 를 맞춰 누른 때를 찾음\n");
         if (!hasTool())
             throw new IOException("iDrive 게이지 패키지에 조사 도구가 없습니다 — iDrive 게이지를 최신(gauge-v42 이상)으로 설치해 주세요.");
-        String tcp = HuEngine.text(hu.exec("which tcpdump 2>/dev/null || ls /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump 2>/dev/null | head -1", 15000)).trim();
+        String tcp = HuEngine.text(omap().exec("which tcpdump 2>/dev/null || ls /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump 2>/dev/null | head -1", 15000)).trim();
         r.append("# tcpdump: ").append(tcp.isEmpty() ? "없음" : tcp).append('\n');
-        hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + " " + sl + " " + td
-                + "; ( " + TOOL + " watch " + secs + " > " + w + " 2>&1 & )"
-                + "; ( sloginfo -w > " + sl + " 2>&1 & )"
-                + (tcp.isEmpty() ? "" : "; ( " + tcp + " -n -l -c 5000 not port 22 > " + td + " 2>&1 & )")
-                + "; echo started", 15000);
+        omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + " " + sl + " " + td
+                + "; " + TOOL + " watch " + secs + " </dev/null > " + w + " 2>&1 &"
+                + " sloginfo -w </dev/null > " + sl + " 2>&1 &"
+                + (tcp.isEmpty() ? "" : " " + tcp + " -n -l -c 5000 not port 22 </dev/null > " + td + " 2>&1 &")
+                + " echo started", 20000);
         say("천장 토글 시험 시작 — 앞 20초 안에는 누르지 말고(MOST 훑기), '20초 — 토글 한 번'부터 10초 간격으로 한 번씩 눌러 주세요. 누를 때 아래 'N초'를 메모하면 좋아요.");
         long start = System.currentTimeMillis();
         boolean done = false;
@@ -266,10 +287,10 @@ public final class BdcProbe {
                 lastTen = sec / 10;
                 int at = lastTen * 10;
                 say("  " + at + "초" + (at >= 20 && at <= secs ? " — 토글 한 번" : ""));
-                if (HuEngine.text(hu.exec("tail -n 1 " + w + " 2>/dev/null", 15000)).contains("watch: done")) { done = true; break; }
+                if (HuEngine.text(omap().exec("tail -n 1 " + w + " 2>/dev/null", 15000)).contains("watch: done")) { done = true; break; }
             }
         }
-        try { hu.exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; slay -f sloginfo >/dev/null 2>&1; slay -f tcpdump >/dev/null 2>&1; echo ok", 15000); }
+        try { omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; slay -f sloginfo >/dev/null 2>&1; slay -f tcpdump >/dev/null 2>&1; echo ok", 15000); }
         catch (IOException ignored) { }
         String[][] parts = { { "MOST (ambient-bdc-qnx watch)", w }, { "시스템 로그 sloginfo -w", sl }, { "이더넷 tcpdump", td } };
         for (String[] pt : parts) {
@@ -282,7 +303,7 @@ public final class BdcProbe {
     }
 
     /** 헤드유닛 네트워크 정보(인터페이스·경로·ARP)를 보고서에 남기고, ARP 표의 IPv4 이웃(헤드유닛 자기 주소 빼고)을 돌려준다. */
-    private java.util.List<String> huNeighbours(StringBuilder r) {
+    private java.util.List<String> huNeighbours(StringBuilder r, java.util.List<String> nets) {
         java.util.List<String> out = new java.util.ArrayList<>();
         try {
             HuShell.Result res = hu.exec("echo '== ifconfig'; ifconfig -a 2>&1; echo '== netstat -rn'; netstat -rn 2>&1; echo '== arp -an'; arp -an 2>&1", 15000);
@@ -291,8 +312,16 @@ public final class BdcProbe {
             int n = 0;
             for (String l : t.split("\n")) { if (++n > 120) break; r.append("# ").append(l).append('\n'); }
             java.util.Set<String> mine = new java.util.HashSet<>();
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("inet (\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(t);
-            while (m.find()) mine.add(m.group(1));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("inet (?:alias )?(\\d+\\.\\d+\\.\\d+\\.\\d+) netmask 0x([0-9a-f]{8})").matcher(t);
+            while (m.find()) {
+                mine.add(m.group(1));
+                long ip = ipv4(m.group(1)), mask = Long.parseLong(m.group(2), 16);
+                int hosts = (int) (~mask & 0xFFFFFFFFL);
+                // 차 안쪽 작은 네트워크(호스트 254개 이하, 127·169.254·매장 192.168 은 빼고): 예) vlan73 160.48.199.99/25
+                if (hosts >= 2 && hosts <= 255 && !m.group(1).startsWith("127.") && !m.group(1).startsWith("169.254.")
+                        && !m.group(1).startsWith("192.168.") && !m.group(1).startsWith("10."))
+                    nets.add(m.group(1) + "/" + Long.toBinaryString(mask).replace("0", "").length());
+            }
             int arp = t.indexOf("== arp -an");
             if (arp >= 0) {
                 m = java.util.regex.Pattern.compile("\\((\\d+\\.\\d+\\.\\d+\\.\\d+)\\)").matcher(t.substring(arp));
@@ -307,8 +336,46 @@ public final class BdcProbe {
         return out;
     }
 
+    private static long ipv4(String s) {
+        long v = 0;
+        for (String p : s.split("\\.")) v = v << 8 | Integer.parseInt(p);
+        return v;
+    }
+
+    /** 내부 네트워크마다 모든 주소(자기 빼고)를 헤드유닛을 거쳐 6801 로 동시에(16개씩) 두드려 처음 열리는 곳. 못 찾으면 null. */
+    private String scanNets(StringBuilder r, java.util.List<String> nets) {
+        java.util.List<String> all = new java.util.ArrayList<>();
+        for (String n : nets) {
+            String[] a = n.split("/");
+            long ip = ipv4(a[0]);
+            int bits = Integer.parseInt(a[1]);
+            long mask = bits == 0 ? 0 : (0xFFFFFFFFL << (32 - bits)) & 0xFFFFFFFFL, base = ip & mask, size = (~mask & 0xFFFFFFFFL) + 1;
+            for (long h = 1; h < size - 1; h++) {
+                long x = base + h;
+                if (x == ip) continue;
+                all.add(((x >> 24) & 255) + "." + ((x >> 16) & 255) + "." + ((x >> 8) & 255) + "." + (x & 255));
+            }
+        }
+        say("  헤드유닛 내부 차량 네트워크(" + String.join(", ", nets) + ") " + all.size() + "곳을 6801 로 찾는 중(최대 1분)…");
+        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(16);
+        java.util.concurrent.atomic.AtomicReference<String> hit = new java.util.concurrent.atomic.AtomicReference<>();
+        for (final String a : all)
+            ex.submit(() -> {
+                if (hit.get() != null) return;
+                try { hu.openTcp(a, PORT, 2500).close(); hit.compareAndSet(null, a); } catch (Exception ignored) { }
+            });
+        ex.shutdown();
+        try { ex.awaitTermination(90, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+        ex.shutdownNow();
+        String g = hit.get();
+        r.append("# 내부 네트워크 찾기(").append(String.join(", ", nets)).append(", ").append(all.size()).append("곳): ")
+         .append(g == null ? "6801 이 열린 곳 없음" : "6801 열림 → " + g).append('\n');
+        say(g == null ? "  내부 네트워크에서 게이트웨이를 못 찾았습니다." : "  게이트웨이 찾음(헤드유닛 내부 네트워크): " + g);
+        return g;
+    }
+
     private String huGateway() throws IOException {
-        HuShell.Result res = hu.exec("ID5=/var/opt/hmi/data/ID5; for f in $ID5/gateway-ip.txt $ID5/Plugins/EngineCodes/gateway-ip.txt "
+        HuShell.Result res = omap().exec("ID5=/var/opt/hmi/data/ID5; for f in $ID5/gateway-ip.txt $ID5/Plugins/EngineCodes/gateway-ip.txt "
                 + "$ID5/Plugins/BoostDeck/gateway-ip.txt; do [ -s $f ] && { cat $f; exit 0; }; done; echo 169.254.21.3", 15000);
         String g = HuEngine.text(res).trim();
         int nl = g.indexOf('\n');
