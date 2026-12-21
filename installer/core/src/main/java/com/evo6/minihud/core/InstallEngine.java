@@ -256,15 +256,8 @@ public final class InstallEngine extends HuEngine {
 
         detectNode();
 
-        // 12/20: 예전 CarPlay HUD(1.6 계열) 흔적이 남아 있으면 HUD 에 따로 그림을 보내 화면이 끼어든다 → 설치 전에 찾아 백업 폴더로 옮김
-        try {
-            OldHudScan os = new OldHudScan(hu, log);
-            OldHudScan.Report rep = os.scan();
-            if (!rep.stray.isEmpty()) os.clean(rep);
-            if (!rep.notes.isEmpty()) say("  위 알림은 재부팅하면 사라져야 합니다(설치가 끝나면 재부팅 권장).");
-        } catch (IOException e) {
-            say("예전 HUD 흔적 찾기 건너뜀: " + e.getMessage());
-        }
+        // 12/20: 예전 CarPlay HUD(1.6 계열, 다른 앱 설치분) 흔적이 남아 있으면 HUD 에 따로 그림을 보내 화면이 끼어들고 깨진다 → 설치 전에 찾아 백업 폴더로 옮김
+        cleanOldHud();
 
         say("업로드 폴더 준비…");
         HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE + "/CarPlayMenu");
@@ -330,10 +323,23 @@ public final class InstallEngine extends HuEngine {
     }
 
     /** 되돌리기(복구). carplay-advanced.sh uninstall 을 온유닛에서 실행. */
+    /** 예전 HUD 흔적을 찾아 있으면 백업 폴더로 옮긴다(설치·되돌리기 때 자동, 사용자가 따로 누를 필요 없음). 실패해도 계속. */
+    private void cleanOldHud() {
+        try {
+            OldHudScan os = new OldHudScan(hu, log);
+            OldHudScan.Report rep = os.scan();
+            if (!rep.stray.isEmpty()) os.clean(rep);
+            if (!rep.notes.isEmpty()) say("  위 알림은 재부팅하면 사라져야 합니다(끝나면 재부팅 권장).");
+        } catch (IOException e) {
+            say("예전 HUD 흔적 찾기 건너뜀: " + e.getMessage());
+        }
+    }
+
     public boolean uninstall() throws IOException {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다.");
         detectNode();
+        cleanOldHud();   // 12/21: 되돌리기 때도 예전 HUD 흔적(다른 앱·예전 버전이 남긴 HUD 프로그램)을 알아서 정리
         HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE);
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + mk.text());
         send(readFile(script), STAGE + "/carplay-advanced.sh", "carplay-advanced.sh");

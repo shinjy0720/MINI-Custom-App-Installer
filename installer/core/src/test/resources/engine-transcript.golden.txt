@@ -143,18 +143,25 @@
 - uninstall
   $77 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $78 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $78 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 예전 HUD 흔적 찾는 중(읽기만)…
+  $79 [t=240000 e=0] on -f hu-omap /bin/sh -c 'for d in /fs/sda1/opt /var/opt; do [ -d $d ] && find $d \( -name '\''librghook*'\'' -o -name '\''libCarPlayMenu*'\'' -o -name '\''libclusterhud*'\'' \) -print 2>/dev/null; done; echo @END' 2>&1
+  $80 [t=60000 e=0] on -f hu-omap /bin/sh -c 'for f in /fs/sda1/opt/hmi/data/ID5/Plugins/*/*.manifest; do [ -f "$f" ] && grep -l '\''CarPlayMenu'\'' "$f" 2>/dev/null; done; echo @END' 2>&1
+  $81 [t=120000 e=0] on -f hu-omap /bin/sh -c 'pidin mem 2>/dev/null; echo @END' 2>&1
+  ·   예전 HUD 흔적 없음.
+  $82 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $79 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
-  $80 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $83 [t=180000 e=0 in=18:299001868f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
+  $84 [t=90000 e=18] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'\'''
   · 헤드유닛에서 되돌리기 실행 중…
-  $81 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
-  $82 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
+  $85 [t=180000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes' 2>&1
+  $86 [t=180000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/carplay-advanced-upload' 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $83 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $87 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine hu-omap
@@ -302,18 +309,25 @@
 - uninstall
   $77 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $78 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $78 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 예전 HUD 흔적 찾는 중(읽기만)…
+  $79 [t=240000 e=0] for d in /fs/sda1/opt /var/opt; do [ -d $d ] && find $d \( -name 'librghook*' -o -name 'libCarPlayMenu*' -o -name 'libclusterhud*' \) -print 2>/dev/null; done; echo @END 2>&1
+  $80 [t=60000 e=0] for f in /fs/sda1/opt/hmi/data/ID5/Plugins/*/*.manifest; do [ -f "$f" ] && grep -l 'CarPlayMenu' "$f" 2>/dev/null; done; echo @END 2>&1
+  $81 [t=120000 e=0] pidin mem 2>/dev/null; echo @END 2>&1
+  ·   예전 HUD 흔적 없음.
+  $82 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload; mkdir -p /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 업로드: carplay-advanced.sh (18 바이트)
-  $79 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
-  $80 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $83 [t=180000 e=0 in=18:299001868f] cat > '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
+  $84 [t=90000 e=18] cat '/fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh'
   · 헤드유닛에서 되돌리기 실행 중…
-  $81 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
-  $82 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
+  $85 [t=180000 e=0] /bin/sh /fs/sda1/opt/carplay-advanced-upload/carplay-advanced.sh uninstall --yes 2>&1
+  $86 [t=180000 e=0] rm -rf /fs/sda1/opt/carplay-advanced-upload 2>&1
   · 되돌리기 완료.
   => true
 - reboot
   · 재부팅 명령 전송…
-  $83 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $87 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == InstallEngine wrong node
