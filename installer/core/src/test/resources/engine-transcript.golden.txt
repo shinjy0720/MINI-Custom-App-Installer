@@ -484,50 +484,52 @@
   $21 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
   ·   │ step 1
   ·   │ AA_OK
+  $22 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
   => true
 - status
-  $22 [t=60000 e=0] uname -s; uname -n
+  $23 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $23 [t=300000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
-  $24 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $25 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $26 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh status' 2>&1
+  $24 [t=300000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
+  $25 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $26 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $27 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh status' 2>&1
   => step 1 | AA_OK
 - uninstall
-  $27 [t=60000 e=0] uname -s; uname -n
+  $28 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
-  $28 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu' 2>&1
-  $29 [t=300000 e=0 in=9:1ca780099b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
-  $30 [t=150000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
-  $31 [t=300000 e=0 in=13:665b4c8a50] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
-  $32 [t=150000 e=13] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  $29 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu' 2>&1
+  $30 [t=300000 e=0 in=9:1ca780099b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $31 [t=150000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $32 [t=300000 e=0 in=13:665b4c8a50] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  $33 [t=150000 e=13] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
   · 업로드: AaHudMenu/AaHudMenu_ALL_Texts.zip (2 바이트)
-  $33 [t=300000 e=0 in=2:fcab7fcc2b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
-  $34 [t=150000 e=2] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  $34 [t=300000 e=0 in=2:fcab7fcc2b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  $35 [t=150000 e=2] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
   · 업로드: AaHudMenu/libAaHudMenu.so (64 바이트)
-  $35 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
-  $36 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
-  $37 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $38 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
-  $39 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $40 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
-  $41 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $42 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
-  $43 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
-  $44 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $36 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $37 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $38 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $39 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $40 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $41 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $42 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $43 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $44 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $45 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
   · 업로드: libaahud.so (64 바이트)
-  $45 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
-  $46 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $46 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $47 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
   · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
   · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
-  $47 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
+  $48 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
   ·   │ step 1
   ·   │ AA_OK
+  $49 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
   => true
 - reboot
   · 재부팅 명령 전송…
-  $48 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $50 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == GaugeInstallEngine hu-jacinto
@@ -538,109 +540,117 @@
   $02 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
   · 설치 대상 2개 앱, 약 266 바이트
+  $03 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\''' 2>&1
+  $04 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cd '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge'\'' && find . -type f 2>/dev/null' 2>&1
+  $05 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\''' 2>&1
+  $06 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cd '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\'' && find . -type f 2>/dev/null' 2>&1
+  $07 [t=180000 e=0] on -f hu-omap /bin/sh -c 'df -k '\''/var/opt/hmi/data/ID5'\'' 2>/dev/null | tail -n 1' 2>&1
   · · BoostGauge 설치 중…
-  $03 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge'\''' 2>&1
-  $04 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
-  $05 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
-  $06 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\''' 2>&1
-  $07 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
-  $08 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
-  $09 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\''' 2>&1
-  $10 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
-  $11 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
-  $12 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\''' 2>&1
-  $13 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin'\''' 2>&1
-  $14 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
-  $15 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
-  $16 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\''' 2>&1
-  $17 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
-  $18 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
+  $08 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge'\''' 2>&1
+  $09 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
+  $10 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\'''
+  $11 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'\''' 2>&1
+  $12 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
+  $13 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\'''
+  $14 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'\''' 2>&1
+  $15 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
+  $16 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\'''
+  $17 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'\''' 2>&1
+  $18 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin'\''' 2>&1
+  $19 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
+  $20 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\'''
+  $21 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'\''' 2>&1
+  $22 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
+  $23 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'\'''
   ·   BoostGauge · 파일 4개 설치·내용 검증 완료
   · · WarmUp 설치 중…
-  $19 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
-  $20 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
-  $21 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
-  $22 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
-  $23 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
-  $24 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
-  $25 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
-  $26 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
-  $27 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
-  $28 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
-  $29 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
-  $30 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
-  $31 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
-  $32 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
-  $33 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
-  $34 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $24 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
+  $25 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $26 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $27 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
+  $28 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $29 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $30 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
+  $31 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $32 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $33 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
+  $34 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
+  $35 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $36 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $37 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
+  $38 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $39 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
   ·   WarmUp · 파일 4개 설치·내용 검증 완료
   · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
   · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
   => true
 - install only WarmUp
   · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
-  $35 [t=60000 e=0] uname -s; uname -n
+  $40 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $36 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  $41 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
   · 설치 대상 1개 앱, 약 133 바이트
+  $42 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -f '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\''' 2>&1
+  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cd '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\'' && find . -type f 2>/dev/null' 2>&1
+  $44 [t=180000 e=0] on -f hu-omap /bin/sh -c 'df -k '\''/var/opt/hmi/data/ID5'\'' 2>/dev/null | tail -n 1' 2>&1
   · · WarmUp 설치 중…
-  $37 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
-  $38 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
-  $39 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
-  $40 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
-  $41 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
-  $42 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
-  $43 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
-  $44 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
-  $45 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
-  $46 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
-  $47 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
-  $48 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
-  $49 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
-  $50 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
-  $51 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
-  $52 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $45 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp'\''' 2>&1
+  $46 [t=600000 e=0 in=1:62c66a7a5d] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $47 [t=300000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\'''
+  $48 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'\''' 2>&1
+  $49 [t=600000 e=0 in=4:2a31f44da4] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $50 [t=300000 e=4] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\'''
+  $51 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 644 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'\''' 2>&1
+  $52 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $53 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\'''
+  $54 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'\''' 2>&1
+  $55 [t=180000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin'\''' 2>&1
+  $56 [t=600000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $57 [t=300000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\'''
+  $58 [t=180000 e=0] on -f hu-omap /bin/sh -c 'chmod 755 '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'\''' 2>&1
+  $59 [t=600000 e=0 in=16] on -f hu-omap /bin/sh -c 'cat > '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
+  $60 [t=300000 e=16] on -f hu-omap /bin/sh -c 'cat '\''/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'\'''
   ·   WarmUp · 파일 4개 설치·내용 검증 완료
   · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
   · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
   => true
 - restartHmi
-  $53 [t=60000 e=0] uname -s; uname -n
+  $61 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · HMI 를 리셋합니다(앱 리셋 — 차량 전원은 그대로)…
-  $54 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
+  $62 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
   ·   appreset 전송: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 - diagnose
-  $55 [t=60000 e=0] uname -s; uname -n
+  $63 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   · 게이지 진단 v11 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.
-  $56 [t=60000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v11 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '\''### 깔린 파일'\''; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c NbtAad $B 2>&1`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c MINIDeck.aahsfz $B 2>&1`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '\''### 돌고 있는 게이지 컬렉터'\''; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector|shift-deck'\'' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done' 2>&1
+  $64 [t=60000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v11 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '\''### 깔린 파일'\''; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c NbtAad $B 2>&1`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c MINIDeck.aahsfz $B 2>&1`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '\''### 돌고 있는 게이지 컬렉터'\''; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector|shift-deck'\'' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done' 2>&1
   ·   ① 게이지와 같은 인자로 셸에서 20초 돌립니다(게이지 화면은 닫아 두세요)…
-  $57 [t=90000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '\''### ① 셸에서 같은 인자 20초 :: '\''$B'\'' --host auto --session --signals 11919 --transport most --trace'\''; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ )' 2>&1
+  $65 [t=90000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '\''### ① 셸에서 같은 인자 20초 :: '\''$B'\'' --host auto --session --signals 11919 --transport most --trace'\''; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ )' 2>&1
   ·   ② 지금 iDrive 게이지(부스트) 화면을 여세요 — 45초 동안 게이지가 띄우는 컬렉터의 출력을 받습니다.
-  $58 [t=60000 e=0 in=259:90a59e24a0] on -f hu-omap /bin/sh -c 'cat > '\''/tmp/bd-wrap.sh.tmp'\'''
-  $59 [t=60000 e=259] on -f hu-omap /bin/sh -c 'cat '\''/tmp/bd-wrap.sh.tmp'\'''
-  $60 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0755 '\''/tmp/bd-wrap.sh.tmp'\'' && mv '\''/tmp/bd-wrap.sh.tmp'\'' '\''/tmp/bd-wrap.sh'\''' 2>&1
-  $61 [t=150000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '\''(껍데기 둠)'\''; sleep 45; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector'\'' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '\''(원래 컬렉터로 되돌림)'\''; ls -l $B; echo; echo '\''### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'\''; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '\''(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'\''; fi; rm -f /tmp/bd-wrap.sh; echo; echo '\''### ③ 게이지 플러그인이 받는 쪽 상태 (gauge-v23 부터, /tmp/boostdeck-status.txt)'\''; if [ -f /tmp/boostdeck-status.txt ]; then cat /tmp/boostdeck-status.txt; else echo '\''(상태 파일 없음 — gauge-v23 이 아니거나 게이지 화면을 안 열었음)'\''; fi; echo; echo '\''### done'\''' 2>&1
-  $62 [t=180000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true' 2>&1
+  $66 [t=60000 e=0 in=259:90a59e24a0] on -f hu-omap /bin/sh -c 'cat > '\''/tmp/bd-wrap.sh.tmp'\'''
+  $67 [t=60000 e=259] on -f hu-omap /bin/sh -c 'cat '\''/tmp/bd-wrap.sh.tmp'\'''
+  $68 [t=60000 e=0] on -f hu-omap /bin/sh -c 'chmod 0755 '\''/tmp/bd-wrap.sh.tmp'\'' && mv '\''/tmp/bd-wrap.sh.tmp'\'' '\''/tmp/bd-wrap.sh'\''' 2>&1
+  $69 [t=150000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '\''(껍데기 둠)'\''; sleep 45; pidin -f an 2>/dev/null | grep -E '\''boostdeck-collector'\'' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '\''(원래 컬렉터로 되돌림)'\''; ls -l $B; echo; echo '\''### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'\''; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '\''(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'\''; fi; rm -f /tmp/bd-wrap.sh; echo; echo '\''### ③ 게이지 플러그인이 받는 쪽 상태 (gauge-v23 부터, /tmp/boostdeck-status.txt)'\''; if [ -f /tmp/boostdeck-status.txt ]; then cat /tmp/boostdeck-status.txt; else echo '\''(상태 파일 없음 — gauge-v23 이 아니거나 게이지 화면을 안 열었음)'\''; fi; echo; echo '\''### done'\''' 2>&1
+  $70 [t=180000 e=0] on -f hu-omap /bin/sh -c 'B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true' 2>&1
   · 결과: 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 — 로그를 올려 주세요.
   => QNX hu-jacinto | → 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 | 
 - status
-  $63 [t=60000 e=0] uname -s; uname -n
+  $71 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $64 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  $72 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $65 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
-  $66 [t=180000 e=0] on -f hu-omap /bin/sh -c 'p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true' 2>&1
+  $73 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  $74 [t=180000 e=0] on -f hu-omap /bin/sh -c 'p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true' 2>&1
   => 설치된 게이지 앱이 없습니다.
 - uninstall
-  $67 [t=60000 e=0] uname -s; uname -n
+  $75 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
-  $68 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
+  $76 [t=180000 e=0] on -f hu-omap /bin/sh -c 'test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE' 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $69 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
+  $77 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null' 2>&1
   · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
   => true
 == GaugeInstallEngine hu-omap
@@ -651,109 +661,117 @@
   $02 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
   · 설치 대상 2개 앱, 약 266 바이트
+  $03 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer' 2>&1
+  $04 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/BoostGauge' && find . -type f 2>/dev/null 2>&1
+  $05 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer' 2>&1
+  $06 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/WarmUp' && find . -type f 2>/dev/null 2>&1
+  $07 [t=180000 e=0] df -k '/var/opt/hmi/data/ID5' 2>/dev/null | tail -n 1 2>&1
   · · BoostGauge 설치 중…
-  $03 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge' 2>&1
-  $04 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
-  $05 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
-  $06 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest' 2>&1
-  $07 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
-  $08 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
-  $09 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml' 2>&1
-  $10 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
-  $11 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
-  $12 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so' 2>&1
-  $13 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin' 2>&1
-  $14 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
-  $15 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
-  $16 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector' 2>&1
-  $17 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
-  $18 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
+  $08 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge' 2>&1
+  $09 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
+  $10 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest'
+  $11 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.manifest' 2>&1
+  $12 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
+  $13 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml'
+  $14 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/BoostGauge.xml' 2>&1
+  $15 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
+  $16 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so'
+  $17 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/libBoostGauge.so' 2>&1
+  $18 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin' 2>&1
+  $19 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
+  $20 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector'
+  $21 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/BoostGauge/bin/collector' 2>&1
+  $22 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
+  $23 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/BoostGauge/.installed-by-mini-installer'
   ·   BoostGauge · 파일 4개 설치·내용 검증 완료
   · · WarmUp 설치 중…
-  $19 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
-  $20 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
-  $21 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
-  $22 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
-  $23 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
-  $24 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
-  $25 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
-  $26 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
-  $27 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
-  $28 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
-  $29 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
-  $30 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
-  $31 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
-  $32 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
-  $33 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
-  $34 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $24 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
+  $25 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $26 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $27 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
+  $28 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $29 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $30 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
+  $31 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $32 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $33 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
+  $34 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
+  $35 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $36 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $37 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
+  $38 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $39 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
   ·   WarmUp · 파일 4개 설치·내용 검증 완료
   · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
   · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
   => true
 - install only WarmUp
   · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
-  $35 [t=60000 e=0] uname -s; uname -n
+  $40 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $36 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  $41 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
   · 설치 대상 1개 앱, 약 133 바이트
+  $42 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer' 2>&1
+  $43 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/WarmUp' && find . -type f 2>/dev/null 2>&1
+  $44 [t=180000 e=0] df -k '/var/opt/hmi/data/ID5' 2>/dev/null | tail -n 1 2>&1
   · · WarmUp 설치 중…
-  $37 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
-  $38 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
-  $39 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
-  $40 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
-  $41 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
-  $42 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
-  $43 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
-  $44 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
-  $45 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
-  $46 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
-  $47 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
-  $48 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
-  $49 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
-  $50 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
-  $51 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
-  $52 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $45 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp' 2>&1
+  $46 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $47 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest'
+  $48 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.manifest' 2>&1
+  $49 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $50 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml'
+  $51 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/WarmUp/WarmUp.xml' 2>&1
+  $52 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $53 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so'
+  $54 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/libWarmUp.so' 2>&1
+  $55 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin' 2>&1
+  $56 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $57 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector'
+  $58 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/WarmUp/bin/collector' 2>&1
+  $59 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
+  $60 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/WarmUp/.installed-by-mini-installer'
   ·   WarmUp · 파일 4개 설치·내용 검증 완료
   · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
   · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
   => true
 - restartHmi
-  $53 [t=60000 e=0] uname -s; uname -n
+  $61 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
   · HMI 를 리셋합니다(앱 리셋 — 차량 전원은 그대로)…
-  $54 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
+  $62 [t=15000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset 2>&1
   ·   appreset 전송: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 - diagnose
-  $55 [t=60000 e=0] uname -s; uname -n
+  $63 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
   · 게이지 진단 v11 — 약 2분. 시동 켜고, 처음엔 게이지 화면을 '닫아' 두세요. 중간에 '지금 여세요' 가 나오면 게이지(부스트) 화면을 여세요.
-  $56 [t=60000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v11 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '### 깔린 파일'; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c NbtAad $B 2>&1`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c MINIDeck.aahsfz $B 2>&1`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '### 돌고 있는 게이지 컬렉터'; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done 2>&1
+  $64 [t=60000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; echo "### gauge-diag v11 node=`uname -n 2>/dev/null` `date 2>/dev/null`"; echo '### 깔린 파일'; ls -l $B /var/opt/hmi/data/ID5/Plugins/BoostDeck/libBoostDeck.so 2>&1; if command -v grep >/dev/null 2>&1; then echo "안드오토 확인 경로 남음(0 이어야 v21): `grep -c NbtAad $B 2>&1`"; echo "되돌리기 스위치 글자(1 이어야 v21): `grep -c MINIDeck.aahsfz $B 2>&1`"; fi; for f in /opt/aa/nbt-aad /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest /var/opt/hmi/data/ID5/MINIDeck.aahsfz /var/opt/hmi/data/ID5/MINIDeck.engine; do [ -e $f ] && echo "있음: $f" || echo "없음: $f"; done; echo '### 돌고 있는 게이지 컬렉터'; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector|shift-deck' | while read pid name; do echo "@pid $pid $name"; pidin -p $pid arg 2>/dev/null; done 2>&1
   ·   ① 게이지와 같은 인자로 셸에서 20초 돌립니다(게이지 화면은 닫아 두세요)…
-  $57 [t=90000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '### ① 셸에서 같은 인자 20초 :: '$B' --host auto --session --signals 11919 --transport most --trace'; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ ) 2>&1
+  $65 [t=90000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; for p in ; do kill $p 2>/dev/null; done; sleep 1; echo; echo '### ① 셸에서 같은 인자 20초 :: '$B' --host auto --session --signals 11919 --transport most --trace'; ( LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib; export LD_LIBRARY_PATH; $B --host auto --session --signals 11919 --transport most --trace > /tmp/gd.$$ 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null; n=`wc -l < /tmp/gd.$$ 2>/dev/null`; echo "(출력 $n 줄)"; cat /tmp/gd.$$ 2>/dev/null; rm -f /tmp/gd.$$ ) 2>&1
   ·   ② 지금 iDrive 게이지(부스트) 화면을 여세요 — 45초 동안 게이지가 띄우는 컬렉터의 출력을 받습니다.
-  $58 [t=60000 e=0 in=259:90a59e24a0] cat > '/tmp/bd-wrap.sh.tmp'
-  $59 [t=60000 e=259] cat '/tmp/bd-wrap.sh.tmp'
-  $60 [t=60000 e=0] chmod 0755 '/tmp/bd-wrap.sh.tmp' && mv '/tmp/bd-wrap.sh.tmp' '/tmp/bd-wrap.sh' 2>&1
-  $61 [t=150000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '(껍데기 둠)'; sleep 45; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '(원래 컬렉터로 되돌림)'; ls -l $B; echo; echo '### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'; fi; rm -f /tmp/bd-wrap.sh; echo; echo '### ③ 게이지 플러그인이 받는 쪽 상태 (gauge-v23 부터, /tmp/boostdeck-status.txt)'; if [ -f /tmp/boostdeck-status.txt ]; then cat /tmp/boostdeck-status.txt; else echo '(상태 파일 없음 — gauge-v23 이 아니거나 게이지 화면을 안 열었음)'; fi; echo; echo '### done' 2>&1
-  $62 [t=180000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true 2>&1
+  $66 [t=60000 e=0 in=259:90a59e24a0] cat > '/tmp/bd-wrap.sh.tmp'
+  $67 [t=60000 e=259] cat '/tmp/bd-wrap.sh.tmp'
+  $68 [t=60000 e=0] chmod 0755 '/tmp/bd-wrap.sh.tmp' && mv '/tmp/bd-wrap.sh.tmp' '/tmp/bd-wrap.sh' 2>&1
+  $69 [t=150000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; rm -f /tmp/bd-plugin.log; pidin -f an 2>/dev/null | grep boostdeck-collector | while read pid name; do kill $pid 2>/dev/null; done; mv -f $B $B.real && cp /tmp/bd-wrap.sh $B && chmod 755 $B && echo '(껍데기 둠)'; sleep 45; pidin -f an 2>/dev/null | grep -E 'boostdeck-collector' | while read pid name; do kill $pid 2>/dev/null; done; sleep 1; mv -f $B.real $B && echo '(원래 컬렉터로 되돌림)'; ls -l $B; echo; echo '### ② 게이지가 실제로 띄운 컬렉터 (환경·출력)'; if [ -f /tmp/bd-plugin.log ]; then n=`wc -l < /tmp/bd-plugin.log`; echo "(기록 $n 줄)"; cat /tmp/bd-plugin.log; else echo '(기록 없음 — 45초 안에 게이지가 컬렉터를 안 띄웠거나 껍데기를 못 띄움)'; fi; rm -f /tmp/bd-wrap.sh; echo; echo '### ③ 게이지 플러그인이 받는 쪽 상태 (gauge-v23 부터, /tmp/boostdeck-status.txt)'; if [ -f /tmp/boostdeck-status.txt ]; then cat /tmp/boostdeck-status.txt; else echo '(상태 파일 없음 — gauge-v23 이 아니거나 게이지 화면을 안 열었음)'; fi; echo; echo '### done' 2>&1
+  $70 [t=180000 e=0] B=/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx; [ -f $B.real ] && mv -f $B.real $B; true 2>&1
   · 결과: 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 — 로그를 올려 주세요.
   => QNX hu-omap | → 게이지가 컬렉터를 안 띄움(또는 껍데기 실행 안 됨) — 화면을 열었는지 확인 | 
 - status
-  $63 [t=60000 e=0] uname -s; uname -n
+  $71 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $64 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  $72 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $65 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
-  $66 [t=180000 e=0] p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true 2>&1
+  $73 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  $74 [t=180000 e=0] p=$(pidof HmiMain3D 2>/dev/null); test -n "$p" && cat /proc/$p/pmap 2>/dev/null /proc/$p/maps 2>/dev/null; true 2>&1
   => 설치된 게이지 앱이 없습니다.
 - uninstall
-  $67 [t=60000 e=0] uname -s; uname -n
+  $75 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
-  $68 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  $76 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
   · ID5/Plugins 쓰기 가능 확인
-  $69 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
+  $77 [t=180000 e=0] ls /var/opt/hmi/data/ID5/Plugins 2>/dev/null 2>&1
   · 이 앱으로 설치한 게이지가 없어 아무것도 지우지 않았습니다.
   => true
 == GaugeInstallEngine linux
