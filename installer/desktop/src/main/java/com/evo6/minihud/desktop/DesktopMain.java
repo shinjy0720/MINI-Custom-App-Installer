@@ -14,6 +14,7 @@ import com.evo6.minihud.core.SafetyPatch;
 import com.evo6.minihud.core.NbtInstallEngine;
 import com.evo6.minihud.core.NbtPayload;
 import com.evo6.minihud.core.InstallEngine;
+import com.evo6.minihud.core.LocalPayload;
 import com.evo6.minihud.core.Ota;
 
 import javax.swing.*;
@@ -562,6 +563,17 @@ public class DesktopMain {
         relRow.add(Box.createHorizontalGlue());
         root.add(relRow);
         root.add(sub("인터넷 될 때 미리 받아두면, 차에서 인터넷 없이도(무선 OBD) 바로 설치됩니다."));
+        // 12/21: 릴리스 대신 설치 파일(zip)을 직접 고르기 — 예: BMW F 바디용 별도 빌드
+        JPanel locRow = row();
+        locRow.add(button("설치 파일 직접 선택 (zip)", BTN, e -> pickLocalPayload()));
+        locRow.add(Box.createHorizontalStrut(6));
+        btnLocalClear = button("직접 선택 해제", BTN, e -> clearLocalPayload());
+        locRow.add(btnLocalClear);
+        locRow.add(Box.createHorizontalGlue());
+        root.add(locRow);
+        localPayloadInfo = sub("");
+        root.add(localPayloadInfo);
+        showLocalPayload();
 
         root.add(section("동작"));
         JPanel actions = row();
@@ -3448,7 +3460,7 @@ public class DesktopMain {
         String typed = ipField.getText().trim();
         String pw = new String(passField.getPassword());
         bg("설치", () -> {
-            File carplay = ensurePayload(pickRelease());
+            File carplay = hudPayload();
             String ip = resolveIp(typed, port(), pw);
             connect(ip, port(), pw);
             boolean ok = new InstallEngine(hu, carplay, this::log).install();
@@ -3461,7 +3473,7 @@ public class DesktopMain {
         String typed = ipField.getText().trim();
         String pw = new String(passField.getPassword());
         bg("되돌리기", () -> {
-            File carplay = ensurePayload(pickRelease());
+            File carplay = hudPayload();
             String ip = resolveIp(typed, port(), pw);
             connect(ip, port(), pw);
             new InstallEngine(hu, carplay, this::log).uninstall();
@@ -3513,6 +3525,57 @@ public class DesktopMain {
     }
 
     /** 선택 버전의 payload(carplay 폴더). 캐시에 있으면 그대로, 없으면 받아서 캐시에 저장. */
+    // ---- 12/21: 직접 고른 설치 파일(zip) — 있으면 설치·되돌리기는 릴리스 대신 이걸 쓴다
+    private JLabel localPayloadInfo;
+    private JButton btnLocalClear;
+
+    private static File localPayloadFile() { return new File(System.getProperty("user.home"), ".minihud/local/" + LocalPayload.SAVED_NAME); }
+
+    private static boolean localPayloadOn() { return localPayloadFile().isFile(); }
+
+    private void showLocalPayload() {
+        boolean on = localPayloadOn();
+        String nm = java.util.prefs.Preferences.userNodeForPackage(DesktopMain.class).get("local_cp_name", LocalPayload.SAVED_NAME);
+        SwingUtilities.invokeLater(() -> {
+            if (localPayloadInfo != null)
+                localPayloadInfo.setText(subHtml(on ? "직접 고른 설치 파일: " + nm + " — 설치·되돌리기는 위 릴리스 대신 이 파일로 합니다."
+                        : "릴리스 대신 설치 파일(zip)을 직접 고를 수 있습니다(예: BMW F 바디용 빌드)."));
+            if (btnLocalClear != null) btnLocalClear.setVisible(on);
+        });
+    }
+
+    private void pickLocalPayload() {
+        if (busy) return;
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("CarPlay HUD 설치 파일 고르기 (mini-hud-payload-V….zip)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("zip 파일", "zip"));
+        if (fc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        final File picked = fc.getSelectedFile();
+        bg("설치 파일 확인", () -> {
+            LocalPayload.prepare(picked, cacheDir(), this::log);   // 형식 확인(아니면 여기서 멈춤)
+            File dst = localPayloadFile();
+            dst.getParentFile().mkdirs();
+            java.nio.file.Files.copy(picked.toPath(), dst.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            java.util.prefs.Preferences.userNodeForPackage(DesktopMain.class).put("local_cp_name", picked.getName());
+            log("· 설치 파일을 골랐습니다: " + picked.getName() + " — 이제 '설치'를 누르면 이 파일로 설치합니다.");
+            showLocalPayload();
+        });
+    }
+
+    private void clearLocalPayload() {
+        if (busy) return;
+        //noinspection ResultOfMethodCallIgnored
+        localPayloadFile().delete();
+        log("· 직접 고른 설치 파일을 해제했습니다 — 다시 릴리스로 설치합니다.");
+        showLocalPayload();
+    }
+
+    /** 설치·되돌리기에 쓸 carplay 폴더: 직접 고른 파일이 있으면 그것, 없으면 고른 릴리스. */
+    private File hudPayload() throws Exception {
+        if (localPayloadOn()) return LocalPayload.prepare(localPayloadFile(), cacheDir(), this::log);
+        return ensurePayload(pickRelease());
+    }
+
     private File ensurePayload(Ota.Release r) throws Exception {
         File base = new File(cacheDir(),
                 selectedSource().name() + "_" + safeTag(r.tag));

@@ -26,6 +26,7 @@ import com.evo6.minihud.core.HuShell;
 import com.evo6.minihud.core.SafetyEngine;
 import com.evo6.minihud.core.SafetyPatch;
 import com.evo6.minihud.core.InstallEngine;
+import com.evo6.minihud.core.LocalPayload;
 import com.evo6.minihud.core.Ota;
 import com.evo6.minihud.core.HudLayoutEngine;
 
@@ -468,6 +469,13 @@ public class MainActivity extends Activity {
         c3.addView(btnPrefetch);
         c3.addView(button("최신 빌드 전부 미리 받기", CARD2, v -> prefetchAllLatest()));
         c3.addView(sub("인터넷 될 때 미리 받아두면, 차에서 인터넷 없이도(무선 OBD) 바로 설치됩니다."));
+        // 12/21: 릴리스 대신 설치 파일(zip)을 직접 고르기 — 예: BMW F 바디용 별도 빌드
+        c3.addView(button("설치 파일 직접 선택 (zip)", CARD2, v -> pickLocalPayload()));
+        btnLocalClear = button("직접 선택 해제 (릴리스로 설치)", CARD2, v -> clearLocalPayload());
+        c3.addView(btnLocalClear);
+        localPayloadInfo = sub("");
+        c3.addView(localPayloadInfo);
+        showLocalPayload();
         hudPane.addView(c3);
 
         // --- 동작 ---
@@ -1717,6 +1725,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_LOCAL_PAYLOAD) {
+            if (res == RESULT_OK && data != null && data.getData() != null) onLocalPayloadPicked(data.getData());
+            return;
+        }
         if (req == REQ_TILE_IMG) {
             if (res == RESULT_OK && data != null && data.getData() != null) onTileImagePicked(data.getData());
             else tilePending = null;
@@ -3401,6 +3413,82 @@ public class MainActivity extends Activity {
 
     /** 선택 버전의 payload(carplay 폴더)를 돌려준다. 캐시에 있으면 그대로, 없으면 받아서 캐시에 저장.
      *  두 소스(우리/업스트림)의 서로 다른 압축 구조를 normalizePayload 로 통일한다. */
+    // ---- 12/21: 직접 고른 설치 파일(zip) — 있으면 설치·되돌리기는 릴리스 대신 이걸 쓴다
+    private static final int REQ_LOCAL_PAYLOAD = 4703;
+    private TextView localPayloadInfo;
+    private Button btnLocalClear;
+
+    private File localPayloadFile() { return new File(getFilesDir(), "local/" + LocalPayload.SAVED_NAME); }
+
+    private boolean localPayloadOn() { return localPayloadFile().isFile(); }
+
+    private void showLocalPayload() {
+        boolean on = localPayloadOn();
+        String nm = getSharedPreferences("minihud", MODE_PRIVATE).getString("local_cp_name", LocalPayload.SAVED_NAME);
+        runOnUiThread(() -> {
+            if (localPayloadInfo != null)
+                localPayloadInfo.setText(on ? "직접 고른 설치 파일: " + nm + " — 설치·되돌리기는 위 릴리스 대신 이 파일로 합니다."
+                        : "릴리스 대신 설치 파일(zip)을 직접 고를 수 있습니다(예: BMW F 바디용 빌드).");
+            if (btnLocalClear != null) btnLocalClear.setVisibility(on ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    private void pickLocalPayload() {
+        if (busy) return;
+        android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        it.setType("*/*");
+        try { startActivityForResult(it, REQ_LOCAL_PAYLOAD); }
+        catch (Exception e) { log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+    }
+
+    private void onLocalPayloadPicked(final android.net.Uri uri) {
+        String nm = "설치 파일.zip";
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) nm = c.getString(0);
+        } catch (Exception ignored) {}
+        final String name = nm;
+        bg("설치 파일 확인", () -> {
+            File tmp = new File(getFilesDir(), "local/picked.tmp");
+            //noinspection ResultOfMethodCallIgnored
+            tmp.getParentFile().mkdirs();
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                 java.io.OutputStream os = new java.io.FileOutputStream(tmp)) {
+                if (in == null) throw new java.io.IOException("파일을 열 수 없습니다.");
+                byte[] b = new byte[65536]; int n;
+                while ((n = in.read(b)) > 0) os.write(b, 0, n);
+            }
+            try {
+                LocalPayload.prepare(tmp, new File(getFilesDir(), "cache"), this::log);   // 형식 확인
+            } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                throw e;
+            }
+            File dst = localPayloadFile();
+            //noinspection ResultOfMethodCallIgnored
+            dst.delete();
+            if (!tmp.renameTo(dst)) throw new java.io.IOException("고른 파일을 저장하지 못했습니다.");
+            getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("local_cp_name", name).apply();
+            log("· 설치 파일을 골랐습니다: " + name + " — 이제 '설치'를 누르면 이 파일로 설치합니다.");
+            showLocalPayload();
+        });
+    }
+
+    private void clearLocalPayload() {
+        if (busy) return;
+        //noinspection ResultOfMethodCallIgnored
+        localPayloadFile().delete();
+        log("· 직접 고른 설치 파일을 해제했습니다 — 다시 릴리스로 설치합니다.");
+        showLocalPayload();
+    }
+
+    /** 설치·되돌리기에 쓸 carplay 폴더: 직접 고른 파일이 있으면 그것, 없으면 고른 릴리스. */
+    private File hudPayload() throws Exception {
+        if (localPayloadOn()) return LocalPayload.prepare(localPayloadFile(), new File(getFilesDir(), "cache"), this::log);
+        return ensurePayload(pickRelease());
+    }
+
     private File ensurePayload(Ota.Release r) throws Exception {
         File base = new File(getFilesDir(), "cache/" + selectedSource().name() + "_" + safeTag(r.tag));
         File done = new File(base, ".done");
@@ -3536,7 +3624,7 @@ public class MainActivity extends Activity {
         final int mode = selectedMode();
         final String pw = passField.getText().toString();
         bg("설치", () -> {
-            File carplay = ensurePayload(pickRelease());
+            File carplay = hudPayload();
             String ip = resolveIp(typed, mode, port, pw);
             connect(ip, port, mode, pw);
             InstallEngine eng = new InstallEngine(hu, carplay, this::log);
@@ -3553,7 +3641,7 @@ public class MainActivity extends Activity {
         final int mode = selectedMode();
         final String pw = passField.getText().toString();
         bg("되돌리기", () -> {
-            File carplay = ensurePayload(pickRelease());
+            File carplay = hudPayload();
             String ip = resolveIp(typed, mode, port, pw);
             connect(ip, port, mode, pw);
             new InstallEngine(hu, carplay, this::log).uninstall();
