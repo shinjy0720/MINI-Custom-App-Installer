@@ -3496,7 +3496,7 @@ public class MainActivity extends Activity {
 
     private void showLocalPayload() {
         boolean on = localPayloadOn();
-        String nm = getSharedPreferences("minihud", MODE_PRIVATE).getString("local_cp_name", LocalPayload.SAVED_NAME);
+        String nm = localPayloadName();
         runOnUiThread(() -> {
             if (localPayloadInfo != null)
                 localPayloadInfo.setText(on ? "직접 고른 설치 파일: " + nm + " — 설치·되돌리기는 위 릴리스 대신 이 파일로 합니다."
@@ -3506,12 +3506,19 @@ public class MainActivity extends Activity {
     }
 
     private void pickLocalPayload() {
-        if (busy) return;
+        if (busy) { lastError = "다른 작업이 진행 중입니다"; localPickAbort(); return; }
         android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
         it.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         it.setType("*/*");
         try { startActivityForResult(it, REQ_LOCAL_PAYLOAD); }
-        catch (Exception e) { log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); }
+        catch (Exception e) { lastError = "파일 선택 화면을 열 수 없습니다"; log("· 파일 선택 화면을 열 수 없습니다: " + e.getMessage()); localPickAbort(); }
+    }
+
+    /** 12/21 정리: 고르기 화면이 안 열렸을 때 초보용 대화가 멈춰 있지 않게 바로 이어간다. */
+    private void localPickAbort() {
+        Runnable after = afterLocalPick;
+        afterLocalPick = null;
+        if (after != null) runOnUiThread(after);
     }
 
     private void onLocalPayloadPicked(final android.net.Uri uri) {
@@ -3551,6 +3558,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         //noinspection ResultOfMethodCallIgnored
         localPayloadFile().delete();
+        LocalPayload.dropCache(new File(getFilesDir(), "cache"), null);
         log("· 직접 고른 설치 파일을 해제했습니다 — 다시 릴리스로 설치합니다.");
         showLocalPayload();
     }

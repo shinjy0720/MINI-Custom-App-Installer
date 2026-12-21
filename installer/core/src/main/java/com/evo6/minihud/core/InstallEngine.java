@@ -322,8 +322,7 @@ public final class InstallEngine extends HuEngine {
         return true;
     }
 
-    /** 되돌리기(복구). carplay-advanced.sh uninstall 을 온유닛에서 실행. */
-    /** 예전 HUD 흔적을 찾아 있으면 백업 폴더로 옮긴다(설치·되돌리기 때 자동, 사용자가 따로 누를 필요 없음). 실패해도 계속. */
+    /** 설치 전: 예전 HUD 흔적을 찾아 있으면 백업 폴더로 옮긴다(자동, 사용자가 따로 누를 필요 없음; 되돌리기는 uninstall 에서 지움). 실패해도 계속. */
     private void cleanOldHud() {
         try {
             OldHudScan os = new OldHudScan(hu, log);
@@ -335,6 +334,7 @@ public final class InstallEngine extends HuEngine {
         }
     }
 
+    /** 되돌리기(복구). carplay-advanced.sh uninstall 을 온유닛에서 실행. */
     public boolean uninstall() throws IOException {
         File script = new File(payloadCarplayDir, "carplay-advanced.sh");
         if (!script.isFile()) throw new IOException("payload 에 carplay-advanced.sh 가 없습니다.");

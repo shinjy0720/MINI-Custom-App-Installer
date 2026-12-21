@@ -36,6 +36,7 @@ public final class LocalPayload {
             }
             //noinspection ResultOfMethodCallIgnored
             done.createNewFile();
+            dropCache(cacheRoot, base.getName());   // 12/21 정리: 예전에 고른 파일을 푼 폴더는 지움(고를 때마다 쌓이던 것)
         }
         if (log != null) log.line("· 직접 고른 설치 파일 사용 (SHA-256 " + sha.substring(0, 16) + "…, 릴리스 해시 확인 없음)");
         try {
@@ -47,6 +48,14 @@ public final class LocalPayload {
             if (log != null) log.line("· 고른 파일: " + what);
             throw new IOException("CarPlay HUD 설치 파일이 아닙니다: " + e.getMessage() + " [" + what + "]");
         }
+    }
+
+    /** 직접 고른 파일을 푼 폴더(cache/LOCAL_*)를 지운다. keep 이름은 남김(null: 모두). */
+    public static void dropCache(File cacheRoot, String keep) {
+        File[] k = cacheRoot == null ? null : cacheRoot.listFiles();
+        if (k == null) return;
+        for (File c : k)
+            if (c.isDirectory() && c.getName().startsWith("LOCAL_") && !c.getName().equals(keep)) deleteRec(c);
     }
 
     private static String describe(byte[] d, File base, int files) {
