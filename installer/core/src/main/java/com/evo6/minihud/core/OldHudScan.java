@@ -113,6 +113,30 @@ public final class OldHudScan extends HuEngine {
         return r;
     }
 
+    /**
+     * 12/21 (사용자: "HUD 플러그인 제거할 때 이전 것까지 제거"): 되돌리기(제거) 때는 옮기지 않고 지운다 — 찾은 예전 HUD 파일·폴더와,
+     * 예전에 설치하면서 옮겨 둔 old-hud-* 백업까지. 순정 원본 백업(originals)과 지금 플러그인 자리(OURS)는 건드리지 않는다. 지운 개수.
+     */
+    public int remove(Report r) throws IOException {
+        StringBuilder c = new StringBuilder();
+        for (int i = 0; i < r.stray.size(); i++) {
+            String s = r.stray.get(i);
+            if (ours(s)) continue;   // 혹시라도 지금 설치 자리는 지우지 않음
+            c.append("{ [ -e ").append(q(s)).append(" ] && rm -rf ").append(q(s)).append(" && echo @RM").append(i).append("; } ; ");
+        }
+        c.append("for d in ").append(BACKUPS).append("/old-hud-*; do [ -d \"$d\" ] && rm -rf \"$d\" && echo @OLD; done; echo @END");
+        HuShell.Result res = omap(c.toString(), 120000);
+        int n = 0, old = 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("@RM(\\d+)\\b").matcher(res.text());
+        while (m.find()) { n++; say("  지움: " + r.stray.get(Integer.parseInt(m.group(1)))); }
+        java.util.regex.Matcher o = java.util.regex.Pattern.compile("@OLD\\b").matcher(res.text());
+        while (o.find()) old++;
+        if (n > 0) say("  예전 HUD 흔적 " + n + "개를 지웠습니다. 재부팅 뒤 완전히 빠집니다.");
+        if (old > 0) say("  예전에 옮겨 둔 HUD 흔적 백업 " + old + "개도 지웠습니다.");
+        if (n == 0 && old == 0) say("  예전 HUD 흔적이 없습니다.");
+        return n;
+    }
+
     /** 찾은 파일·폴더를 백업 폴더로 옮긴다(지우지 않음). 옮긴 개수. */
     public int clean(Report r) throws IOException {
         if (r.stray.isEmpty()) return 0;
