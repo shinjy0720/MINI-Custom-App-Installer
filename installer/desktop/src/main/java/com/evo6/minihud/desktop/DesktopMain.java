@@ -1246,7 +1246,7 @@ public class DesktopMain {
         updateSidebar(2);
         aiSay("무엇을 설치할까요?");
         int[] fs = carFeatures(curCar);
-        Choice[] cs = new Choice[fs.length + 1];
+        Choice[] cs = new Choice[fs.length + 2];
         for (int i = 0; i < fs.length; i++) {
             final int idx = fs[i];
             if (idx == TAB_SAFETY) {
@@ -1255,8 +1255,33 @@ public class DesktopMain {
                 cs[i] = ch(featureName(idx) + " 설치", () -> { selectFeature(idx); convLoadRelease(); });
             }
         }
-        cs[fs.length] = ch("처음으로", this::showHome);
+        cs[fs.length] = ch("문제가 있어요 → 복구(되돌리기)", this::convPickRestore);   // 12/21: 설치 없이 복구만
+        cs[fs.length + 1] = ch("처음으로", this::showHome);
         choices(cs);
+    }
+
+    /** 12/21 (사용자): 초보용에서도 설치 없이 바로 복구 — 기능을 고르면 전문가용 '되돌리기'와 같은 동작. */
+    private void convPickRestore() {
+        updateSidebar(2);
+        aiSay("어떤 기능을 순정으로 되돌릴까요? (전문가용 '되돌리기'와 같아요)");
+        int[] fs = carFeatures(curCar);
+        Choice[] cs = new Choice[fs.length + 1];
+        for (int i = 0; i < fs.length; i++) {
+            final int idx = fs[i];
+            if (idx == TAB_SAFETY) {
+                cs[i] = ch("CarPlay 안심주행 패치 복구", () -> { selectFeature(idx); convConfirmRestore(true); });
+            } else {
+                cs[i] = ch(featureName(idx) + " 복구", () -> { selectFeature(idx); convConfirmRestore(false); });
+            }
+        }
+        cs[fs.length] = ch("취소", this::convPickFeature);
+        choices(cs);
+    }
+
+    private void convConfirmRestore(boolean safetyPatch) {
+        aiSay((safetyPatch ? "CarPlay 안심주행 패치" : featureName(curTab)) + " 을(를) 순정으로 되돌릴까요?"
+                + (safetyPatch ? "" : " (CarPlay HUD 는 예전에 남은 HUD 프로그램까지 같이 지워요)"));
+        choices(ch("되돌릴게요", safetyPatch ? this::convSafetyRestoreStart : this::convUninstall), ch("취소", this::convPickFeature));
     }
 
     private void convLoadRelease() {
@@ -1373,7 +1398,7 @@ public class DesktopMain {
                     () -> { aiSay("순정으로 되돌렸어요 ✓ (테스트) 더 할까요?"); choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome)); });
             return;
         }
-        aiSay("방금 설치한 걸 되돌릴게요…");
+        aiSay("설치된 걸 순정으로 되돌릴게요…");
         convRun(this::convUninstallForTab, () -> {
             aiSay(lastError == null ? "순정으로 되돌렸어요 ✓ 더 할까요?" : "되돌리는 중 문제가 있었어요: " + lastError);
             choices(ch("다른 기능 설치", this::convPickFeature), ch("처음으로", this::showHome));
@@ -1622,6 +1647,11 @@ public class DesktopMain {
             aiSay(lastError == null ? "재부팅을 보냈어요. 화면이 꺼졌다 돌아오면 끝이에요. 더 할까요?" : "재부팅에 문제가 있었어요: " + lastError);
             choices(ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
         });
+    }
+
+    private void convSafetyRestoreStart() {   // 12/21: 초보용 '복구' 에서 바로(진단 없이 차 안의 원본으로)
+        if (!testMode) safety().attach(hu);
+        convSafetyRestore();
     }
 
     private void convSafetyRestore() {
