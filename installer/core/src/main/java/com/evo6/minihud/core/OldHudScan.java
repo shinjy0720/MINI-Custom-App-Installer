@@ -125,6 +125,9 @@ public final class OldHudScan extends HuEngine {
              .append(q(dst + "/" + i + "/")).append(" && echo ").append(q(s)).append(" >> ").append(q(dst + "/moved.txt"))
              .append(" && echo @MV").append(i).append("; } ; ");
         }
+        // 예전 흔적 백업은 최근 2개만 남긴다(정리할 때마다 쌓여 공간을 먹지 않도록). 원본 백업(originals)은 건드리지 않음.
+        c.append("i=0; for d in `ls -1d ").append(BACKUPS).append("/old-hud-* 2>/dev/null | sort -r`; do i=$((i+1)); ")
+         .append("[ $i -gt 2 ] && rm -rf \"$d\"; done; ");
         c.append("echo @END");
         HuShell.Result res = omap(c.toString(), 120000);
         java.util.regex.Matcher mv = java.util.regex.Pattern.compile("@MV(\\d+)\\b").matcher(res.text());

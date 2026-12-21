@@ -161,6 +161,8 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         for (String ln : utf8(run).split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
         boolean ok = run.ok();
         if (!ok) say("타일 " + action + " 이(가) 끝까지 되지 않았습니다 (코드 " + run.exit + "). 위 로그를 확인하세요.");
+        // 설치는 /opt/aa-tile 로 복사돼서 업로드 폴더가 필요 없다. 'test' 는 2분 동안 여기서 돌 수 있어 남겨 둔다(다음 업로드 때 지워짐).
+        if (!"test".equals(action)) try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}
         return ok;
     }
 
@@ -281,6 +283,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         HuShell.Result run = omap("AADIR=" + STAGE + " /bin/ksh " + STAGE + "/install.sh " + action);
         for (String ln : utf8(run).split("\n")) if (!ln.isEmpty()) say("  │ " + ln);
         boolean ok = run.ok();
+        try { omap("rm -rf " + STAGE); } catch (Exception ignored) {}   // 업로드 폴더는 실행 뒤 바로 정리(USB/저장 공간)
         if (!ok) say(label + "이(가) 끝까지 되지 않았습니다 (코드 " + run.exit + "). 위 로그를 확인하세요.");
         return ok;
     }
