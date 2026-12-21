@@ -49,6 +49,39 @@ public final class GaugeInstallEngine extends HuEngine {
         return rel.endsWith(".so") || rel.endsWith("-qnx") || rel.contains("collector");
     }
 
+    /** 앱 폴더에서 새 패키지에 없는 파일을 지운다. 사용자가 차에서 바꾼 것(gateway-ip.txt, *.prefs, *.signals)과 설치 표시는 둔다.
+     *  우리가 설치한 폴더(설치 표시가 있는 폴더)만 손댄다. */
+    private void pruneStale(GaugePayload.App a) throws IOException {
+        String dir = appDir(a.name);
+        if (!okSh("test -f " + q(dir + "/" + MARKER))) return;
+        String list = text(sh("cd " + q(dir) + " && find . -type f 2>/dev/null"));
+        int n = 0; long kb = 0;
+        for (String ln : list.split("\n")) {
+            String rel = ln.trim();
+            if (!rel.startsWith("./")) continue;
+            rel = rel.substring(2);
+            if (rel.isEmpty() || rel.contains("..") || a.files.containsKey(rel) || keep(rel)) continue;
+            String path = dir + "/" + rel;
+            if (okSh("rm -f " + q(path))) { n++; say("  옛 파일 지움: " + a.name + "/" + rel); }
+        }
+        if (n > 0) say("  " + a.name + ": 이전 버전에만 있던 파일 " + n + "개 정리");
+    }
+
+    private static boolean keep(String rel) {
+        String name = rel.substring(rel.lastIndexOf('/') + 1);
+        return name.equals(MARKER) || name.equals("gateway-ip.txt") || name.endsWith(".prefs") || name.endsWith(".signals");
+    }
+
+    /** 폴더가 있는 파일시스템의 남은 공간(KB). 모르면 -1. */
+    private long freeKb(String path) {
+        try {
+            String df = text(sh("df -k " + q(path) + " 2>/dev/null | tail -n 1"));
+            String[] c = df.trim().split("\\s+");
+            if (c.length >= 4) return Long.parseLong(c[3]);
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
     /** payload 안의 앱 전부(또는 only 에 든 이름만) 설치. */
     public boolean install(GaugePayload p, List<String> only) throws IOException {
         checkUnit();
@@ -58,6 +91,16 @@ public final class GaugeInstallEngine extends HuEngine {
 
         long need = 0; for (GaugePayload.App a : targets) need += a.bytes();
         say(String.format("설치 대상 %d개 앱, 약 %,d 바이트", targets.size(), need));
+        // 옛 파일 먼저 정리(이전 버전에만 있던 그림 묶음 등) → 그다음 남은 공간 확인
+        for (GaugePayload.App a : targets) pruneStale(a);
+        long freeKb = freeKb(ROOT);
+        long needKb = need / 1024 + 1024;   // 덮어쓰는 동안 잠깐 두 벌 + 여유 1 MB
+        if (freeKb >= 0) {
+            say("  남은 공간: " + (freeKb / 1024) + " MB");
+            if (freeKb < needKb)
+                throw new IOException("헤드유닛 저장 공간이 부족합니다(남은 " + freeKb + " KB, 필요 약 " + needKb + " KB). "
+                        + "쓰지 않는 게이지를 '제거'한 뒤 다시 설치해 주세요.");
+        }
 
         for (GaugePayload.App a : targets) {
             say("· " + a.name + " 설치 중…");
