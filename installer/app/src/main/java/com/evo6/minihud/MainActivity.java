@@ -1592,12 +1592,15 @@ public class MainActivity extends Activity {
                     });
             return;
         }
+        if (curTab == TAB_HUD && localPayloadOn() && !convSkipLocal) { convAskLocal(); return; }   // 12/21: 직접 고른 파일이 있으면 먼저 알림
+        convSkipLocal = false;
         aiSay(featureName(curTab) + " 의 설치할 버전을 불러올게요…");
         convRun(this::convLoadReleasesForTab, () -> {
             java.util.List<Ota.Release> rs = convReleaseList();
             if (rs == null || rs.isEmpty()) {
                 aiSay("불러온 버전이 없어요" + (lastError != null ? " (" + lastError + ")" : "") + ". 인터넷을 확인하고 다시 해볼까요?");
-                choices(ch("다시 불러오기", this::convLoadRelease), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+                if (curTab == TAB_HUD) choices(ch("다시 불러오기", this::convLoadRelease), ch("설치 파일 직접 선택 (zip)", this::convPickLocal), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
+                else choices(ch("다시 불러오기", this::convLoadRelease), ch("다른 기능", this::convPickFeature), ch("처음으로", this::showHome));
                 return;
             }
             aiSay("어떤 버전으로 설치할까요? (맨 위가 최신)");
@@ -1609,8 +1612,38 @@ public class MainActivity extends Activity {
                 cs[i] = ch(r.label() + (i == 0 ? "  (최신)" : ""), () -> { convSetReleaseIndex(idx); convConfirmInstall(r.tag); });
             }
             cs[n] = ch("다른 기능", this::convPickFeature);
+            if (curTab == TAB_HUD) {   // 12/21: 릴리스 대신 설치 파일(zip) 직접 고르기
+                Choice[] c2 = java.util.Arrays.copyOf(cs, n + 2);
+                c2[n] = ch("설치 파일 직접 선택 (zip)", this::convPickLocal);
+                c2[n + 1] = cs[n];
+                cs = c2;
+            }
             choices(cs);
         });
+    }
+
+    // ---- 12/21: 초보용에서 설치 파일 직접 고르기 (전문가용 '설치 파일 직접 선택'과 같은 파일·같은 저장)
+    private boolean convSkipLocal;
+
+    private void convAskLocal() {
+        aiSay("직접 고른 설치 파일이 있어요: " + localPayloadName() + "\n이 파일로 설치할까요? (릴리스 대신 이 파일이 들어가요)");
+        choices(ch("이 파일로 설치할게요", this::convInstall), ch("다른 파일 고르기", this::convPickLocal),
+                ch("릴리스로 설치 (선택 해제)", () -> { clearLocalPayload(); convSkipLocal = true; convLoadRelease(); }),
+                ch("다른 기능", this::convPickFeature));
+    }
+
+    private void convPickLocal() {
+        aiSay("설치 파일(mini-hud-payload-V….zip)을 골라 주세요.");
+        afterLocalPick = this::convAfterLocalPick;
+        pickLocalPayload();
+    }
+
+    private void convAfterLocalPick() {
+        if (localPayloadOn()) convAskLocal();
+        else {
+            aiSay("설치 파일을 고르지 않았거나 CarPlay HUD 설치 파일이 아니에요" + (lastError != null ? " (" + lastError + ")" : "") + ". 어떻게 할까요?");
+            choices(ch("다시 고르기", this::convPickLocal), ch("릴리스로 설치", () -> { convSkipLocal = true; convLoadRelease(); }), ch("다른 기능", this::convPickFeature));
+        }
     }
 
     private void convConfirmInstall(String tag) {
@@ -1751,7 +1784,13 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_LOCAL_PAYLOAD) {
-            if (res == RESULT_OK && data != null && data.getData() != null) onLocalPayloadPicked(data.getData());
+            Runnable after = afterLocalPick;
+            afterLocalPick = null;
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                final android.net.Uri u = data.getData();
+                if (after != null) convRun(() -> onLocalPayloadPicked(u), after);
+                else onLocalPayloadPicked(u);
+            } else if (after != null) after.run();
             return;
         }
         if (req == REQ_TILE_IMG) {
@@ -3446,11 +3485,14 @@ public class MainActivity extends Activity {
     // ---- 12/21: 직접 고른 설치 파일(zip) — 있으면 설치·되돌리기는 릴리스 대신 이걸 쓴다
     private static final int REQ_LOCAL_PAYLOAD = 4703;
     private TextView localPayloadInfo;
+    private Runnable afterLocalPick;   // 12/21: 초보용 대화가 고르기 뒤에 이어갈 것
     private Button btnLocalClear;
 
     private File localPayloadFile() { return new File(getFilesDir(), "local/" + LocalPayload.SAVED_NAME); }
 
     private boolean localPayloadOn() { return localPayloadFile().isFile(); }
+
+    private String localPayloadName() { return getSharedPreferences("minihud", MODE_PRIVATE).getString("local_cp_name", LocalPayload.SAVED_NAME); }
 
     private void showLocalPayload() {
         boolean on = localPayloadOn();
