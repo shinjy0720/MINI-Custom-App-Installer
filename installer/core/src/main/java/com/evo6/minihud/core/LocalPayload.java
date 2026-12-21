@@ -23,9 +23,17 @@ public final class LocalPayload {
         String sha = Ota.sha256(data);
         File base = new File(cacheRoot, "LOCAL_" + sha.substring(0, 16));
         File done = new File(base, ".done");
+        int files = -1;
         if (!done.isFile()) {
             deleteRec(base);
-            Ota.unzipTo(data, base, log);
+            try {
+                files = Ota.unzipTo(data, base, log);
+            } catch (IOException e) {
+                String what = describe(data, base, -1);
+                deleteRec(base);
+                if (log != null) log.line("· 고른 파일: " + what);
+                throw new IOException("설치 파일을 풀 수 없습니다(손상·덜 받음?): " + e.getMessage() + " [" + what + "]");
+            }
             //noinspection ResultOfMethodCallIgnored
             done.createNewFile();
         }
@@ -33,8 +41,35 @@ public final class LocalPayload {
         try {
             return Ota.normalizePayload(base, log);
         } catch (IOException e) {
+            // 12/21: 무엇을 받았는지 같이 (크기, 앞 4바이트, 푼 파일 수와 이름 몇 개) — zip 이 아니거나 다른 파일을 고른 경우를 바로 알 수 있게
+            String what = describe(data, base, files);
             deleteRec(base);
-            throw new IOException("CarPlay HUD 설치 파일이 아닙니다: " + e.getMessage());
+            if (log != null) log.line("· 고른 파일: " + what);
+            throw new IOException("CarPlay HUD 설치 파일이 아닙니다: " + e.getMessage() + " [" + what + "]");
+        }
+    }
+
+    private static String describe(byte[] d, File base, int files) {
+        StringBuilder b = new StringBuilder();
+        b.append(String.format("%,d 바이트", d.length));
+        boolean zip = d.length >= 4 && d[0] == 'P' && d[1] == 'K';
+        b.append(zip ? ", zip" : ", zip 아님");
+        if (d.length >= 4) b.append(String.format(" (앞 4바이트 %02x %02x %02x %02x)", d[0] & 255, d[1] & 255, d[2] & 255, d[3] & 255));
+        if (files >= 0) b.append(", 안에 파일 ").append(files).append("개");
+        java.util.List<String> names = new java.util.ArrayList<>();
+        list(base, base, names);
+        if (!names.isEmpty()) b.append(": ").append(String.join(", ", names));
+        return b.toString();
+    }
+
+    private static void list(File root, File f, java.util.List<String> out) {
+        File[] k = f.listFiles();
+        if (k == null) return;
+        for (File c : k) {
+            if (out.size() >= 6) return;
+            if (c.getName().equals(".done")) continue;
+            if (c.isDirectory()) list(root, c, out);
+            else out.add(root.toPath().relativize(c.toPath()).toString());
         }
     }
 
