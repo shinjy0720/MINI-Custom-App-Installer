@@ -3599,7 +3599,7 @@ public class DesktopMain {
 
     private void showLocalPayload() {
         boolean on = localPayloadOn();
-        String nm = java.util.prefs.Preferences.userNodeForPackage(DesktopMain.class).get("local_cp_name", LocalPayload.SAVED_NAME);
+        String nm = localPayloadName();
         SwingUtilities.invokeLater(() -> {
             if (localPayloadInfo != null)
                 localPayloadInfo.setText(subHtml(on ? "직접 고른 설치 파일: " + nm + " — 설치·되돌리기는 위 릴리스 대신 이 파일로 합니다."
@@ -3630,6 +3630,7 @@ public class DesktopMain {
         if (busy) return;
         //noinspection ResultOfMethodCallIgnored
         localPayloadFile().delete();
+        LocalPayload.dropCache(cacheDir(), null);
         log("· 직접 고른 설치 파일을 해제했습니다 — 다시 릴리스로 설치합니다.");
         showLocalPayload();
     }
