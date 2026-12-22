@@ -1,3 +1,5 @@
+**한국어** · [English](README.en.md)
+
 # MINI Custom App Installer
 
 BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안내, Android Auto, iDrive 게이지 같은 커스텀 기능을
@@ -7,6 +9,7 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
   그래서 기능 쪽 릴리스만 새로 올리면 앱을 바꾸지 않아도 다음 설치부터 새 버전이 깔립니다.
 - 앱 자체도 이 저장소의 공개 릴리스로 자동 업데이트됩니다.
 - 무료 배포. 상업적 사용 금지(포함된 원작자 코드 다수가 PolyForm Noncommercial 1.0.0).
+- 지금 버전: Android 3.2.54, PC 3.2.49 (2026-12-22).
 
 > ⚠️ 본인 소유 차량에서, 본인 책임하에만 사용하세요. 주행 중 조작 금지. 무보증.
 
@@ -50,11 +53,13 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
 
 ### 쓰기 편하게 해 둔 것
 
-- **초보용 / 전문가용**: 초보용은 대화하듯 한 단계씩 묻고 진행합니다. 전문가용은 모든 버튼을 한 화면에 보여 줍니다(무제한 승인 기기만).
+- **초보용 / 전문가용**: 초보용은 대화하듯 한 단계씩 묻고 진행합니다. 전문가용은 모든 버튼을 한 화면에 보여 줍니다(무제한 승인 기기만). EntryNav2·구형 NBT·iDrive 게이지도 무제한 승인 기기만 씁니다.
 - **최신 빌드 전부 미리 받기**: 무선 OBD 에 붙으면 인터넷이 끊길 수 있어서, 집에서 미리 받아 두고 차에서는 받은 파일로 설치합니다.
 - **자동 연결**: IP 를 비워 두면 헤드유닛을 찾아 연결하고, 비밀번호는 한 번 넣으면 기억합니다.
   Android 는 폰이 OBD Wi-Fi 에 붙어 있어도 인터넷(릴리스 받기·승인)은 모바일 데이터로 보냅니다.
-- **예전 HUD 흔적 정리**: 예전 CarPlay HUD 위에 덮어 설치해서 남은 파일이 화면에 끼어들 때, 찾아서 백업 폴더로 옮깁니다(Wide View 설치 때 자동으로도 함).
+- **예전 HUD 흔적 정리**: 예전 CarPlay HUD(다른 앱으로 깐 것 포함) 위에 덮어 설치해서 남은 파일이 화면에 끼어들 때, 찾아서 백업 폴더로 옮깁니다. Wide View 설치·HUD 되돌리기 때 자동으로도 합니다.
+- **설치 파일 직접 선택 (zip)**: 릴리스 대신 손에 있는 payload zip 을 골라 설치(시험판·비공개 빌드용). 받아 둔 압축 해제 파일은 새로 고르거나 해제할 때 정리합니다. 초보용에서도 됩니다.
+- **BDC·헤드유닛 읽기** (iDrive 게이지 탭): 엠비언트 조사용, 읽기만 합니다(UDS 22).
 - **과속카메라 DB 업데이트**: Wide View 최신 릴리스의 전국 단속 카메라 목록을 헤드유닛에 넣습니다.
 - **연결 유지**: 작업 중이거나 연결돼 있는 동안 화면이 꺼지거나 다른 앱으로 넘어가도 끊기지 않습니다(Android).
 
@@ -95,7 +100,7 @@ HUD 렌더러·Android Auto 패키지 같은 **설치 파일의 빌드는 각 �
 | `installer-exe.yml` | Windows 실행 파일(jpackage) → `app-pc-v3.2.<패치>-<빌드>` zip |
 | `delete-release.yml` · `delete-moved-releases.yml` | 릴리스 정리(수동) |
 
-APK 는 Actions 에서 수동 실행하고 `publish` 를 `false` 로 두면 릴리스 없이 빌드만 확인합니다(EXE 워크플로는 실행하면 항상 릴리스를 올림).
+**PR 을 올리면 두 워크플로가 빌드·시험만 하고 릴리스는 안 올립니다** — 초록이면 합칩니다. APK 는 Actions 에서 수동 실행하고 `publish` 를 `false` 로 두면 릴리스 없이 빌드만 확인합니다(EXE 워크플로는 main 에서 실행하면 항상 릴리스를 올림).
 버전 비교는 태그 끝의 빌드 번호로 하므로 표시 버전(3.2.x)이 같아도 빌드 번호가 크면 새 버전입니다.
 
 저장소 Secrets/Variables:
@@ -106,7 +111,9 @@ APK 는 Actions 에서 수동 실행하고 `publish` 를 `false` 로 두면 릴�
 ### 로컬 확인
 
 ```sh
-# 설치 엔진 회귀 시험 (JSch jar 필요)
+# PC 컴파일 + 엔진 회귀 시험 (PR 전에)
+sh tools/preflight.sh
+# 설치 엔진 회귀 시험만 (JSch jar 필요)
 tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar
 # 엔진 동작을 일부러 바꿨으면 기준 갱신
 tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar --update
