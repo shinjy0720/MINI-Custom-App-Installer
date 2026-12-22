@@ -63,9 +63,23 @@ public final class BdcProbe {
         return HuEngine.text(omap().exec("[ -x " + TOOL + " ] && echo yes || echo no", 15000)).trim().startsWith("yes");
     }
 
+    /*
+     * 12/22 (실차 bdc-probe-20261222-185831): NBT Evo 헤드유닛(hu-omap)에는 head·tail 이 없다("/bin/sh: head: cannot execute") —
+     * 도구가 남긴 결과를 못 가져와 MOST 통로 결과가 통째로 빠졌다. 파일은 셸(ksh) 내장 while read / print 로만 읽는다.
+     */
+    /** 앞 max 줄(head -n max 대신). */
+    static String firstLines(String path, int max) {
+        return "[ -f " + path + " ] && { n=0; while IFS= read -r l; do n=$((n+1)); [ $n -gt " + max + " ] && break; print -r -- \"$l\"; done < " + path + "; }";
+    }
+
+    /** 마지막 줄, 파일이 없으면 '(none)'(tail -n 1 대신). */
+    static String lastLine(String path) {
+        return "if [ -f " + path + " ]; then l=; while IFS= read -r x; do l=$x; done < " + path + "; print -r -- \"$l\"; else print '(none)'; fi";
+    }
+
     /** 헤드유닛 파일 하나를 보고서에 붙임(빈 줄 빼고 최대 max 줄). 붙인 줄 수. */
     private int append(StringBuilder r, String path, int max) throws IOException {
-        String all = HuEngine.text(omap().exec("cat " + path + " 2>/dev/null | head -n " + (max + 1), 60000));
+        String all = HuEngine.text(omap().exec(firstLines(path, max + 1), 60000));
         int n = 0;
         for (String l : all.split("\n")) {
             if (l.trim().isEmpty()) continue;
@@ -224,6 +238,10 @@ public final class BdcProbe {
                 say("  iDrive 게이지 패키지에 조사 도구가 없습니다 — iDrive 게이지를 최신(gauge-v41 이상)으로 설치한 뒤 다시 해 주세요.");
                 return;
             }
+            // 12/22: 지난 실행의 결과가 RAM 에 남아 있으면(재부팅 전) 먼저 붙인다 — 결과를 못 가져온 예전 앱으로 돌린 것도 살림
+            r.append("### 지난 실행 결과 (헤드유닛 RAM, 재부팅 전까지 남음)\n");
+            if (append(r, log, 6000) == 0) r.append("# (없음)\n");
+            r.append("### 이번 실행\n");
             say("헤드유닛 안 MOST 진단 통로로 읽기 시작(읽기만, 10~30분 — 그동안 iDrive 게이지 화면은 열지 마세요)…");
             // 표준입력까지 끊어야 on -f hu-omap 이 백그라운드를 기다리지 않고 바로 돌아온다(AdasCaptureEngine 과 같음)
             omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + log + "; " + TOOL + " </dev/null > " + log + " 2>&1 & echo started", 20000);
@@ -232,7 +250,7 @@ public final class BdcProbe {
             String last = "";
             while (System.currentTimeMillis() - start < 50 * 60_000L) {
                 try { Thread.sleep(5000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
-                String t = HuEngine.text(omap().exec("[ -f " + log + " ] && tail -n 1 " + log + " || echo '(none)'", 15000)).trim();
+                String t = HuEngine.text(omap().exec(lastLine(log), 15000)).trim();
                 if (t.contains("bdc read: done")) { done = true; break; }
                 if (!t.equals(last) && System.currentTimeMillis() - lastSay > 30000) {
                     say("  " + t);
@@ -269,7 +287,7 @@ public final class BdcProbe {
         r.append("# 읽기만: MOST Get, 시스템 로그, 이더넷 캡처. 앱 로그의 'N초' 와 아래 ms 를 맞춰 누른 때를 찾음\n");
         if (!hasTool())
             throw new IOException("iDrive 게이지 패키지에 조사 도구가 없습니다 — iDrive 게이지를 최신(gauge-v42 이상)으로 설치해 주세요.");
-        String tcp = HuEngine.text(omap().exec("which tcpdump 2>/dev/null || ls /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump 2>/dev/null | head -1", 15000)).trim();
+        String tcp = HuEngine.text(omap().exec("for f in /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump /usr/local/bin/tcpdump; do [ -x $f ] && { print $f; break; }; done", 15000)).trim();
         r.append("# tcpdump: ").append(tcp.isEmpty() ? "없음" : tcp).append('\n');
         omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + " " + sl + " " + td
                 + "; " + TOOL + " watch " + secs + " </dev/null > " + w + " 2>&1 &"
@@ -287,7 +305,7 @@ public final class BdcProbe {
                 lastTen = sec / 10;
                 int at = lastTen * 10;
                 say("  " + at + "초" + (at >= 20 && at <= secs ? " — 토글 한 번" : ""));
-                if (HuEngine.text(omap().exec("tail -n 1 " + w + " 2>/dev/null", 15000)).contains("watch: done")) { done = true; break; }
+                if (HuEngine.text(omap().exec(lastLine(w), 15000)).contains("watch: done")) { done = true; break; }
             }
         }
         try { omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; slay -f sloginfo >/dev/null 2>&1; slay -f tcpdump >/dev/null 2>&1; echo ok", 15000); }
