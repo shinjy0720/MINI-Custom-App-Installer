@@ -3395,8 +3395,8 @@ public class MainActivity extends Activity {
         LinearLayout av = card();
         av.addView(sectionLabel("화면 화질 / 최적화 (무선 버벅임)"));
         av.addView(button("화질 우선 (1280×720, 기본)", CARD2, v -> onAaVideo(false)));
-        av.addView(button("최적화 우선 (800×480, 버벅임 완화)", ACCENT, v -> onAaVideo(true)));
-        av.addView(sub("무선 Android Auto 가 버벅이면 '최적화 우선'을 고르세요. 화면을 800×480 으로 낮춰 전송량을 약 2.4배 줄여 끊김을 완화합니다(화질은 조금 낮아짐). 안드로이드 오토는 800×480 / 1280×720 / 1920×1080 세 가지만 지원해 그 사이 값은 없습니다. 적용 후 폰을 다시 연결하거나 재부팅하세요."));
+        av.addView(button("최적화 우선 (800×480 · 빠릿)", ACCENT, v -> onAaVideo(true)));
+        av.addView(sub("무선 Android Auto 가 버벅이면 '최적화 우선'을 고르세요. 화면을 800×480 으로 낮춰 전송량을 약 2.4배 줄이고(화질은 조금 낮아짐), 버퍼를 작게(5프레임, 기본 15) 둬서 반응을 최대한 빠릿하게 합니다. 안드로이드 오토는 800×480 / 1280×720 / 1920×1080 세 가지만 지원해 그 사이 값은 없습니다. 적용 후 폰을 다시 연결하거나 재부팅하세요."));
         aaPane.addView(av);
 
         LinearLayout a2 = card();

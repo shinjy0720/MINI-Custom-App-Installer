@@ -3420,10 +3420,10 @@ public class DesktopMain {
         root.add(section("화면 화질 / 최적화 (무선 버벅임)"));
         JPanel aaVid = row();
         aaVid.add(button("화질 우선 (1280×720, 기본)", BTN, e -> onAaVideo(false)));
-        aaVid.add(button("최적화 우선 (800×480, 버벅임 완화)", ACCENT, e -> onAaVideo(true)));
+        aaVid.add(button("최적화 우선 (800×480 · 빠릿)", ACCENT, e -> onAaVideo(true)));
         aaVid.add(Box.createHorizontalGlue());
         root.add(aaVid);
-        root.add(sub("무선 Android Auto 가 버벅이면 '최적화 우선'을 고르세요. 화면을 800×480 으로 낮춰 전송량을 약 2.4배 줄여 끊김을 완화합니다(화질은 조금 낮아짐). 안드로이드 오토는 800×480 / 1280×720 / 1920×1080 세 가지만 지원해 그 사이 값은 없습니다. 적용 후 폰을 다시 연결하거나 재부팅하세요."));
+        root.add(sub("무선 Android Auto 가 버벅이면 '최적화 우선'을 고르세요. 화면을 800×480 으로 낮춰 전송량을 약 2.4배 줄이고(화질은 조금 낮아짐), 버퍼를 작게(5프레임, 기본 15) 둬서 반응을 최대한 빠릿하게 합니다. 안드로이드 오토는 800×480 / 1280×720 / 1920×1080 세 가지만 지원해 그 사이 값은 없습니다. 적용 후 폰을 다시 연결하거나 재부팅하세요."));
 
         root.add(section("알아둘 것"));
         root.add(sub("· Android Auto 를 쓰려면 코딩이 필요합니다: 3000 HMI 의 REMOTE_HMI · A4A · A4A_REMOTE_APS → aktiv. 무선은 Wi-Fi Direct 항목도 필요합니다(원본 coding-requirements.md 참고)."));
