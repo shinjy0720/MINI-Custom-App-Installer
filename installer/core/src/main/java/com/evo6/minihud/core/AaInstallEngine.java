@@ -76,15 +76,21 @@ public final class AaInstallEngine extends HuEngine {
         return new InstallEngine(hu, null, log).reboot();
     }
 
+    /** 최적화 우선 때 버퍼(저지연). 800x480 은 대역폭 여유가 있어 작은 큐로 반응을 최대한 빠릿하게. 잔 지터로 미세하게 끊기면 올린다. */
+    private static final int OPT_QUEUE = 5;
+
     /**
-     * nbt-aad 영상 프로파일(무선 AA 버벅임 완화): 화질 우선(1280x720, 기본) ↔ 최적화 우선(800x480, NBT_VID_RES=1).
+     * nbt-aad 영상 프로파일(무선 AA): 화질 우선(1280x720, 기본) ↔ 최적화 우선(800x480 + 저지연 버퍼).
+     * 최적화 우선 = NBT_VID_RES=1(800x480) + NBT_VIDEO_QUEUE=5(기본 15보다 작게) → 대역폭↓ + 반응 빠릿.
      * nbt-aad 자기 설정 파일(nbt-aad.env)만 바꾼다 — HUD(aahud)와 무관하고 payload 도 필요 없다.
      * 수동 설치(/opt/aa)·NBTApps 패키지(/var/opt/nbtapp/data/...) 양쪽 env 를 모두 손본다. 읽기 전용 파티션은 rw_for 로 잠깐 쓰기 모드.
      * 적용은 nbt-aad 가 다음에 뜰 때(폰 재연결/재부팅) 반영된다.
      */
     public boolean videoProfile(boolean optimize) throws IOException {
         detectNode();
-        String append = optimize ? "    echo 'NBT_VID_RES=1' >> \"$f.vtmp\"" : "    :";
+        String append = optimize
+            ? "    echo 'NBT_VID_RES=1' >> \"$f.vtmp\"; echo 'NBT_VIDEO_QUEUE=" + OPT_QUEUE + "' >> \"$f.vtmp\""
+            : "    :";
         String inner = String.join("\n",
             "rw_for() {",
             "  out=$(df -P \"$1\" 2>/dev/null); n=0; mp=",
@@ -98,14 +104,14 @@ public final class AaInstallEngine extends HuEngine {
             "  [ -f \"$f\" ] || continue; nf=$((nf+1))",
             "  mp=$(rw_for \"$f\"); ro=0",
             "  [ -n \"$mp\" ] && mount -o remount rw \"$mp\" 2>/dev/null && ro=1",
-            "  grep -v '^NBT_VID_RES=' \"$f\" > \"$f.vtmp\" 2>/dev/null; gc=$?",
+            "  grep -v '^NBT_VID_RES=' \"$f\" 2>/dev/null | grep -v '^NBT_VIDEO_QUEUE=' > \"$f.vtmp\" 2>/dev/null; gc=$?",
             "  if [ $gc -le 1 ]; then",
             append,
             "    if mv \"$f.vtmp\" \"$f\" 2>/dev/null; then echo \"@done $f\"; else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 쓰기실패\"; fi",
             "  else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 읽기실패\"; fi",
             "  [ $ro = 1 ] && { sync; mount -o remount ro \"$mp\" 2>/dev/null; }",
             "  echo \"  $f :\"",
-            "  grep '^NBT_VID_RES=' \"$f\" 2>/dev/null || echo '    NBT_VID_RES 없음 = 1280x720 (화질 우선)'",
+            "  grep '^NBT_VID' \"$f\" 2>/dev/null || echo '    NBT_VID_* 없음 = 1280x720 기본 버퍼 (화질 우선)'",
             "done",
             "[ $nf = 0 ] && echo '@none'");
         HuShell.Result r = omap(inner, 60000);
@@ -115,10 +121,10 @@ public final class AaInstallEngine extends HuEngine {
             throw new IOException("nbt-aad.env 를 찾지 못했습니다 — 먼저 'Android Auto 설치'로 nbt-aad 가 깔려 있어야 합니다.");
         boolean fail = out.contains("@fail");
         if (optimize)
-            say("최적화 우선 적용: AA 해상도 800×480 (NBT_VID_RES=1). 전송량이 1280×720 대비 약 2.4배 줄어 무선 버벅임이 완화됩니다.");
+            say("최적화 우선 적용: 800×480 (NBT_VID_RES=1) + 저지연 버퍼 " + OPT_QUEUE + "프레임 (NBT_VIDEO_QUEUE). 대역폭↓ + 반응 빠릿. 미세하게 끊기면 값을 올리세요.");
         else
-            say("화질 우선 적용: AA 해상도 1280×720 (기본값, NBT_VID_RES 제거).");
-        say("※ 지금 AA 연결 중이면 폰을 다시 연결(또는 헤드유닛 재부팅)해야 새 해상도로 적용됩니다.");
+            say("화질 우선 적용: 1280×720 기본값 (NBT_VID_RES·NBT_VIDEO_QUEUE 제거, 버퍼 기본 15).");
+        say("※ 지금 AA 연결 중이면 폰을 다시 연결(또는 헤드유닛 재부팅)해야 적용됩니다.");
         if (fail) say("※ 일부 파일 수정 실패 — 위 로그를 확인하세요.");
         return !fail;
     }
