@@ -12,7 +12,7 @@ import java.nio.file.Files;
  *         · 이전 버전은 /opt/aa/nbt-aad.old, /opt/aa/NbtAad.old 로 남김(Plugins 밖 — iDrive 가 두 번 읽지 않게)
  *         · 중간에 실패하면 옮겨 둔 이전 버전을 원래대로 되돌림
  *         · pf_aa 가 들어 있는 (옛) 릴리스면 방화벽 규칙 설치. 최신 nbt-aad 는 첫 실행 때 스스로 설치
- *  제거:  방화벽 규칙 복구(nbt-aad --pf-uninstall 또는 pf_aa --uninstall) → 플러그인·/opt/aa·/var/opt/aa 삭제
+ *  제거:  방화벽 규칙 복구(순정 백업 /opt/aa/pf.bak → pf.conf, 스크립트가 직접) → 플러그인·/opt/aa·/var/opt/aa 삭제
  *  상태:  설치 여부·버전·플러그인 개수·실행 여부·마지막 로그의 Build 줄
  *  재부팅: HUD 와 같은 HMI 재시작(OnOffDSICommander appreset) — 플러그인 반영에 필요
  *
@@ -52,8 +52,7 @@ public final class AaInstallEngine extends HuEngine {
 
     public boolean uninstall() throws IOException {
         detectNode();
-        // 옛 버전 방화벽 규칙 복구용으로 pf_aa 가 있으면 그것만 같이 올린다(데몬·플러그인은 불필요)
-        stage(aaDir != null && new File(aaDir, Ota.AA_PF).isFile() ? Stage.PF_ONLY : Stage.SCRIPT_ONLY);
+        stage(Stage.SCRIPT_ONLY);   // 방화벽 복구도 스크립트가 pf.bak 으로 직접 한다 — 설치 파일(payload)이 필요 없다
         try {
             return runScript("uninstall", "제거");
         } finally {
@@ -79,9 +78,9 @@ public final class AaInstallEngine extends HuEngine {
 
     // ------------------------------------------------------------------ 내부
 
-    private enum Stage { SCRIPT_ONLY, PF_ONLY, FULL }
+    private enum Stage { SCRIPT_ONLY, FULL }
 
-    /** 업로드 폴더를 만들고 스크립트를 올린다. PF_ONLY 면 pf_aa 도, FULL 이면 payload 전부. */
+    /** 업로드 폴더를 만들고 스크립트를 올린다. FULL 이면 payload 전부. */
     private void stage(Stage what) throws IOException {
         HuShell.Result mk = omap("rm -rf " + STAGE + "; mkdir -p " + STAGE + "/plugin " + STAGE + "/extra");
         if (!mk.ok()) throw new IOException(STAGE + " 를 만들 수 없습니다: " + utf8(mk));
@@ -241,25 +240,49 @@ public final class AaInstallEngine extends HuEngine {
             "  say AA_OK",
             "}",
             "",
+            "# 파일에 Android Auto 규칙(5277 을 여는 pass 줄, 주석 제외)이 있는가",
+            "has_aa_rule() {",
+            "  while IFS= read -r l || [ -n \"$l\" ]; do",
+            "    l=${l%%#*}",
+            "    case \"$l\" in *pass*5277*) return 0 ;; esac",
+            "  done < \"$1\"",
+            "  return 1",
+            "}",
+            "",
+            "# 방화벽 되돌리기: nbt-aad --pf-uninstall 과 같은 순서를 여기서 직접 한다.",
+            "# (예전엔 grep 으로 nbt-aad 안의 글자를 찾아 그 기능이 있는지 봤는데, 실차 12/23 헤드유닛 grep 이 실행 파일에서 못 찾아 제거가 막혔다)",
+            "pf_restore() {",
+            "  PF=/fs/sda0/etc/pf.conf; [ -f \"$PF\" ] || PF=/etc/pf.conf",
+            "  [ -f \"$PF\" ] || die '방화벽 설정 파일(pf.conf)이 없습니다 — 아무것도 지우지 않았습니다.'",
+            "  if [ ! -f \"$AA/pf.bak\" ]; then",
+            "    has_aa_rule \"$PF\" && say \"참고: 순정 방화벽 백업이 없어 $PF 의 Android Auto 규칙은 그대로 둡니다.\"",
+            "    return 0",
+            "  fi",
+            "  if ! has_aa_rule \"$PF\"; then say '방화벽: Android Auto 규칙이 없어 그대로 둡니다.'; return 0; fi",
+            "  [ -s \"$AA/pf.bak\" ] || die '방화벽 백업(pf.bak)이 비어 있습니다 — 아무것도 지우지 않았습니다.'",
+            "  has_aa_rule \"$AA/pf.bak\" && die '방화벽 백업(pf.bak)이 순정 파일이 아닙니다 — 아무것도 지우지 않았습니다.'",
+            "  if [ -x /bin/pfctl ]; then",
+            "    o=$(/bin/pfctl -n -f \"$AA/pf.bak\" 2>&1) || die \"방화벽 백업 문법 검사 실패: $o — 아무것도 지우지 않았습니다.\"",
+            "  fi",
+            "  T=/dev/shmem/mini-aa-pf.conf",
+            "  cp \"$PF\" \"$T\" && diff \"$PF\" \"$T\" >/dev/null 2>&1 || die '지금 방화벽 설정을 보관하지 못했습니다 — 아무것도 지우지 않았습니다.'",
+            "  if cp \"$AA/pf.bak\" \"$PF\" && diff \"$AA/pf.bak\" \"$PF\" >/dev/null 2>&1; then",
+            "    rm -f \"$T\"; say \"방화벽 규칙을 순정으로 되돌렸습니다: $PF (재부팅 후 적용)\"",
+            "  else",
+            "    if cp \"$T\" \"$PF\" && diff \"$T\" \"$PF\" >/dev/null 2>&1; then rm -f \"$T\"; die '방화벽 설정을 쓰지 못해 원래대로 두었습니다 — 아무것도 지우지 않았습니다.'; fi",
+            "    die \"방화벽 설정 쓰기에 실패했습니다. 재부팅하지 말고 다시 시도하세요(원래 내용: $T, 순정: $AA/pf.bak).\"",
+            "  fi",
+            "}",
+            "",
             "do_uninstall() {",
+            "  # 홈 화면 타일의 순정 그림·이름 백업이 /opt/aa 안에 있다 — 타일이 남은 채 지우면 되돌릴 수 없게 된다",
+            "  if [ -f \"$AA/menu-look-backup/files.txt\" ] && [ -f \"$AA/menu-look-backup/brand\" ]; then",
+            "    die \"홈 화면 Android Auto 타일이 아직 있습니다. 'Android Auto HUD' 탭에서 먼저 제거한 뒤 다시 누르세요(순정 그림 백업이 /opt/aa 에 있음). 아무것도 지우지 않았습니다.\"",
+            "  fi",
             "  stop_aa",
             "  rw_for /fs/sda0",
             "  rw_for \"$PLROOT\"",
-            "  # 방화벽 규칙 복구는 /opt/aa/pf.bak 이 지워지기 전에",
-            "  if [ -f \"$AA/pf.bak\" ]; then",
-            "    # 최신 nbt-aad 는 pf_aa 가 내장(--pf-uninstall). 이 문자열이 없는 옛 바이너리는 절대 인자로 실행하지 않는다(데몬이 떠버림)",
-            "    if [ -f \"$AA/nbt-aad\" ] && grep -- '--pf-uninstall' \"$AA/nbt-aad\" >/dev/null 2>&1; then",
-            "      o=$(\"$AA/nbt-aad\" --pf-uninstall 2>&1); rc=$?",
-            "    elif [ -f \"$S/pf_aa\" ]; then",
-            "      cp \"$S/pf_aa\" /dev/shmem/pf_aa && chmod 755 /dev/shmem/pf_aa",
-            "      o=$(/dev/shmem/pf_aa --uninstall 2>&1); rc=$?",
-            "    else",
-            "      die '방화벽 규칙을 되돌릴 도구가 없습니다. pf_aa 가 들어 있는 릴리스를 골라 다시 시도하세요(아무것도 지우지 않았습니다).'",
-            "    fi",
-            "    echo \"$o\" | while read l; do [ -n \"$l\" ] && say \"  pf: $l\"; done",
-            "    [ \"$rc\" = 0 ] || die \"방화벽 규칙 복구 실패(코드 $rc) — 아무것도 지우지 않았습니다.\"",
-            "    say '방화벽 규칙을 원래대로 되돌렸습니다.'",
-            "  fi",
+            "  pf_restore   # /opt/aa/pf.bak 이 지워지기 전에",
             "  rm -rf \"$PL\" && say \"플러그인 제거: $PL\"",
             "  rm -rf \"$AAFS\" && say \"데몬·백업 제거: $AA\"",
             "  rm -rf \"$DATA\" 2>/dev/null && say \"설정 제거: $DATA\"",

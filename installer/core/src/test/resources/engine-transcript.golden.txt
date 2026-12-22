@@ -343,8 +343,8 @@
   $01 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
-  $03 [t=300000 e=0 in=8135:a728fdf2dc] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
-  $04 [t=150000 e=8135] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $03 [t=300000 e=0 in=9786:5be5963a0f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $04 [t=150000 e=9786] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
   · 업로드: nbt-aad (64 바이트)
   $05 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/nbt-aad'\'''
   $06 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/nbt-aad'\'''
@@ -378,8 +378,8 @@
   $23 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   $24 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
-  $25 [t=300000 e=0 in=8135:a728fdf2dc] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
-  $26 [t=150000 e=8135] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $25 [t=300000 e=0 in=9786:5be5963a0f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $26 [t=150000 e=9786] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
   $27 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh status /fs/sda1/opt/mini-aa-upload' 2>&1
   $28 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
   => step 1
@@ -387,20 +387,16 @@
   $29 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-jacinto → on -f hu-omap 로 진입
   $30 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra' 2>&1
-  $31 [t=300000 e=0 in=8135:a728fdf2dc] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
-  $32 [t=150000 e=8135] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
-  · 업로드: pf_aa (64 바이트)
-  $33 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
-  $34 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/pf_aa'\'''
-  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  $31 [t=300000 e=0 in=9786:5be5963a0f] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
+  $32 [t=150000 e=9786] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-upload/aa.sh'\'''
   · 헤드유닛에서 Android Auto 제거 실행 중…
-  $35 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload' 2>&1
+  $33 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload' 2>&1
   ·   │ step 1
-  $36 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
+  $34 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-upload' 2>&1
   => true
 - reboot
   · 재부팅 명령 전송…
-  $37 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $35 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == AaInstallEngine hu-omap
@@ -408,8 +404,8 @@
   $01 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
   $02 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
-  $03 [t=300000 e=0 in=8135:a728fdf2dc] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
-  $04 [t=150000 e=8135] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $03 [t=300000 e=0 in=9786:5be5963a0f] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $04 [t=150000 e=9786] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
   · 업로드: nbt-aad (64 바이트)
   $05 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-aa-upload/nbt-aad'
   $06 [t=150000 e=64] cat '/fs/sda1/opt/mini-aa-upload/nbt-aad'
@@ -443,8 +439,8 @@
   $23 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
   $24 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
-  $25 [t=300000 e=0 in=8135:a728fdf2dc] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
-  $26 [t=150000 e=8135] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $25 [t=300000 e=0 in=9786:5be5963a0f] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $26 [t=150000 e=9786] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
   $27 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh status /fs/sda1/opt/mini-aa-upload 2>&1
   $28 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
   => step 1
@@ -452,20 +448,16 @@
   $29 [t=60000 e=0] uname -s; uname -n
   · 노드: hu-omap (직접)
   $30 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload; mkdir -p /fs/sda1/opt/mini-aa-upload/plugin /fs/sda1/opt/mini-aa-upload/extra 2>&1
-  $31 [t=300000 e=0 in=8135:a728fdf2dc] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
-  $32 [t=150000 e=8135] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
-  · 업로드: pf_aa (64 바이트)
-  $33 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-aa-upload/pf_aa'
-  $34 [t=150000 e=64] cat '/fs/sda1/opt/mini-aa-upload/pf_aa'
-  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  $31 [t=300000 e=0 in=9786:5be5963a0f] cat > '/fs/sda1/opt/mini-aa-upload/aa.sh'
+  $32 [t=150000 e=9786] cat '/fs/sda1/opt/mini-aa-upload/aa.sh'
   · 헤드유닛에서 Android Auto 제거 실행 중…
-  $35 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload 2>&1
+  $33 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-upload/aa.sh uninstall /fs/sda1/opt/mini-aa-upload 2>&1
   ·   │ step 1
-  $36 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
+  $34 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-upload 2>&1
   => true
 - reboot
   · 재부팅 명령 전송…
-  $37 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
+  $35 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
 == NbtAaHudInstallEngine hu-jacinto
