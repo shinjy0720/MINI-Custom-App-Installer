@@ -43,6 +43,8 @@ public final class BdcProbe {
 
     /** iDrive 게이지(MINIAmbient 패키지)의 엠비언트 조사 도구 — 헤드유닛 MOST 진단 통로로 읽기만 함. */
     static final String TOOL = "/var/opt/hmi/data/ID5/Plugins/MINIAmbient/ambient-bdc-qnx";
+    /** 12/22 (실차: SSH 로 띄우면 'no DSI library'): 게이지 수집기를 HMI 가 띄울 때와 같은 라이브러리 경로(diagnostic_worker.h launch). */
+    static final String TOOL_ENV = "LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib:/opt/hmi/lib ";
 
     /**
      * 12/21 실차: NBT Evo 헤드유닛은 노드가 둘이라 SSH 는 hu-jacinto 에 붙고 iDrive 화면·게이지 플러그인(/var/opt/hmi/data/ID5)과
@@ -244,7 +246,7 @@ public final class BdcProbe {
             r.append("### 이번 실행\n");
             say("헤드유닛 안 MOST 진단 통로로 읽기 시작(읽기만, 10~30분 — 그동안 iDrive 게이지 화면은 열지 마세요)…");
             // 표준입력까지 끊어야 on -f hu-omap 이 백그라운드를 기다리지 않고 바로 돌아온다(AdasCaptureEngine 과 같음)
-            omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + log + "; " + TOOL + " </dev/null > " + log + " 2>&1 & echo started", 20000);
+            omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + log + "; " + TOOL_ENV + TOOL + " </dev/null > " + log + " 2>&1 & echo started", 20000);
             long start = System.currentTimeMillis(), lastSay = 0;
             boolean done = false;
             String last = "";
@@ -290,7 +292,7 @@ public final class BdcProbe {
         String tcp = HuEngine.text(omap().exec("for f in /usr/sbin/tcpdump /sbin/tcpdump /usr/bin/tcpdump /usr/local/bin/tcpdump; do [ -x $f ] && { print $f; break; }; done", 15000)).trim();
         r.append("# tcpdump: ").append(tcp.isEmpty() ? "없음" : tcp).append('\n');
         omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + " " + sl + " " + td
-                + "; " + TOOL + " watch " + secs + " </dev/null > " + w + " 2>&1 &"
+                + "; " + TOOL_ENV + TOOL + " watch " + secs + " </dev/null > " + w + " 2>&1 &"
                 + " sloginfo -w </dev/null > " + sl + " 2>&1 &"
                 + (tcp.isEmpty() ? "" : " " + tcp + " -n -l -c 5000 not port 22 </dev/null > " + td + " 2>&1 &")
                 + " echo started", 20000);
