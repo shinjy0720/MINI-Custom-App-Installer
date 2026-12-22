@@ -635,6 +635,24 @@
   $61 [t=400000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh remove' 2>&1
   $62 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
   => true
+- collectLogs
+  $63 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $64 [t=180000 e=0] on -f hu-omap /bin/sh -c 'uname -a; date; ls -l /dev/shmem/aahud* /dev/shmem/nbt-aad* 2>&1' 2>&1
+  $65 [t=180000 e=0] on -f hu-omap /bin/sh -c 'pidin 2>/dev/null | grep -i nbt-aad' 2>&1
+  $66 [t=180000 e=0] on -f hu-omap /bin/sh -c 'ls -l /var/opt/aahud /var/opt/hmi/data/rw/Plugins/AaHudMenu 2>&1' 2>&1
+  $67 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /opt/aa/nbt-aad.env 2>&1' 2>&1
+  $68 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env 2>&1' 2>&1
+  $69 [t=180000 e=0] on -f hu-omap /bin/sh -c 'if [ -d /var/opt/hmi/data/rw/aahudmenu ]; then for f in /var/opt/hmi/data/rw/aahudmenu/*; do case $f in *.bin|*.zip|*.so) echo "$f (바이너리)";; *) v=$(cat "$f" 2>/dev/null); echo "${f##*/} = $v";; esac; done; else echo '\''설정 폴더 없음'\''; fi' 2>&1
+  $70 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/aahud-routeguidance 2>&1' 2>&1
+  $71 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/aahud.log 2>&1' 2>&1
+  $72 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/aahud-rghook.log 2>&1' 2>&1
+  $73 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/clusterhud.log 2>&1' 2>&1
+  $74 [t=180000 e=0] on -f hu-omap /bin/sh -c 'echo "pid: $(cat /dev/shmem/clusterhud-pid 2>&1)"; pidin 2>/dev/null | grep '\''bin/cat'\''; for d in /var/opt/aahud /var/opt/hmi/data/rw/clusterhud; do echo "[$d]"; ls -l $d 2>&1; for f in $d/clusterhud.version $d/version $d/prefs/* $d/state/*; do [ -f "$f" ] && echo "$f = $(cat "$f" 2>/dev/null)"; done; done; cat /dev/shmem/aahud-hudsetup /dev/shmem/aahud-wvowner /dev/shmem/aahud-wvstart 2>&1' 2>&1
+  $75 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/nbt-aad-app.log 2>&1' 2>&1
+  $76 [t=180000 e=0] on -f hu-omap /bin/sh -c 'cat /dev/shmem/nbt-aad.log 2>&1' 2>&1
+  $77 [t=180000 e=0] on -f hu-omap /bin/sh -c 'sloginfo 2>&1 | grep -iE '\''clusterhud|nbt-aad|SIGSEGV|SIGBUS|SIGABRT|terminat'\''' 2>&1
+  => === MINI Custom App Installer — Android Auto HUD 로그 수집 === | 수집 시각 <시각> |  | ----- 헤드유닛 ----- | QNX hu-jacinto |  | ----- nbt-aad 프로세스 ----- | (비어 있음) |  |  | ----- 설치 파일 ----- | (비어 있음) |  |  | ----- nbt-aad.env (수동 설치 /opt/aa) ----- | (비어 있음) |  |  | ----- nbt-aad.env (NBTApps 패키지) ----- | (비어 있음) |  |  | ----- AA HUD 설정 스위치 (/var/opt/hmi/data/rw/aahudmenu) ----- | (비어 있음) |  |  | ----- 길안내 기록 /dev/shmem/aahud-routeguidance ----- | (비어 있음) |  |  | ----- AA HUD 그리기 로그 /dev/shmem/aahud.log ----- | (비어 있음) |  |  | ----- Wide View 그림 로그 /dev/shmem/aahud-rghook.log ----- | (비어 있음) |  |  | ----- HUD 서비스 로그 /dev/shmem/clusterhud.log ----- | (비어 있음) |  |  | ----- HUD 서비스 상태 ----- | (비어 있음) |  |  | ----- NBT-AAD 앱 로그 /dev/shmem/nbt-aad-app.log ----- | (비어 있음) |  |  | ----- nbt-aad 로그 /dev/shmem/nbt-aad.log ----- | (비어 있음) |  |  | ----- 시스템 로그: HUD 서비스·비정상 종료 ----- | (비어 있음) |  |  | === 끝 === | 
 == NbtAaHudInstallEngine +aatile hu-omap
 - install
   $01 [t=60000 e=0] uname -s; uname -n
@@ -728,6 +746,24 @@
   $61 [t=400000 e=0] /bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh remove 2>&1
   $62 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload 2>&1
   => true
+- collectLogs
+  $63 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $64 [t=180000 e=0] uname -a; date; ls -l /dev/shmem/aahud* /dev/shmem/nbt-aad* 2>&1 2>&1
+  $65 [t=180000 e=0] pidin 2>/dev/null | grep -i nbt-aad 2>&1
+  $66 [t=180000 e=0] ls -l /var/opt/aahud /var/opt/hmi/data/rw/Plugins/AaHudMenu 2>&1 2>&1
+  $67 [t=180000 e=0] cat /opt/aa/nbt-aad.env 2>&1 2>&1
+  $68 [t=180000 e=0] cat /var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env 2>&1 2>&1
+  $69 [t=180000 e=0] if [ -d /var/opt/hmi/data/rw/aahudmenu ]; then for f in /var/opt/hmi/data/rw/aahudmenu/*; do case $f in *.bin|*.zip|*.so) echo "$f (바이너리)";; *) v=$(cat "$f" 2>/dev/null); echo "${f##*/} = $v";; esac; done; else echo '설정 폴더 없음'; fi 2>&1
+  $70 [t=180000 e=0] cat /dev/shmem/aahud-routeguidance 2>&1 2>&1
+  $71 [t=180000 e=0] cat /dev/shmem/aahud.log 2>&1 2>&1
+  $72 [t=180000 e=0] cat /dev/shmem/aahud-rghook.log 2>&1 2>&1
+  $73 [t=180000 e=0] cat /dev/shmem/clusterhud.log 2>&1 2>&1
+  $74 [t=180000 e=0] echo "pid: $(cat /dev/shmem/clusterhud-pid 2>&1)"; pidin 2>/dev/null | grep 'bin/cat'; for d in /var/opt/aahud /var/opt/hmi/data/rw/clusterhud; do echo "[$d]"; ls -l $d 2>&1; for f in $d/clusterhud.version $d/version $d/prefs/* $d/state/*; do [ -f "$f" ] && echo "$f = $(cat "$f" 2>/dev/null)"; done; done; cat /dev/shmem/aahud-hudsetup /dev/shmem/aahud-wvowner /dev/shmem/aahud-wvstart 2>&1 2>&1
+  $75 [t=180000 e=0] cat /dev/shmem/nbt-aad-app.log 2>&1 2>&1
+  $76 [t=180000 e=0] cat /dev/shmem/nbt-aad.log 2>&1 2>&1
+  $77 [t=180000 e=0] sloginfo 2>&1 | grep -iE 'clusterhud|nbt-aad|SIGSEGV|SIGBUS|SIGABRT|terminat' 2>&1
+  => === MINI Custom App Installer — Android Auto HUD 로그 수집 === | 수집 시각 <시각> |  | ----- 헤드유닛 ----- | QNX hu-omap |  | ----- nbt-aad 프로세스 ----- | (비어 있음) |  |  | ----- 설치 파일 ----- | (비어 있음) |  |  | ----- nbt-aad.env (수동 설치 /opt/aa) ----- | (비어 있음) |  |  | ----- nbt-aad.env (NBTApps 패키지) ----- | (비어 있음) |  |  | ----- AA HUD 설정 스위치 (/var/opt/hmi/data/rw/aahudmenu) ----- | (비어 있음) |  |  | ----- 길안내 기록 /dev/shmem/aahud-routeguidance ----- | (비어 있음) |  |  | ----- AA HUD 그리기 로그 /dev/shmem/aahud.log ----- | (비어 있음) |  |  | ----- Wide View 그림 로그 /dev/shmem/aahud-rghook.log ----- | (비어 있음) |  |  | ----- HUD 서비스 로그 /dev/shmem/clusterhud.log ----- | (비어 있음) |  |  | ----- HUD 서비스 상태 ----- | (비어 있음) |  |  | ----- NBT-AAD 앱 로그 /dev/shmem/nbt-aad-app.log ----- | (비어 있음) |  |  | ----- nbt-aad 로그 /dev/shmem/nbt-aad.log ----- | (비어 있음) |  |  | ----- 시스템 로그: HUD 서비스·비정상 종료 ----- | (비어 있음) |  |  | === 끝 === | 
 == GaugeInstallEngine hu-jacinto
 - load+install
   · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]

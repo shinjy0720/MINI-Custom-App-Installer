@@ -2865,7 +2865,7 @@ public class DesktopMain {
         a3.add(button("디버그 로그 끄기", BTN, e -> onNahDebugOff()));
         a3.add(Box.createHorizontalGlue());
         root.add(a3);
-        root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그 3개를 "
+        root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그(HUD 서비스 로그 포함)를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼 삭제
         root.add(section("CarPlay HUD 설정 가져오기"));
