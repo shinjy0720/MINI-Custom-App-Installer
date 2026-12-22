@@ -550,6 +550,192 @@
   $50 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
+== NbtAaHudInstallEngine +aatile hu-jacinto
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu' 2>&1
+  $03 [t=300000 e=0 in=9:1ca780099b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $04 [t=150000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $05 [t=300000 e=0 in=13:665b4c8a50] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  $06 [t=150000 e=13] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  · 업로드: AaHudMenu/AaHudMenu_ALL_Texts.zip (2 바이트)
+  $07 [t=300000 e=0 in=2:fcab7fcc2b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  $08 [t=150000 e=2] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  · 업로드: AaHudMenu/libAaHudMenu.so (64 바이트)
+  $09 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $10 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $11 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $12 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $13 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $14 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $15 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $16 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $17 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $18 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  · 업로드: libaahud.so (64 바이트)
+  $19 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $20 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 설치 실행 중…
+  $21 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install' 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  $22 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
+  · · 홈 화면 Android Auto 타일도 설치합니다 (Android Auto 연결됐을 때만 표시).
+  $23 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 홈 화면 타일 파일 올리기: /fs/sda1/opt/mini-nbt-aahud-upload/aatile
+  $24 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload/aatile; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile' 2>&1
+  $25 [t=300000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look' 2>&1
+  $26 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'\'''
+  $27 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'\'''
+  $28 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'\'''
+  $29 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'\'''
+  · 헤드유닛에서 타일 install 실행 중…
+  $30 [t=400000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh install follow' 2>&1
+  $31 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
+  => true
+- uninstall
+  $32 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $33 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu' 2>&1
+  $34 [t=300000 e=0 in=9:1ca780099b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $35 [t=150000 e=9] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'\'''
+  $36 [t=300000 e=0 in=13:665b4c8a50] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  $37 [t=150000 e=13] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'\'''
+  · 업로드: AaHudMenu/AaHudMenu_ALL_Texts.zip (2 바이트)
+  $38 [t=300000 e=0 in=2:fcab7fcc2b] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  $39 [t=150000 e=2] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'\'''
+  · 업로드: AaHudMenu/libAaHudMenu.so (64 바이트)
+  $40 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $41 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'\'''
+  $42 [t=300000 e=0 in=1:1b16b1df53] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $43 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'\'''
+  $44 [t=300000 e=0 in=1:454349e422] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $45 [t=150000 e=1] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/README.md'\'''
+  $46 [t=300000 e=0 in=7:721c95b60c] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $47 [t=150000 e=7] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'\'''
+  $48 [t=300000 e=0 in=11:7886d115ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  $49 [t=150000 e=11] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'\'''
+  · 업로드: libaahud.so (64 바이트)
+  $50 [t=300000 e=0 in=64:ed72416088] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  $51 [t=150000 e=64] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'\'''
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
+  $52 [t=300000 e=0] on -f hu-omap /bin/sh -c 'AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall' 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  $53 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
+  · · 홈 화면 Android Auto 타일도 뺍니다(이름 원래대로).
+  $54 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  · 홈 화면 타일 파일 올리기: /fs/sda1/opt/mini-nbt-aahud-upload/aatile
+  $55 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload/aatile; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile' 2>&1
+  $56 [t=300000 e=0] on -f hu-omap /bin/sh -c 'mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look' 2>&1
+  $57 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'\'''
+  $58 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'\'''
+  $59 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'\'''
+  $60 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'\'''
+  · 헤드유닛에서 타일 remove 실행 중…
+  $61 [t=400000 e=0] on -f hu-omap /bin/sh -c '/bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh remove' 2>&1
+  $62 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-nbt-aahud-upload' 2>&1
+  => true
+== NbtAaHudInstallEngine +aatile hu-omap
+- install
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $02 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu 2>&1
+  $03 [t=300000 e=0 in=9:1ca780099b] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'
+  $04 [t=150000 e=9] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'
+  $05 [t=300000 e=0 in=13:665b4c8a50] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'
+  $06 [t=150000 e=13] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'
+  · 업로드: AaHudMenu/AaHudMenu_ALL_Texts.zip (2 바이트)
+  $07 [t=300000 e=0 in=2:fcab7fcc2b] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'
+  $08 [t=150000 e=2] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'
+  · 업로드: AaHudMenu/libAaHudMenu.so (64 바이트)
+  $09 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'
+  $10 [t=150000 e=64] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'
+  $11 [t=300000 e=0 in=1:1b16b1df53] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'
+  $12 [t=150000 e=1] cat '/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'
+  $13 [t=300000 e=0 in=1:454349e422] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/README.md'
+  $14 [t=150000 e=1] cat '/fs/sda1/opt/mini-nbt-aahud-upload/README.md'
+  $15 [t=300000 e=0 in=7:721c95b60c] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'
+  $16 [t=150000 e=7] cat '/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'
+  $17 [t=300000 e=0 in=11:7886d115ca] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'
+  $18 [t=150000 e=11] cat '/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'
+  · 업로드: libaahud.so (64 바이트)
+  $19 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'
+  $20 [t=150000 e=64] cat '/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 설치 실행 중…
+  $21 [t=300000 e=0] AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh install 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  $22 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload 2>&1
+  · · 홈 화면 Android Auto 타일도 설치합니다 (Android Auto 연결됐을 때만 표시).
+  $23 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 홈 화면 타일 파일 올리기: /fs/sda1/opt/mini-nbt-aahud-upload/aatile
+  $24 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload/aatile; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile 2>&1
+  $25 [t=300000 e=0] mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look 2>&1
+  $26 [t=300000 e=0 in=10:a8076d3d28] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'
+  $27 [t=150000 e=10] cat '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'
+  $28 [t=300000 e=0 in=10:a8076d3d28] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'
+  $29 [t=150000 e=10] cat '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'
+  · 헤드유닛에서 타일 install 실행 중…
+  $30 [t=400000 e=0] /bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh install follow 2>&1
+  $31 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload 2>&1
+  => true
+- uninstall
+  $32 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 업로드 폴더 준비: /fs/sda1/opt/mini-nbt-aahud-upload
+  $33 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu 2>&1
+  $34 [t=300000 e=0 in=9:1ca780099b] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'
+  $35 [t=150000 e=9] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.manifest'
+  $36 [t=300000 e=0 in=13:665b4c8a50] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'
+  $37 [t=150000 e=13] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu.xml'
+  · 업로드: AaHudMenu/AaHudMenu_ALL_Texts.zip (2 바이트)
+  $38 [t=300000 e=0 in=2:fcab7fcc2b] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'
+  $39 [t=150000 e=2] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/AaHudMenu_ALL_Texts.zip'
+  · 업로드: AaHudMenu/libAaHudMenu.so (64 바이트)
+  $40 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'
+  $41 [t=150000 e=64] cat '/fs/sda1/opt/mini-nbt-aahud-upload/AaHudMenu/libAaHudMenu.so'
+  $42 [t=300000 e=0 in=1:1b16b1df53] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'
+  $43 [t=150000 e=1] cat '/fs/sda1/opt/mini-nbt-aahud-upload/NOTICE.txt'
+  $44 [t=300000 e=0 in=1:454349e422] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/README.md'
+  $45 [t=150000 e=1] cat '/fs/sda1/opt/mini-nbt-aahud-upload/README.md'
+  $46 [t=300000 e=0 in=7:721c95b60c] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'
+  $47 [t=150000 e=7] cat '/fs/sda1/opt/mini-nbt-aahud-upload/VERSION.txt'
+  $48 [t=300000 e=0 in=11:7886d115ca] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'
+  $49 [t=150000 e=11] cat '/fs/sda1/opt/mini-nbt-aahud-upload/install.sh'
+  · 업로드: libaahud.so (64 바이트)
+  $50 [t=300000 e=0 in=64:ed72416088] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'
+  $51 [t=150000 e=64] cat '/fs/sda1/opt/mini-nbt-aahud-upload/libaahud.so'
+  · 업로드 및 검증 완료 — 모든 파일이 원본과 일치합니다.
+  · 헤드유닛에서 안드로이드 오토 HUD 제거 실행 중…
+  $52 [t=300000 e=0] AADIR=/fs/sda1/opt/mini-nbt-aahud-upload /bin/ksh /fs/sda1/opt/mini-nbt-aahud-upload/install.sh uninstall 2>&1
+  ·   │ step 1
+  ·   │ AA_OK
+  $53 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload 2>&1
+  · · 홈 화면 Android Auto 타일도 뺍니다(이름 원래대로).
+  $54 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  · 홈 화면 타일 파일 올리기: /fs/sda1/opt/mini-nbt-aahud-upload/aatile
+  $55 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload/aatile; mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile 2>&1
+  $56 [t=300000 e=0] mkdir -p /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look 2>&1
+  $57 [t=300000 e=0 in=10:a8076d3d28] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'
+  $58 [t=150000 e=10] cat '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-menu-look/restore.sh'
+  $59 [t=300000 e=0 in=10:a8076d3d28] cat > '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'
+  $60 [t=150000 e=10] cat '/fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh'
+  · 헤드유닛에서 타일 remove 실행 중…
+  $61 [t=400000 e=0] /bin/sh /fs/sda1/opt/mini-nbt-aahud-upload/aatile/aa-tile.sh remove 2>&1
+  $62 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-nbt-aahud-upload 2>&1
+  => true
 == GaugeInstallEngine hu-jacinto
 - load+install
   · 게이지 패키지 읽음: 2개 앱 [BoostGauge, WarmUp]
