@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 J=build/libs/jsch-0.2.16.jar
-[ -f "$J" ] || { mkdir -p build/libs && curl -L --fail -s -o "$J" https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar; }
+[ -f "$J" ] || { mkdir -p build/libs && curl -L --fail -s --retry 6 --retry-all-errors --retry-delay 10 -o "$J" https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar; }
 rm -rf build/preflight && mkdir -p build/preflight
 find installer/core/src/main/java/com/evo6/minihud/core installer/desktop/src/main/java/com/evo6/minihud/desktop -name '*.java' > build/preflight/sources.txt
 javac --release 17 -encoding UTF-8 -nowarn -cp "$J" -d build/preflight @build/preflight/sources.txt

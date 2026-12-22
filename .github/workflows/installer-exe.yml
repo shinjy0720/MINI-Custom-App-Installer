@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build/libs
-          curl -L --fail -o build/libs/jsch-0.2.16.jar \
+          curl -L --fail --retry 6 --retry-all-errors --retry-delay 10 -o build/libs/jsch-0.2.16.jar \
             https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar
 
       # 텔레그램 승인 잠금: 저장소 변수 AUTH_URL / AUTH_PUBKEY 가 있으면 앱에 넣는다(없으면 잠금 없이 빌드)
@@ -71,7 +71,7 @@ jobs:
           mkdir -p build/classes/fonts
           base="https://cdn.jsdelivr.net/npm/@kfonts/maruburi@0.1.0/src"
           for w in Regular Bold; do
-            curl -fsSL "$base/MaruBuri-$w.ttf" -o "build/classes/fonts/MaruBuri-$w.ttf"
+            curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "$base/MaruBuri-$w.ttf" -o "build/classes/fonts/MaruBuri-$w.ttf"
           done
           cat > build/classes/fonts/NOTICE.txt <<'TXT'
           MaruBuri (마루 부리) — © NAVER Corp. / NAVER Cultural Foundation, AG Typography Institute.
@@ -156,8 +156,8 @@ jobs:
           APP="MINI-Carplay-HUD-AndroidAuto"
           # 7zSD.sfx(RunProgram 지원)는 LZMA SDK 의 bin/7zSD.sfx 에 들어 있다(표준 7-Zip 설치엔 없음).
           # 네이티브 7z 에는 상대경로만 넘긴다(MSYS 절대경로 해석 못 함). 모두 레포 루트에서 작업.
-          curl -fsSL -o lzma.7z https://www.7-zip.org/a/lzma2301.7z \
-            || curl -fsSL -o lzma.7z https://www.7-zip.org/a/lzma1900.7z
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 -o lzma.7z https://www.7-zip.org/a/lzma2301.7z \
+            || curl -fsSL --retry 4 --retry-all-errors --retry-delay 10 -o lzma.7z https://www.7-zip.org/a/lzma1900.7z
           ls -la lzma.7z
           7z x -y lzma.7z -osfxmod >/dev/null
           SFX=$(find sfxmod -iname '7zSD.sfx' | head -1)
