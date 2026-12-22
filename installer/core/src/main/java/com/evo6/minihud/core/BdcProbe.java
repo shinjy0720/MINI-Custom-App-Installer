@@ -276,6 +276,38 @@ public final class BdcProbe {
      * sloginfo -w(시스템 로그), tcpdump(있으면, SSH 빼고)를 함께 돌리고, 그동안 운전자가 천장 토글을 눌러 바뀌는 값을 찾는다. 읽기만.
      * 10초마다 경과 시간을 앱 로그에 남겨 누른 시각과 맞출 수 있게 한다.
      */
+    /**
+     * 12/22 (사용자 승인): BDC 같은 값 다시 쓰기 시험 — 3076(엠비언트 색 표)을 읽고, 10 03 에서 읽은 바이트를 그대로 2E 로 써 보고 다시 읽음.
+     * 값이 같으니 받아들여져도 차는 그대로; 거절 코드가 쓰기에 필요한 절차를 알려 줌. 코딩 지우기·보안 인증·서명은 하지 않음.
+     * iDrive 게이지 gauge-v50 이상의 ambient-bdc-qnx rewrite 가 필요.
+     */
+    public String rewriteTest() throws IOException {
+        if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
+        HuDiag.enter("BDC 같은 값 다시 쓰기 시험");
+        try {
+            final String w = "/dev/shmem/mini-ambient-rewrite.log";
+            if (!hasTool())
+                throw new IOException("iDrive 게이지 패키지에 조사 도구가 없습니다 — iDrive 게이지를 최신(gauge-v50 이상)으로 설치해 주세요.");
+            StringBuilder r = new StringBuilder();
+            r.append("# BDC 같은 값 다시 쓰기 시험 (3076) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
+            r.append("# 읽기 → 10 03 → 읽은 바이트를 그대로 2E → 다시 읽기. 코딩 지우기·보안 인증·서명 없음\n");
+            omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1; rm -f " + w + "; " + TOOL_ENV + TOOL + " rewrite 40 3076 </dev/null > " + w + " 2>&1 &"
+                    + " echo started", 20000);
+            say("BDC 같은 값 다시 쓰기 시험 중(1분 안쪽)…");
+            long start = System.currentTimeMillis();
+            boolean done = false;
+            while (System.currentTimeMillis() - start < 120_000) {
+                try { Thread.sleep(3000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+                if (HuEngine.text(omap().exec(lastLine(w), 15000)).contains("rewrite: done")) { done = true; break; }
+            }
+            if (!done) { omap().exec("slay -f ambient-bdc-qnx >/dev/null 2>&1", 10000); r.append("# 2분 안에 안 끝나서 멈춤\n"); }
+            if (append(r, w, 200) == 0) r.append("# (기록 없음)\n");
+            String res = r.toString();
+            say(res.contains("WRITE ACCEPTED") ? "결과: BDC 가 같은 값 쓰기를 받아들였어요." : res.contains("refused") ? "결과: BDC 가 쓰기를 거절했어요(코드는 파일에)." : "결과: 파일을 보내 주세요.");
+            return res;
+        } finally { HuDiag.exit(); }
+    }
+
     public String toggleWatch(int secs) throws IOException {
         if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
         HuDiag.enter("천장 토글 시험");

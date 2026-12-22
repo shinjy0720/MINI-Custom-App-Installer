@@ -1530,6 +1530,13 @@ public class DesktopMain {
                         log("· 천장 토글 시험 저장: " + f.getAbsolutePath() + " — 토글 누른 시각(초) 메모와 함께 채팅에 올려주세요.");
                         break;
                     }
+                    case 16: {  // 12/22: BDC 같은 값 다시 쓰기 시험 (3076)
+                        final String rw = new com.evo6.minihud.core.BdcProbe(hu, this::log).rewriteTest();
+                        File f = new File(downloadsDir(), "bdc-rewrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(rw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                        log("· BDC 다시 쓰기 시험 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
+                        break;
+                    }
                     case 11: {
                         log("· HMI 프로세스 수집 중… (1~3분, 읽기만 함)");
                         final String r = new com.evo6.minihud.core.HmiProbeEngine(hu, this::log).collect();
@@ -3106,6 +3113,11 @@ public class DesktopMain {
         probeRow.add(bdcGwField);
         probeRow.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
         probeRow.add(button("천장 토글 시험 (2분)", BTN, e -> onAdas(15)));   // 12/21
+        probeRow.add(button("BDC 같은 값 다시 쓰기 시험", BTN, e -> {   // 12/22: 처음으로 BDC 에 쓰는 시험, 확인 받고
+            if (JOptionPane.showConfirmDialog(root, "BDC 엠비언트 색 표(3076)를 읽은 값 그대로 다시 써 봅니다. 값이 같아서 조명은 그대로예요.\n"
+                    + "BDC 에 처음 쓰는 시험이라, 먼저 BimmerUtility 로 BDC 백업을 해 두세요. 시동(또는 ACC) 켠 상태에서 하세요.",
+                    "BDC 같은 값 다시 쓰기 시험", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) onAdas(16);
+        }));
         probeRow.add(Box.createHorizontalGlue());
         root.add(probeRow);
         root.add(sub("· 게이트웨이 주소: 비워 두면 자동으로 찾습니다. 못 찾으면 명령 프롬프트에서 'arp -a' 를 쳐서 헤드유닛(169.254.199.99)이 아닌 169.254.x 주소를 넣으세요."));
