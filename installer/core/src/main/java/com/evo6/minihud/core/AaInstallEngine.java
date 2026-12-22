@@ -76,6 +76,53 @@ public final class AaInstallEngine extends HuEngine {
         return new InstallEngine(hu, null, log).reboot();
     }
 
+    /**
+     * nbt-aad 영상 프로파일(무선 AA 버벅임 완화): 화질 우선(1280x720, 기본) ↔ 최적화 우선(800x480, NBT_VID_RES=1).
+     * nbt-aad 자기 설정 파일(nbt-aad.env)만 바꾼다 — HUD(aahud)와 무관하고 payload 도 필요 없다.
+     * 수동 설치(/opt/aa)·NBTApps 패키지(/var/opt/nbtapp/data/...) 양쪽 env 를 모두 손본다. 읽기 전용 파티션은 rw_for 로 잠깐 쓰기 모드.
+     * 적용은 nbt-aad 가 다음에 뜰 때(폰 재연결/재부팅) 반영된다.
+     */
+    public boolean videoProfile(boolean optimize) throws IOException {
+        detectNode();
+        String append = optimize ? "    echo 'NBT_VID_RES=1' >> \"$f.vtmp\"" : "    :";
+        String inner = String.join("\n",
+            "rw_for() {",
+            "  out=$(df -P \"$1\" 2>/dev/null); n=0; mp=",
+            "  while read a b c d e g; do n=$((n+1)); [ $n -eq 2 ] && mp=$g; done <<EOF",
+            "$out",
+            "EOF",
+            "  case \"$mp\" in /*) echo \"$mp\" ;; *) echo '' ;; esac",
+            "}",
+            "nf=0",
+            "for f in /opt/aa/nbt-aad.env /var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env; do",
+            "  [ -f \"$f\" ] || continue; nf=$((nf+1))",
+            "  mp=$(rw_for \"$f\"); ro=0",
+            "  [ -n \"$mp\" ] && mount -o remount rw \"$mp\" 2>/dev/null && ro=1",
+            "  grep -v '^NBT_VID_RES=' \"$f\" > \"$f.vtmp\" 2>/dev/null; gc=$?",
+            "  if [ $gc -le 1 ]; then",
+            append,
+            "    if mv \"$f.vtmp\" \"$f\" 2>/dev/null; then echo \"@done $f\"; else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 쓰기실패\"; fi",
+            "  else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 읽기실패\"; fi",
+            "  [ $ro = 1 ] && { sync; mount -o remount ro \"$mp\" 2>/dev/null; }",
+            "  echo \"  $f :\"",
+            "  grep '^NBT_VID_RES=' \"$f\" 2>/dev/null || echo '    NBT_VID_RES 없음 = 1280x720 (화질 우선)'",
+            "done",
+            "[ $nf = 0 ] && echo '@none'");
+        HuShell.Result r = omap(inner, 60000);
+        String out = utf8(r);
+        for (String ln : out.split("\n")) if (!ln.isEmpty() && !ln.startsWith("@")) say("  │ " + ln);
+        if (out.contains("@none"))
+            throw new IOException("nbt-aad.env 를 찾지 못했습니다 — 먼저 'Android Auto 설치'로 nbt-aad 가 깔려 있어야 합니다.");
+        boolean fail = out.contains("@fail");
+        if (optimize)
+            say("최적화 우선 적용: AA 해상도 800×480 (NBT_VID_RES=1). 전송량이 1280×720 대비 약 2.4배 줄어 무선 버벅임이 완화됩니다.");
+        else
+            say("화질 우선 적용: AA 해상도 1280×720 (기본값, NBT_VID_RES 제거).");
+        say("※ 지금 AA 연결 중이면 폰을 다시 연결(또는 헤드유닛 재부팅)해야 새 해상도로 적용됩니다.");
+        if (fail) say("※ 일부 파일 수정 실패 — 위 로그를 확인하세요.");
+        return !fail;
+    }
+
     // ------------------------------------------------------------------ 내부
 
     private enum Stage { SCRIPT_ONLY, FULL }
