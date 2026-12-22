@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/libs
-          curl -L --fail -o build/libs/jsch-0.2.16.jar \
+          curl -L --fail --retry 6 --retry-all-errors --retry-delay 10 -o build/libs/jsch-0.2.16.jar \
             https://repo1.maven.org/maven2/com/github/mwiede/jsch/0.2.16/jsch-0.2.16.jar
           tools/qa/engine-transcript.sh build/libs/jsch-0.2.16.jar
 
