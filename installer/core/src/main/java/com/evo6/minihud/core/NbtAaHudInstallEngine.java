@@ -212,8 +212,16 @@ public final class NbtAaHudInstallEngine extends HuEngine {
                         + "*) v=$(cat \"$f\" 2>/dev/null); echo \"${f##*/} = $v\";; esac; done; else echo '설정 폴더 없음'; fi", 64 * 1024);
         section(b, "길안내 기록 /dev/shmem/aahud-routeguidance", "cat /dev/shmem/aahud-routeguidance 2>&1", 16 * 1024);
         section(b, "AA HUD 그리기 로그 /dev/shmem/aahud.log", "cat /dev/shmem/aahud.log 2>&1", 2 * 1024 * 1024);
+        // 12/23(실차: HUD 만 계속 깜빡임, 원인 로그가 빠져 있었음): 그림 쪽(nbt-aad 안 Wide View)과 HUD 서비스(clusterhud)의 로그·설정·생존 여부
+        section(b, "Wide View 그림 로그 /dev/shmem/aahud-rghook.log", "cat /dev/shmem/aahud-rghook.log 2>&1", 1024 * 1024);
+        section(b, "HUD 서비스 로그 /dev/shmem/clusterhud.log", "cat /dev/shmem/clusterhud.log 2>&1", 1024 * 1024);
+        section(b, "HUD 서비스 상태", "echo \"pid: $(cat /dev/shmem/clusterhud-pid 2>&1)\"; pidin 2>/dev/null | grep 'bin/cat'; "
+                + "for d in /var/opt/aahud /var/opt/hmi/data/rw/clusterhud; do echo \"[$d]\"; ls -l $d 2>&1; "
+                + "for f in $d/clusterhud.version $d/version $d/prefs/* $d/state/*; do [ -f \"$f\" ] && echo \"$f = $(cat \"$f\" 2>/dev/null)\"; done; done; "
+                + "cat /dev/shmem/aahud-hudsetup /dev/shmem/aahud-wvowner /dev/shmem/aahud-wvstart 2>&1", 64 * 1024);
         section(b, "NBT-AAD 앱 로그 /dev/shmem/nbt-aad-app.log", "cat /dev/shmem/nbt-aad-app.log 2>&1", 1024 * 1024);
         section(b, "nbt-aad 로그 /dev/shmem/nbt-aad.log", "cat /dev/shmem/nbt-aad.log 2>&1", 3 * 1024 * 1024);
+        section(b, "시스템 로그: HUD 서비스·비정상 종료", "sloginfo 2>&1 | grep -iE 'clusterhud|nbt-aad|SIGSEGV|SIGBUS|SIGABRT|terminat'", 128 * 1024);
         b.append("\n=== 끝 ===\n");
         return b.toString();
     }

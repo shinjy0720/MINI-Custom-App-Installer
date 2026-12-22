@@ -2659,7 +2659,7 @@ public class MainActivity extends Activity {
         cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onNahCollectLogs()));
         cl.addView(button("디버그 로그 끄기", CARD2, v -> onNahDebugOff()));
         cl.addView(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면(안 뜸·잘못 뜸·화면 꺼짐 등)을 재현하고, 재부팅하기 전에 ② 를 누르세요. "
-                + "설치 상태·nbt-aad 실행 여부·nbt-aad.env·설정값·길안내 기록·로그 3개(aahud.log, nbt-aad-app.log, nbt-aad.log)를 한 파일로 다운로드 폴더에 저장합니다. "
+                + "설치 상태·nbt-aad 실행 여부·nbt-aad.env·설정값·길안내 기록·로그(aahud.log, aahud-rghook.log, clusterhud.log, nbt-aad-app.log, nbt-aad.log)를 한 파일로 다운로드 폴더에 저장합니다. "
                 + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         nahPane.addView(cl);
 

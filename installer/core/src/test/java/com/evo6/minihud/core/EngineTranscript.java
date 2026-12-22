@@ -192,6 +192,7 @@ public final class EngineTranscript {
             NbtAaHudInstallEngine e = new NbtAaHudInstallEngine(shell(f), nh, s -> w("  · " + s));
             step("install", e::install);
             step("uninstall", e::uninstall);
+            step("collectLogs", () -> e.collectLogs().replaceAll("수집 시각[^\n]*", "수집 시각 <시각>"));
         }
 
         // ---------------------------------------------------------------- Gauge
