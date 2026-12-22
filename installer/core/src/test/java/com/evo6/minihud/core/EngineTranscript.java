@@ -22,6 +22,8 @@ public final class EngineTranscript {
         final String unameS, unameN;
         final Map<String, byte[]> fs = new LinkedHashMap<>();
         int n;
+        /** true = 지운 폴더의 스크립트는 실행되지 않는다(실제 헤드유닛처럼 'No such file or directory', 코드 1). */
+        boolean strictScripts;
         Fake(String unameS, String unameN) { this.unameS = unameS; this.unameN = unameN; }
         public boolean alive() { return true; }
         public void close() {}
@@ -34,6 +36,13 @@ public final class EngineTranscript {
             if (stdin != null && cmd.contains("cat > ")) {
                 fs.put(strip(cmd.substring(cmd.lastIndexOf("cat > ") + 6)), stdin);
                 return ok("");
+            }
+            if (strictScripts) {
+                java.util.regex.Matcher rm = java.util.regex.Pattern.compile("rm -rf (/[^ ;'\"]+)").matcher(cmd);
+                while (rm.find()) { String d = rm.group(1); fs.keySet().removeIf(p -> p.equals(d) || p.startsWith(d + "/")); }
+                java.util.regex.Matcher sh = java.util.regex.Pattern.compile("/bin/k?sh (/[^ ;'\"]+\\.sh)").matcher(cmd);
+                if (sh.find() && !fs.containsKey(sh.group(1)))
+                    return new HuShell.Result(1, ("/bin/ksh: " + sh.group(1) + ": No such file or directory\n").getBytes(StandardCharsets.UTF_8), "");
             }
             StringBuilder echo = new StringBuilder();
             java.util.regex.Matcher em = java.util.regex.Pattern.compile("echo ([@A-Z_][A-Za-z0-9_@:-]*)").matcher(cmd);
@@ -172,6 +181,17 @@ public final class EngineTranscript {
             step("status", e::status);
             step("uninstall", e::uninstall);
             step("reboot", e::reboot);
+        }
+        // 홈 화면 타일(aatile)이 든 설치 파일: 타일 단계가 업로드 폴더를 지운 뒤에도 install.sh 가 실행돼야 한다(실차 12/23 제거 코드 1)
+        put(new File(nh, "aatile/aa-tile.sh"), "#!/bin/sh\n");
+        put(new File(nh, "aatile/aa-menu-look/restore.sh"), "#!/bin/sh\n");
+        for (String node : new String[]{"hu-jacinto", "hu-omap"}) {
+            w("== NbtAaHudInstallEngine +aatile " + node);
+            Fake f = new Fake("QNX", node);
+            f.strictScripts = true;
+            NbtAaHudInstallEngine e = new NbtAaHudInstallEngine(shell(f), nh, s -> w("  · " + s));
+            step("install", e::install);
+            step("uninstall", e::uninstall);
         }
 
         // ---------------------------------------------------------------- Gauge

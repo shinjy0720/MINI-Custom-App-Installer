@@ -58,11 +58,14 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         validate(dir);
         detectNode();
         stage();
+        // HUD 본체 먼저, 타일은 나중(설치와 같은 순서). tile() 과 runScript() 는 끝나면 STAGE 를 통째로 지우는데, 타일은 제 파일을
+        // 다시 올리지만 install.sh 는 stage() 만 올린다 — 타일을 먼저 하면 install.sh 가 없어 제거가 안 된다(실차 12/23, 코드 1).
+        boolean ok = runScript("uninstall", "제거");
         if (new File(dir, "aatile/aa-tile.sh").isFile()) {
             say("· 홈 화면 Android Auto 타일도 뺍니다(이름 원래대로).");
             try { tile("remove", null); } catch (IOException e) { say("※ 타일 제거 중 오류: " + e.getMessage()); }
         }
-        return runScript("uninstall", "제거");
+        return ok;
     }
 
     /** iDrive Connected 메뉴 'AA HUD 고급설정'(AaHudMenu) 넣기 — 0.4.3: AA 가 정상인 걸 확인한 뒤 따로. */
