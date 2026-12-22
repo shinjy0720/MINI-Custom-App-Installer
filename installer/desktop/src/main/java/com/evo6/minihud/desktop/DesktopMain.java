@@ -3477,15 +3477,12 @@ public class DesktopMain {
 
     private void onAaUninstall() {
         if (busy) return;
-        final Ota.Source src = aaSource();
         String typed = ipField.getText().trim();
         String pw = new String(passField.getPassword());
         bg("AA 되돌리기", () -> {
-            File aa = null;
-            try { aa = ensureAaPayload(src); } catch (Exception e) { log("· (릴리스를 받지 못해 설치 파일 없이 진행: " + e.getMessage() + ")"); }
             String ip = resolveIp(typed, port(), pw);
             connect(ip, port(), pw);
-            if (new AaInstallEngine(hu, aa, this::log).uninstall())
+            if (new AaInstallEngine(hu, null, this::log).uninstall())
                 log("· Android Auto 제거 완료. '재부팅'으로 iDrive 메뉴에서도 사라집니다.");
         });
     }

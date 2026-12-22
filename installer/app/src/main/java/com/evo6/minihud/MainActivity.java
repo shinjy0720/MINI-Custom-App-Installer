@@ -3682,18 +3682,14 @@ public class MainActivity extends Activity {
 
     private void onAaUninstall() {
         if (busy) return;
-        final Ota.Source src = aaSource();
         final String typed = ipField.getText().toString().trim();
         final int port = parsePort();
         final int mode = selectedMode();
         final String pw = passField.getText().toString();
         bg("AA 되돌리기", () -> {
-            // 옛 버전 방화벽 복구에 pf_aa 가 필요할 수 있어 선택 릴리스를 받아 두되, 못 받아도(오프라인) 진행
-            File aa = null;
-            try { aa = ensureAaPayload(src); } catch (Exception e) { log("· (릴리스를 받지 못해 설치 파일 없이 진행: " + e.getMessage() + ")"); }
             String ip = resolveIp(typed, mode, port, pw);
             connect(ip, port, mode, pw);
-            if (new AaInstallEngine(hu, aa, this::log).uninstall())
+            if (new AaInstallEngine(hu, null, this::log).uninstall())
                 log("· Android Auto 제거 완료. '헤드유닛 재부팅'으로 iDrive 메뉴에서도 사라집니다.");
         });
     }
