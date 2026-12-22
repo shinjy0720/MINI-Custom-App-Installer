@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, master]
     paths: ['installer/**', '.github/workflows/installer-apk.yml']
+  # 12/22: a pull request to main builds and tests the same way and publishes nothing (merge when it is green)
+  pull_request:
+    branches: [main]
+    paths: ['installer/**', '.github/workflows/installer-apk.yml']
   workflow_dispatch:
     inputs:
       publish:
@@ -95,7 +99,7 @@ jobs:
           sha256sum out/*.apk | tee out/SHA256SUMS-apk.txt
 
       - name: Publish app update (app-android-v2.0.P-<빌드>)
-        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' }}
+        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' && github.event_name != 'pull_request' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-android-v${{ env.APP_VER }}-${{ github.run_number }}
@@ -107,7 +111,7 @@ jobs:
           files: installer/out/*
 
       - name: Keep only the latest 3 Android app releases
-        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' }}
+        if: ${{ env.KEYSTORE_B64 != '' && github.event.inputs.publish != 'false' && github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

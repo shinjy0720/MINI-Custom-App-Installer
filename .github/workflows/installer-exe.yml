@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, master]
     paths: ['installer/**', '.github/workflows/installer-exe.yml']
+  # 12/22: a pull request to main builds and tests the same way and publishes nothing (merge when it is green)
+  pull_request:
+    branches: [main]
+    paths: ['installer/**', '.github/workflows/installer-exe.yml']
   workflow_dispatch:
 
 # 빌드마다 공개 릴리스 app-pc-v2.0.<패치>-<빌드> 로 올린다 → PC 프로그램이 로그인 없이 확인·받아서 스스로 업데이트. 최신 3개만 남김.
@@ -168,7 +172,7 @@ jobs:
         if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master'
         uses: actions/upload-artifact@v4
         with:
-          name: pc-test-${{ github.ref_name }}-${{ github.run_number }}
+          name: pc-test-${{ github.run_number }}
           path: MINI-Carplay-HUD-AndroidAuto-win64-v*-portable.exe
 
       - name: Publish app update (app-pc-v2.0.P-<빌드>)
