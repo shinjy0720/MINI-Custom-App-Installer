@@ -83,7 +83,9 @@ public final class AaInstallEngine extends HuEngine {
      * nbt-aad 영상 프로파일(무선 AA): 화질 우선(1280x720, 기본) ↔ 최적화 우선(800x480 + 저지연 버퍼).
      * 최적화 우선 = NBT_VID_RES=1(800x480) + NBT_VIDEO_QUEUE=5(기본 15보다 작게) → 대역폭↓ + 반응 빠릿.
      * nbt-aad 자기 설정 파일(nbt-aad.env)만 바꾼다 — HUD(aahud)와 무관하고 payload 도 필요 없다.
-     * 수동 설치(/opt/aa)·NBTApps 패키지(/var/opt/nbtapp/data/...) 양쪽 env 를 모두 손본다. 읽기 전용 파티션은 rw_for 로 잠깐 쓰기 모드.
+     * 수동 설치(/opt/aa)·NBTApps 패키지(/var/opt/nbtapp/data/...) 양쪽 env 를 모두 손본다.
+     * 먼저 그대로 쓰기 시도 → 실패(읽기 전용 파티션)일 때만 rw_for 로 잠깐 쓰기 모드로 바꾸고, 그 경우에만 ro 로 복구한다
+     * (원래 쓰기 가능한 /var 파티션을 ro 로 돌려 시스템을 깨뜨리지 않게). 빈 결과로 덮어쓰지 않도록 -s 로 막는다.
      * 적용은 nbt-aad 가 다음에 뜰 때(폰 재연결/재부팅) 반영된다.
      */
     public boolean videoProfile(boolean optimize) throws IOException {
@@ -102,14 +104,17 @@ public final class AaInstallEngine extends HuEngine {
             "nf=0",
             "for f in /opt/aa/nbt-aad.env /var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env; do",
             "  [ -f \"$f\" ] || continue; nf=$((nf+1))",
-            "  mp=$(rw_for \"$f\"); ro=0",
-            "  [ -n \"$mp\" ] && mount -o remount rw \"$mp\" 2>/dev/null && ro=1",
-            "  grep -v '^NBT_VID_RES=' \"$f\" 2>/dev/null | grep -v '^NBT_VIDEO_QUEUE=' > \"$f.vtmp\" 2>/dev/null; gc=$?",
-            "  if [ $gc -le 1 ]; then",
+            "  [ -r \"$f\" ] || { echo \"@fail $f 읽기실패\"; continue; }",
+            "  grep -v '^NBT_VID_RES=' \"$f\" | grep -v '^NBT_VIDEO_QUEUE=' > \"$f.vtmp\" 2>/dev/null",
             append,
-            "    if mv \"$f.vtmp\" \"$f\" 2>/dev/null; then echo \"@done $f\"; else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 쓰기실패\"; fi",
-            "  else rm -f \"$f.vtmp\" 2>/dev/null; echo \"@fail $f 읽기실패\"; fi",
-            "  [ $ro = 1 ] && { sync; mount -o remount ro \"$mp\" 2>/dev/null; }",
+            "  if [ ! -s \"$f.vtmp\" ]; then rm -f \"$f.vtmp\"; echo \"@fail $f 빈결과\"; continue; fi",
+            "  if mv \"$f.vtmp\" \"$f\" 2>/dev/null; then echo \"@done $f\"; else",   // 그대로 쓰기 성공이면 끝
+            "    mp=$(rw_for \"$f\")",                                                 // 실패 = 읽기 전용 → 그때만 remount
+            "    if [ -n \"$mp\" ] && mount -o remount rw \"$mp\" 2>/dev/null; then",
+            "      if mv \"$f.vtmp\" \"$f\" 2>/dev/null; then echo \"@done $f\"; else rm -f \"$f.vtmp\"; echo \"@fail $f 쓰기실패\"; fi",
+            "      sync; mount -o remount ro \"$mp\" 2>/dev/null",                      // 우리가 바꾼 ro 파티션만 복구
+            "    else rm -f \"$f.vtmp\"; echo \"@fail $f 쓰기실패(쓰기모드 전환 불가)\"; fi",
+            "  fi",
             "  echo \"  $f :\"",
             "  grep '^NBT_VID' \"$f\" 2>/dev/null || echo '    NBT_VID_* 없음 = 1280x720 기본 버퍼 (화질 우선)'",
             "done",
