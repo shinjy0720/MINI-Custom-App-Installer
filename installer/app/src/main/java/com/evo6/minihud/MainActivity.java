@@ -2904,6 +2904,7 @@ public class MainActivity extends Activity {
         g2.addView(button("BDC·헤드유닛 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
         g2.addView(button("엠비언트 천장 토글 시험 (2분)", CARD2, v -> onAmbientToggle()));   // 12/21
         g2.addView(button("BDC 같은 값 다시 쓰기 시험 (3076)", CARD2, v -> onBdcRewrite()));   // 12/22
+        g2.addView(button("엠비언트 색 쓰기 시험 (DA5F, 되돌림)", CARD2, v -> onBdcColorWrite()));   // 12/23
         g2.addView(sectionLabel("엔진 (게이지 눈금·변속 알림)"));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
             final String code = en[0], label = en[1];
@@ -3062,6 +3063,34 @@ public class MainActivity extends Activity {
                     log("· BDC 다시 쓰기 시험 저장: " + where + " — 채팅에 올려주세요.");
                 } catch (Exception ex) { log("· BDC 다시 쓰기 시험 실패: " + ex.getMessage()); }
             }).start())
+            .setNegativeButton("취소", null).show();
+    }
+
+    private void onBdcColorWrite() {   // 12/23: DA5F(살아있는 색) 런타임 쓰기 시험 — 되돌림, 27 보안 우회 없음
+        if (!adasReady()) return;
+        new android.app.AlertDialog.Builder(this).setTitle("엠비언트 색 쓰기 시험 (DA5F)")
+            .setMessage("살아있는 엠비언트 색(DA5F)에 테스트 색(빨강·초록)을 잠깐 써 보고 되읽어, 코딩 없이 색을 바꿀 수 있는지 확인합니다.\n\n"
+                + "· 되돌아갑니다: 끝에 원래 색으로 복원하고, 재시동하면 완전 원복.\n"
+                + "· 27 보안 인증·코딩 지우기는 하지 않습니다(보안 걸리면 거기서 멈춤).\n"
+                + "· 시동(또는 ACC) 켜고, 시험 동안 천장·도어 조명을 봐 주세요.")
+            .setPositiveButton("시험", (d, w) -> {
+                final android.net.Network net = lastNet;
+                String typed = bdcGwField != null ? bdcGwField.getText().toString().trim() : "";
+                if (typed.isEmpty()) typed = nbtGateway();
+                try { typed = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(typed); }
+                catch (java.io.IOException e) { log("· " + e.getMessage()); return; }
+                getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("bdc_gateway", typed).apply();
+                final String gw = typed;
+                new Thread(() -> {
+                    try {
+                        String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).writeTestDa5f(gw, (h, p, ms) -> NetTools.open(net, h, p, ms),
+                                net == null ? null : sock -> net.bindSocket(sock));
+                        String where = saveToDownloads("bdc-colorwrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
+                                                       "text/plain", t.getBytes("UTF-8"));
+                        log("· 엠비언트 색 쓰기 시험 저장: " + where + " — 본 색 변화와 함께 채팅에 올려주세요.");
+                    } catch (Exception ex) { log("· 엠비언트 색 쓰기 시험 실패: " + ex.getMessage()); }
+                }).start();
+            })
             .setNegativeButton("취소", null).show();
     }
 

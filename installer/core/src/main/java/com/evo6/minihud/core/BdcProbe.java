@@ -308,6 +308,101 @@ public final class BdcProbe {
         } finally { HuDiag.exit(); }
     }
 
+    /**
+     * 12/23 (사용자 승인): 엠비언트 색 런타임 쓰기 시험 — 두 로그 비교로 '살아있는 색'으로 확인된 DA5F(존별 색 표)에
+     * 테스트 색을 써 보고 되읽어, 받아들여지는지·유지되는지·보안(27)이 필요한지 본다. 직접 게이트웨이(6801) 또는 헤드유닛 경유.
+     * 되돌릴 수 있음: 끝에 원래 값을 다시 쓰고, 재시동하면 완전 원복. 코딩 지우기·27 보안 인증·서명은 하지 않는다.
+     * 색 바이트(각 10바이트 항목의 1~3번)만 바꾸고 존 id·파라미터·종단 블록은 그대로 둔다.
+     */
+    public String writeTestDa5f(String directGw, Opener opener, NbtInstallEngine.SocketBinder binder) throws IOException {
+        HuDiag.enter("엠비언트 색 쓰기 시험");
+        StringBuilder r = new StringBuilder();
+        Socket sock = null; HuShell.Tunnel tun = null;
+        try {
+            r.append("# 엠비언트 색 런타임 쓰기 시험 (DA5F) ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append('\n');
+            r.append("# DA5F 읽기 → 테스트색 2E/2F 쓰기 → 되읽기 → 원복. 코딩 지우기·27 보안 인증·서명 없음.\n");
+            String how = null;
+            if ((directGw == null || directGw.isEmpty()) && opener != null && hu != null) {
+                String found = NbtInstallEngine.findGateway(hu.host, 3000, binder);
+                if (found != null) { directGw = found; r.append("# 게이트웨이 자동 찾기: ").append(found).append('\n'); }
+            }
+            if (directGw != null && !directGw.isEmpty() && opener != null) {
+                try { sock = opener.open(directGw, PORT, 3000); sock.setSoTimeout(0); in = sock.getInputStream(); out = sock.getOutputStream(); how = "직접 " + directGw + ":" + PORT; }
+                catch (IOException e) { say("  게이트웨이 직접 연결 실패(" + directGw + "): " + e.getMessage() + " — 헤드유닛 경유 시도."); }
+            }
+            if (how == null) {
+                if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
+                String gw = (directGw != null && !directGw.isEmpty()) ? directGw : huGateway();
+                tun = hu.openTcp(gw, PORT, 4000); in = tun.in; out = tun.out; how = "헤드유닛 경유 " + gw + ":" + PORT;
+            }
+            r.append("# 연결: ").append(how).append('\n');
+            say("엠비언트 색 쓰기 시험: " + how);
+            ecu = BDC; extended = false;
+            ident(r);
+            byte[] orig = readDid(0xDA, 0x5F);
+            if (orig == null) { r.append("# DA5F 를 읽지 못함 — 시험 중단\n"); say("DA5F 를 못 읽어서 중단."); return r.toString(); }
+            r.append("# DA5F 원래값(").append(orig.length).append("B): ").append(hexs(orig)).append('\n');
+            byte[] red = applyColor(orig, 0x25, 0x00, 0x00);
+            byte[] green = applyColor(orig, 0x00, 0x25, 0x00);
+
+            say("① 기본세션에서 '빨강'으로 써봅니다 — 천장·도어 조명 보세요 (6초).");
+            writePhase(r, "A) 2E 기본세션 빨강", concat(new byte[]{0x2E, (byte) 0xDA, 0x5F}, red));
+
+            session3(r);
+            say("② 확장세션(10 03)에서 '빨강'으로 써봅니다 (6초).");
+            writePhase(r, "B) 2E 확장세션 빨강", concat(new byte[]{0x2E, (byte) 0xDA, 0x5F}, red));
+
+            keepAlive();
+            say("③ 액추에이터 제어(2F shortTermAdjustment)로 '초록'으로 써봅니다 (6초).");
+            writePhase(r, "C) 2F shortTermAdjustment 초록", concat(new byte[]{0x2F, (byte) 0xDA, 0x5F, 0x03}, green));
+            logResp(r, "   2F returnControl", request(new byte[]{0x2F, (byte) 0xDA, 0x5F, 0x00}, 3000, new int[1]), 0x2F);
+
+            say("원래 색으로 되돌립니다.");
+            logResp(r, "원복 2E", request(concat(new byte[]{0x2E, (byte) 0xDA, 0x5F}, orig), 4000, new int[1]), 0x2E);
+            byte[] back = readDid(0xDA, 0x5F);
+            r.append("# 원복 후 DA5F: ").append(back == null ? "(못읽음)" : hexs(back)).append('\n');
+            if (extended) request(new byte[]{0x10, 0x01}, 1000, null);
+            r.append("# 끝 (완전 원복은 재시동)\n");
+            say(r.toString().contains("ACCEPTED") ? "결과: 적어도 한 방식이 쓰기를 받아들였어요 — 로그와, 눈으로 본 색 변화를 알려주세요." : "결과: 모두 거절. 로그 보내주세요(보안/범위 코드 확인).");
+            return r.toString();
+        } finally {
+            if (sock != null) try { sock.close(); } catch (IOException ignored) {}
+            if (tun != null) tun.close();
+            HuDiag.exit();
+        }
+    }
+
+    private byte[] readDid(int hi, int lo) throws IOException {
+        byte[] a = request(new byte[]{0x22, (byte) hi, (byte) lo}, 2000, new int[1]);
+        return (a != null && (a[0] & 0xFF) == 0x62) ? java.util.Arrays.copyOfRange(a, 3, a.length) : null;
+    }
+    private void keepAlive() throws IOException { request(new byte[]{0x3E, 0x00}, 500, null); lastTp = System.currentTimeMillis(); }
+    private static byte[] concat(byte[] a, byte[] b) { byte[] c = java.util.Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
+    /** 각 10바이트 항목의 색 바이트(1~3)만 바꾼다. 존 id(0번)가 0x00 인 종단/빈 블록은 건드리지 않는다. */
+    private static byte[] applyColor(byte[] src, int rr, int gg, int bb) {
+        byte[] d = src.clone();
+        for (int i = 0; i + 9 < d.length; i += 10) {
+            if ((d[i] & 0xFF) == 0x00) continue;
+            d[i + 1] = (byte) rr; d[i + 2] = (byte) gg; d[i + 3] = (byte) bb;
+        }
+        return d;
+    }
+    private void writePhase(StringBuilder r, String label, byte[] uds) throws IOException {
+        int[] nrc = new int[1];
+        byte[] a = request(uds, 4000, nrc);
+        boolean ok = a != null && (a[0] & 0xFF) == ((uds[0] & 0xFF) | 0x40);
+        r.append("## ").append(label).append('\n');
+        r.append("   쓰기 응답: ").append(a == null ? "답 없음" : ok ? "ACCEPTED (" + show(a) + ")" : "refused NRC " + hex(nrc[0]) + " (" + show(a) + ")").append('\n');
+        try { Thread.sleep(6000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        byte[] back = readDid(0xDA, 0x5F);
+        r.append("   6초 뒤 되읽기: ").append(back == null ? "(못읽음)" : hexs(back)).append('\n');
+    }
+    private void logResp(StringBuilder r, String label, byte[] a, int svc) {
+        boolean ok = a != null && (a[0] & 0xFF) == ((svc & 0xFF) | 0x40);
+        r.append(label).append(": ").append(a == null ? "답없음" : ok ? "OK (" + show(a) + ")" : "refused (" + show(a) + ")").append('\n');
+    }
+    static String hexs(byte[] a) { StringBuilder s = new StringBuilder(); for (byte x : a) s.append(String.format("%02X", x & 0xFF)); return s.toString(); }
+
     public String toggleWatch(int secs) throws IOException {
         if (hu == null || !hu.alive()) throw new IOException("헤드유닛에 연결되어 있지 않습니다.");
         HuDiag.enter("천장 토글 시험");
