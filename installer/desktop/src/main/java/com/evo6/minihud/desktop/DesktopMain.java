@@ -1537,6 +1537,23 @@ public class DesktopMain {
                         log("· BDC 다시 쓰기 시험 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
                         break;
                     }
+                    case 17: {  // 12/23: 엠비언트 색 런타임 쓰기 시험 (DA5F) — 되돌림, 27 보안 우회 없음
+                        log("· 엠비언트 색 쓰기 시험 시작 — 시동(또는 ACC) 켜고 천장·도어 조명을 봐 주세요.");
+                        String gwTyped = bdcGwField != null ? bdcGwField.getText().trim() : "";
+                        if (gwTyped.isEmpty() && nbtGatewayField != null) gwTyped = nbtGatewayField.getText().trim();
+                        gwTyped = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(gwTyped);
+                        java.util.prefs.Preferences.userRoot().node("minihud-installer").put("bdc_gateway", gwTyped);
+                        final String cw = new com.evo6.minihud.core.BdcProbe(hu, this::log).writeTestDa5f(gwTyped, (h, p, ms) -> {
+                            java.net.Socket so = new java.net.Socket();
+                            so.connect(new java.net.InetSocketAddress(h, p), ms);
+                            so.setTcpNoDelay(true);
+                            return so;
+                        }, null);
+                        File f = new File(downloadsDir(), "bdc-colorwrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(cw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                        log("· 엠비언트 색 쓰기 시험 저장: " + f.getAbsolutePath() + " — 본 색 변화와 함께 채팅에 올려주세요.");
+                        break;
+                    }
                     case 11: {
                         log("· HMI 프로세스 수집 중… (1~3분, 읽기만 함)");
                         final String r = new com.evo6.minihud.core.HmiProbeEngine(hu, this::log).collect();
@@ -3113,6 +3130,14 @@ public class DesktopMain {
         probeRow.add(bdcGwField);
         probeRow.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
         probeRow.add(button("천장 토글 시험 (2분)", BTN, e -> onAdas(15)));   // 12/21
+        probeRow.add(button("엠비언트 색 쓰기 시험 (DA5F)", BTN, e -> {   // 12/23: DA5F 런타임 쓰기 시험, 되돌림
+            if (JOptionPane.showConfirmDialog(frame,
+                    "살아있는 엠비언트 색(DA5F)에 테스트 색(빨강·초록)을 잠깐 써 보고 되읽어, 코딩 없이 색을 바꿀 수 있는지 확인합니다.\n\n"
+                    + "· 되돌아갑니다: 끝에 원래 색으로 복원하고, 재시동하면 완전 원복.\n"
+                    + "· 27 보안 인증·코딩 지우기는 하지 않습니다(보안 걸리면 거기서 멈춤).\n"
+                    + "· 시동(또는 ACC) 켜고, 시험 동안 천장·도어 조명을 봐 주세요.",
+                    "엠비언트 색 쓰기 시험 (DA5F)", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) onAdas(17);
+        }));
         probeRow.add(button("BDC 같은 값 다시 쓰기 시험", BTN, e -> {   // 12/22: 처음으로 BDC 에 쓰는 시험, 확인 받고
             if (JOptionPane.showConfirmDialog(root, "BDC 엠비언트 색 표(3076)를 읽은 값 그대로 다시 써 봅니다. 값이 같아서 조명은 그대로예요.\n"
                     + "BDC 에 처음 쓰는 시험이라, 먼저 BimmerUtility 로 BDC 백업을 해 두세요. 시동(또는 ACC) 켠 상태에서 하세요.",
