@@ -3756,10 +3756,18 @@ public class DesktopMain {
         bg("로그가져오기(" + scenario + ")", () -> {
             String ip = resolveIp(typed, port(), pw);
             connect(ip, port(), pw);
-            byte[] data = new InstallEngine(hu, null, this::log).fetchLog(scenario);
-            File f = new File(downloadsDir(), prefix + "-hud-" + System.currentTimeMillis() + ".log");
+            InstallEngine eng = new InstallEngine(hu, null, this::log);
+            byte[] data = eng.fetchLog(scenario);
+            long ts = System.currentTimeMillis();
+            File f = new File(downloadsDir(), prefix + "-hud-" + ts + ".log");
             try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(data); }
             log("· [" + scenario + "] 로그 저장됨: " + f.getAbsolutePath());
+            // CP Wide View 1.0.22 '앱 화면 캡처 시험'을 켰을 때만 있음: 영상 파일도 같은 폴더에
+            for (java.util.Map.Entry<String, byte[]> e : eng.fetchScreenFiles().entrySet()) {
+                File v = new File(downloadsDir(), prefix + "-screen-" + ts + "-" + e.getKey());
+                try (java.io.OutputStream os = new java.io.FileOutputStream(v)) { os.write(e.getValue()); }
+                log("· 앱 화면 캡처 저장됨: " + v.getAbsolutePath());
+            }
             log("· 이 파일을 채팅에 올려주세요.");
         });
     }
