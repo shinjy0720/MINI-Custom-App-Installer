@@ -3829,9 +3829,14 @@ public class MainActivity extends Activity {
         bg("로그가져오기(" + scenario + ")", () -> {
             String ip = resolveIp(typed, mode, port, pw);
             connect(ip, port, mode, pw);
-            byte[] data = new InstallEngine(hu, null, this::log).fetchLog(scenario);
+            InstallEngine eng = new InstallEngine(hu, null, this::log);
+            byte[] data = eng.fetchLog(scenario);
             String where = saveLog(data, prefix);
             log("· [" + scenario + "] 로그 저장됨: " + where);
+            // CP Wide View 1.0.22 '앱 화면 캡처 시험'을 켰을 때만 있음: 영상 파일도 같은 폴더에
+            long ts = System.currentTimeMillis();
+            for (java.util.Map.Entry<String, byte[]> e : eng.fetchScreenFiles().entrySet())
+                log("· 앱 화면 캡처 저장됨: " + saveToDownloads(prefix + "-screen-" + ts + "-" + e.getKey(), "application/octet-stream", e.getValue()));
             log("· 이 파일을 채팅에 올려주세요.");
         });
     }

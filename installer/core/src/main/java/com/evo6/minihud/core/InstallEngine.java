@@ -149,6 +149,8 @@ public final class InstallEngine extends HuEngine {
         // 2026-12-16 (car: the clusterhud service stopped answering 6 min in, its reason not in this log): the service's own log, whether
         // it still runs (it is a /bin/cat with the service preloaded), and the system log's lines about it
         got += appendLog(bos, "/dev/shmem/clusterhud.log", "clusterhud 서비스 로그 (clusterhud.log, Wide View 0.2·2.0)");
+        // 2026-12-24 (CP Wide View 1.0.22 '앱 화면 캡처 시험'): Connectivity 안 시험 라이브러리의 로그(그림·키프레임 수, 걸린 시간)
+        got += appendLog(bos, "/dev/shmem/cppinch.log", "Connectivity 로그 (cppinch.log, 앱 화면 캡처 시험)");
         got += appendCmd(bos, true, "clusterhud 서비스: 살아 있는지 (hu-omap pidin)",
                 "pidin -f anA 2>&1 | grep -iE 'clusterhud|bin/cat' | grep -v grep; echo '--- 환경에 clusterhud 가 있는 프로세스'; "
                 + "pidin env 2>/dev/null | grep -i 'clusterhud' | tail -n 20; echo '--- 서비스 폴더'; ls -l /var/opt/hmi/data/rw/clusterhud 2>&1");
@@ -189,6 +191,24 @@ public final class InstallEngine extends HuEngine {
         byte[] all = stripNul(bos.toByteArray());
         say("로그 " + String.format("%,d", all.length) + " 바이트 가져옴(" + got + "개 파일, 시나리오: " + scenario + ").");
         return all;
+    }
+
+    /** CP Wide View 1.0.22 '앱 화면 캡처 시험'이 헤드유닛 RAM 에 남긴 영상 파일들(H.264 그대로): CarPlay 화면 키프레임
+     *  (mainscreen.h264), 계기판 화면(cluster.h264, 앱이 지원할 때만). 없으면 빈 목록. 이름 → 바이트, 받은 순서. */
+    public java.util.LinkedHashMap<String, byte[]> fetchScreenFiles() {
+        java.util.LinkedHashMap<String, byte[]> out = new java.util.LinkedHashMap<>();
+        for (String name : new String[] { "mainscreen.h264", "cluster.h264" }) {
+            try {
+                HuShell.Result r = hu.exec(omapCmd("[ -s /dev/shmem/" + name + " ] && cat /dev/shmem/" + name), null, null, 0, 300000);
+                if (r.ok() && r.out != null && r.out.length > 0) {
+                    out.put(name, r.out);
+                    say("· 앱 화면 캡처 " + name + ": " + String.format("%,d", r.out.length) + " 바이트");
+                }
+            } catch (Exception e) {
+                say("· 앱 화면 캡처 " + name + ": 받기 실패 (" + e.getMessage() + ")");
+            }
+        }
+        return out;
     }
 
     /** 저장용: NUL(0) 바이트 제거 + 맨 앞 UTF-8 BOM. 로그를 비운 뒤 플러그인이 이전 위치부터 이어 쓰면 앞부분이 0으로
