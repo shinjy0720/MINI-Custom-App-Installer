@@ -9,6 +9,7 @@ An app that installs custom features — CarPlay HUD guidance, Android Auto, iDr
   So a new release of a feature is installed next time without changing the app.
 - The app updates itself from this repo's public releases.
 - Free. No commercial use (much of the bundled original code is PolyForm Noncommercial 1.0.0).
+- **No redistribution.** "Free" means I hand it out myself, through this repository's releases. You may not re-upload my code or my builds (the app, the install payloads) elsewhere, or distribute modified versions, including builds published from a fork. Get it only from this repository's releases. The bundled original code stays under each author's own licence (see "Licence and credits" below).
 - Current version: Android 3.2.54, PC 3.2.49 (2026-12-22).
 - The app's screens are in Korean.
 
@@ -122,7 +123,7 @@ tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar --update
 
 ## Licence and credits
 
-- Installer: made by 'I Love Mini' Musthav.
+- Installer: made by 'I Love Mini' Musthav. Copyright stays with the author; redistribution and modified versions are not allowed (see "No redistribution" above).
 - Every feature the app installs follows its author's licence:
   CarPlay HUD renderer `nbtevo-carplay-advanced` · NBT-AAD (c) nanaisu · nbt-android-auto (c) Valentin Radu ·
   EntryNav2-Android-Auto (Jiraiya43) — PolyForm Noncommercial 1.0.0 / original iDrive gauges inotbarnacle ID6 Apps (MIT).

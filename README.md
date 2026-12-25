@@ -9,6 +9,7 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
   그래서 기능 쪽 릴리스만 새로 올리면 앱을 바꾸지 않아도 다음 설치부터 새 버전이 깔립니다.
 - 앱 자체도 이 저장소의 공개 릴리스로 자동 업데이트됩니다.
 - 무료 배포. 상업적 사용 금지(포함된 원작자 코드 다수가 PolyForm Noncommercial 1.0.0).
+- **재배포 금지.** '무료 배포'는 제가 이 저장소의 릴리스로 직접 나눠 준다는 뜻입니다. 제가 쓴 코드와 빌드(앱·설치 파일)를 다른 곳에 다시 올리거나, 고친 판을 만들어 나눠 주는 것은 허락하지 않습니다(포크해서 올린 빌드 포함). 받을 때는 이 저장소의 릴리스에서만 받으세요. 포함된 원작자 코드는 각 원작자의 라이선스를 따릅니다(아래 '라이선스 / 크레딧').
 - 지금 버전: Android 3.2.54, PC 3.2.49 (2026-12-22).
 
 > ⚠️ 본인 소유 차량에서, 본인 책임하에만 사용하세요. 주행 중 조작 금지. 무보증.
@@ -121,7 +122,7 @@ tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar --update
 
 ## 라이선스 / 크레딧
 
-- 설치 앱: Made by 'I Love Mini' Musthav.
+- 설치 앱: Made by 'I Love Mini' Musthav. 저작권은 만든 사람에게 있고, 재배포·수정본 배포는 허락하지 않습니다(위 '재배포 금지').
 - 앱이 설치하는 각 기능은 원작자 라이선스를 따릅니다:
   CarPlay HUD 렌더러 `nbtevo-carplay-advanced` · NBT-AAD (c) nanaisu · nbt-android-auto (c) Valentin Radu ·
   EntryNav2-Android-Auto (Jiraiya43) — PolyForm Noncommercial 1.0.0 / iDrive 게이지 원작 inotbarnacle ID6 Apps (MIT).
