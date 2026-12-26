@@ -31,8 +31,14 @@ public final class En2HudPayload {
     /** 과속·구간단속 카메라 DB(en2hud/cameras.bin, 'ACDB'). en2wv 0.1.0-beta.8~(12/19: 차의 GPS 로 카메라 안내). 없으면 null. */
     public final byte[] cameras;
 
-    private En2HudPayload(String version, byte[] miniHud, java.util.Map<String, java.util.Map<String, byte[]>> menu, byte[] cameras) {
-        this.version = version; this.miniHud = miniHud; this.menu = menu; this.cameras = cameras;
+    /**
+     * 12/26: 기본 패키지(cerary CarPlay HUD — CARPLAY 쪽 shim·systemd 유닛·원작 렌더러)를 같은 zip 의 cphud/ 에 넣은 판(en2wv V1.1.2~).
+     * 있으면 설치 때 기본 패키지가 없거나 버전이 다르면 먼저 깐다 → Wide View 하나만 설치하면 됨. 없으면 null(예전 판).
+     */
+    public final CpHudPayload base;
+    private En2HudPayload(String version, byte[] miniHud, java.util.Map<String, java.util.Map<String, byte[]>> menu, byte[] cameras,
+                          CpHudPayload base) {
+        this.version = version; this.miniHud = miniHud; this.menu = menu; this.cameras = cameras; this.base = base;
     }
 
     public boolean hasMenu() { return !menu.isEmpty(); }
@@ -97,9 +103,16 @@ public final class En2HudPayload {
         File cf = new File(d, "cameras.bin");
         byte[] cam = cf.isFile() ? Files.readAllBytes(cf.toPath()) : null;
         if (cam != null && (cam.length < 64 || cam[0] != 'A' || cam[1] != 'C' || cam[2] != 'D' || cam[3] != 'B')) cam = null;  // 'ACDB' 만
+        CpHudPayload base = null;
+        File top = d.getParentFile() != null ? d.getParentFile() : root;   // en2hud/ 옆의 cphud/
+        if (new File(top, "cphud/bin/hud_bridge").isFile()) {
+            try { base = CpHudPayload.load(top, log); }
+            catch (IOException e) { say(log, "같이 들어 있는 기본 패키지(cphud/)를 못 읽었습니다 — 따로 설치한 것을 씁니다: " + e.getMessage()); }
+        }
         say(log, "EntryNav2 HUD 고급설정 " + ver + ": mini_hud " + (b.length / 1024) + " KB (32비트 ARM 확인)"
-                + (menu.isEmpty() ? "" : ", iDrive 메뉴 플러그인 있음") + (cam == null ? "" : ", 카메라 DB " + (cam.length / 1024) + " KB"));
-        return new En2HudPayload(ver, b, menu, cam);
+                + (menu.isEmpty() ? "" : ", iDrive 메뉴 플러그인 있음") + (cam == null ? "" : ", 카메라 DB " + (cam.length / 1024) + " KB")
+                + (base == null ? "" : ", 기본 패키지 " + base.version + " 포함"));
+        return new En2HudPayload(ver, b, menu, cam, base);
     }
 
     static File find(File root) {

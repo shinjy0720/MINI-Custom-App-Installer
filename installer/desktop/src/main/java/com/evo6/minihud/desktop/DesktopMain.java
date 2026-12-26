@@ -2638,6 +2638,7 @@ public class DesktopMain {
 
     private void prepEn2Install() throws Exception {
         ensureEn2Payload();
+        if (en2Payload != null && en2Payload.base != null) { en2Base = null; return; }   // 12/26: Wide View 에 들어 있음(엔진이 깜)
         log("· 바탕 원작자 렌더러(cphud) 준비…");
         en2Base = ensureCpHudPayload();
     }
@@ -2654,6 +2655,7 @@ public class DesktopMain {
     }
 
     private void en2EnsureBase(com.evo6.minihud.core.En2HudInstallEngine e, boolean persist) throws Exception {
+        if (en2Payload != null && en2Payload.base != null) return;   // 12/26: 같이 든 기본 패키지는 엔진(installRam/Persistent)이 버전까지 맞춰 깜
         boolean have = persist ? e.unitPersistent() : e.unitExists();
         if (have) { log("· 바탕 원작자 렌더러가 이미 " + (persist ? "영구로 " : "") + "설치돼 있습니다 — 그대로 씁니다."); return; }
         log("· 바탕 원작자 렌더러를 " + (persist ? "영구" : "RAM") + "로 먼저 깝니다…");
