@@ -82,8 +82,8 @@ public final class En2HudInstallEngine extends HuEngine {
         if (!t.contains("@vmost"))
             throw new IOException("OEM 라이브러리(" + LIB + "/libvmostclient.so.1)가 없습니다 — HUD 에 그릴 수 없는 구성입니다.");
         if (!t.contains("@unit-etc") && !t.contains("@unit-run"))
-            throw new IOException("hud-bridge.service 가 없습니다 — 먼저 'EntryNav2 CarPlay HUD' 를 설치(RAM 또는 영구)하세요. "
-                    + "HUD 고급설정은 그 자리에서 cerary 렌더러 대신 돕니다.");
+            throw new IOException("hud-bridge.service 가 없습니다 — 이 버전엔 기본 패키지가 안 들어 있습니다. 최신 Wide View 를 고르거나 "
+                    + "먼저 'EntryNav2 CarPlay HUD' 를 설치(RAM 또는 영구)하세요.");
         say("시스템: Linux · OEM 라이브러리 있음 · hud-bridge.service " + (t.contains("@unit-etc") ? "영구 설치" : "RAM 설치")
                 + " · cerary 렌더러 " + (t.contains("@bridge-port") || t.contains("@bridge-tmp") ? "있음(되돌릴 곳)" : "없음"));
     }
@@ -122,8 +122,31 @@ public final class En2HudInstallEngine extends HuEngine {
 
     // ------------------------------------------------------------------ 설치
 
+    /**
+     * 12/26 (사용자 "Wide View 만 설치해도 되게"): payload 에 기본 패키지(cphud/)가 들어 있으면 먼저 그것부터.
+     *  · 영구 설치: 영구 기본 패키지가 없거나 버전(/opt/hud-port/.version)이 다르면 영구로 깐다.
+     *  · RAM 설치: hud-bridge.service 가 아예 없을 때만 RAM 으로 깐다(이미 영구로 깔린 차는 플래시를 안 건드리는 RAM 시험 그대로).
+     */
+    private void ensureBase(En2HudPayload p, boolean persistent) throws IOException {
+        if (p.base == null) return;
+        CpHudInstallEngine cp = new CpHudInstallEngine(hu, log);
+        if (persistent) {
+            String have = text(run("cat " + PORT + "/.version 2>/dev/null; true")).trim();
+            boolean etc = ok("test -e /etc/systemd/system/hud-bridge.service");
+            if (etc && have.equals(p.base.version)) { say("기본 패키지 " + have + " 이미 영구 설치됨."); return; }
+            say("기본 패키지(CarPlay 연결·서비스) " + p.base.version + " 를 먼저 영구 설치합니다"
+                    + (etc ? " (지금 " + (have.isEmpty() ? "버전 모름" : have) + ")" : "") + "…");
+            cp.installPersistent(p.base);
+        } else {
+            if (unitExists()) { say("기본 패키지 이미 있음 — 그대로 씁니다(RAM 시험은 플래시를 안 건드림)."); return; }
+            say("기본 패키지(CarPlay 연결·서비스) " + p.base.version + " 를 먼저 RAM 에 설치합니다…");
+            cp.installRam(p.base);
+        }
+    }
+
     /** RAM 설치 — /tmp 와 /run 에만. 재부팅하면 cerary 렌더러로 돌아온다. */
     public boolean installRam(En2HudPayload p) throws IOException {
+        ensureBase(p, false);
         checkUnit();
         refuseIfF57v5();
         say("RAM 설치 (플래시 안 건드림 · 재부팅하면 원래 렌더러로)…");
@@ -139,6 +162,7 @@ public final class En2HudInstallEngine extends HuEngine {
 
     /** 영구 설치 — RAM 설치로 확인한 뒤. 루트를 잠깐 쓰기 가능으로 바꿔 /opt/hud-port 와 /etc 에 둔다. */
     public boolean installPersistent(En2HudPayload p) throws IOException {
+        ensureBase(p, true);
         checkUnit();
         refuseIfF57v5();
         say("영구 설치: 루트를 잠깐 쓰기 가능으로 바꿉니다 (시동 끄지 마세요)…");
