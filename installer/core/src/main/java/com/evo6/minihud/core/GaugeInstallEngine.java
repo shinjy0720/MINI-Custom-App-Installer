@@ -28,8 +28,20 @@ public final class GaugeInstallEngine extends HuEngine {
     private boolean okSh(String inner) throws IOException { return sh(inner).ok(); }
 
     /** 올리고 다시 읽어 바이트 비교(예전에는 크기만 봤음 — ls 출력에서 날짜를 크기로 읽는 경우도 있었다). */
-    private void put(String path, byte[] data) throws IOException {
-        sendVerified(data, path, path, 600000);
+    private void put(String path, byte[] data) throws IOException { put(path, data, "644"); }
+
+    /**
+     * 12/27: 'channel is broken' — 차에서 돌고 있는 컬렉터 실행 파일(또는 로드된 .so)에 cat > 로 덮어쓰면 QNX 가 거절(사용 중)하고
+     * cat 이 바로 끝나 SSH 채널이 닫혔다. 이제 임시 이름(.tmp)으로 올려 다시 읽어 비교한 뒤 mv 로 바꿔 끼운다(돌고 있는 파일도
+     * 이름만 바뀌고 새 파일이 제자리에 옴, 다음 실행부터 새 것). 이미 같은 내용이면 건너뛴다.
+     */
+    private void put(String path, byte[] data, String mode) throws IOException {
+        HuShell.Result cur = hu.exec(omapCmd("test -f " + q(path) + " && cat " + q(path)), null, null, data.length + 1, 120000);
+        if (cur.ok() && java.util.Arrays.equals(cur.out, data)) {
+            sh("chmod " + mode + " " + q(path));
+            return;
+        }
+        putAtomic(data, path, mode, 600000);
     }
 
     public void detectNode() throws IOException { detectEvoNode(true, true); }
@@ -117,8 +129,7 @@ public final class GaugeInstallEngine extends HuEngine {
                     if (!okSh("mkdir -p " + q(dir + "/" + rel.substring(0, slash))))
                         throw new IOException(a.name + ": 하위 폴더 생성 실패 " + rel);
                 }
-                put(path, data);
-                sh("chmod " + (isExec(rel) ? "755 " : "644 ") + q(path));
+                put(path, data, isExec(rel) ? "755" : "644");
             }
             // 설치 표시(제거 때 우리 설치분만 지우도록)
             put(dir + "/" + MARKER, (p.variant + " " + nowTag() + "\n").getBytes(StandardCharsets.UTF_8));
@@ -129,7 +140,6 @@ public final class GaugeInstallEngine extends HuEngine {
             String path = ROOT + "/" + d.getKey();
             if (okSh("test -e " + q(path))) { say("  기본 설정 유지(이미 있음): " + d.getKey()); continue; }
             put(path, d.getValue());
-            sh("chmod 644 " + q(path));
             say("  기본 설정 씀: " + d.getKey());
         }
         for (GaugePayload.App a : targets)
