@@ -23,6 +23,7 @@ public final class EntryInstallEngine extends HuEngine {
     /** 설치 때 Plugins 폴더를 이 앱이 새로 만들었으면 남기는 표시(제거 때 비었으면 그 폴더도 지움 — 안내의 주의 사항). */
     private static final String MADE_PLUGINS = DATA + "/.plugins-dir-made-by-installer";
     private static final String VERSION_NOTE = DATA + "/.installed-version-by-mini-installer";
+    private static final String KEEP = "/tmp/aahud-keep";   // AA 업데이트 동안 Android Auto HUD 래퍼·shim 을 잠깐 두는 곳
 
     public EntryInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
@@ -134,6 +135,17 @@ public final class EntryInstallEngine extends HuEngine {
             throw new IOException("Android Auto 가 실행 중입니다. iDrive 에서 Media → Android Auto → 'Stop Android Auto' 를 누른 뒤 다시 설치하세요.");
         boolean pluginsExisted = ok("test -d " + q(PLUGINS_PARENT));
         String dir = tmpDir(p);
+        // Android Auto HUD(aahud)가 깔려 있으면 /opt/aa/entry-aad 는 우리 래퍼, 진짜는 entry-aad.orig 다.
+        // 예전에는 아래 'rm -f /opt/aa/*' 가 래퍼·shim·원본을 함께 지워 AA 를 업데이트하면 HUD 가 말없이 꺼졌다.
+        // → 래퍼와 shim 을 /tmp 에 잠깐 옮겨 두고, 새 파일을 md5 로 확인한 뒤 새 entry-aad 를 .orig 로 다시 감싼다.
+        boolean hud = ok("test -f " + AA + "/entry-aad.orig && grep -q aa-hud-shim " + AA + "/entry-aad 2>/dev/null"
+                + " && test -f " + AA + "/aa-hud-shim.so");
+        if (hud) {
+            say("  Android Auto HUD 가 설치돼 있습니다 — 업데이트 뒤 HUD 연결(래퍼)을 그대로 다시 붙입니다.");
+            if (!ok("rm -rf " + KEEP + " && mkdir -p " + KEEP + " && cd " + AA + " && cp -p entry-aad aa-hud-shim.so " + KEEP + "/"
+                    + " && for f in .aahud-installed .aahud-version; do [ -f $f ] && cp -p $f " + KEEP + "/; done; true"))
+                throw new IOException("Android Auto HUD 래퍼를 잠깐 옮겨 두지 못해 설치하지 않았습니다(아무것도 바뀌지 않음).");
+        }
         say("설치: 시스템을 잠깐 쓰기 가능으로 바꾸고 두 폴더를 복사합니다 (시동 끄지 마세요)…");
         HuShell.Result r = run("cd " + q(dir) + " && mount -o remount,rw / && "
                 + "mkdir -p " + PLUGIN + " " + AA + " && "
@@ -154,6 +166,7 @@ public final class EntryInstallEngine extends HuEngine {
         }
         if (bad > 0 || !v.ok()) { say(text(v)); throw new IOException("설치한 파일을 다시 읽어 보니 다릅니다(md5) — 다시 설치하세요."); }
         say("  설치 파일 " + good + "개 다시 읽어 확인 (md5sum -c)");
+        if (hud) rewrapHud();
         run("mkdir -p " + DATA + " && echo " + q(p.version) + " > " + VERSION_NOTE
                 + (pluginsExisted ? "" : " && touch " + MADE_PLUGINS));
         cleanupTmp(p);
@@ -161,6 +174,22 @@ public final class EntryInstallEngine extends HuEngine {
         say("크레딧: EntryNav2 Android Auto (c) 2026 Jiraiya43 · PolyForm Noncommercial 1.0.0 (무료·판매 금지) · "
                 + "https://github.com/Jiraiya43/EntryNav2-Android-Auto");
         return true;
+    }
+
+    /** 새 entry-aad 를 entry-aad.orig 로 옮기고 Android Auto HUD 래퍼·shim 을 되돌린다(실패해도 AA 자체는 동작). */
+    private void rewrapHud() throws IOException {
+        HuShell.Result r = run("mount -o remount,rw / && cd " + AA + " && head -c4 entry-aad | grep -q ELF"
+                + " && mv -f entry-aad entry-aad.orig && cp -p " + KEEP + "/entry-aad " + KEEP + "/aa-hud-shim.so ./"
+                + " && for f in .aahud-installed .aahud-version; do [ -f " + KEEP + "/$f ] && cp -p " + KEEP + "/$f ./; done;"
+                + " chmod 755 entry-aad entry-aad.orig aa-hud-shim.so && grep -q aa-hud-shim entry-aad && sync;"
+                + " e=$?; mount -o remount,ro / || echo '@ro-failed'; exit $e");
+        if (r.ok()) {
+            run("rm -rf " + KEEP);
+            say("  Android Auto HUD 연결을 다시 붙였습니다 (새 entry-aad → entry-aad.orig, 래퍼·shim 그대로).");
+        } else {
+            say("  주의: Android Auto HUD 연결을 다시 붙이지 못했습니다 — Android Auto 는 그대로 되고, HUD 만 'EntryNav2 Android Auto HUD' 탭에서 다시 설치하세요. ("
+                    + text(r) + ")");
+        }
     }
 
     private void cleanupTmp(EntryPayload p) {
