@@ -39,17 +39,15 @@ public final class En2HudInstallEngine extends HuEngine {
     private static final String LIB = "/usr/local/lib";
 
     /** 앱에서 켜고 끄는 스위치(이름 → 설명). 값이 있는 것은 {@link #setSwitch} 로. */
+    // 12/27 (사용자 "안 쓰는 테스트·기능은 빼라"): 경로 없을 때 화면(시험)·차선 아래 칸(시험)·cerary 렌더러로 바꾸기 줄을 뺌
     public static final String[][] TOGGLES = {
             {"hud_guidance", "HUD 길안내 표시"},
-            {"hud_en2_idle", "경로 없을 때 화면 (시험: 주행 시간·그림·곡 제목)"},
             {"hud_adas", "과속·구간단속 카메라 (차에 GPS 가 있는 EntryNav2)"},
-            {"hud_lanes_strip", "차선을 아래 차선 칸에 (시험)"},
             {"hud_eta_off", "위 줄(남은 거리·도착 시간) 끄기"},
             {"hud_art_off", "그림 화살표 대신 선 화살표"},
             {"hud_scroll_off", "긴 도로명 흘려 보기 끄기"},
             {"hud_arrow_warn_off", "단속 중 과속 때 화살표 주황 끄기"},
             {"hud_debug", "HUD 디버그 로그"},
-            {"renderer-off", "우리 렌더러 끄기 (cerary 렌더러 사용)"},
     };
 
     public En2HudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
