@@ -25,7 +25,7 @@ public final class AahudPayload {
     public final String version;         // VERSION.txt (예: aahud-abc1234)
     public final String notice;          // NOTICE.txt
     public final byte[] shim;            // aa-hud-shim.so (32비트 ARM)
-    public final byte[] hudBridge;       // hud_bridge (32비트 ARM) — 렌더러
+    public final byte[] hudBridge;       // hud_bridge (32비트 ARM) — 예전 aahud- 판의 렌더러, Wide View 판은 null
     public final String wrapper;         // entry-aad.wrapper (sh 스크립트)
     public final String bridgeUnitRam;     // hud-bridge.service (/tmp 실행)
     public final String bridgeUnitPersist; // hud-bridge-persist.service (/opt/hud-port 실행)
@@ -44,12 +44,12 @@ public final class AahudPayload {
 
     /** 선택 릴리스의 payload 를 cacheRoot/AAHUD_&lt;태그&gt;/ 에 받아(있으면 재사용) 읽고 검증한다. */
     public static AahudPayload ensure(Ota.Release r, File cacheRoot, Ota.Log log) throws IOException {
-        if (r.payloadUrl == null) throw new IOException("이 릴리스에 설치 zip(mini-aahud-payload-…zip)이 없습니다. 다른 버전을 고르세요.");
+        if (r.payloadUrl == null) throw new IOException("이 릴리스에 설치 zip(mini-en2aawv-payload-…zip)이 없습니다. 다른 버전을 고르세요.");
         File base = dir(r, cacheRoot), done = new File(base, ".done"), unz = new File(base, "u");
         if (!done.isFile() || !unz.isDirectory()) {
             AaPayload.deleteRec(base);
             if (!base.mkdirs() && !base.isDirectory()) throw new IOException("폴더를 만들 수 없습니다: " + base);
-            say(log, "EntryNav2 AA HUD 다운로드: " + r.tag);
+            say(log, "EntryNav2 Android Auto HUD Wide View 다운로드: " + r.tag);
             byte[] zip = Ota.download(r, log);      // sha256(자산) 또는 SHA256SUMS.txt 로 검증
             Ota.unzipTo(zip, unz, log);
             //noinspection ResultOfMethodCallIgnored
@@ -70,15 +70,18 @@ public final class AahudPayload {
         byte[] shim = Files.readAllBytes(shimFile.toPath());
         checkArmElf(SHIM, shim);
 
+        // Wide View 판(en2aawv-, 2026-12-27~): 렌더러 없음 — EntryNav2 Wide View(mini_hud)가 그린다. 예전 aahud- 는 cerary hud_bridge 동봉.
         File bridgeFile = new File(binDir, HUD_BRIDGE);
-        if (!bridgeFile.isFile()) throw new IOException("렌더러가 없습니다: bin/" + HUD_BRIDGE + " (자체완결 설치 불가 payload).");
-        byte[] hudBridge = Files.readAllBytes(bridgeFile.toPath());
-        checkArmElf(HUD_BRIDGE, hudBridge);
-
-        File sysDir = new File(aa, "systemd");
-        String unitRam = readText(new File(sysDir, "hud-bridge.service"), "");
-        String unitPersist = readText(new File(sysDir, "hud-bridge-persist.service"), "");
-        if (unitRam.isEmpty() || unitPersist.isEmpty()) throw new IOException("systemd 유닛(hud-bridge*.service)이 없습니다.");
+        byte[] hudBridge = null;
+        String unitRam = "", unitPersist = "";
+        if (bridgeFile.isFile()) {
+            hudBridge = Files.readAllBytes(bridgeFile.toPath());
+            checkArmElf(HUD_BRIDGE, hudBridge);
+            File sysDir = new File(aa, "systemd");
+            unitRam = readText(new File(sysDir, "hud-bridge.service"), "");
+            unitPersist = readText(new File(sysDir, "hud-bridge-persist.service"), "");
+            if (unitRam.isEmpty() || unitPersist.isEmpty()) throw new IOException("systemd 유닛(hud-bridge*.service)이 없습니다.");
+        }
 
         File wrapFile = new File(aa, "entry-aad.wrapper");
         if (!wrapFile.isFile()) throw new IOException("래퍼가 없습니다: entry-aad.wrapper");
@@ -87,7 +90,8 @@ public final class AahudPayload {
 
         String ver = readText(new File(aa, "VERSION.txt"), "aahud");
         String notice = readText(new File(aa, "NOTICE.txt"), "");
-        say(log, "EntryNav2 AA HUD " + ver + ": shim + 렌더러(hud_bridge) 32비트 ARM 확인 + 유닛 2개 + 래퍼");
+        say(log, "EntryNav2 Android Auto HUD Wide View " + ver + ": shim 32비트 ARM 확인 + 래퍼"
+                + (hudBridge != null ? " + 렌더러(hud_bridge, 예전 판)" : " (그리기는 EntryNav2 Wide View)"));
         return new AahudPayload(ver, notice, shim, hudBridge, wrapper, unitRam, unitPersist);
     }
 

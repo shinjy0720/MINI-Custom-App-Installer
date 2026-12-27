@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
  *
  * 구조: entry-aad(Jiraiya43)가 이미 디코드하는 Android Auto 길안내(SOME/IP 0xB006)를, entry-aad 에
  *   LD_PRELOAD 된 aa-hud-shim.so 가 가로채 cerary HUD 가 읽는 iAP2 RGD 로 바꿔 /tmp/carplay_rgd.sock 으로
+ *   (2026-12-27 Wide View 판 en2aawv-: shim 이 휴대폰 길안내를 직접 읽어 iAP2 로 보내고, 그리기는 EntryNav2 Wide View(mini_hud) —
+ *   렌더러를 올리지 않는다. 아래는 예전 aahud- 판 설명.)
  *   보낸다. 윈드실드 렌더링은 cerary hud_bridge("EntryNav2 CarPlay HUD" 탭)를 재사용하므로, 그 기능이
  *   먼저 설치돼 돌고 있어야 한다.
  *
@@ -40,12 +42,14 @@ public final class AahudInstallEngine extends HuEngine {
     private static final String CAPLOG = DATA + "/aa-hud-capture.log";
     private static final String SHIMLOG = "/tmp/aa-hud-shim.log";
     private static final String RGD_SOCK = "/tmp/carplay_rgd.sock";
+    // Wide View 판: 그리는 것은 EntryNav2 Wide View 렌더러(mini_hud, En2HudInstallEngine) — 영구 설치 또는 RAM 설치
+    private static final String WV_BIN = PORT + "/mini_hud", WV_RAM = "/tmp/mini_hud";
 
     public AahudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
     // ------------------------------------------------------------------ 차량 확인
 
-    /** EntryNav2(리눅스) + entry-aad + OEM 라이브러리(렌더러 실행용) 확인. 렌더러는 이 payload 가 함께 설치하므로 선설치 불필요. */
+    /** EntryNav2(리눅스) + entry-aad + OEM 라이브러리(렌더러 실행용) 확인. 그리기는 EntryNav2 Wide View(설치 때 확인). */
     public void checkUnit() throws IOException {
         String t = text(run("uname -s; "
                 + "test -x " + ENTRY + " && echo @entry; "
@@ -54,6 +58,8 @@ public final class AahudInstallEngine extends HuEngine {
                 + "test -e " + LIB + "/libvmost.so.1 && echo @vmost; "
                 + "test -x " + BRIDGE + " && echo @bridge; "
                 + "pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; "
+                + "{ test -x " + WV_BIN + " || test -x " + WV_RAM + "; } && echo @wv; "
+                + "pidof mini_hud >/dev/null 2>&1 && echo @wvrun; "
                 + "command -v systemctl >/dev/null && echo @systemctl"));
         String[] ln = t.split("\n");
         if (ln.length == 0 || !ln[0].trim().equals("Linux"))
@@ -64,7 +70,7 @@ public final class AahudInstallEngine extends HuEngine {
             throw new IOException(ENTRY + " 가 없습니다 — 먼저 'EntryNav2 AA'(Android Auto)를 설치하세요.");
         if (!t.contains("@vmostclient") || !t.contains("@vmost"))
             throw new IOException("OEM 라이브러리(" + LIB + "/libvmost*.so.1)가 없습니다 — 광학 HUD 렌더러가 실행 시 이 라이브러리를 씁니다. EntryNav2 가 아니거나 구성이 달라 설치할 수 없습니다.");
-        say("시스템: Linux · entry-aad 있음 · 렌더러 " + (t.contains("@hudrun") ? "동작 중" : t.contains("@bridge") ? "설치됨(미동작)" : "없음 → 이 설치가 함께 올립니다"));
+        say("시스템: Linux · entry-aad 있음 · EntryNav2 Wide View " + (t.contains("@wvrun") ? "동작 중" : t.contains("@wv") ? "설치됨(멈춤)" : "없음 — 먼저 'EntryNav2 CarPlay HUD'(Wide View) 설치 필요"));
     }
 
     private boolean isWrapperInstalled() throws IOException {
@@ -86,7 +92,8 @@ public final class AahudInstallEngine extends HuEngine {
     public boolean install(AahudPayload p) throws IOException {
         checkUnit();
         boolean reinstall = isWrapperInstalled();
-        say(reinstall ? "다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…" : "설치: 렌더러와 shim 래퍼를 함께 올립니다…");
+        say(reinstall ? "다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…"
+                : p.hudBridge == null ? "설치: shim 래퍼를 올립니다(그리기는 EntryNav2 Wide View)…" : "설치: 렌더러와 shim 래퍼를 함께 올립니다…");
 
         say("  루트를 잠깐 쓰기 가능으로…");
         if (!ok("mount -o remount,rw / 2>/dev/null || mount -o remount,rw " + AA))
@@ -94,10 +101,19 @@ public final class AahudInstallEngine extends HuEngine {
 
         boolean failed = false; String err = "";
         try {
-            // 0) 렌더러(hud_bridge) — 없으면 함께 설치(CarPlay HUD 선설치 불필요). 이미 있으면 재사용.
-            boolean bridgePresent = ok("test -x " + BRIDGE);
+            // 0) 렌더러. Wide View 판(payload 에 렌더러 없음): EntryNav2 Wide View(mini_hud)가 있어야 함 — 없으면 멈춤.
+            if (p.hudBridge == null) {
+                if (!ok("test -x " + WV_BIN + " || test -x " + WV_RAM))
+                    throw new IOException("EntryNav2 Wide View 가 설치돼 있지 않습니다 — 먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치하세요. "
+                            + "Android Auto 길안내도 그 Wide View 가 그립니다.");
+                say("  그리기: EntryNav2 Wide View(mini_hud) — 이미 설치돼 있음.");
+            }
+            // 예전 판: 렌더러(hud_bridge) — 없으면 함께 설치(CarPlay HUD 선설치 불필요). 이미 있으면 재사용.
+            boolean bridgePresent = p.hudBridge != null && ok("test -x " + BRIDGE);
             boolean cphudOwns = ok("test -f " + CPHUD_MANIFEST);
-            if (bridgePresent) {
+            if (p.hudBridge == null) {
+                // Wide View 판: 렌더러를 올리지 않음
+            } else if (bridgePresent) {
                 say("  렌더러(hud_bridge)가 이미 있습니다 — 그대로 재사용합니다" + (cphudOwns ? " (CarPlay HUD 설치본)." : "."));
             } else {
                 say("  렌더러(hud_bridge)를 함께 설치합니다…");
@@ -131,14 +147,18 @@ public final class AahudInstallEngine extends HuEngine {
         if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
         if (failed) { say("  설치 중 오류 — 복구를 시도합니다: " + err); try { uninstall(); } catch (IOException ignore) {} throw new IOException("설치 실패(되돌림): " + err); }
 
-        say("  렌더러(hud_bridge)를 켜고 Android Auto 서비스를 재시작합니다…");
-        run("systemctl daemon-reload");
-        run("systemctl enable hud-bridge.service 2>/dev/null; true");
-        run("systemctl restart hud-bridge.service 2>/dev/null; true");
+        if (p.hudBridge != null) {
+            say("  렌더러(hud_bridge)를 켜고 Android Auto 서비스를 재시작합니다…");
+            run("systemctl daemon-reload");
+            run("systemctl enable hud-bridge.service 2>/dev/null; true");
+            run("systemctl restart hud-bridge.service 2>/dev/null; true");
+        } else {
+            say("  Android Auto 서비스를 재시작합니다(그리기는 지금 도는 Wide View 그대로)…");
+        }
         run("pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
         rm(SHIMLOG);
         say("설치 완료 (버전 " + p.version + "). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.");
-        say("안 보이면 '검증'/'캡처'로 확인하세요. 끄기: '복구'(완전 제거) 또는 " + OFF + " 파일 하나로 임시 비활성.");
+        say("안 보이면 '검증'으로 확인하세요. 끄기: '복구'(완전 제거) 또는 " + OFF + " 파일 하나로 임시 비활성.");
         return true;
     }
 
@@ -158,20 +178,20 @@ public final class AahudInstallEngine extends HuEngine {
         Verify v = new Verify();
         v.wrapper = isWrapperInstalled();
         v.shimLoaded = ok("grep -q active " + SHIMLOG + " 2>/dev/null");
-        v.rendererUp = !text(run("pidof hud_bridge; true")).isEmpty();
+        v.rendererUp = !text(run("pidof mini_hud hud_bridge; true")).isEmpty();
         v.rgdSock = ok("test -S " + RGD_SOCK);
 
         say("검증:");
         say("  래퍼 설치: " + (v.wrapper ? "예" : "아니오"));
         say("  shim 주입(entry-aad): " + (v.shimLoaded ? "확인(active)" : "미확인 — AA 를 한 번 실행했는지 보세요"));
-        say("  렌더러(hud_bridge): " + (v.rendererUp ? "동작 중" : "멈춤"));
+        say("  렌더러(EntryNav2 Wide View): " + (v.rendererUp ? "동작 중" : "멈춤"));
         say("  길안내 소켓(" + RGD_SOCK + "): " + (v.rgdSock ? "준비됨" : "없음"));
 
         if (!v.wrapper) v.notes.add("래퍼가 설치되지 않았습니다 — '설치'를 먼저 하세요.");
         if (!v.shimLoaded) v.notes.add("shim 이 아직 안 붙었습니다 — 폰에서 Android Auto 를 한 번 연결하면 entry-aad 가 새로 떠 붙습니다.");
-        if (!v.rendererUp) v.notes.add("렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
+        if (!v.rendererUp) v.notes.add("렌더러(EntryNav2 Wide View)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 Wide View 를 설치·확인하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
         v.ok = v.wrapper && v.shimLoaded && v.rendererUp;
-        say(v.ok ? "검증 통과: 경로가 연결됐습니다. 길안내가 HUD 에 안 뜨면 '캡처'로 샘플을 모아 주세요(그래프 해독 보정용)."
+        say(v.ok ? "검증 통과: 경로가 연결됐습니다. 폰에서 Android Auto 길안내를 켜 보세요(로그: " + SHIMLOG + ")."
                 : "검증 미통과: " + String.join(" / ", v.notes));
         return v;
     }
@@ -249,13 +269,13 @@ public final class AahudInstallEngine extends HuEngine {
         String ver = wrap ? text(run("cat " + VERNOTE + " 2>/dev/null; true")) : "";
         boolean cap = ok("test -f " + CAP);
         boolean off = ok("test -f " + OFF);
-        boolean renderer = !text(run("pidof hud_bridge; true")).isEmpty();
-        b.append("EntryNav2 AA HUD: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
+        boolean renderer = !text(run("pidof mini_hud hud_bridge; true")).isEmpty();
+        b.append("EntryNav2 Android Auto HUD Wide View: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
         if (wrap && off) b.append("임시 비활성: 예(" + OFF + " 있음)\n");
         b.append("shim 주입: ").append(ok("grep -q active " + SHIMLOG + " 2>/dev/null") ? "확인" : "미확인(AA 실행 필요)").append('\n');
-        b.append("렌더러(hud_bridge): ").append(renderer ? "동작 중" : "멈춤").append('\n');
-        b.append("길안내 소켓: ").append(ok("test -S " + RGD_SOCK) ? "준비됨" : "없음").append('\n');
-        b.append("그래프 캡처: ").append(cap ? "켜짐" : "꺼짐");
+        b.append("렌더러(EntryNav2 Wide View): ").append(renderer ? "동작 중" : "멈춤").append('\n');
+        b.append("길안내 소켓: ").append(ok("test -S " + RGD_SOCK) ? "준비됨" : "없음");
+        if (cap) b.append('\n').append("그래프 캡처: 켜짐(예전 판 기능)");
         return b.toString();
     }
 
