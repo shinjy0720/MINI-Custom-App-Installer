@@ -1396,13 +1396,13 @@
   => true
 == AahudInstallEngine
 - checkUnit
-  $01 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $01 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   => ok
 - install
-  · EntryNav2 AA HUD aahud-1: shim + 렌더러(hud_bridge) 32비트 ARM 확인 + 유닛 2개 + 래퍼
-  $02 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  · EntryNav2 Android Auto HUD Wide View aahud-1: shim 32비트 ARM 확인 + 래퍼 + 렌더러(hud_bridge, 예전 판)
+  $02 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   $03 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
   $04 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
   · 다시 설치: 기존 래퍼를 새 shim 으로 갱신합니다…
@@ -1429,26 +1429,26 @@
   $21 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
   $22 [t=180000 e=0] rm -f /tmp/aa-hud-shim.log 2>/dev/null; true
   · 설치 완료 (버전 aahud-1). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.
-  · 안 보이면 '검증'/'캡처'로 확인하세요. 끄기: '복구'(완전 제거) 또는 /var/local/data/AA/aa-hud-off 파일 하나로 임시 비활성.
+  · 안 보이면 '검증'으로 확인하세요. 끄기: '복구'(완전 제거) 또는 /var/local/data/AA/aa-hud-off 파일 하나로 임시 비활성.
   => true
 - verify
-  $23 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $23 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   $24 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
   $25 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
   $26 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
-  $27 [t=180000 e=0] pidof hud_bridge; true
+  $27 [t=180000 e=0] pidof mini_hud hud_bridge; true
   $28 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
   · 검증:
   ·   래퍼 설치: 예
   ·   shim 주입(entry-aad): 확인(active)
-  ·   렌더러(hud_bridge): 멈춤
+  ·   렌더러(EntryNav2 Wide View): 멈춤
   ·   길안내 소켓(/tmp/carplay_rgd.sock): 준비됨
-  · 검증 미통과: 렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).
-  => Verify{ok=false wrapper=true shimLoaded=true rendererUp=false rgdSock=true notes=[렌더러(hud_bridge)가 멈춰 있습니다 — '설치'를 다시 하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).] }
+  · 검증 미통과: 렌더러(EntryNav2 Wide View)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 Wide View 를 설치·확인하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).
+  => Verify{ok=false wrapper=true shimLoaded=true rendererUp=false rgdSock=true notes=[렌더러(EntryNav2 Wide View)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 Wide View 를 설치·확인하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).] }
 - setCapture
-  $29 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $29 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   $30 [t=180000 e=0] mkdir -p /var/local/data/AA
   $31 [t=60000 e=0 in=0:e3b0c44298] cat > '/var/local/data/AA/aa-hud-capture'
   $32 [t=60000 e=0] cat '/var/local/data/AA/aa-hud-capture'
@@ -1460,20 +1460,20 @@
   · 캡처 0줄을 가져왔습니다. 이 내용을 개발자에게 전달하면 그래프 해독을 맞춥니다.
   => 
 - status
-  $35 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $35 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   $36 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
   $37 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
   $38 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
   $39 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-capture
   $40 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
-  $41 [t=180000 e=0] pidof hud_bridge; true
+  $41 [t=180000 e=0] pidof mini_hud hud_bridge; true
   $42 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
   $43 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
-  => EntryNav2 AA HUD: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(hud_bridge): 멈춤 | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐
+  => EntryNav2 Android Auto HUD Wide View: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(EntryNav2 Wide View): 멈춤 | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐(예전 판 기능)
 - uninstall
-  $44 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $44 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   · 복구: 순정 entry-aad 로 되돌리고 HUD 연동을 제거합니다…
   $45 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
   $46 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
@@ -1489,8 +1489,8 @@
   · 복구 완료. 순정 Android Auto 로 돌아갔습니다. 폰을 다시 연결하면 반영됩니다.
   => true
 - reboot
-  $54 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · 렌더러 동작 중
+  $54 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
+  · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
   $55 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
   => true

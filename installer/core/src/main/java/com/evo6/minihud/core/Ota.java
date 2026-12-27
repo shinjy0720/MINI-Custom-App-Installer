@@ -172,6 +172,8 @@ public final class Ota {
 
     /** EntryNav2 Android Auto HUD(미니 커스텀 브리지) 릴리스 태그 접두사(예: aahud-abc1234). HUD 목록에서는 빠진다. */
     public static final String AAHUD_TAG_PREFIX = "aahud-";
+    /** 2026-12-27 (사용자): EntryNav2 Android Auto HUD 를 Wide View 기반으로 새로 — 릴리스 en2aawv-V<버전> (예전 aahud- 는 안 씀). */
+    public static final String EN2AAWV_TAG_PREFIX = "en2aawv-";
 
     /** NBT EVO Android Auto HUD(nbt-aad 에 LD_PRELOAD 하는 자작 shim) 릴리스 태그 접두사(예: nbt-aahud-V0.2.0-abc1234). HUD 목록에서 빠진다. */
     public static final String NBTAAHUD_TAG_PREFIX = "nbt-aahud-";
@@ -214,7 +216,7 @@ public final class Ota {
         // 12/20 (the user): EntryNav2 builds all live in Entrynav2_Carplay_Hud_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
         CPHUD(Product.CPHUD, OWNER, EN2WV_REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
-        AAHUD(Product.AAHUD, OWNER, EN2AAHUD_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
+        AAHUD(Product.AAHUD, OWNER, EN2AAHUD_REPO, EN2AAWV_TAG_PREFIX, null, "mini-en2aawv-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
         NBTAAHUD(Product.NBTAAHUD, OWNER, AA_CUSTOM_REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다

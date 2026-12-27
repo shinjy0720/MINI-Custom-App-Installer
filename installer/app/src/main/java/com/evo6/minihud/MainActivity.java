@@ -702,7 +702,7 @@ public class MainActivity extends Activity {
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
     private static final String SUB_EN2 = "EntryNav2 에서 CarPlay 길안내를 NBT Evo 'HUD 고급설정'과 같은 화면(화살표 그림·글자·배치·차선)으로 그립니다(미니 커스텀 빌드). "
             + "원작자 렌더러를 바탕으로 함께 깔고 그 자리에서 돕니다. 시험 단계.";
-    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 윈드실드 HUD에 띄웁니다(미니 커스텀 브리지). 렌더러를 함께 설치하므로 이 탭만으로 끝납니다(CarPlay HUD 선설치 불필요). 시험 단계.";
+    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 우리 Wide View 그림으로 HUD 에 띄웁니다(미니 커스텀). 그리기는 EntryNav2 Wide View 가 하므로 'EntryNav2 CarPlay HUD'(Wide View)를 먼저 설치하세요. 시험 단계.";
     private static final String SUB_NAH = "NBT Evo 의 Android Auto(NBT-AAD) 길안내를 HUD·계기판에 그립니다. iDrive Connected 메뉴에 'AA HUD 고급설정'이 생기고 설정은 따로 저장됩니다. "
             + "별개 플러그인: NBT-AAD 와 CarPlay HUD 고급설정은 그대로 두고 따로 설치·제거됩니다. 시험 단계.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
@@ -1089,7 +1089,7 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: return "iDrive 게이지";
             case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
             case TAB_EN2:   return "EntryNav2 CarPlay HUD";
-            case TAB_AAHUD: return "EntryNav2 Android Auto HUD";
+            case TAB_AAHUD: return "EntryNav2 Android Auto HUD Wide View";
             case TAB_NAH:   return "Android Auto HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
             default:        return "";
@@ -1240,7 +1240,7 @@ public class MainActivity extends Activity {
             if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
             if (expertAllowed()) { if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++; }   // 무제한 승인만
             if (prefetchOne("EntryNav2 CarPlay HUD Wide View", this::ensureEn2Payload)) ok++; else fail++;
-            if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 Android Auto HUD Wide View", this::ensureAahudPayload)) ok++; else fail++;
             if (prefetchOne("Android Auto HUD", this::ensureNahPayload)) ok++; else fail++;
             pfOk = ok; pfFail = fail;
             log("· 미리 받기 완료 — 성공 " + ok + ", 실패 " + fail + ". 이제 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.");
@@ -2498,9 +2498,9 @@ public class MainActivity extends Activity {
 
     private void buildAaHudPane() {
         LinearLayout c1 = card();
-        c1.addView(sectionLabel("EntryNav2 Android Auto HUD (미니 커스텀)"));
-        c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·차선을 EntryNav2 윈드실드 HUD 에 띄웁니다. "
-                + "entry-aad(Jiraiya43)가 이미 뽑아내는 길안내를 가로채, 윈드실드 렌더러(cerary hud_bridge)로 그립니다. 렌더러를 함께 설치하므로 CarPlay HUD 선설치는 필요 없습니다."));
+        c1.addView(sectionLabel("EntryNav2 Android Auto HUD Wide View (미니 커스텀)"));
+        c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·도로명·차선·도착시간을 카플레이와 같은 Wide View 그림으로 HUD 에 띄웁니다. "
+                + "Android Auto 가 휴대폰에서 받는 길안내를 읽어 EntryNav2 Wide View 에 넘깁니다. 먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치해 두세요."));
         aahudReleaseSpinner = new Spinner(this);
         setReleaseNames(aahudReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(aahudReleaseSpinner);
@@ -2518,35 +2518,33 @@ public class MainActivity extends Activity {
         c2.addView(btnAhInstall);
         c2.addView(btnAhVerify);
         c2.addView(btnAhStatus);
-        c2.addView(sub("'설치'는 렌더러(hud_bridge)를 올리고, /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. "
+        c2.addView(sub("'설치'는 /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. 렌더러는 올리지 않습니다(Wide View 가 그림). "
                 + "폰에서 Android Auto 를 다시 연결하면 적용됩니다."));
         aahudPane.addView(c2);
 
         LinearLayout c3 = card();
-        c3.addView(sectionLabel("② 그래프 캡처 (실차 보정용)"));
+        c3.addView(sectionLabel("② 복구 / 재부팅"));
         btnAhCapOn = button("캡처 켜기/끄기", CARD2, v -> onAhCaptureToggle());
         btnAhCapPull = button("캡처 가져오기", CARD2, v -> onAhCapturePull());
         btnAhUninstall = button("복구 (되돌리기)", WARN, v -> onAhUninstall());
         btnAhReboot = button("헤드유닛 재부팅", ACCENT, v -> onAhReboot());
-        c3.addView(btnAhCapOn);
-        c3.addView(btnAhCapPull);
         c3.addView(btnAhUninstall);
         c3.addView(btnAhReboot);
-        c3.addView(sub("아직 시험 단계: HUD 에 길안내가 안 뜨면 '캡처 켜기' 후 길안내를 2~3분 돌리고 '캡처 가져오기'로 샘플을 모아 개발자에게 전달하면 0xB006 그래프 해독을 맞춥니다."));
+        c3.addView(sub("아직 시험 단계: HUD 에 길안내가 안 뜨면 '검증'을 누르고, 로그 받기로 /tmp/aa-hud-shim.log 를 보내 주세요."));
         aahudPane.addView(c3);
 
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
-        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)가 있어야 하며 렌더러(hud_bridge)는 이 설치가 함께 올립니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
+        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)와 EntryNav2 Wide View 가 있어야 합니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
         c4.addView(sub("· entry-aad 는 수정하지 않고 LD_PRELOAD 로만 붙습니다(상류 read-only). shim 은 미니 커스텀 자작 코드이며 OEM/상류 바이너리를 포함하지 않습니다."));
-        c4.addView(sub("· 크레딧: 윈드실드 렌더러 (c) 2026 cerary · Android Auto 서비스 Jiraiya43/EntryNav2-Android-Auto · 모두 PolyForm Noncommercial 1.0.0 (무료·판매 금지)."));
+        c4.addView(sub("· 크레딧: Android Auto 서비스 Jiraiya43/EntryNav2-Android-Auto · PolyForm Noncommercial 1.0.0 (무료·판매 금지)."));
         aahudPane.addView(c4);
     }
 
     private void onAhLoadReleases() {
         if (busy) return;
         bg("EntryNav2 AA HUD 릴리스", () -> {
-            log("· EntryNav2 AA HUD 릴리스 (aahud-*)");
+            log("· EntryNav2 Android Auto HUD Wide View 릴리스 (en2aawv-*)");
             List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.AAHUD, this::log);
             this.aahudReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
@@ -2580,7 +2578,7 @@ public class MainActivity extends Activity {
     private void onAhVerify() {
         ahTask("EntryNav2 AA HUD 검증", false, e -> {
             com.evo6.minihud.core.AahudInstallEngine.Verify v = e.verify();
-            log(v.ok ? "· 검증 통과 — 길안내가 HUD 에 안 뜨면 '캡처'로 샘플을 모아 주세요."
+            log(v.ok ? "· 검증 통과 — 폰에서 Android Auto 길안내를 켜 보세요."
                     : "· 검증 미통과 — 위 안내를 확인하세요.");
         });
     }
