@@ -245,6 +245,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         detectNode();
         HuShell.Result r = omap("test -d " + SW + " || { echo '@nosw'; exit 1; }; " + (on ? ": > " : "rm -f ") + SW + "/screen_probe && echo '@ok'", 60000);
         if (utf8(r).contains("@nosw")) throw new IOException("설정 폴더(" + SW + ")가 없습니다 — 먼저 Android Auto HUD 를 설치하세요.");
+        if (!utf8(r).contains("@ok")) throw new IOException("screen_probe 쓰기 실패: " + utf8(r));
         say(on ? "AA 화면 전체 녹화 켬 — 1초마다 한 장(RAM 24 MB 까지, 넘으면 처음부터). 문제 장면 뒤 '로그 가져오기'." : "AA 화면 전체 녹화 끔(경고 앞뒤·30초마다 한 장만).");
     }
 
