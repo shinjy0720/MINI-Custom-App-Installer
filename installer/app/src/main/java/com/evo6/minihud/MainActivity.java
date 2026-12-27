@@ -702,7 +702,7 @@ public class MainActivity extends Activity {
     private static final String SUB_CPHUD = "EntryNav2 에서 CarPlay 길안내를 순정 계기판/HUD에 그려줍니다(cerary). 먼저 RAM 설치→검증, 좋으면 영구 설치. EntryNav2 전용.";
     private static final String SUB_EN2 = "EntryNav2 에서 CarPlay 길안내를 NBT Evo 'HUD 고급설정'과 같은 화면(화살표 그림·글자·배치·차선)으로 그립니다(미니 커스텀 빌드). "
             + "원작자 렌더러를 바탕으로 함께 깔고 그 자리에서 돕니다. 시험 단계.";
-    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 우리 Wide View 그림으로 HUD 에 띄웁니다(미니 커스텀). 그리기를 맡는 EntryNav2 Wide View 가 없으면 설치할 때 함께 깔려서 이 탭 하나로 끝납니다. 시험 단계.";
+    private static final String SUB_AAHUD = "EntryNav2 에서 Android Auto 길안내를 우리 Wide View 그림으로 HUD 에 띄웁니다(미니 커스텀). AA 전용 렌더러·iDrive 메뉴('AA HUD 고급설정', 커넥티드)를 함께 깔아 이 탭 하나로 끝나고, CarPlay HUD 와 따로 돕니다. 시험 단계.";
     private static final String SUB_NAH = "NBT Evo 의 Android Auto(NBT-AAD) 길안내를 HUD·계기판에 그립니다. iDrive Connected 메뉴에 'AA HUD 고급설정'이 생기고 설정은 따로 저장됩니다. "
             + "별개 플러그인: NBT-AAD 와 CarPlay HUD 고급설정은 그대로 두고 따로 설치·제거됩니다. 시험 단계.";
     private static final String SUB_GAUGE = "iDrive 8.8\" 센터 화면에 실시간 게이지(ID6 Apps)를 설치합니다. OBD 동글 없이 헤드유닛 내부 진단(HSFZ/UDS)으로 값을 읽습니다. NBT Evo 전용.";
@@ -2500,7 +2500,7 @@ public class MainActivity extends Activity {
         LinearLayout c1 = card();
         c1.addView(sectionLabel("EntryNav2 AA HUD (미니 커스텀)"));
         c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·도로명·차선·도착시간을 카플레이와 같은 Wide View 그림으로 HUD 에 띄웁니다. "
-                + "Android Auto 가 휴대폰에서 받는 길안내를 읽어 EntryNav2 Wide View 에 넘깁니다. Wide View 가 없으면 설치할 때 함께 깝니다(CarPlay HUD 를 따로 깔 필요 없음)."));
+                + "Android Auto 가 휴대폰에서 받는 길안내를 읽어 AA 전용 렌더러가 그립니다. CarPlay HUD 와 파일·설정·서비스가 겹치지 않고, 따로 깔 필요도 없습니다."));
         aahudReleaseSpinner = new Spinner(this);
         setReleaseNames(aahudReleaseSpinner, new String[]{"(릴리스 불러오기를 누르세요)"});
         c1.addView(aahudReleaseSpinner);
@@ -2518,7 +2518,7 @@ public class MainActivity extends Activity {
         c2.addView(btnAhInstall);
         c2.addView(btnAhVerify);
         c2.addView(btnAhStatus);
-        c2.addView(sub("'설치'는 /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. 그리기를 맡는 EntryNav2 Wide View 가 없으면 그 최신 판을 먼저 영구 설치합니다(있으면 그대로). "
+        c2.addView(sub("'설치'는 /opt/aa/entry-aad 를 래퍼로 교체해(원본은 entry-aad.orig 보관) shim 을 LD_PRELOAD 합니다. AA 전용 렌더러(/opt/aa-hud, 서비스 en2-aa-hud)와 iDrive 메뉴(커넥티드 'AA HUD 고급설정', 재부팅 뒤 보임)도 함께 올립니다. "
                 + "폰에서 Android Auto 를 다시 연결하면 적용됩니다."));
         aahudPane.addView(c2);
 
@@ -2535,7 +2535,7 @@ public class MainActivity extends Activity {
 
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
-        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)가 있어야 합니다. EntryNav2 Wide View 는 없으면 함께 설치됩니다('복구'는 Wide View 를 남겨 둡니다 — 카플레이와 같이 씀). 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
+        c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)가 있어야 합니다. 설정은 /var/local/data/aahud 에 따로(처음엔 CarPlay HUD 설정에서 시작). '복구'는 AA HUD 것만 지웁니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
         c4.addView(sub("· entry-aad 는 수정하지 않고 LD_PRELOAD 로만 붙습니다(상류 read-only). shim 은 미니 커스텀 자작 코드이며 OEM/상류 바이너리를 포함하지 않습니다."));
         c4.addView(sub("· 크레딧: Android Auto 서비스 Jiraiya43/EntryNav2-Android-Auto · PolyForm Noncommercial 1.0.0 (무료·판매 금지)."));
         aahudPane.addView(c4);
@@ -2569,7 +2569,9 @@ public class MainActivity extends Activity {
             log("· EntryNav2 Wide View 최신 판을 받지 못했습니다" + (ahWideView != null ? " — 받아 둔 " + ahWideView.version + " 를 씁니다." : " (차에 이미 있으면 괜찮습니다).") );
         }
     }
-    private void prepAhInstall() throws Exception { ensureAahudPayload(); ensureAhWideView(); }
+    private void prepAhInstall() throws Exception {
+        if (!ensureAahudPayload().standalone()) ensureAhWideView();   // 단독 판(자기 렌더러)은 Wide View 가 필요 없음
+    }
 
     private void onAhPrefetch() {
         if (busy) return;
