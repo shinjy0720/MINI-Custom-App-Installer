@@ -1,5 +1,7 @@
 package com.evo6.minihud.core;
 
+import java.nio.charset.StandardCharsets;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -167,6 +169,7 @@ public final class EntryInstallEngine extends HuEngine {
         if (bad > 0 || !v.ok()) { say(text(v)); throw new IOException("설치한 파일을 다시 읽어 보니 다릅니다(md5) — 다시 설치하세요."); }
         say("  설치 파일 " + good + "개 다시 읽어 확인 (md5sum -c)");
         if (hud) rewrapHud();
+        setFlags(p);
         run("mkdir -p " + DATA + " && echo " + q(p.version) + " > " + VERSION_NOTE
                 + (pluginsExisted ? "" : " && touch " + MADE_PLUGINS));
         cleanupTmp(p);
@@ -174,6 +177,28 @@ public final class EntryInstallEngine extends HuEngine {
         say("크레딧: EntryNav2 Android Auto (c) 2026 Jiraiya43 · PolyForm Noncommercial 1.0.0 (무료·판매 금지) · "
                 + "https://github.com/Jiraiya43/EntryNav2-Android-Auto");
         return true;
+    }
+
+    /**
+     * 한글판(en2aa-)의 set-flags.txt: 설치 때 /var/local/data/AA 에 만들 설정 파일 이름(한 줄에 하나).
+     * 2026-12-27 (사용자): EntryNav2 HUD 는 우리 Wide View 가 그리므로 원작자 계기판·HUD 길안내를 끈다(kombi-off).
+     * 원작자 원본 아카이브에는 이 파일이 없어 아무것도 하지 않는다.
+     */
+    private void setFlags(EntryPayload p) throws IOException {
+        byte[] f = p.files.get("set-flags.txt");
+        if (f == null) return;
+        StringBuilder names = new StringBuilder();
+        for (String ln : new String(f, StandardCharsets.UTF_8).split("\n")) {
+            String n = ln.trim();
+            if (n.isEmpty() || n.startsWith("#")) continue;
+            if (!n.matches("[a-z0-9][a-z0-9-]{0,40}")) { say("  설정 파일 이름이 이상해서 건너뜀: " + n); continue; }
+            names.append(' ').append(DATA).append('/').append(n);
+        }
+        if (names.length() == 0) return;
+        if (ok("mkdir -p " + DATA + " && touch" + names))
+            say("  계기판·HUD 길안내는 끔 (HUD 는 EntryNav2 Wide View 가 그림):" + names.toString().replace(DATA + "/", ""));
+        else
+            say("  주의: 계기판·HUD 길안내 끄기 설정을 만들지 못했습니다.");
     }
 
     /** 새 entry-aad 를 entry-aad.orig 로 옮기고 Android Auto HUD 래퍼·shim 을 되돌린다(실패해도 AA 자체는 동작). */
