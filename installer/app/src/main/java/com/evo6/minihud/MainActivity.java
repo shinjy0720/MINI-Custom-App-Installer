@@ -2055,8 +2055,8 @@ public class MainActivity extends Activity {
     private void onEntryLoadReleases() {
         if (busy) return;
         bg("EntryNav2 릴리스", () -> {
-            log("· EntryNav2 릴리스 (Jiraiya43/EntryNav2-Android-Auto)");
-            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.ENTRY_J43, this::log);
+            log("· EntryNav2 릴리스 (한글판 Entrynav2_Android_auto, 없으면 Jiraiya43 원본)");
+            List<Ota.Release> rs = Ota.listEntryLatest(this::log);
             this.entryReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
             if (rs.isEmpty()) names[0] = "(릴리스 없음)";
@@ -2066,7 +2066,7 @@ public class MainActivity extends Activity {
     }
 
     private com.evo6.minihud.core.EntryPayload ensureEntryPayload() throws Exception {
-        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseSpinner != null ? entryReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.ENTRY_J43, this::log);
+        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseSpinner != null ? entryReleaseSpinner.getSelectedItemPosition() : -1, Ota.Source.ENTRY_OURS, this::log);
         return com.evo6.minihud.core.EntryPayload.ensure(r, cacheDir(), this::log);
     }
 
