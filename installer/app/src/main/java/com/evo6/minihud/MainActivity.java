@@ -2533,6 +2533,44 @@ public class MainActivity extends Activity {
         c3.addView(sub("아직 시험 단계: HUD 에 길안내가 안 뜨면 '검증'을 누르고, 로그 받기로 /tmp/aa-hud-shim.log 를 보내 주세요."));
         aahudPane.addView(c3);
 
+        LinearLayout cs = card();
+        cs.addView(sectionLabel("설정 (몇 초 안에 반영 · iDrive 'AA HUD 고급설정'과 같은 파일, CarPlay HUD 와 따로)"));
+        ahToggles.clear();
+        for (String[] tg : com.evo6.minihud.core.AahudInstallEngine.TOGGLES) {
+            CheckBox cb = check(tg[1]);
+            ahToggles.put(tg[0], cb);
+            cs.addView(cb);
+        }
+        cs.addView(button("현재 설정 불러오기", CARD2, v -> onAhReadSettings()));
+        cs.addView(button("설정 적용", OK, v -> onAhApplySettings()));
+        cs.addView(sectionLabel("경로 없을 때 그림 (바로 적용)"));
+        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
+            final int kk = k;
+            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
+            cs.addView(button(nm, CARD2, v -> ahTask("AA HUD 경로 없을 때 그림: " + nm, false, e -> e.setOffArt(kk))));
+        }
+        cs.addView(sectionLabel("경로 없을 때 아래 칸 (바로 적용)"));
+        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
+            final int kk = k;
+            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
+            cs.addView(button(nm, CARD2, v -> ahTask("AA HUD 경로 없을 때 아래 칸: " + nm, false, e -> e.setOffStrip(kk))));
+        }
+        aahudPane.addView(cs);
+
+        LinearLayout cl = card();
+        cl.addView(sectionLabel("로그 수집 (문제 생겼을 때)"));
+        cl.addView(button("① 디버그 로그 켜기", CARD2, v -> ahTask("AA HUD 디버그 로그 켜기", false, e -> e.debugOn())));
+        cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onAhCollectLogs()));
+        cl.addView(button("디버그 로그 끄기", CARD2, v -> ahTask("AA HUD 디버그 로그 끄기", false, e -> e.debugOff())));
+        aahudPane.addView(cl);
+
+        LinearLayout ct = card();
+        ct.addView(sectionLabel("홈 화면 Android Auto 타일 (NBT Evo 처럼) — 가능 여부 확인"));
+        ct.addView(button("타일 가능 여부 확인 (읽기만, 파일 저장)", CARD2, v -> onAhTileCheck()));
+        ct.addView(sub("NBT Evo 의 타일은 메인 메뉴의 CarLife 타일 자리를 빌리는 QNX 전용 프로그램이라 EntryNav2(리눅스)에는 그대로 못 씁니다. "
+                + "이 버튼은 이 차의 메인 메뉴에 그 자리·그림·라이브러리가 있는지만 읽어 파일로 저장합니다 — 그 파일을 보내 주시면 EntryNav2 판을 만들 수 있는지 봅니다."));
+        aahudPane.addView(ct);
+
         LinearLayout c4 = card();
         c4.addView(sectionLabel("알아둘 것"));
         c4.addView(sub("· BMW/MINI EntryNav2(EntryEVO) 전용. entry-aad(Android Auto)가 있어야 합니다. 설정은 /var/local/data/aahud 에 따로(처음엔 CarPlay HUD 설정에서 시작). '복구'는 AA HUD 것만 지웁니다. 전제: 광학 HUD 하드웨어 · root SSH · 동작하는 Android Auto."));
@@ -2585,6 +2623,48 @@ public class MainActivity extends Activity {
 
     private void ahTask(String what, boolean needPayloadFirst, AhJob job) {
         huTask(what, needPayloadFirst ? this::ensureAahudPayload : null, KIND_ENTRY, h -> new com.evo6.minihud.core.AahudInstallEngine(h, this::log), job::run);
+    }
+
+    private final java.util.Map<String, CheckBox> ahToggles = new java.util.LinkedHashMap<>();
+
+    private void onAhReadSettings() {
+        ahTask("AA HUD 설정 불러오기", false, e -> {
+            java.util.Map<String, Boolean> m = e.readToggles();
+            if (m.isEmpty()) { log("· AA HUD 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            runOnUiThread(() -> { for (java.util.Map.Entry<String, Boolean> en : m.entrySet()) { CheckBox cb = ahToggles.get(en.getKey()); if (cb != null) cb.setChecked(en.getValue()); } });
+            log("· AA HUD 현재 설정을 불러왔습니다.");
+        });
+    }
+
+    private void onAhApplySettings() {
+        final java.util.Map<String, Boolean> want = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, CheckBox> en : ahToggles.entrySet()) want.put(en.getKey(), en.getValue().isChecked());
+        ahTask("AA HUD 설정 적용", false, e -> {
+            java.util.Map<String, Boolean> cur = e.readToggles();
+            if (cur.isEmpty()) { log("· AA HUD 설정 폴더가 없습니다 — 먼저 설치하세요."); return; }
+            int n = 0;
+            for (java.util.Map.Entry<String, Boolean> w : want.entrySet())
+                if (!w.getValue().equals(cur.get(w.getKey()))) { e.setToggle(w.getKey(), w.getValue()); n++; }
+            log(n == 0 ? "· 바뀐 설정이 없습니다." : "· AA HUD 설정 " + n + "개를 적용했습니다.");
+        });
+    }
+
+    private void onAhCollectLogs() {
+        ahTask("AA HUD 로그 수집", false, e -> {
+            log("· EntryNav2 AA HUD 로그 수집 중… (읽기만 함)");
+            String s = e.collectLogs();
+            log("· 로그 저장 (" + String.format("%,d", s.length()) + "자): " + saveToDownloads("aa-hud-entrynav2-log-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8")));
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
+
+    private void onAhTileCheck() {
+        ahTask("홈 화면 타일 가능 여부 확인", false, e -> {
+            log("· 홈 화면 타일 가능 여부 확인 중… (읽기만 함)");
+            String s = e.tileCheck();
+            log("· 저장 (" + String.format("%,d", s.length()) + "자): " + saveToDownloads("aa-tile-check-entrynav2-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8")));
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
     }
 
     private void onAhInstall() {
