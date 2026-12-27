@@ -106,6 +106,7 @@ public final class AahudPayload {
             if (!p.unit.contains("ExecStart=")) throw new IOException("서비스 파일(systemd/en2-aa-hud.service)이 없습니다.");
             File md = new File(aa, "menu/En2AaHudMenu");
             File[] mf = md.listFiles();
+            if (mf != null) java.util.Arrays.sort(mf);   // 같은 순서로 올리게(디렉터리 목록 순서는 파일 시스템마다 다름)
             if (mf != null) for (File f : mf) if (f.isFile()) p.menu.put(f.getName(), Files.readAllBytes(f.toPath()));
             if (!p.menu.containsKey("libEn2AaHudMenu.so") || !p.menu.containsKey("En2AaHudMenu.xml"))
                 throw new IOException("iDrive 메뉴 플러그인(menu/En2AaHudMenu)이 빠졌습니다.");
