@@ -71,7 +71,7 @@ public class DesktopMain {
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
     private JComboBox<String> aahudReleaseCombo;
-    private JButton btnAhLoad, btnAhPrefetch, btnAhInstall, btnAhVerify, btnAhCapOn, btnAhCapPull, btnAhUninstall, btnAhReboot, btnAhStatus;
+    private JButton btnAhLoad, btnAhPrefetch, btnAhInstall, btnAhVerify, btnAhUninstall, btnAhReboot, btnAhStatus;
     private volatile List<Ota.Release> aahudReleases = new ArrayList<>();
 
     // --- NBT Evo Android Auto HUD(nbt-aahud, 별개 플러그인) 탭 ---
@@ -2707,8 +2707,6 @@ public class DesktopMain {
 
         root.add(section("② 복구 / 재부팅"));
         JPanel a2 = row();
-        btnAhCapOn = button("캡처 켜기/끄기", BTN, e -> onAhCaptureToggle());
-        btnAhCapPull = button("캡처 가져오기", BTN, e -> onAhCapturePull());
         btnAhUninstall = button("복구(되돌리기)", WARN, e -> onAhUninstall());
         btnAhReboot = button("재부팅", ACCENT, e -> onAhReboot());
         a2.add(btnAhUninstall); a2.add(btnAhReboot);
@@ -2848,21 +2846,6 @@ public class DesktopMain {
             AahudInstallEngine.Verify v = e.verify();
             log(v.ok ? "· 검증 통과 — 폰에서 Android Auto 길안내를 켜 보세요."
                     : "· 검증 미통과 — 위 안내를 확인하세요.");
-        });
-    }
-
-    private void onAhCaptureToggle() {
-        ahTask("EntryNav2 AA HUD 캡처 토글", false, e -> {
-            String st = e.status();
-            boolean on = st.contains("그래프 캡처: 켜짐");
-            e.setCapture(!on);
-        });
-    }
-
-    private void onAhCapturePull() {
-        ahTask("EntryNav2 AA HUD 캡처 가져오기", false, e -> {
-            String t = e.pullCapture();
-            if (!t.isEmpty()) for (String ln : t.split("\n")) if (!ln.isEmpty()) log("  │ " + ln);
         });
     }
 

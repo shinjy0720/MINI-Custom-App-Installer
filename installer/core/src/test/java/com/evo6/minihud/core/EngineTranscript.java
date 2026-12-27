@@ -316,8 +316,6 @@ public final class EngineTranscript {
             step("checkUnit", () -> { e.checkUnit(); return "ok"; });
             step("install", () -> e.install(AahudPayload.load(ah.getParentFile(), ologger())));
             step("verify", () -> describe(e.verify()));
-            step("setCapture", () -> e.setCapture(true));
-            step("pullCapture", e::pullCapture);
             step("status", e::status);
             step("uninstall", e::uninstall);
             step("reboot", e::reboot);
