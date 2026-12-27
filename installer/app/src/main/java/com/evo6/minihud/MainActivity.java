@@ -1089,7 +1089,7 @@ public class MainActivity extends Activity {
             case TAB_GAUGE: return "iDrive 게이지";
             case TAB_CPHUD: return "EntryNav2 CarPlay HUD";
             case TAB_EN2:   return "EntryNav2 CarPlay HUD";
-            case TAB_AAHUD: return "EntryNav2 Android Auto HUD Wide View";
+            case TAB_AAHUD: return "EntryNav2 AA HUD";
             case TAB_NAH:   return "Android Auto HUD";
             case TAB_SAFETY: return "CarPlay 안심주행";
             default:        return "";
@@ -1240,7 +1240,7 @@ public class MainActivity extends Activity {
             if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
             if (expertAllowed()) { if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++; }   // 무제한 승인만
             if (prefetchOne("EntryNav2 CarPlay HUD Wide View", this::ensureEn2Payload)) ok++; else fail++;
-            if (prefetchOne("EntryNav2 Android Auto HUD Wide View", this::ensureAahudPayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
             if (prefetchOne("Android Auto HUD", this::ensureNahPayload)) ok++; else fail++;
             pfOk = ok; pfFail = fail;
             log("· 미리 받기 완료 — 성공 " + ok + ", 실패 " + fail + ". 이제 무선 OBD로 차에 연결해도 바로 설치할 수 있어요.");
@@ -2498,7 +2498,7 @@ public class MainActivity extends Activity {
 
     private void buildAaHudPane() {
         LinearLayout c1 = card();
-        c1.addView(sectionLabel("EntryNav2 Android Auto HUD Wide View (미니 커스텀)"));
+        c1.addView(sectionLabel("EntryNav2 AA HUD (미니 커스텀)"));
         c1.addView(sub("Android Auto 길안내(구글지도·티맵 등)의 방향·거리·도로명·차선·도착시간을 카플레이와 같은 Wide View 그림으로 HUD 에 띄웁니다. "
                 + "Android Auto 가 휴대폰에서 받는 길안내를 읽어 EntryNav2 Wide View 에 넘깁니다. 먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치해 두세요."));
         aahudReleaseSpinner = new Spinner(this);
@@ -2544,7 +2544,7 @@ public class MainActivity extends Activity {
     private void onAhLoadReleases() {
         if (busy) return;
         bg("EntryNav2 AA HUD 릴리스", () -> {
-            log("· EntryNav2 Android Auto HUD Wide View 릴리스 (en2aawv-*)");
+            log("· EntryNav2 AA HUD 릴리스 (en2aawv-*)");
             List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.AAHUD, this::log);
             this.aahudReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];

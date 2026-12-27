@@ -49,7 +49,7 @@ public final class AahudPayload {
         if (!done.isFile() || !unz.isDirectory()) {
             AaPayload.deleteRec(base);
             if (!base.mkdirs() && !base.isDirectory()) throw new IOException("폴더를 만들 수 없습니다: " + base);
-            say(log, "EntryNav2 Android Auto HUD Wide View 다운로드: " + r.tag);
+            say(log, "EntryNav2 AA HUD 다운로드: " + r.tag);
             byte[] zip = Ota.download(r, log);      // sha256(자산) 또는 SHA256SUMS.txt 로 검증
             Ota.unzipTo(zip, unz, log);
             //noinspection ResultOfMethodCallIgnored
@@ -90,7 +90,7 @@ public final class AahudPayload {
 
         String ver = readText(new File(aa, "VERSION.txt"), "aahud");
         String notice = readText(new File(aa, "NOTICE.txt"), "");
-        say(log, "EntryNav2 Android Auto HUD Wide View " + ver + ": shim 32비트 ARM 확인 + 래퍼"
+        say(log, "EntryNav2 AA HUD " + ver + ": shim 32비트 ARM 확인 + 래퍼"
                 + (hudBridge != null ? " + 렌더러(hud_bridge, 예전 판)" : " (그리기는 EntryNav2 Wide View)"));
         return new AahudPayload(ver, notice, shim, hudBridge, wrapper, unitRam, unitPersist);
     }
