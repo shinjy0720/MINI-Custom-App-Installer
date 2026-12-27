@@ -493,84 +493,17 @@ public class MainActivity extends Activity {
         c4.addView(sub("예전 CarPlay HUD 위에 덮어 설치한 차에서 예전 것이 남아 HUD 화면이 잠깐씩 끼어들 때. 찾은 파일은 지우지 않고 백업 폴더로 옮깁니다(설치할 때도 자동으로 함). 끝나면 재부팅."));
         hudPane.addView(c4);
 
-        // --- 과속카메라 DB (2026-12-17: 예전 ADAS 실험 버튼은 삭제, Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔) ---
-        LinearLayout cAdas = card();
-        cAdas.addView(sectionLabel("과속카메라 DB"));
-        cAdas.addView(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
-        cAdas.addView(button("과속카메라 DB 업데이트", CARD2, v -> onAdasDbUpdate()));
-        hudPane.addView(cAdas);
-
-        // --- 진단 로그 (풀레이아웃 분석용) ---
+        // 12/27 (사용자 "안 쓰는 테스트·기능은 빼라"): 과속카메라 DB(CarPlay 는 앱 화면 카메라만), 순정 HUD 로그, HMI 프로세스 수집,
+        // 차량 데이터 찾기, 순정 MOST 덤프, MOST 실시간·진단 연결 시험 보기를 뺌. 남은 것: 카플레이 HUD 로그.
         LinearLayout c6 = card();
-        c6.addView(sectionLabel("진단 로그 (풀레이아웃 분석용)"));
-        c6.addView(sub("HUD 구성 로그를 떠서 분석에 씁니다. 한 번에 한 가지만: [로그 켜기](기존 로그 초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 받은 파일을 채팅에 올려주세요."));
+        c6.addView(sectionLabel("로그 (문제 생겼을 때)"));
+        c6.addView(sub("디버그 로그 켜기(초기화) → 카플레이로 안내 시작 → 턴 몇 번 지난 뒤 '카플레이 HUD 로그 가져오기'(시동 끄기 전). 받은 파일을 채팅에 올려주세요."));
         btnLogOn = button("디버그 로그 켜기(초기화)", CARD2, v -> onLogOn());
         btnLogGetOem = button("순정 HUD 로그 가져오기", CARD2, v -> onLogGet("순정 내비", "oem"));
         btnLogGetCp = button("카플레이 HUD 로그 가져오기", CARD2, v -> onLogGet("카플레이", "carplay"));
         c6.addView(btnLogOn);
-        c6.addView(btnLogGetOem);
         c6.addView(btnLogGetCp);
-        c6.addView(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치)를 모읍니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~3분)."));
-        c6.addView(button("HMI 프로세스 수집", CARD2, v -> onHmiProbe()));
-        c6.addView(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름)를 모읍니다. 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 안내대로 공조·열선 버튼을 누르세요."));
-        c6.addView(button("차량 데이터 찾기 (90초)", CARD2, v -> onVehicleProbe()));
-        c6.addView(sub("순정 MOST 덤프: 순정 내비가 보낼 MOST 명령을 담는 공유 메모리(APN_Shm_MostTel…)를 1초 간격 10번 복사해 zip 으로 받습니다. 읽기만 합니다. 순정 내비 길안내를 켠 상태에서 누르세요(1~2분)."));
-        c6.addView(button("순정 MOST 덤프", CARD2, v -> onMostDump()));
         hudPane.addView(c6);
-
-        // --- MOST 실시간 보기 (2026-12-17) ---
-        LinearLayout cLive = card();
-        cLive.addView(sectionLabel("MOST 실시간 보기"));
-        cLive.addView(sub("헤드유닛이 MOST 로 주고받는 메시지를 1초마다 바로 보여 줍니다(바뀐 칸만, 아는 값은 뜻도). 메뉴 'MOST 기록'은 안 켜도 됩니다(Wide View 0.2.0-beta.44 이상). "
-                + "버튼을 누르기 직전에 '표시'를 누르면 그 자리에 표시 줄이 들어갑니다. '저장'은 받은 줄 전부를 다운로드 폴더에 남깁니다. 정차 중이나 동승자가 보세요."));
-        btnLive = button("실시간 보기 시작", ACCENT, v -> onMostLive(false));
-        cLive.addView(btnLive);
-        // 2026-12-18: 진단 연결 시험 보기 (Wide View 0.2.0-beta.50): 헤드유닛 메뉴 '진단 연결 시험'을 앱이 켜고 그 기록을 같은 창에
-        cLive.addView(sub("진단 연결 시험 보기: 공조·열선·기어 값을 진단 연결로 읽는 시험(읽기만)을 켜고 결과를 바로 보여 줍니다(Wide View 0.2.0-beta.50 이상). "
-                + "1~2분 뒤 'first round done' 이 나오면 시트열선·핸들열선·A/C·기어를 하나씩(10초 간격, 누르기 직전에 '표시'). 바뀐 값은 ★. "
-                + "'자주 바뀌는 줄도 보기'를 켜면 통신 원문(tx/rx)도 보입니다."));
-        btnDiagLive = button("진단 연결 시험 보기 시작", CARD2, v -> onMostLive(true));
-        cLive.addView(btnDiagLive);
-        LinearLayout liveRow = new LinearLayout(this);
-        liveRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button btnMark = button("표시", CARD2, v -> onMostLiveMark());
-        Button btnLiveSave = button("저장", CARD2, v -> onMostLiveSave());
-        LinearLayout.LayoutParams lrp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lrp.rightMargin = dp(4); lrp.topMargin = dp(6);
-        liveRow.addView(btnMark, lrp);
-        LinearLayout.LayoutParams lrp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lrp2.leftMargin = dp(4); lrp2.topMargin = dp(6);
-        liveRow.addView(btnLiveSave, lrp2);
-        cLive.addView(liveRow);
-        liveMarkText = new EditText(this);
-        liveMarkText.setHint("표시에 붙일 말 (예: 운전석 열선 3단)");
-        liveMarkText.setSingleLine(true);
-        liveMarkText.setTextColor(TEXT); liveMarkText.setHintTextColor(SUB); liveMarkText.setTextSize(13f);
-        cLive.addView(liveMarkText);
-        CheckBox liveAll = check("차속·GPS·카운터처럼 자주 바뀌는 줄도 보기");
-        liveAll.setOnCheckedChangeListener((bv, on) -> { liveShowAll = on; com.evo6.minihud.core.MostLive m = mostLive; if (m != null) m.setShowAll(on); });
-        cLive.addView(liveAll);
-        liveView = new TextView(this);
-        liveView.setTextColor(TEXT);
-        liveView.setTextSize(11.5f);
-        liveView.setTypeface(android.graphics.Typeface.MONOSPACE);
-        liveView.setPadding(dp(8), dp(8), dp(8), dp(8));
-        liveScroll = new ScrollView(this);
-        liveScroll.setOnTouchListener((v, e) -> {  // as the log: while touched, only this scrolls
-            int a = e.getActionMasked();
-            boolean canScroll = v.canScrollVertically(1) || v.canScrollVertically(-1);
-            if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_MOVE)
-                v.getParent().requestDisallowInterceptTouchEvent(canScroll);
-            else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL)
-                v.getParent().requestDisallowInterceptTouchEvent(false);
-            return false;
-        });
-        liveScroll.setBackgroundColor(BG);
-        liveScroll.addView(liveView);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(320));
-        llp.topMargin = dp(6);
-        cLive.addView(withScrollbar(liveScroll), llp);
-        hudPane.addView(cLive);
 
         // ================= Android Auto 탭 =================
         buildAaPane();
@@ -2328,8 +2261,6 @@ public class MainActivity extends Activity {
         LinearLayout c2 = card();
         c2.addView(sectionLabel("① 먼저 시험 설치 (재부팅하면 원래대로)"));
         c2.addView(button("RAM 설치", OK, v -> onEn2InstallRam()));
-        c2.addView(button("검증", CARD2, v -> onCpVerify()));
-        c2.addView(button("화면 테스트 (8초)", CARD2, v -> onCpTestDraw()));
         c2.addView(sub("원작자 렌더러가 아직 없으면 RAM 으로 함께 깔고, 커스텀을 /tmp 에 올려 그 자리에서 돌립니다. 플래시는 안 건드립니다."));
         en2Pane.addView(c2);
 
@@ -2346,10 +2277,9 @@ public class MainActivity extends Activity {
         LinearLayout cm = card();
         cm.addView(sectionLabel("③ iDrive 메뉴 'CP HUD 고급설정' (시험 · Wide View 판 · 재부팅)"));
         cm.addView(button("메뉴 켜기 (커넥티드)", OK, v -> onEn2Menu("connected")));
-        cm.addView(button("메뉴 켜기 (미디어)", CARD2, v -> onEn2Menu("media")));
         cm.addView(button("메뉴 끄기", WARN, v -> en2Task("iDrive 메뉴 끄기", false, x -> x.menuOff())));
         cm.addView(sub("NBT Evo 와 같은 줄(Wide View 화면·도착시간·차로·곡·깜빡임·카메라·경로 없을 때 가운데 화면·차종)을 iDrive 에서 바로 바꿉니다. "
-                + "커넥티드 자리에 안 보이면 미디어로 다시 켜세요. 이상하면 '메뉴 끄기'."));
+                + "커넥티드 메뉴에 'CP HUD 고급설정'으로 들어갑니다. 이상하면 '메뉴 끄기'."));
         en2Pane.addView(cm);
 
         LinearLayout c5 = card();
@@ -2362,19 +2292,6 @@ public class MainActivity extends Activity {
         }
         c5.addView(button("현재 설정 불러오기", CARD2, v -> onEn2ReadSettings()));
         c5.addView(button("설정 적용", OK, v -> onEn2ApplySettings()));
-        c5.addView(sectionLabel("경로 없을 때 그림 (바로 적용)"));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
-            c5.addView(button(nm, CARD2, v -> en2Task("경로 없을 때 그림: " + nm, false, e -> e.setOffArt(kk))));
-        }
-        c5.addView(sectionLabel("경로 없을 때 아래 칸 (바로 적용)"));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
-            c5.addView(button(nm, CARD2, v -> en2Task("경로 없을 때 아래 칸: " + nm, false, e -> e.setOffStrip(kk))));
-        }
-        c5.addView(sub("순정 내비가 HUD 를 쓰면 양보했다가 다시 그립니다. 길안내가 없을 때는 HUD 를 순정 내비에 돌려줍니다. '경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림(위)·곡 제목을 그립니다(EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반·방위표는 안 나옴, 곡 제목은 보내 주는 곳이 생기면). 아래 칸 NOT NORMAL·BIG LOVE 는 '차선을 아래 차선 칸에 (시험)'도 켜져 있어야 보입니다."));
         en2Pane.addView(c5);
 
         LinearLayout cl = card();
@@ -2543,18 +2460,6 @@ public class MainActivity extends Activity {
         }
         cs.addView(button("현재 설정 불러오기", CARD2, v -> onAhReadSettings()));
         cs.addView(button("설정 적용", OK, v -> onAhApplySettings()));
-        cs.addView(sectionLabel("경로 없을 때 그림 (바로 적용)"));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
-            cs.addView(button(nm, CARD2, v -> ahTask("AA HUD 경로 없을 때 그림: " + nm, false, e -> e.setOffArt(kk))));
-        }
-        cs.addView(sectionLabel("경로 없을 때 아래 칸 (바로 적용)"));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
-            cs.addView(button(nm, CARD2, v -> ahTask("AA HUD 경로 없을 때 아래 칸: " + nm, false, e -> e.setOffStrip(kk))));
-        }
         aahudPane.addView(cs);
 
         LinearLayout cl = card();

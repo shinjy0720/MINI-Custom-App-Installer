@@ -589,35 +589,17 @@ public class DesktopMain {
         root.add(sub("· '예전 HUD 흔적 정리': 예전 CarPlay HUD 위에 덮어 설치해 HUD 화면이 잠깐씩 끼어들 때. 찾은 파일은 백업 폴더로 옮김(설치할 때도 자동). 끝나면 재부팅."));
 
         // 2026-12-17: 예전 ADAS 실험 버튼은 삭제 (Wide View 는 iDrive 메뉴 '과속·구간단속 카메라'로 켜고 끔)
-        root.add(section("과속카메라 DB"));
-        root.add(sub("공공데이터 단속 카메라 목록을 최신으로 받아 헤드유닛에 넣습니다. 켜고 끄기는 iDrive 메뉴 'Wide View (HUD)' > '과속·구간단속 카메라'."));
-        JPanel adasRow1 = row();
-        adasRow1.add(button("과속카메라 DB 업데이트", BTN, e -> onAdas(2)));
-        adasRow1.add(Box.createHorizontalGlue());
-        root.add(adasRow1);
-
-        root.add(section("진단 로그 (풀레이아웃 분석용)"));
-        root.add(sub("한 번에 한 가지만: 로그 켜기(초기화) → 그 내비로만 안내 시작 → 턴 몇 번 지난 뒤 해당 버튼으로 가져오기(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
+        // 12/27 (사용자 "안 쓰는 테스트·기능은 빼라"): 과속카메라 DB(CarPlay 는 앱 화면 카메라만, 1.1.10~), 순정 HUD 로그, HMI 프로세스 수집,
+        // 순정 MOST 덤프, 차량 데이터 찾기, MOST·진단 실시간 보기를 뺌. 남은 것: 카플레이 HUD 로그.
+        root.add(section("로그 (문제 생겼을 때)"));
+        root.add(sub("디버그 로그 켜기(초기화) → 카플레이로 안내 시작 → 턴 몇 번 지난 뒤 '카플레이 HUD 로그 가져오기'(시동 끄기 전). 저장된 파일을 채팅에 올려주세요."));
         JPanel logRow = row();
         btnLogOn = button("디버그 로그 켜기", BTN, e -> onLogOn());
         btnLogGetOem = button("순정 HUD 로그 가져오기", BTN, e -> onLogGet("순정 내비", "oem"));
         btnLogGetCp = button("카플레이 HUD 로그 가져오기", BTN, e -> onLogGet("카플레이", "carplay"));
-        logRow.add(btnLogOn); logRow.add(btnLogGetOem); logRow.add(btnLogGetCp);
+        logRow.add(btnLogOn); logRow.add(btnLogGetCp);
         logRow.add(Box.createHorizontalGlue());
         root.add(logRow);
-        root.add(sub("HMI 프로세스 수집: 순정 내비가 HUD 에 그리는 명령을 어느 프로세스가 보내는지 찾는 정보(프로세스·DSI 연결·바이너리 위치). 읽기만 합니다. 순정 내비 길안내를 켠 상태에서(1~3분)."));
-        JPanel probeRow = row();
-        probeRow.add(button("HMI 프로세스 수집", BTN, e -> onAdas(11)));
-        probeRow.add(button("순정 MOST 덤프", BTN, e -> onAdas(12)));
-        probeRow.add(Box.createHorizontalGlue());
-        root.add(probeRow);
-        root.add(sub("차량 데이터 찾기: A/C·시트열선·핸들열선이 헤드유닛 어디로 들어오는지 찾는 자료(시스템 로그·프로세스·관련 프로그램의 이름). 읽기만 합니다. 시동 켠 채 누르고, 90초 동안 로그 창 안내대로 공조·열선 버튼을 누르세요."));
-        JPanel vpRow = row();
-        vpRow.add(button("차량 데이터 찾기 (90초)", BTN, e -> onAdas(13)));
-        vpRow.add(button("MOST·진단 실시간 보기", ACCENT, e -> openMostLive()));
-        vpRow.add(Box.createHorizontalGlue());
-        root.add(vpRow);
-        root.add(sub("MOST 실시간 보기: 헤드유닛이 MOST 로 주고받는 메시지를 1초마다 창에 바로 보여 줍니다(바뀐 칸만, 아는 값은 뜻도). 메뉴 'MOST 기록'은 안 켜도 됩니다(Wide View 0.2.0-beta.44 이상). 버튼 누르기 직전에 '표시', 끝나면 '저장'."));
 
         buildAaPane(aa);
         JPanel nbt = pane();
@@ -2542,8 +2524,6 @@ public class DesktopMain {
         root.add(section("① 먼저 시험 설치 (재부팅하면 원래대로)"));
         JPanel r1 = row();
         r1.add(button("RAM 설치", OK, e -> onEn2InstallRam()));
-        r1.add(button("검증", BTN, e -> onCpVerify()));
-        r1.add(button("화면 테스트(8초)", BTN, e -> onCpTestDraw()));
         r1.add(Box.createHorizontalGlue());
         root.add(r1);
         root.add(section("② 잘 되면 영구 설치"));
@@ -2559,12 +2539,11 @@ public class DesktopMain {
         root.add(section("③ iDrive 메뉴 'CP HUD 고급설정' (시험 · Wide View 판 · 재부팅)"));
         JPanel rm = row();
         rm.add(button("메뉴 켜기 (커넥티드)", OK, e -> onEn2Menu("connected")));
-        rm.add(button("메뉴 켜기 (미디어)", BTN, e -> onEn2Menu("media")));
         rm.add(button("메뉴 끄기", WARN, e -> en2Task("iDrive 메뉴 끄기", false, x -> x.menuOff())));
         rm.add(Box.createHorizontalGlue());
         root.add(rm);
         root.add(sub("NBT Evo 와 같은 줄(Wide View 화면·도착시간·차로·곡·깜빡임·카메라·경로 없을 때 가운데 화면·차종)을 iDrive 에서 바로 바꿉니다. "
-                + "커넥티드 자리에 안 보이면 미디어로 다시 켜세요. 이상하면 '메뉴 끄기'."));
+                + "커넥티드 메뉴에 'CP HUD 고급설정'으로 들어갑니다. 이상하면 '메뉴 끄기'."));
         root.add(section("설정 (몇 초 안에 반영)"));
         en2Toggles.clear();
         for (String[] tg : com.evo6.minihud.core.En2HudInstallEngine.TOGGLES) {
@@ -2577,22 +2556,6 @@ public class DesktopMain {
         r3.add(button("설정 적용", OK, e -> onEn2ApplySettings()));
         r3.add(Box.createHorizontalGlue());
         root.add(r3);
-        JPanel r3b = row();
-        r3b.add(new JLabel("경로 없을 때 그림 (바로 적용): "));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
-            r3b.add(button(nm, BTN, e -> en2Task("경로 없을 때 그림: " + nm, false, x -> x.setOffArt(kk))));
-        }
-        r3b.add(new JLabel("  아래 칸: "));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
-            r3b.add(button(nm, BTN, e -> en2Task("경로 없을 때 아래 칸: " + nm, false, x -> x.setOffStrip(kk))));
-        }
-        r3b.add(Box.createHorizontalGlue());
-        root.add(r3b);
-        root.add(sub("'경로 없을 때 화면 (시험)'을 켜면 경로가 없어도 HUD 를 잡고 주행 시간·그림·곡 제목을 그립니다. EntryNav2 는 위치·GPS 를 못 받아 동·도로와 나침반·방위표는 안 나옵니다. 아래 칸 NOT NORMAL·BIG LOVE 는 '차선을 아래 차선 칸에 (시험)'도 켜져 있어야 보입니다."));
         root.add(section("로그 수집 (문제 생겼을 때)"));
         JPanel r4 = row();
         r4.add(button("① 디버그 로그 켜기", BTN, e -> en2Task("HUD 디버그 로그 켜기", false, x -> x.debugOn())));
@@ -2766,21 +2729,6 @@ public class DesktopMain {
         s1.add(button("설정 적용", OK, e -> onAhApplySettings()));
         s1.add(Box.createHorizontalGlue());
         root.add(s1);
-        JPanel s2 = row();
-        s2.add(new JLabel("경로 없을 때 그림 (바로 적용): "));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFART.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFART[k];
-            s2.add(button(nm, BTN, e -> ahTask("AA HUD 경로 없을 때 그림: " + nm, false, x -> x.setOffArt(kk))));
-        }
-        s2.add(new JLabel("  아래 칸: "));
-        for (int k = 0; k < com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP.length; k++) {
-            final int kk = k;
-            String nm = com.evo6.minihud.core.En2HudInstallEngine.OFFSTRIP[k];
-            s2.add(button(nm, BTN, e -> ahTask("AA HUD 경로 없을 때 아래 칸: " + nm, false, x -> x.setOffStrip(kk))));
-        }
-        s2.add(Box.createHorizontalGlue());
-        root.add(s2);
 
         root.add(section("로그 수집 (문제 생겼을 때)"));
         JPanel s3 = row();
