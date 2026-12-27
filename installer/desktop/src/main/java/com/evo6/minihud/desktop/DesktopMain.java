@@ -984,7 +984,7 @@ public class DesktopMain {
             if (prefetchOne("NBT AA/CP", this::ensureNbtPayload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA", this::ensureEntryPayload)) ok++; else fail++;
             if (expertAllowed()) { if (prefetchOne("iDrive 게이지", this::ensureGaugePayload)) ok++; else fail++; }   // 무제한 승인만
-            if (prefetchOne("EntryNav2 HUD", this::ensureCpHudPayload)) ok++; else fail++;
+            if (prefetchOne("EntryNav2 CarPlay HUD Wide View", this::ensureEn2Payload)) ok++; else fail++;
             if (prefetchOne("EntryNav2 AA HUD", this::ensureAahudPayload)) ok++; else fail++;
             if (prefetchOne("Android Auto HUD", this::ensureNahPayload)) ok++; else fail++;
             pfOk = ok; pfFail = fail;
@@ -2350,7 +2350,7 @@ public class DesktopMain {
     // ------------------------------------------------------------------ EntryNav2 HUD 탭 (CarPlay 길안내, cerary)
 
     private int cpHudTab() {
-        return "custom".equals(java.util.prefs.Preferences.userRoot().node("minihud-installer").get("cphud_src", "cerary")) ? TAB_EN2 : TAB_CPHUD;
+        return TAB_EN2;   // 2026-12-27 (사용자): EntryNav2 CarPlay HUD 는 커스텀 Wide View 만 남김(원작자 cerary 빌드·기존 en2hud 는 목록에서 뺌)
     }
 
     /** 맨 위 '빌드 고르기': 원작자(cerary) / 커스텀(HUD 고급설정). 고르면 그 밑 릴리스·설치 화면이 바뀐다. */
@@ -2514,23 +2514,20 @@ public class DesktopMain {
     // ---- EntryNav2 CarPlay HUD 커스텀 탭 (mini_hud: NBT Evo 'HUD 고급설정' 그리기 코드의 EntryNav2 빌드)
 
     private void buildEn2Pane(JPanel root) {
-        addCpSource(root, true);
-        root.add(section("EntryNav2 CarPlay HUD — 커스텀 (HUD 고급설정)"));
-        root.add(sub("NBT Evo 'CarPlay HUD 고급설정'과 같은 그리기 코드로 HUD 에 그립니다. 우리 저장소의 en2hud- 릴리스입니다. 원작자 렌더러(cerary)를 바탕으로 함께 깔고 "
-                + "그 자리에서 돌며, 문제가 생기면(한 부팅에 5번 재시작) 자동으로 원작자 렌더러로 돌아갑니다."));
-        root.add(sub("소스: 기존 = 화살표 그림·글자(en2hud), Wide View = CarPlay HUD Wide View 그림(교차로 칸 한 장: 화살표·거리·도로명·도착시간·차선)의 EntryNav2 판. "
-                + "같은 자리에 설치되어 둘 중 하나만 들어갑니다. Wide View 는 시험 단계(실차 확인 전)."));
+        root.add(section("EntryNav2 CarPlay HUD — 커스텀 Wide View"));
+        root.add(sub("CarPlay HUD Wide View 그림(교차로 칸 한 장: 화살표·거리·도로명·도착시간·차선)의 EntryNav2 판입니다. "
+                + "바탕 패키지(CarPlay 연결·서비스)가 함께 들어 있어 이 탭 하나로 설치됩니다."));
         JPanel es = row();
         rbEn2Old = radio("기존");
         rbEn2Wide = radio("Wide View");
         ButtonGroup esg = new ButtonGroup();
         esg.add(rbEn2Old); esg.add(rbEn2Wide);
-        rbEn2Old.setSelected(true);
+        rbEn2Wide.setSelected(true);
         java.awt.event.ActionListener esReset = e -> { en2Releases = new ArrayList<>(); if (en2ReleaseCombo != null) { en2ReleaseCombo.removeAllItems(); en2ReleaseCombo.addItem("(릴리스 불러오기를 누르세요)"); } };
         rbEn2Old.addActionListener(esReset); rbEn2Wide.addActionListener(esReset);
         es.add(rbEn2Old); es.add(rbEn2Wide);
         es.add(Box.createHorizontalGlue());
-        root.add(es);
+        // Wide View 만 — 고를 것이 없어 줄을 넣지 않음
         JPanel r0 = row();
         en2ReleaseCombo = new JComboBox<>(new String[]{"(릴리스 불러오기를 누르세요)"});
         en2ReleaseCombo.setMaximumSize(new Dimension(420, 36));
@@ -2622,7 +2619,7 @@ public class DesktopMain {
 
     private volatile com.evo6.minihud.core.En2HudPayload en2Payload;
     private volatile CpHudPayload en2Base;
-    private Ota.Source en2Source() { return rbEn2Wide != null && rbEn2Wide.isSelected() ? Ota.Source.EN2HUD_WIDE : Ota.Source.EN2HUD; }
+    private Ota.Source en2Source() { return Ota.Source.EN2HUD_WIDE; }
 
     private void ensureEn2Payload() throws Exception {
         try {
