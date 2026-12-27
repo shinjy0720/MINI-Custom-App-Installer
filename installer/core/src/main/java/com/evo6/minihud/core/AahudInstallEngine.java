@@ -389,6 +389,124 @@ public final class AahudInstallEngine extends HuEngine {
         return b.toString();
     }
 
+    // ------------------------------------------------------------------ 설정 (단독 판: /var/local/data/aahud, CarPlay HUD 와 따로)
+
+    /** 앱에서 켜고 끄는 AA HUD 스위치 — EntryNav2 CarPlay HUD 와 같은 이름·뜻(같은 렌더러), 렌더러 고르기 줄만 없음. */
+    public static final String[][] TOGGLES;
+    static {
+        java.util.List<String[]> t = new java.util.ArrayList<>();
+        for (String[] x : En2HudInstallEngine.TOGGLES) if (!x[0].equals("renderer-off")) t.add(x);
+        t.set(0, new String[]{"hud_guidance", "HUD 에 Android Auto 길안내 표시"});
+        TOGGLES = t.toArray(new String[0][]);
+    }
+
+    private void needOwn() throws IOException {
+        if (!ok("test -d " + OWN_SW)) throw new IOException("AA HUD 설정 폴더가 없습니다 — 먼저 'EntryNav2 AA HUD' 를 설치하세요(V1.0.1 이상).");
+    }
+
+    /** 스위치 파일 하나: value null = 지움(끔), "" = 빈 파일(켬), 그 밖 = 내용. 렌더러가 몇 초 안에 읽는다. */
+    public void setSwitch(String name, String value) throws IOException {
+        if (!name.matches("[a-z0-9_\\-]{2,40}")) throw new IOException("이상한 스위치 이름: " + name);
+        needOwn();
+        String f = OWN_SW + "/" + name;
+        HuShell.Result r = value == null ? run("rm -f " + q(f))
+                : value.isEmpty() ? run(": > " + q(f)) : run("printf '%s\\n' " + q(value) + " > " + q(f));
+        if (!r.ok()) throw new IOException(name + " 쓰기 실패: " + text(r));
+    }
+
+    public void setToggle(String name, boolean on) throws IOException {
+        if (name.equals("hud_lanes_strip")) {
+            setSwitch("hud_lanes_strip", on ? "1" : null);
+            setSwitch("hud_strip_y", on ? "0" : null);
+        } else setSwitch(name, on ? "" : null);
+        say("  " + name + ": " + (on ? "켬" : "끔") + " (몇 초 안에 반영)");
+    }
+
+    public java.util.Map<String, Boolean> readToggles() throws IOException {
+        java.util.Map<String, Boolean> m = new java.util.LinkedHashMap<>();
+        if (!ok("test -d " + OWN_SW)) return m;
+        StringBuilder sb = new StringBuilder();
+        for (String[] t : TOGGLES) sb.append("test -e ").append(OWN_SW).append('/').append(t[0]).append(" && echo @").append(t[0]).append("; ");
+        java.util.Set<String> on = new java.util.HashSet<>();
+        for (String l : text(run(sb.append("true").toString())).split("\n")) on.add(l.trim());
+        for (String[] t : TOGGLES) m.put(t[0], on.contains("@" + t[0]));
+        return m;
+    }
+
+    public void setOffArt(int k) throws IOException {
+        if (k < 0 || k >= En2HudInstallEngine.OFFART.length) throw new IOException("그림 번호: " + k);
+        setSwitch("hud_offart", String.valueOf(k));
+        say("  경로 없을 때 그림: " + En2HudInstallEngine.OFFART[k] + " (몇 초 안에 반영)");
+    }
+
+    public void setOffStrip(int k) throws IOException {
+        if (k < 0 || k >= En2HudInstallEngine.OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);
+        setSwitch("hud_offstrip", String.valueOf(k));
+        say("  경로 없을 때 아래 칸: " + En2HudInstallEngine.OFFSTRIP[k] + " (몇 초 안에 반영)");
+    }
+
+    public void debugOn() throws IOException {
+        needOwn();
+        String tok = "cap" + (System.currentTimeMillis() / 1000);
+        if (!ok("echo " + tok + " > " + OWN_SW + "/hud_debug")) throw new IOException("hud_debug 쓰기 실패.");
+        say("AA HUD 디버그 로그 켬 (" + tok + ") — 폰에서 Android Auto 길안내를 켜고 문제 장면을 재현한 뒤 '로그 수집'을 누르세요(재부팅하면 지워짐).");
+    }
+
+    public void debugOff() throws IOException {
+        run("rm -f " + OWN_SW + "/hud_debug");
+        say("AA HUD 디버그 로그 끔.");
+    }
+
+    /** AA HUD 진단 묶음(읽기 전용): 서비스·파일·shim 로그·렌더러 상태·로그·길안내 기록·설정·메뉴·systemd 기록. */
+    public String collectLogs() throws IOException {
+        StringBuilder b = new StringBuilder(64 * 1024);
+        b.append("=== MINI Custom App Installer — EntryNav2 AA HUD 로그 수집 ===\n");
+        b.append("수집 시각(휴대폰/PC): ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append('\n');
+        logSection(b, "헤드유닛", "uname -a; date; uptime", 8 * 1024);
+        logSection(b, "프로그램", "pidof entry-aad.orig entry-aad mini_hud_aa mini_hud hud_bridge; for n in entry-aad.orig entry-aad mini_hud_aa mini_hud hud_bridge; do "
+                + "pidof $n >/dev/null && echo \"$n: 돎\"; done; ls -l /tmp/aahud/ 2>&1", 16 * 1024);
+        logSection(b, "서비스", "systemctl --no-pager status " + OWN_UNIT_NAME + " 2>&1 | head -n 40; cat " + OWN_UNIT + " 2>&1", 32 * 1024);
+        logSection(b, "설치 파일", "ls -l " + AA + " " + OWN_DIR + " " + OWN_MENU + " 2>&1; cat " + VERNOTE + " 2>/dev/null; cat " + ENTRY + " 2>/dev/null | head -n 12", 16 * 1024);
+        logSection(b, "shim 로그 " + SHIMLOG, "cat " + SHIMLOG + " 2>&1", 128 * 1024);
+        logSection(b, "렌더러 상태", "cat /tmp/aahud/minihud.state 2>&1", 8 * 1024);
+        logSection(b, "길안내 기록 /tmp/aahud/minihud-routeguidance", "cat /tmp/aahud/minihud-routeguidance 2>&1", 8 * 1024);
+        logSection(b, "렌더러 로그 " + OWN_LOG, "cat " + OWN_LOG + " 2>&1", 1024 * 1024);
+        logSection(b, "디코더 로그 /tmp/aahud/minihud-rg.log", "cat /tmp/aahud/minihud-rg.log 2>&1", 512 * 1024);
+        logSection(b, "설정 " + OWN_SW, "if [ -d " + OWN_SW + " ]; then for f in " + OWN_SW + "/*; do [ \"${f##*/}\" = cameras.bin ] && continue; "
+                + "v=$(head -c 80 \"$f\" 2>/dev/null); echo \"${f##*/} = $v\"; done; else echo '설정 폴더 없음'; fi", 16 * 1024);
+        logSection(b, "iDrive 메뉴 (En2AaHudMenu)", "echo \"menu_starts=$(cat " + OWN_SW + "/menu_starts 2>/dev/null)\"; cat /tmp/aahud-menu.log 2>&1", 64 * 1024);
+        logSection(b, "systemd 기록 (이번 부팅)", "journalctl -b --no-pager -u " + OWN_UNIT_NAME + " 2>&1 | tail -n 200", 64 * 1024);
+        b.append("\n=== 끝 ===\n");
+        return b.toString();
+    }
+
+    private void logSection(StringBuilder b, String title, String cmd, int cap) {
+        b.append("\n----- ").append(title).append(" -----\n");
+        try {
+            String s = text(run(cmd)).replace("\u0000", "");
+            if (s.length() > cap) s = "(앞부분 생략)\n" + s.substring(s.length() - cap);
+            b.append(s.isEmpty() ? "(비어 있음)\n" : s);
+            if (!s.endsWith("\n")) b.append('\n');
+        } catch (IOException e) { b.append("(읽기 실패: ").append(e.getMessage()).append(")\n"); }
+    }
+
+    /**
+     * 홈 화면 Android Auto 타일 가능 여부 확인(읽기만): NBT 는 deathwalker80/nbt-aa-tile 이 메인 메뉴의 중국용 CarLife 타일 자리를 빌려 씀
+     * (QNX 전용 프로그램 + 그 HMI 의 DSI 라이브러리). EntryNav2(리눅스 HMI)에 같은 자리·그림·라이브러리가 있는지 본다.
+     */
+    public String tileCheck() throws IOException {
+        StringBuilder b = new StringBuilder(32 * 1024);
+        b.append("=== EntryNav2 홈 화면 타일 가능 여부 (읽기만) ===\n");
+        logSection(b, "헤드유닛·HMI", "uname -a; cat /etc/version 2>/dev/null | head -n 3; for n in HmiMain3D HmiMain hmi; do pidof $n >/dev/null && echo \"$n: 돎\"; done; ls /opt/hmi 2>&1", 8 * 1024);
+        logSection(b, "HMI 그림 폴더 (assetDB)", "for d in /opt/hmi/*/data/ro/assetDB /opt/hmi/*/assetDB /opt/hmi/data/ro/assetDB; do [ -d \"$d\" ] && { echo \"## $d\"; ls \"$d\" | head -n 40; }; done; true", 16 * 1024);
+        logSection(b, "CarLife·Baidu 타일 흔적 (NBT 타일이 빌리는 자리)", "find /opt/hmi -maxdepth 9 \\( -iname '*carlife*' -o -iname '*baidu*' \\) 2>/dev/null | head -n 60", 16 * 1024);
+        logSection(b, "메인 메뉴 위젯 그림", "find /opt/hmi -maxdepth 9 -ipath '*MainMenu*' -iname '*widget*' 2>/dev/null | head -n 40", 16 * 1024);
+        logSection(b, "NBT 타일 프로그램이 쓰는 라이브러리", "find / -xdev \\( -name 'libsys_dsi_colibry*' -o -name 'libhmiremoting*' \\) 2>/dev/null | head -n 20", 8 * 1024);
+        logSection(b, "HMI 플러그인 폴더", "ls /opt/hmi/data/ro/Plugins 2>&1; ls /opt/hmi/*/data/ro/hmiplugins 2>/dev/null | head -n 40", 8 * 1024);
+        b.append("\n=== 끝 ===\n");
+        return b.toString();
+    }
+
     public boolean reboot() throws IOException {
         checkUnit();
         return rebootLinux();
