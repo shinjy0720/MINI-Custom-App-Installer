@@ -210,6 +210,9 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         section(b, "AA HUD 설정 스위치 (" + SW + ")",
                 "if [ -d " + SW + " ]; then for f in " + SW + "/*; do case $f in *.bin|*.zip|*.so) echo \"$f (바이너리)\";; "
                         + "*) v=$(cat \"$f\" 2>/dev/null); echo \"${f##*/} = $v\";; esac; done; else echo '설정 폴더 없음'; fi", 64 * 1024);
+        // AA Wide View 1.2.0: the Android Auto screen reader (센터 화면을 1초마다 읽어 카메라 경고)
+        section(b, "AA 화면 리더 결과 /dev/shmem/aahud-screencam", "cat /dev/shmem/aahud-screencam 2>&1; ls -l /dev/shmem/aahud-screen.yuv 2>&1", 8 * 1024);
+        section(b, "AA 화면 리더 기록 (scam:)", "grep 'scam' /dev/shmem/aahud-rghook.log 2>&1 | tail -n 300", 64 * 1024);
         section(b, "길안내 기록 /dev/shmem/aahud-routeguidance", "cat /dev/shmem/aahud-routeguidance 2>&1", 16 * 1024);
         section(b, "AA HUD 그리기 로그 /dev/shmem/aahud.log", "cat /dev/shmem/aahud.log 2>&1", 2 * 1024 * 1024);
         // 12/23(실차: HUD 만 계속 깜빡임, 원인 로그가 빠져 있었음): 그림 쪽(nbt-aad 안 Wide View)과 HUD 서비스(clusterhud)의 로그·설정·생존 여부
@@ -227,6 +230,23 @@ public final class NbtAaHudInstallEngine extends HuEngine {
     }
 
     private static final String RW_MENU = "/var/opt/hmi/data/rw/Plugins/AaHudMenu";
+
+    /**
+     * AA Wide View 1.2.0 화면 리더가 RAM 에 남긴 AA 화면 그림(/dev/shmem/aahud-screen.yuv, 최대 24 MB: 경고 앞뒤·빨강이 많은데 못 읽은
+     * 장면·30초마다 한 장, 메뉴 'AA 화면 전체 녹화'를 켜면 전부). 없으면 null.
+     */
+    public byte[] fetchScreenRecording() throws IOException {
+        detectNode();
+        return fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv", "AA 화면 녹화");
+    }
+
+    /** 메뉴 'AA 화면 전체 녹화 (로그용)'과 같은 스위치(screen_probe): 켜면 리더가 읽는 그림(1초마다)을 전부 남김. */
+    public void screenRecordAll(boolean on) throws IOException {
+        detectNode();
+        HuShell.Result r = omap("test -d " + SW + " || { echo '@nosw'; exit 1; }; " + (on ? ": > " : "rm -f ") + SW + "/screen_probe && echo '@ok'", 60000);
+        if (utf8(r).contains("@nosw")) throw new IOException("설정 폴더(" + SW + ")가 없습니다 — 먼저 Android Auto HUD 를 설치하세요.");
+        say(on ? "AA 화면 전체 녹화 켬 — 1초마다 한 장(RAM 24 MB 까지, 넘으면 처음부터). 문제 장면 뒤 '로그 가져오기'." : "AA 화면 전체 녹화 끔(경고 앞뒤·30초마다 한 장만).");
+    }
 
     /** 한 구역: 명령 출력(NUL 은 빼고), 너무 길면 끝부분만. */
     private void section(StringBuilder b, String title, String cmd, int cap) {

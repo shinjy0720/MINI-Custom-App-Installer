@@ -2637,10 +2637,14 @@ public class MainActivity extends Activity {
         nahPane.addView(c2);
 
         LinearLayout cl = card();
-        cl.addView(sectionLabel("로그 수집 (문제 생겼을 때)"));
+        cl.addView(sectionLabel("로그 가져오기 (문제 생겼을 때 · AA 화면 읽기 시험)"));
         cl.addView(button("① 디버그 로그 켜기", CARD2, v -> onNahDebugOn()));
-        cl.addView(button("② 로그 수집 (파일로 저장)", OK, v -> onNahCollectLogs()));
+        cl.addView(button("② 로그 가져오기 (로그 + AA 화면 녹화)", OK, v -> onNahCollectLogs()));
         cl.addView(button("디버그 로그 끄기", CARD2, v -> onNahDebugOff()));
+        cl.addView(button("AA 화면 전체 녹화 켜기", CARD2, v -> nahTask("AA 화면 전체 녹화 켜기", false, e -> e.screenRecordAll(true))));
+        cl.addView(button("AA 화면 전체 녹화 끄기", CARD2, v -> nahTask("AA 화면 전체 녹화 끄기", false, e -> e.screenRecordAll(false))));
+        cl.addView(sub("AA 화면 녹화: AA HUD(Wide View 1.2.0~)가 길안내 중 센터 화면을 1초마다 읽어 과속·구간단속 경고를 HUD 에 띄우고, 경고 앞뒤·30초마다 한 장을 "
+                + "메모리에 남깁니다(전체 녹화를 켜면 전부, 24 MB 까지). ② 가 로그와 함께 .yuv 파일로 받습니다 — 둘 다 채팅에 올려주세요."));
         cl.addView(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면(안 뜸·잘못 뜸·화면 꺼짐 등)을 재현하고, 재부팅하기 전에 ② 를 누르세요. "
                 + "설치 상태·nbt-aad 실행 여부·nbt-aad.env·설정값·길안내 기록·로그(aahud.log, aahud-rghook.log, clusterhud.log, nbt-aad-app.log, nbt-aad.log)를 한 파일로 다운로드 폴더에 저장합니다. "
                 + "읽기만 하고 아무것도 바꾸지 않습니다(① 은 설정 폴더에 hud_debug 한 개만 씀). 로그는 메모리에 있어 재부팅하면 지워집니다."));
@@ -2820,9 +2824,13 @@ public class MainActivity extends Activity {
         nahTask("AA HUD 로그 수집", false, e -> {
             log("· Android Auto HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
             String s = e.collectLogs();
-            String where = saveToDownloads("aa-hud-log-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8"));
+            String stamp = logStamp();
+            String where = saveToDownloads("aa-hud-log-" + stamp + ".txt", "text/plain", s.getBytes("UTF-8"));
             log("· AA HUD 로그 저장 (" + String.format("%,d", s.length()) + "자): " + where);
-            log("· 이 파일을 채팅에 올려주세요.");
+            byte[] scr = e.fetchScreenRecording();
+            if (scr != null) log("· AA 화면 녹화 저장: " + saveToDownloads("aa-hud-screen-" + stamp + ".yuv", "application/octet-stream", scr));
+            else log("· AA 화면 녹화: 없음(AA HUD 1.2.0 이상 + Android Auto 길안내 중에 생김)");
+            log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
 
