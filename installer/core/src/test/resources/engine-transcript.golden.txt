@@ -1517,12 +1517,12 @@
   $09 [t=60000 e=0] chmod 0755 '/opt/aa-hud/mini_hud_aa.tmp' && mv '/opt/aa-hud/mini_hud_aa.tmp' '/opt/aa-hud/mini_hud_aa' 2>&1
   $10 [t=60000 e=0 in=43:ffbd243de7] cat > '/etc/systemd/system/en2-aa-hud.service'
   $11 [t=60000 e=43] cat '/etc/systemd/system/en2-aa-hud.service'
-  $12 [t=120000 e=0 in=64:ed72416088] cat > '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp'
-  $13 [t=60000 e=64] cat '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp'
-  $14 [t=60000 e=0] chmod 0755 '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp' && mv '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp' '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so' 2>&1
-  $15 [t=120000 e=0 in=14:ada43ca973] cat > '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp'
-  $16 [t=60000 e=14] cat '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp'
-  $17 [t=60000 e=0] chmod 0644 '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp' && mv '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp' '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml' 2>&1
+  $12 [t=120000 e=0 in=14:ada43ca973] cat > '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp'
+  $13 [t=60000 e=14] cat '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp'
+  $14 [t=60000 e=0] chmod 0644 '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp' && mv '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml.tmp' '/opt/hmi/data/ro/Plugins/En2AaHudMenu/En2AaHudMenu.xml' 2>&1
+  $15 [t=120000 e=0 in=64:ed72416088] cat > '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp'
+  $16 [t=60000 e=64] cat '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp'
+  $17 [t=60000 e=0] chmod 0755 '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp' && mv '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so.tmp' '/opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so' 2>&1
   $18 [t=600000 e=0 in=64:ed72416088] cat > '/opt/aa/aa-hud-shim.so.tmp'
   $19 [t=300000 e=64] cat '/opt/aa/aa-hud-shim.so.tmp'
   $20 [t=60000 e=0] chmod 0755 '/opt/aa/aa-hud-shim.so.tmp' && mv '/opt/aa/aa-hud-shim.so.tmp' '/opt/aa/aa-hud-shim.so' 2>&1
