@@ -44,6 +44,15 @@ public final class AahudInstallEngine extends HuEngine {
     private static final String RGD_SOCK = "/tmp/carplay_rgd.sock";
     // Wide View 판: 그리는 것은 EntryNav2 Wide View 렌더러(mini_hud, En2HudInstallEngine) — 영구 설치 또는 RAM 설치
     private static final String WV_BIN = PORT + "/mini_hud", WV_RAM = "/tmp/mini_hud";
+    // 단독 판(en2aawv-V1.0.1~, 2026-12-27 사용자 "카플레이 HUD 없이 단독, 두 HUD 플러그인 겹치지 않게 독립 실행"): CarPlay HUD 의 파일은 하나도 안 씀
+    private static final String OWN_DIR = "/opt/aa-hud";
+    private static final String OWN_BIN = OWN_DIR + "/mini_hud_aa";
+    private static final String OWN_UNIT_NAME = "en2-aa-hud.service";
+    private static final String OWN_UNIT = "/etc/systemd/system/" + OWN_UNIT_NAME;
+    private static final String OWN_MENU = "/opt/hmi/data/ro/Plugins/En2AaHudMenu";
+    private static final String OWN_SW = "/var/local/data/aahud";      // 메뉴·렌더러 설정(CarPlay 쪽은 /var/local/data/minihud)
+    private static final String OWN_LOG = "/tmp/aahud/minihud.log";
+    private static final String CP_SW = "/var/local/data/minihud";
 
     public AahudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
 
@@ -60,6 +69,8 @@ public final class AahudInstallEngine extends HuEngine {
                 + "pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; "
                 + "{ test -x " + WV_BIN + " || test -x " + WV_RAM + "; } && echo @wv; "
                 + "pidof mini_hud >/dev/null 2>&1 && echo @wvrun; "
+                + "test -x " + OWN_BIN + " && echo @own; "
+                + "pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; "
                 + "command -v systemctl >/dev/null && echo @systemctl"));
         String[] ln = t.split("\n");
         if (ln.length == 0 || !ln[0].trim().equals("Linux"))
@@ -70,7 +81,9 @@ public final class AahudInstallEngine extends HuEngine {
             throw new IOException(ENTRY + " 가 없습니다 — 먼저 'EntryNav2 AA'(Android Auto)를 설치하세요.");
         if (!t.contains("@vmostclient") || !t.contains("@vmost"))
             throw new IOException("OEM 라이브러리(" + LIB + "/libvmost*.so.1)가 없습니다 — 광학 HUD 렌더러가 실행 시 이 라이브러리를 씁니다. EntryNav2 가 아니거나 구성이 달라 설치할 수 없습니다.");
-        say("시스템: Linux · entry-aad 있음 · EntryNav2 Wide View " + (t.contains("@wvrun") ? "동작 중" : t.contains("@wv") ? "설치됨(멈춤)" : "없음 — 설치할 때 함께 깝니다"));
+        say("시스템: Linux · entry-aad 있음 · " + (t.contains("@own")
+                ? "AA 전용 렌더러 " + (t.contains("@ownrun") ? "동작 중" : "멈춤")
+                : "EntryNav2 Wide View " + (t.contains("@wvrun") ? "동작 중" : t.contains("@wv") ? "설치됨(멈춤)" : "없음")));
     }
 
     private boolean isWrapperInstalled() throws IOException {
@@ -96,6 +109,7 @@ public final class AahudInstallEngine extends HuEngine {
      * 함께 받은 Wide View(wv, 그 안의 기본 패키지 포함)를 먼저 영구 설치한 뒤 shim 을 올린다. 이미 있으면 그대로 쓴다.
      */
     public boolean installStandalone(AahudPayload p, En2HudPayload wv) throws IOException {
+        if (p.standalone()) return installOwn(p);   // 단독 판: 자기 렌더러·서비스·메뉴 — Wide View 를 깔지 않음
         checkUnit();
         if (p.hudBridge == null && !hasWideView()) {
             if (wv == null) throw new IOException("EntryNav2 Wide View 를 받지 못했습니다 — 인터넷 될 때 '미리 받기'를 먼저 누르세요.");
@@ -104,6 +118,72 @@ public final class AahudInstallEngine extends HuEngine {
             if (!hasWideView()) throw new IOException("EntryNav2 Wide View 설치를 확인하지 못했습니다 — 위 로그를 보세요.");
         }
         return install(p);
+    }
+
+    /**
+     * 단독 판 설치: shim·래퍼 + AA 전용 렌더러(/opt/aa-hud/mini_hud_aa) + 서비스(en2-aa-hud) + iDrive 메뉴(커넥티드 'AA HUD 고급설정')
+     * + 설정 폴더(/var/local/data/aahud, 처음이면 CarPlay HUD 설정에서 시작) + 카메라 DB. CarPlay HUD(hud-bridge, mini_hud,
+     * MiniHudMenu, /var/local/data/minihud)는 읽기만 하고 바꾸지 않는다.
+     */
+    public boolean installOwn(AahudPayload p) throws IOException {
+        checkUnit();
+        boolean reinstall = isWrapperInstalled();
+        say((reinstall ? "다시 설치" : "설치") + ": EntryNav2 AA HUD " + p.version + " — 자기 렌더러·서비스·iDrive 메뉴 (CarPlay HUD 와 따로)…");
+        run("systemctl stop " + OWN_UNIT_NAME + " 2>/dev/null; true");
+        if (!ok("mount -o remount,rw /"))
+            throw new IOException("쓰기 모드로 바꾸지 못했습니다(remount rw 실패).");
+        boolean failed = false; String err = "";
+        try {
+            if (!ok("mkdir -p " + OWN_DIR + " " + OWN_MENU)) throw new IOException("폴더를 만들지 못했습니다.");
+            putAtomic(p.renderer, OWN_BIN, "0755", 600000);
+            putText(p.unit, OWN_UNIT);
+            for (java.util.Map.Entry<String, byte[]> f : p.menu.entrySet())
+                putAtomic(f.getValue(), OWN_MENU + "/" + f.getKey(), f.getKey().endsWith(".so") ? "0755" : "0644", 120000);
+            if (!reinstall) {
+                boolean curIsElf = ok("head -c4 " + q(ENTRY) + " 2>/dev/null | grep -q ELF");
+                if (ok("test -f " + ORIG)) say("  이전 원본(entry-aad.orig)이 이미 있습니다 — 유지합니다.");
+                else if (curIsElf) {
+                    if (!ok("mv -f " + q(ENTRY) + " " + q(ORIG))) throw new IOException("원본 보관(mv) 실패.");
+                    say("  원본을 entry-aad.orig 로 보관했습니다.");
+                } else throw new IOException("현재 " + ENTRY + " 가 정상 바이너리가 아닙니다 — 설치를 멈춥니다(수동 확인 필요).");
+            }
+            putAtomic(p.shim, SHIM, "0755", 600000);   // 새 파일로 바꿔치기: 돌고 있는 entry-aad 가 쓰는 옛 shim 은 그대로 둠
+            putText(p.wrapper, ENTRY);
+            if (!ok("chmod 0755 " + q(SHIM) + " " + q(ENTRY))) throw new IOException("실행 권한 설정 실패.");
+            putText(p.version + "\n", VERNOTE);
+            putText("installed by MINI Custom App Installer (own renderer)\n", MARKER);
+        } catch (IOException e) { failed = true; err = e.getMessage(); }
+        HuShell.Result ro = run("sync; mount -o remount,ro / || echo '@ro-failed'");
+        if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
+        if (failed) { say("  설치 중 오류 — 되돌립니다: " + err); try { uninstall(); } catch (IOException ignore) {} throw new IOException("설치 실패(되돌림): " + err); }
+
+        // 설정: 처음이면 CarPlay HUD 설정(있으면)에서 시작, 없으면 기본값. 그 뒤로는 따로(메뉴 'AA HUD 고급설정')
+        if (!ok("test -d " + OWN_SW)) {
+            boolean fromCp = ok("test -d " + CP_SW);
+            run("mkdir -p " + OWN_SW + " && " + (fromCp ? "cp -p " + CP_SW + "/hud_* " + CP_SW + "/en2_* " + CP_SW + "/wideview_* " + OWN_SW + "/ 2>/dev/null; " : "")
+                    + "[ -e " + OWN_SW + "/hud_car ] || { : > " + OWN_SW + "/hud_guidance; echo mini_hud > " + OWN_SW + "/hud_car; echo 6wa > "
+                    + OWN_SW + "/hud_layout; echo 0 > " + OWN_SW + "/hud_tx; }; rm -f " + OWN_SW + "/menu_starts; true");
+            say("  설정 폴더 " + OWN_SW + " — " + (fromCp ? "CarPlay HUD 설정에서 시작했습니다(이제 따로 저장)." : "기본값으로 만들었습니다."));
+        } else say("  설정 폴더가 이미 있습니다 — 그대로 둡니다 (" + OWN_SW + ").");
+        run("chmod 0777 " + OWN_SW + "; true");   // iDrive 메뉴(HMI)가 쓰는 곳
+        if (p.cameras != null) {
+            boolean first = !ok("test -f " + OWN_SW + "/cameras.bin");
+            putAtomic(p.cameras, OWN_SW + "/cameras.bin", "0644", 300000);
+            if (first) run("echo 1 > " + OWN_SW + "/hud_adas");
+        }
+
+        say("  서비스 " + OWN_UNIT_NAME + " 를 켜고 Android Auto 를 재시작합니다…");
+        run("systemctl daemon-reload; systemctl enable " + OWN_UNIT_NAME + " 2>/dev/null; systemctl restart " + OWN_UNIT_NAME + " 2>/dev/null; true");
+        run("pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
+        rm(SHIMLOG);
+        boolean up = false;
+        for (int i = 0; i < 8 && !up; i++) {
+            try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+            up = !text(run("pidof mini_hud_aa; true")).isEmpty();
+        }
+        say(up ? "  AA 전용 렌더러(mini_hud_aa)가 돌고 있습니다." : "  주의: mini_hud_aa 가 아직 안 보입니다 — '상태확인'의 로그(" + OWN_LOG + ")를 보세요.");
+        say("설치 완료 (" + p.version + "). 재부팅하면 iDrive 커넥티드 메뉴에 'AA HUD 고급설정' 이 생깁니다. 폰에서 Android Auto 길안내를 켜 보세요.");
+        return true;
     }
 
     /** 자체완결 설치: 렌더러(hud_bridge) + shim 래퍼를 함께 올린다. /opt 를 잠깐 쓰기 가능으로. */
@@ -196,18 +276,21 @@ public final class AahudInstallEngine extends HuEngine {
         Verify v = new Verify();
         v.wrapper = isWrapperInstalled();
         v.shimLoaded = ok("grep -q active " + SHIMLOG + " 2>/dev/null");
-        v.rendererUp = !text(run("pidof mini_hud hud_bridge; true")).isEmpty();
-        v.rgdSock = ok("test -S " + RGD_SOCK);
+        boolean own = ok("test -x " + OWN_BIN);
+        v.rendererUp = !text(run(own ? "pidof mini_hud_aa; true" : "pidof mini_hud hud_bridge; true")).isEmpty();
+        v.rgdSock = ok("test -S " + (ok("test -x " + OWN_BIN) ? "/tmp/aahud/carplay_rgd.sock" : RGD_SOCK));
 
         say("검증:");
         say("  래퍼 설치: " + (v.wrapper ? "예" : "아니오"));
         say("  shim 주입(entry-aad): " + (v.shimLoaded ? "확인(active)" : "미확인 — AA 를 한 번 실행했는지 보세요"));
-        say("  렌더러(EntryNav2 Wide View): " + (v.rendererUp ? "동작 중" : "멈춤"));
-        say("  길안내 소켓(" + RGD_SOCK + "): " + (v.rgdSock ? "준비됨" : "없음"));
+        say("  렌더러(" + (own ? "AA 전용 mini_hud_aa" : "EntryNav2 Wide View") + "): " + (v.rendererUp ? "동작 중" : "멈춤"));
+        if (own) say("  iDrive 메뉴 'AA HUD 고급설정': " + (ok("test -f " + OWN_MENU + "/libEn2AaHudMenu.so") ? "있음(커넥티드, 재부팅 뒤)" : "없음"));
+        say("  길안내 소켓: " + (v.rgdSock ? "준비됨" : "없음"));
 
         if (!v.wrapper) v.notes.add("래퍼가 설치되지 않았습니다 — '설치'를 먼저 하세요.");
         if (!v.shimLoaded) v.notes.add("shim 이 아직 안 붙었습니다 — 폰에서 Android Auto 를 한 번 연결하면 entry-aad 가 새로 떠 붙습니다.");
-        if (!v.rendererUp) v.notes.add("렌더러(EntryNav2 Wide View)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 Wide View 를 설치·확인하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
+        if (!v.rendererUp && own) v.notes.add("AA 전용 렌더러(mini_hud_aa)가 멈춰 있습니다 — '상태확인'의 렌더러 로그를 보거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
+        else if (!v.rendererUp) v.notes.add("렌더러(EntryNav2 Wide View)가 멈춰 있습니다 — 'EntryNav2 CarPlay HUD' 탭에서 Wide View 를 설치·확인하거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).");
         v.ok = v.wrapper && v.shimLoaded && v.rendererUp;
         say(v.ok ? "검증 통과: 경로가 연결됐습니다. 폰에서 Android Auto 길안내를 켜 보세요(로그: " + SHIMLOG + ")."
                 : "검증 미통과: " + String.join(" / ", v.notes));
@@ -257,6 +340,11 @@ public final class AahudInstallEngine extends HuEngine {
                 say("  보관된 원본이 없습니다 — 래퍼만 정리합니다(이미 순정일 수 있음).");
             }
             run("rm -f " + q(SHIM) + " " + q(MARKER) + " " + q(VERNOTE) + " 2>/dev/null; true");
+            if (ok("test -e " + OWN_UNIT + " || test -d " + OWN_DIR + " || test -d " + OWN_MENU)) {   // 단독 판의 렌더러·서비스·메뉴
+                say("  AA 전용 렌더러·서비스·iDrive 메뉴를 지웁니다(설정 " + OWN_SW + " 는 남김)…");
+                run("systemctl stop " + OWN_UNIT_NAME + " 2>/dev/null; systemctl disable " + OWN_UNIT_NAME + " 2>/dev/null; "
+                        + "rm -f " + OWN_UNIT + "; rm -rf " + OWN_DIR + " " + OWN_MENU + "; systemctl daemon-reload; true");
+            }
             // 렌더러: 우리가 설치했고(RENDERER_OURS) CarPlay HUD(cphud)가 쓰지 않을 때만 함께 제거
             boolean ours = ok("test -f " + RENDERER_OURS);
             boolean cphudOwns = ok("test -f " + CPHUD_MANIFEST);
@@ -264,8 +352,6 @@ public final class AahudInstallEngine extends HuEngine {
                 say("  함께 설치했던 렌더러(hud_bridge)도 정리합니다…");
                 run("systemctl stop hud-bridge.service 2>/dev/null; systemctl disable hud-bridge.service 2>/dev/null; true");
                 run("rm -f " + q(BRIDGE_UNIT) + " " + q(BRIDGE) + " " + q(RENDERER_OURS) + " 2>/dev/null; rmdir " + PORT + " 2>/dev/null; true");
-            } else if (cphudOwns) {
-                say("  렌더러는 CarPlay HUD 설치본이라 그대로 둡니다.");
             }
         } catch (IOException ex) { failed = true; e = ex.getMessage(); }
         HuShell.Result ro = run("sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro " + AA + " || echo '@ro-failed'");
@@ -287,11 +373,17 @@ public final class AahudInstallEngine extends HuEngine {
         String ver = wrap ? text(run("cat " + VERNOTE + " 2>/dev/null; true")) : "";
         boolean cap = ok("test -f " + CAP);
         boolean off = ok("test -f " + OFF);
-        boolean renderer = !text(run("pidof mini_hud hud_bridge; true")).isEmpty();
+        boolean ownR = ok("test -x " + OWN_BIN);
+        boolean renderer = !text(run(ownR ? "pidof mini_hud_aa; true" : "pidof mini_hud hud_bridge; true")).isEmpty();
         b.append("EntryNav2 AA HUD: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
         if (wrap && off) b.append("임시 비활성: 예(" + OFF + " 있음)\n");
         b.append("shim 주입: ").append(ok("grep -q active " + SHIMLOG + " 2>/dev/null") ? "확인" : "미확인(AA 실행 필요)").append('\n');
-        b.append("렌더러(EntryNav2 Wide View): ").append(renderer ? "동작 중" : "멈춤").append('\n');
+        b.append("렌더러(").append(ownR ? "AA 전용 mini_hud_aa" : "EntryNav2 Wide View").append("): ").append(renderer ? "동작 중" : "멈춤").append('\n');
+        if (ownR) {
+            b.append("iDrive 메뉴 'AA HUD 고급설정': ").append(ok("test -f " + OWN_MENU + "/libEn2AaHudMenu.so") ? "있음(커넥티드)" : "없음").append('\n');
+            String tail = text(run("tail -n 6 " + OWN_LOG + " 2>/dev/null; true")).trim();
+            if (!tail.isEmpty()) b.append("렌더러 로그 끝:\n").append(tail).append('\n');
+        }
         b.append("길안내 소켓: ").append(ok("test -S " + RGD_SOCK) ? "준비됨" : "없음");
         if (cap) b.append('\n').append("그래프 캡처: 켜짐(예전 판 기능)");
         return b.toString();

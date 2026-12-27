@@ -322,6 +322,25 @@ public final class EngineTranscript {
             step("uninstall", e::uninstall);
             step("reboot", e::reboot);
         }
+        // 단독 판(en2aawv-V1.0.1~): 자기 렌더러·서비스·메뉴, CarPlay HUD 파일은 안 건드림
+        File ao = new File(tmp, "ao/aahud");
+        put(new File(ao, "bin/" + AahudPayload.SHIM), elf());
+        put(new File(ao, "bin/mini_hud_aa"), elf());
+        put(new File(ao, "systemd/en2-aa-hud.service"), "[Service]\nExecStart=/opt/aa-hud/mini_hud_aa\n");
+        put(new File(ao, "menu/En2AaHudMenu/libEn2AaHudMenu.so"), elf());
+        put(new File(ao, "menu/En2AaHudMenu/En2AaHudMenu.xml"), "<pluginApps/>\n");
+        put(new File(ao, "cameras.bin"), "CAM");
+        put(new File(ao, "entry-aad.wrapper"), "#!/bin/sh\nexec x\n");
+        put(new File(ao, "VERSION.txt"), "en2aawv-V1.0.1\n");
+        {
+            w("== AahudInstallEngine (standalone)");
+            Fake f = new Fake("Linux", "idc23");
+            AahudInstallEngine e = new AahudInstallEngine(shell(f), s -> w("  · " + s));
+            step("installStandalone", () -> e.installStandalone(AahudPayload.load(ao.getParentFile(), ologger()), null));
+            step("verify", () -> describe(e.verify()));
+            step("status", e::status);
+            step("uninstall", e::uninstall);
+        }
         File ch = new File(tmp, "ch/cphud");
         for (String b : CpHudPayload.BINS) put(new File(ch, "bin/" + b), elf());
         for (String u : CpHudPayload.UNITS) put(new File(ch, "systemd/" + u), "[Unit]\n#" + u + "\n");

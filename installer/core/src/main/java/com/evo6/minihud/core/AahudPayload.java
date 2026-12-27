@@ -29,6 +29,13 @@ public final class AahudPayload {
     public final String wrapper;         // entry-aad.wrapper (sh 스크립트)
     public final String bridgeUnitRam;     // hud-bridge.service (/tmp 실행)
     public final String bridgeUnitPersist; // hud-bridge-persist.service (/opt/hud-port 실행)
+    // 단독 판(en2aawv-V1.0.1~): AA 전용 렌더러·서비스·iDrive 메뉴·카메라 DB. 없으면 null / 빈 것(V1.0.0 은 EntryNav2 Wide View 에 기댐)
+    public byte[] renderer;              // bin/mini_hud_aa
+    public String unit;                  // systemd/en2-aa-hud.service
+    public final java.util.Map<String, byte[]> menu = new java.util.LinkedHashMap<>();   // menu/En2AaHudMenu/*
+    public byte[] cameras;               // cameras.bin
+
+    public boolean standalone() { return renderer != null; }
 
     private AahudPayload(String version, String notice, byte[] shim, byte[] hudBridge, String wrapper,
                          String bridgeUnitRam, String bridgeUnitPersist) {
@@ -90,9 +97,26 @@ public final class AahudPayload {
 
         String ver = readText(new File(aa, "VERSION.txt"), "aahud");
         String notice = readText(new File(aa, "NOTICE.txt"), "");
+        AahudPayload p = new AahudPayload(ver, notice, shim, hudBridge, wrapper, unitRam, unitPersist);
+        File rf = new File(binDir, "mini_hud_aa");
+        if (rf.isFile()) {   // 단독 판
+            p.renderer = Files.readAllBytes(rf.toPath());
+            checkArmElf("mini_hud_aa", p.renderer);
+            p.unit = readText(new File(aa, "systemd/en2-aa-hud.service"), "");
+            if (!p.unit.contains("ExecStart=")) throw new IOException("서비스 파일(systemd/en2-aa-hud.service)이 없습니다.");
+            File md = new File(aa, "menu/En2AaHudMenu");
+            File[] mf = md.listFiles();
+            if (mf != null) for (File f : mf) if (f.isFile()) p.menu.put(f.getName(), Files.readAllBytes(f.toPath()));
+            if (!p.menu.containsKey("libEn2AaHudMenu.so") || !p.menu.containsKey("En2AaHudMenu.xml"))
+                throw new IOException("iDrive 메뉴 플러그인(menu/En2AaHudMenu)이 빠졌습니다.");
+            checkArmElf("libEn2AaHudMenu.so", p.menu.get("libEn2AaHudMenu.so"));
+            File cf = new File(aa, "cameras.bin");
+            if (cf.isFile()) p.cameras = Files.readAllBytes(cf.toPath());
+        }
         say(log, "EntryNav2 AA HUD " + ver + ": shim 32비트 ARM 확인 + 래퍼"
-                + (hudBridge != null ? " + 렌더러(hud_bridge, 예전 판)" : " (그리기는 EntryNav2 Wide View)"));
-        return new AahudPayload(ver, notice, shim, hudBridge, wrapper, unitRam, unitPersist);
+                + (p.standalone() ? " + AA 전용 렌더러·서비스·iDrive 메뉴 " + p.menu.size() + "개 파일" + (p.cameras != null ? " + 카메라 DB" : "")
+                   : hudBridge != null ? " + 렌더러(hud_bridge, 예전 판)" : " (그리기는 EntryNav2 Wide View)"));
+        return p;
     }
 
     private static File findAahudDir(File root) {
