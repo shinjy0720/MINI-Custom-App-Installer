@@ -70,7 +70,7 @@ public final class AahudInstallEngine extends HuEngine {
             throw new IOException(ENTRY + " 가 없습니다 — 먼저 'EntryNav2 AA'(Android Auto)를 설치하세요.");
         if (!t.contains("@vmostclient") || !t.contains("@vmost"))
             throw new IOException("OEM 라이브러리(" + LIB + "/libvmost*.so.1)가 없습니다 — 광학 HUD 렌더러가 실행 시 이 라이브러리를 씁니다. EntryNav2 가 아니거나 구성이 달라 설치할 수 없습니다.");
-        say("시스템: Linux · entry-aad 있음 · EntryNav2 Wide View " + (t.contains("@wvrun") ? "동작 중" : t.contains("@wv") ? "설치됨(멈춤)" : "없음 — 먼저 'EntryNav2 CarPlay HUD'(Wide View) 설치 필요"));
+        say("시스템: Linux · entry-aad 있음 · EntryNav2 Wide View " + (t.contains("@wvrun") ? "동작 중" : t.contains("@wv") ? "설치됨(멈춤)" : "없음 — 설치할 때 함께 깝니다"));
     }
 
     private boolean isWrapperInstalled() throws IOException {
@@ -88,6 +88,24 @@ public final class AahudInstallEngine extends HuEngine {
 
     // ------------------------------------------------------------------ 설치
 
+    /** 그리기를 맡는 EntryNav2 Wide View(mini_hud)가 영구 또는 RAM 으로 깔려 있는지. */
+    public boolean hasWideView() throws IOException { return ok("test -x " + WV_BIN + " || test -x " + WV_RAM); }
+
+    /**
+     * 단독 설치(2026-12-27 사용자: 'EntryNav2 CarPlay HUD' 를 따로 깔지 않아도 되게): Wide View 판이고 EntryNav2 Wide View 가 없으면
+     * 함께 받은 Wide View(wv, 그 안의 기본 패키지 포함)를 먼저 영구 설치한 뒤 shim 을 올린다. 이미 있으면 그대로 쓴다.
+     */
+    public boolean installStandalone(AahudPayload p, En2HudPayload wv) throws IOException {
+        checkUnit();
+        if (p.hudBridge == null && !hasWideView()) {
+            if (wv == null) throw new IOException("EntryNav2 Wide View 를 받지 못했습니다 — 인터넷 될 때 '미리 받기'를 먼저 누르세요.");
+            say("그리기를 맡을 EntryNav2 Wide View(" + wv.version + ")를 먼저 설치합니다 (CarPlay HUD 를 따로 깔 필요 없음)…");
+            new En2HudInstallEngine(hu, log).installPersistent(wv);
+            if (!hasWideView()) throw new IOException("EntryNav2 Wide View 설치를 확인하지 못했습니다 — 위 로그를 보세요.");
+        }
+        return install(p);
+    }
+
     /** 자체완결 설치: 렌더러(hud_bridge) + shim 래퍼를 함께 올린다. /opt 를 잠깐 쓰기 가능으로. */
     public boolean install(AahudPayload p) throws IOException {
         checkUnit();
@@ -104,7 +122,7 @@ public final class AahudInstallEngine extends HuEngine {
             // 0) 렌더러. Wide View 판(payload 에 렌더러 없음): EntryNav2 Wide View(mini_hud)가 있어야 함 — 없으면 멈춤.
             if (p.hudBridge == null) {
                 if (!ok("test -x " + WV_BIN + " || test -x " + WV_RAM))
-                    throw new IOException("EntryNav2 Wide View 가 설치돼 있지 않습니다 — 먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치하세요. "
+                    throw new IOException("EntryNav2 Wide View 가 설치돼 있지 않습니다 — 'EntryNav2 AA HUD' 탭의 설치(Wide View 를 함께 깜)를 쓰세요. "
                             + "Android Auto 길안내도 그 Wide View 가 그립니다.");
                 say("  그리기: EntryNav2 Wide View(mini_hud) — 이미 설치돼 있음.");
             }
