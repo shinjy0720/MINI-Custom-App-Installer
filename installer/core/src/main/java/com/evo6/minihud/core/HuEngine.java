@@ -102,6 +102,43 @@ abstract class HuEngine {
         return exec(omapCmd(inner) + " 2>&1", timeoutMs);
     }
 
+    /**
+     * hu-omap RAM 의 큰 파일 하나를 받는다: 먼저 헤드유닛 안에서 복사본을 만들고(그 순간 크기 고정 — 쓰는 중인 파일은 cat 이 끝을 못
+     * 따라잡음, 12/26 실차) 그 복사본만, 10 %마다 진행률을 보이며. 없거나 비었으면 null.
+     */
+    protected final byte[] fetchOmapSnapshot(String src, String label) {
+        final String snap = src.substring(0, src.lastIndexOf('/') + 1) + "." + src.substring(src.lastIndexOf('/') + 1) + ".snap";
+        try {
+            HuShell.Result st = omap("[ -s " + src + " ] && cp " + src + " " + snap + " && ls -l " + snap, 60000);
+            long size = -1;
+            if (st.ok() && st.out != null) {
+                String[] f = new String(st.out, "ISO-8859-1").trim().split("\\s+");
+                if (f.length >= 5) try { size = Long.parseLong(f[4]); } catch (NumberFormatException ignore) { }
+            }
+            if (size <= 0) return null;
+            say("· " + label + ": " + String.format("%,d", size) + " 바이트 받는 중…");
+            final int[] shown = { 0 };
+            final long t0 = System.currentTimeMillis();
+            HuShell.Result r = hu.exec(omapCmd("cat " + snap), null, (done, all) -> {
+                int pct = all > 0 ? (int) (done * 100 / all) : 0;
+                if (pct >= shown[0] + 10 && pct < 100) {
+                    shown[0] = pct - pct % 10;
+                    long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
+                    say("  " + label + " " + shown[0] + " % (" + String.format("%,d", done / 1024 / sec) + " KB/s)");
+                }
+            }, size, 120000);
+            if (!r.ok() || r.out == null || r.out.length == 0) return null;
+            long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
+            say("· " + label + ": " + String.format("%,d", r.out.length) + " 바이트 (" + sec + "초)");
+            return r.out;
+        } catch (Exception e) {
+            say("· " + label + ": 받기 실패 (" + e.getMessage() + ")");
+            return null;
+        } finally {
+            try { omap("rm -f " + snap, 30000); } catch (Exception ignore) { }
+        }
+    }
+
     // ------------------------------------------------------------------ 파일
 
     /** 올리고 다시 읽어 바이트 비교(hu-omap 쪽 경로면 on 으로 들어감). 다르면 예외. */

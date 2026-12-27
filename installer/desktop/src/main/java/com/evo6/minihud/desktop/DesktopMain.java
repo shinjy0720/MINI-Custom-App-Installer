@@ -2905,13 +2905,20 @@ public class DesktopMain {
         a2.add(button("iDrive 메뉴 끄기", WARN, e -> onNahMenuOff()));
         a2.add(Box.createHorizontalGlue());
         root.add(a2);
-        root.add(section("로그 수집 (문제 생겼을 때)"));
+        root.add(section("로그 가져오기 (문제 생겼을 때 · AA 화면 읽기 시험)"));
         JPanel a3 = row();
         a3.add(button("① 디버그 로그 켜기", BTN, e -> onNahDebugOn()));
-        a3.add(button("② 로그 수집(파일 저장)", OK, e -> onNahCollectLogs()));
+        a3.add(button("② 로그 가져오기(로그 + AA 화면 녹화)", OK, e -> onNahCollectLogs()));
         a3.add(button("디버그 로그 끄기", BTN, e -> onNahDebugOff()));
         a3.add(Box.createHorizontalGlue());
         root.add(a3);
+        JPanel a4 = row();
+        a4.add(button("AA 화면 전체 녹화 켜기", BTN, e -> nahTask("AA 화면 전체 녹화 켜기", false, x -> x.screenRecordAll(true))));
+        a4.add(button("AA 화면 전체 녹화 끄기", BTN, e -> nahTask("AA 화면 전체 녹화 끄기", false, x -> x.screenRecordAll(false))));
+        a4.add(Box.createHorizontalGlue());
+        root.add(a4);
+        root.add(sub("AA 화면 녹화: AA HUD(Wide View 1.2.0~)가 길안내 중 센터 화면을 1초마다 읽어 과속·구간단속 경고를 HUD 에 띄우고, 경고 앞뒤·30초마다 한 장을 "
+                + "메모리에 남깁니다(전체 녹화를 켜면 전부, 24 MB 까지). ② 가 로그와 함께 .yuv 파일로 받습니다 — 둘 다 채팅에 올려주세요."));
         root.add(sub("① 을 누르고 Android Auto 로 연결해 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 설치 상태·nbt-aad.env·설정값·길안내 기록·로그(HUD 서비스 로그 포함)를 "
                 + "한 파일로 다운로드 폴더에 저장합니다(읽기만 함). 로그는 메모리에 있어 재부팅하면 지워집니다."));
         // 2026-12-17: 차선 칸·거리 바·단속 카메라·색 번호 실험 버튼 삭제
@@ -3077,10 +3084,17 @@ public class DesktopMain {
         nahTask("AA HUD 로그 수집", false, e -> {
             log("· Android Auto HUD 로그 수집 중… (읽기만 함, 몇 초~1분)");
             String s = e.collectLogs();
-            File f = new File(downloadsDir(), "aa-hud-log-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+            String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
+            File f = new File(downloadsDir(), "aa-hud-log-" + stamp + ".txt");
             java.nio.file.Files.write(f.toPath(), s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             log("· AA HUD 로그 저장 (" + String.format("%,d", s.length()) + "자): " + f.getAbsolutePath());
-            log("· 이 파일을 채팅에 올려주세요.");
+            byte[] scr = e.fetchScreenRecording();
+            if (scr != null) {
+                File v = new File(downloadsDir(), "aa-hud-screen-" + stamp + ".yuv");
+                java.nio.file.Files.write(v.toPath(), scr);
+                log("· AA 화면 녹화 저장: " + v.getAbsolutePath());
+            } else log("· AA 화면 녹화: 없음(AA HUD 1.2.0 이상 + Android Auto 길안내 중에 생김)");
+            log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
 

@@ -201,38 +201,8 @@ public final class InstallEngine extends HuEngine {
     public java.util.LinkedHashMap<String, byte[]> fetchScreenFiles() {
         java.util.LinkedHashMap<String, byte[]> out = new java.util.LinkedHashMap<>();
         for (String name : new String[] { "mainscreen.h264", "cluster.h264" }) {
-            final String src = "/dev/shmem/" + name, snap = "/dev/shmem/." + name + ".snap";
-            try {
-                HuShell.Result st = omap("[ -s " + src + " ] && cp " + src + " " + snap + " && ls -l " + snap, 60000);
-                long size = -1;
-                if (st.ok() && st.out != null) {
-                    String[] f = new String(st.out, "ISO-8859-1").trim().split("\\s+");
-                    if (f.length >= 5) try { size = Long.parseLong(f[4]); } catch (NumberFormatException ignore) { }
-                }
-                if (size <= 0) continue;   // 없음(시험 꺼짐)
-                final String label = name;
-                final long total = size;
-                say("· 앱 화면 캡처 " + name + ": " + String.format("%,d", size) + " 바이트 받는 중…");
-                final int[] shown = { 0 };
-                final long t0 = System.currentTimeMillis();
-                HuShell.Result r = hu.exec(omapCmd("cat " + snap), null, (done, all) -> {
-                    int pct = all > 0 ? (int) (done * 100 / all) : 0;
-                    if (pct >= shown[0] + 10 && pct < 100) {
-                        shown[0] = pct - pct % 10;
-                        long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
-                        say("  " + label + " " + shown[0] + " % (" + String.format("%,d", done / 1024 / sec) + " KB/s)");
-                    }
-                }, total, 120000);
-                if (r.ok() && r.out != null && r.out.length > 0) {
-                    out.put(name, r.out);
-                    long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
-                    say("· 앱 화면 캡처 " + name + ": " + String.format("%,d", r.out.length) + " 바이트 (" + sec + "초)");
-                }
-            } catch (Exception e) {
-                say("· 앱 화면 캡처 " + name + ": 받기 실패 (" + e.getMessage() + ")");
-            } finally {
-                try { omap("rm -f " + snap, 30000); } catch (Exception ignore) { }
-            }
+            byte[] d = fetchOmapSnapshot("/dev/shmem/" + name, "앱 화면 캡처 " + name);
+            if (d != null) out.put(name, d);
         }
         return out;
     }
