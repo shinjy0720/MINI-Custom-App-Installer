@@ -31,6 +31,8 @@ public final class Ota {
     /** 2026-12-27 (사용자): EntryNav2 Android Auto 릴리스(한글판 en2aa-, Android Auto HUD aahud-)는 이 레포로 옮김. */
     public static final String EN2AA_REPO = "Entrynav2_Android_auto";
     public static final String EN2AA_TAG_PREFIX = "en2aa-";
+    /** 2026-12-27 (사용자): EntryNav2 Android Auto HUD 릴리스(aahud-)는 이 레포로 옮김. */
+    public static final String EN2AAHUD_REPO = "Entrynav2_AA_HUD_Wide_View";
     // iDrive 게이지(MINI GP 한글판) gauge- 릴리스: 2026-12-19 설치 앱 레포에서 분리
     public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Deck";
     public static final String EN2WV_TAG_PREFIX = "en2wv-";
@@ -212,7 +214,7 @@ public final class Ota {
         // 12/20 (the user): EntryNav2 builds all live in Entrynav2_Carplay_Hud_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
         CPHUD(Product.CPHUD, OWNER, EN2WV_REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
-        AAHUD(Product.AAHUD, OWNER, EN2AA_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
+        AAHUD(Product.AAHUD, OWNER, EN2AAHUD_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
         NBTAAHUD(Product.NBTAAHUD, OWNER, AA_CUSTOM_REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다
