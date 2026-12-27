@@ -1400,7 +1400,7 @@
   · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   => ok
 - install
-  · EntryNav2 Android Auto HUD Wide View aahud-1: shim 32비트 ARM 확인 + 래퍼 + 렌더러(hud_bridge, 예전 판)
+  · EntryNav2 AA HUD aahud-1: shim 32비트 ARM 확인 + 래퍼 + 렌더러(hud_bridge, 예전 판)
   $02 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중
   $03 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
@@ -1470,7 +1470,7 @@
   $41 [t=180000 e=0] pidof mini_hud hud_bridge; true
   $42 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
   $43 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
-  => EntryNav2 Android Auto HUD Wide View: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(EntryNav2 Wide View): 멈춤 | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐(예전 판 기능)
+  => EntryNav2 AA HUD: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(EntryNav2 Wide View): 멈춤 | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐(예전 판 기능)
 - uninstall
   $44 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · EntryNav2 Wide View 동작 중

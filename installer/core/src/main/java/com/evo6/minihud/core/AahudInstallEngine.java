@@ -270,7 +270,7 @@ public final class AahudInstallEngine extends HuEngine {
         boolean cap = ok("test -f " + CAP);
         boolean off = ok("test -f " + OFF);
         boolean renderer = !text(run("pidof mini_hud hud_bridge; true")).isEmpty();
-        b.append("EntryNav2 Android Auto HUD Wide View: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
+        b.append("EntryNav2 AA HUD: ").append(wrap ? ("설치됨" + (ver.isEmpty() ? "" : " (" + ver + ")")) : "설치 안 됨").append('\n');
         if (wrap && off) b.append("임시 비활성: 예(" + OFF + " 있음)\n");
         b.append("shim 주입: ").append(ok("grep -q active " + SHIMLOG + " 2>/dev/null") ? "확인" : "미확인(AA 실행 필요)").append('\n');
         b.append("렌더러(EntryNav2 Wide View): ").append(renderer ? "동작 중" : "멈춤").append('\n');
