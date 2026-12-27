@@ -126,7 +126,7 @@ abstract class HuEngine {
                     long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
                     say("  " + label + " " + shown[0] + " % (" + String.format("%,d", done / 1024 / sec) + " KB/s)");
                 }
-            }, size, 120000);
+            }, size, 120000L + size / 50);   // 2 min + 20 s a MB (24 MB over the slow hu-jacinto -> hu-omap hop took close to 2 min)
             if (!r.ok() || r.out == null || r.out.length == 0) return null;
             long sec = Math.max(1, (System.currentTimeMillis() - t0) / 1000);
             say("· " + label + ": " + String.format("%,d", r.out.length) + " 바이트 (" + sec + "초)");
