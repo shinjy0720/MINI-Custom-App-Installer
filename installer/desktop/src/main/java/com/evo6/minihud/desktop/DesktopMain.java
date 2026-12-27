@@ -2277,8 +2277,8 @@ public class DesktopMain {
     private void onEntryLoadReleases() {
         if (busy) return;
         bg("EntryNav2 릴리스", () -> {
-            log("· EntryNav2 릴리스 (Jiraiya43/EntryNav2-Android-Auto)");
-            List<Ota.Release> rs = Ota.listLatestOnly(Ota.Source.ENTRY_J43, this::log);
+            log("· EntryNav2 릴리스 (한글판 Entrynav2_Android_auto, 없으면 Jiraiya43 원본)");
+            List<Ota.Release> rs = Ota.listEntryLatest(this::log);
             this.entryReleases = rs;
             SwingUtilities.invokeLater(() -> {
                 entryReleaseCombo.removeAllItems();
@@ -2289,7 +2289,7 @@ public class DesktopMain {
     }
 
     private EntryPayload ensureEntryPayload() throws Exception {
-        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseCombo != null ? entryReleaseCombo.getSelectedIndex() : -1, Ota.Source.ENTRY_J43, this::log);
+        Ota.Release r = Ota.pickOrLatest(entryReleases, entryReleaseCombo != null ? entryReleaseCombo.getSelectedIndex() : -1, Ota.Source.ENTRY_OURS, this::log);
         return EntryPayload.ensure(r, cacheDir(), this::log);
     }
 

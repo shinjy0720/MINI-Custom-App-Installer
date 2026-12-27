@@ -28,6 +28,9 @@ public final class Ota {
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
     /** EntryNav2 CarPlay HUD Wide View(2026-12-16): 별도 저장소, en2wv- 프리릴리스, en2hud 와 같은 payload. */
     public static final String EN2WV_REPO = "Entrynav2_Carplay_Hud_Wide_View";
+    /** 2026-12-27 (사용자): EntryNav2 Android Auto 릴리스(한글판 en2aa-, Android Auto HUD aahud-)는 이 레포로 옮김. */
+    public static final String EN2AA_REPO = "Entrynav2_Android_auto";
+    public static final String EN2AA_TAG_PREFIX = "en2aa-";
     // iDrive 게이지(MINI GP 한글판) gauge- 릴리스: 2026-12-19 설치 앱 레포에서 분리
     public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Deck";
     public static final String EN2WV_TAG_PREFIX = "en2wv-";
@@ -186,6 +189,7 @@ public final class Ota {
      *  - AA_OURS / AA_OFFICIAL: Android Auto (우리 재포장 / Sq00ky NBT-AAD 공식)
      *  - NBT_JJ               : NBT AA/CP — JayJay3071/nbt-android-auto (구형 NBT 용)
      *  - ENTRY_J43            : EntryNav2 — Jiraiya43/EntryNav2-Android-Auto (…-armhf.tar)
+     *  - ENTRY_OURS           : EntryNav2 — 우리 한글판(Entrynav2_Android_auto 의 en2aa-, 같은 …-armhf.tar 형식)
      *  - APP_ANDROID / APP_PC : 이 앱 자체의 업데이트(APK / Windows zip) — 로그인 없이 공개 릴리스에서 받음
      */
     public enum Source {
@@ -197,6 +201,8 @@ public final class Ota {
         AA_OFFICIAL(Product.AA, "Sq00ky", "Supra-iDrive6-Android-Auto", null, null, null),
         NBT_JJ(Product.NBT, "JayJay3071", "nbt-android-auto", null, null, null),
         ENTRY_J43(Product.ENTRY, "Jiraiya43", "EntryNav2-Android-Auto", null, null, null),
+        // EntryNav2 Android Auto 한글판: 공식 아카이브에 iDrive 한국어 메뉴를 넣어 다시 묶은 en2aa- 릴리스(실행 파일 그대로). 없으면 ENTRY_J43
+        ENTRY_OURS(Product.ENTRY, OWNER, EN2AA_REPO, EN2AA_TAG_PREFIX, null, null),
         APP_ANDROID(Product.APP, OWNER, REPO, "app-android-v", null, null),
         APP_PC(Product.APP, OWNER, REPO, "app-pc-v", null, null),
         // iDrive 게이지: MINI 한글 커스텀(MINI_iDrive_Deck 의 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
@@ -206,7 +212,7 @@ public final class Ota {
         // 12/20 (the user): EntryNav2 builds all live in Entrynav2_Carplay_Hud_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
         CPHUD(Product.CPHUD, OWNER, EN2WV_REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
-        AAHUD(Product.AAHUD, OWNER, EN2WV_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
+        AAHUD(Product.AAHUD, OWNER, EN2AA_REPO, AAHUD_TAG_PREFIX, null, "mini-aahud-payload"),
         // NBT EVO Android Auto HUD: 우리 저장소의 nbt-aahud- 프리릴리스(nbt-aad 에 LD_PRELOAD 하는 자작 shim, 렌더러 동봉)
         NBTAAHUD(Product.NBTAAHUD, OWNER, AA_CUSTOM_REPO, NBTAAHUD_TAG_PREFIX, null, "mini-nbt-aahud-payload"),
         // NBT EVO Android Auto HUD — Wide View 판: 별도 저장소의 aawide- 프리릴리스. 설치 경로(NbtAaHudInstallEngine)·payload 포맷은 위와 같다
@@ -240,6 +246,18 @@ public final class Ota {
     }
 
     public static List<Release> listReleases(Log log) throws IOException { return listReleases(Source.OURS, log); }
+
+    /** EntryNav2 Android Auto: 우리 한글판(en2aa-) 최신 1개, 없거나 못 읽으면 원작자 최신 정식. */
+    public static List<Release> listEntryLatest(Log log) throws IOException {
+        try {
+            List<Release> ours = listLatestOnly(Source.ENTRY_OURS, log);
+            if (!ours.isEmpty()) return ours;
+        } catch (IOException e) {
+            if (log != null) log.line("한글판 목록을 못 읽었습니다 — 원작자 릴리스를 씁니다: " + e.getMessage());
+        }
+        if (log != null) log.line("한글판이 없어 원작자 릴리스를 씁니다.");
+        return listLatestOnly(Source.ENTRY_J43, log);
+    }
 
     /**
      * 앱 화면의 릴리스 고르기용(2026-12-19 사용자: 항상 최신 릴리스 1개만): 정식(프리릴리스 아님) 중 최신, 없으면 맨 위 하나만.
