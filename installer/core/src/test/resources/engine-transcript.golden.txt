@@ -1426,7 +1426,7 @@
   $18 [t=180000 e=0] systemctl daemon-reload
   $19 [t=180000 e=0] systemctl enable hud-bridge.service 2>/dev/null; true
   $20 [t=180000 e=0] systemctl restart hud-bridge.service 2>/dev/null; true
-  $21 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
+  $21 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
   $22 [t=180000 e=0] rm -f /tmp/aa-hud-shim.log 2>/dev/null; true
   · 설치 완료 (버전 aahud-1). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.
   · 안 보이면 '검증'으로 확인하세요. 끄기: '복구'(완전 제거) 또는 /var/local/data/AA/aa-hud-off 파일 하나로 임시 비활성.
@@ -1439,67 +1439,52 @@
   $26 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
   $27 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
   $28 [t=180000 e=0] pidof mini_hud_aa; true
-  $29 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
-  $30 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
+  $29 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
   · 검증:
   ·   래퍼 설치: 예
   ·   shim 주입(entry-aad): 확인(active)
   ·   렌더러(AA 전용 mini_hud_aa): 멈춤
-  $31 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
+  $30 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
   ·   iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드, 재부팅 뒤)
   ·   길안내 소켓: 준비됨
   · 검증 미통과: AA 전용 렌더러(mini_hud_aa)가 멈춰 있습니다 — '상태확인'의 렌더러 로그를 보거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).
   => Verify{ok=false wrapper=true shimLoaded=true rendererUp=false rgdSock=true notes=[AA 전용 렌더러(mini_hud_aa)가 멈춰 있습니다 — '상태확인'의 렌더러 로그를 보거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).] }
-- setCapture
-  $32 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
-  · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
-  $33 [t=180000 e=0] mkdir -p /var/local/data/AA
-  $34 [t=60000 e=0 in=0:e3b0c44298] cat > '/var/local/data/AA/aa-hud-capture'
-  $35 [t=60000 e=0] cat '/var/local/data/AA/aa-hud-capture'
-  · 캡처 켬: 폰에서 Android Auto 길안내를 켜고 2~3분 주행/경로안내하면 샘플이 쌓입니다. 끝나면 '캡처 가져오기'.
-  => true
-- pullCapture
-  $36 [t=180000 e=0] test -s /var/local/data/AA/aa-hud-capture.log
-  $37 [t=180000 e=0] cat /var/local/data/AA/aa-hud-capture.log 2>/dev/null; true
-  · 캡처 0줄을 가져왔습니다. 이 내용을 개발자에게 전달하면 그래프 해독을 맞춥니다.
-  => 
 - status
-  $38 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
+  $31 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
-  $39 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
-  $40 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
-  $41 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
-  $42 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-capture
-  $43 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
-  $44 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
-  $45 [t=180000 e=0] pidof mini_hud_aa; true
-  $46 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
-  $47 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
-  $48 [t=180000 e=0] tail -n 6 /tmp/aahud/minihud.log 2>/dev/null; true
-  $49 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
-  => EntryNav2 AA HUD: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(AA 전용 mini_hud_aa): 멈춤 | iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드) | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐(예전 판 기능)
+  $32 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $33 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
+  $34 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
+  $35 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
+  $36 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
+  $37 [t=180000 e=0] pidof mini_hud_aa; true
+  $38 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
+  $39 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
+  $40 [t=180000 e=0] tail -n 6 /tmp/aahud/minihud.log 2>/dev/null; true
+  $41 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
+  => EntryNav2 AA HUD: 설치됨 (aahud-1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(AA 전용 mini_hud_aa): 멈춤 | iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드) | 길안내 소켓: 준비됨
 - uninstall
-  $50 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
+  $42 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
   · 복구: 순정 entry-aad 로 되돌리고 HUD 연동을 제거합니다…
-  $51 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
-  $52 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
-  $53 [t=180000 e=0] mv -f '/opt/aa/entry-aad.orig' '/opt/aa/entry-aad'
+  $43 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
+  $44 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $45 [t=180000 e=0] mv -f '/opt/aa/entry-aad.orig' '/opt/aa/entry-aad'
   ·   원본 entry-aad 를 되돌렸습니다.
-  $54 [t=180000 e=0] rm -f '/opt/aa/aa-hud-shim.so' '/opt/aa/.aahud-installed' '/opt/aa/.aahud-version' 2>/dev/null; true
-  $55 [t=180000 e=0] test -e /etc/systemd/system/en2-aa-hud.service || test -d /opt/aa-hud || test -d /opt/hmi/data/ro/Plugins/En2AaHudMenu
-  $56 [t=180000 e=0] test -f /opt/hud-port/.aahud-renderer
-  $57 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
-  $58 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
-  $59 [t=180000 e=0] rm -f /var/local/data/AA/aa-hud-off 2>/dev/null; true
-  $60 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
+  $46 [t=180000 e=0] rm -f '/opt/aa/aa-hud-shim.so' '/opt/aa/.aahud-installed' '/opt/aa/.aahud-version' 2>/dev/null; true
+  $47 [t=180000 e=0] test -e /etc/systemd/system/en2-aa-hud.service || test -d /opt/aa-hud || test -d /opt/hmi/data/ro/Plugins/En2AaHudMenu
+  $48 [t=180000 e=0] test -f /opt/hud-port/.aahud-renderer
+  $49 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  $50 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
+  $51 [t=180000 e=0] rm -f /var/local/data/AA/aa-hud-off 2>/dev/null; true
+  $52 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
   · 복구 완료. 순정 Android Auto 로 돌아갔습니다. 폰을 다시 연결하면 반영됩니다.
   => true
 - reboot
-  $61 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
+  $53 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
   · 헤드유닛을 재시작합니다 (화면이 꺼졌다가 돌아옵니다)…
-  $62 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
+  $54 [t=15000 e=0] sync; (sleep 1; reboot) >/dev/null 2>&1 &
   => true
 == AahudInstallEngine (standalone)
 - installStandalone
@@ -1510,7 +1495,7 @@
   $03 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
   · 다시 설치: EntryNav2 AA HUD en2aawv-V1.0.1 — 자기 렌더러·서비스·iDrive 메뉴 (CarPlay HUD 와 따로)…
   $04 [t=180000 e=0] systemctl stop en2-aa-hud.service 2>/dev/null; true
-  $05 [t=180000 e=0] mount -o remount,rw /
+  $05 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
   $06 [t=180000 e=0] mkdir -p /opt/aa-hud /opt/hmi/data/ro/Plugins/En2AaHudMenu
   $07 [t=600000 e=0 in=64:ed72416088] cat > '/opt/aa-hud/mini_hud_aa.tmp'
   $08 [t=300000 e=64] cat '/opt/aa-hud/mini_hud_aa.tmp'
@@ -1533,7 +1518,7 @@
   $25 [t=60000 e=15] cat '/opt/aa/.aahud-version'
   $26 [t=60000 e=0 in=54:a5231c7270] cat > '/opt/aa/.aahud-installed'
   $27 [t=60000 e=54] cat '/opt/aa/.aahud-installed'
-  $28 [t=180000 e=0] sync; mount -o remount,ro / || echo '@ro-failed'
+  $28 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
   $29 [t=180000 e=0] test -d /var/local/data/aahud
   ·   설정 폴더가 이미 있습니다 — 그대로 둡니다 (/var/local/data/aahud).
   $30 [t=180000 e=0] chmod 0777 /var/local/data/aahud; true
@@ -1564,47 +1549,45 @@
   $49 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
   $50 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
   $51 [t=180000 e=0] pidof mini_hud_aa; true
-  $52 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
-  $53 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
+  $52 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
   · 검증:
   ·   래퍼 설치: 예
   ·   shim 주입(entry-aad): 확인(active)
   ·   렌더러(AA 전용 mini_hud_aa): 멈춤
-  $54 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
+  $53 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
   ·   iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드, 재부팅 뒤)
   ·   길안내 소켓: 준비됨
   · 검증 미통과: AA 전용 렌더러(mini_hud_aa)가 멈춰 있습니다 — '상태확인'의 렌더러 로그를 보거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).
   => Verify{ok=false wrapper=true shimLoaded=true rendererUp=false rgdSock=true notes=[AA 전용 렌더러(mini_hud_aa)가 멈춰 있습니다 — '상태확인'의 렌더러 로그를 보거나 재부팅해 보세요(시동이 완전히 켜진 상태 필요).] }
 - status
-  $55 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
+  $54 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
-  $56 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
-  $57 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
-  $58 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
-  $59 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-capture
-  $60 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
-  $61 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
-  $62 [t=180000 e=0] pidof mini_hud_aa; true
-  $63 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
-  $64 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
-  $65 [t=180000 e=0] tail -n 6 /tmp/aahud/minihud.log 2>/dev/null; true
-  $66 [t=180000 e=0] test -S /tmp/carplay_rgd.sock
-  => EntryNav2 AA HUD: 설치됨 (en2aawv-V1.0.1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(AA 전용 mini_hud_aa): 멈춤 | iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드) | 길안내 소켓: 준비됨 | 그래프 캡처: 켜짐(예전 판 기능)
+  $55 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $56 [t=180000 e=0] grep -q aa-hud-shim '/opt/aa/entry-aad' 2>/dev/null
+  $57 [t=180000 e=0] cat /opt/aa/.aahud-version 2>/dev/null; true
+  $58 [t=180000 e=0] test -f /var/local/data/AA/aa-hud-off
+  $59 [t=180000 e=0] test -x /opt/aa-hud/mini_hud_aa
+  $60 [t=180000 e=0] pidof mini_hud_aa; true
+  $61 [t=180000 e=0] grep -q active /tmp/aa-hud-shim.log 2>/dev/null
+  $62 [t=180000 e=0] test -f /opt/hmi/data/ro/Plugins/En2AaHudMenu/libEn2AaHudMenu.so
+  $63 [t=180000 e=0] tail -n 6 /tmp/aahud/minihud.log 2>/dev/null; true
+  $64 [t=180000 e=0] test -S /tmp/aahud/carplay_rgd.sock
+  => EntryNav2 AA HUD: 설치됨 (en2aawv-V1.0.1) | 임시 비활성: 예(/var/local/data/AA/aa-hud-off 있음) | shim 주입: 확인 | 렌더러(AA 전용 mini_hud_aa): 멈춤 | iDrive 메뉴 'AA HUD 고급설정': 있음(커넥티드) | 길안내 소켓: 준비됨
 - uninstall
-  $67 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
+  $65 [t=180000 e=0] uname -s; test -x /opt/aa/entry-aad && echo @entry; test -x /opt/aa/entry-aad.orig && echo @orig; test -e /usr/local/lib/libvmostclient.so.1 && echo @vmostclient; test -e /usr/local/lib/libvmost.so.1 && echo @vmost; test -x /opt/hud-port/hud_bridge && echo @bridge; pidof hud_bridge >/dev/null 2>&1 && echo @hudrun; { test -x /opt/hud-port/mini_hud || test -x /tmp/mini_hud; } && echo @wv; pidof mini_hud >/dev/null 2>&1 && echo @wvrun; test -x /opt/aa-hud/mini_hud_aa && echo @own; pidof mini_hud_aa >/dev/null 2>&1 && echo @ownrun; command -v systemctl >/dev/null && echo @systemctl
   · 시스템: Linux · entry-aad 있음 · AA 전용 렌더러 동작 중
   · 복구: 순정 entry-aad 로 되돌리고 HUD 연동을 제거합니다…
-  $68 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
-  $69 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
-  $70 [t=180000 e=0] mv -f '/opt/aa/entry-aad.orig' '/opt/aa/entry-aad'
+  $66 [t=180000 e=0] mount -o remount,rw / 2>/dev/null || mount -o remount,rw /opt/aa
+  $67 [t=180000 e=0] test -f /opt/aa/entry-aad.orig
+  $68 [t=180000 e=0] mv -f '/opt/aa/entry-aad.orig' '/opt/aa/entry-aad'
   ·   원본 entry-aad 를 되돌렸습니다.
-  $71 [t=180000 e=0] rm -f '/opt/aa/aa-hud-shim.so' '/opt/aa/.aahud-installed' '/opt/aa/.aahud-version' 2>/dev/null; true
-  $72 [t=180000 e=0] test -e /etc/systemd/system/en2-aa-hud.service || test -d /opt/aa-hud || test -d /opt/hmi/data/ro/Plugins/En2AaHudMenu
-  $73 [t=180000 e=0] test -f /opt/hud-port/.aahud-renderer
-  $74 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
-  $75 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
-  $76 [t=180000 e=0] rm -f /var/local/data/AA/aa-hud-off 2>/dev/null; true
-  $77 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
+  $69 [t=180000 e=0] rm -f '/opt/aa/aa-hud-shim.so' '/opt/aa/.aahud-installed' '/opt/aa/.aahud-version' 2>/dev/null; true
+  $70 [t=180000 e=0] test -e /etc/systemd/system/en2-aa-hud.service || test -d /opt/aa-hud || test -d /opt/hmi/data/ro/Plugins/En2AaHudMenu
+  $71 [t=180000 e=0] test -f /opt/hud-port/.aahud-renderer
+  $72 [t=180000 e=0] test -f /opt/hud-port/.installed-by-mini
+  $73 [t=180000 e=0] sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro /opt/aa || echo '@ro-failed'
+  $74 [t=180000 e=0] rm -f /var/local/data/AA/aa-hud-off 2>/dev/null; true
+  $75 [t=180000 e=0] pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true
   · 복구 완료. 순정 Android Auto 로 돌아갔습니다. 폰을 다시 연결하면 반영됩니다.
   => true
 == CpHudInstallEngine

@@ -4,21 +4,17 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * "EntryNav2 Android Auto → 윈드실드 HUD" 설치 엔진 — BMW/MINI EntryNav2(EntryEVO, 리눅스) 전용.
+ * "EntryNav2 AA HUD" 설치 엔진 — BMW/MINI EntryNav2(EntryEVO, 리눅스) 전용.
  *
- * 구조: entry-aad(Jiraiya43)가 이미 디코드하는 Android Auto 길안내(SOME/IP 0xB006)를, entry-aad 에
- *   LD_PRELOAD 된 aa-hud-shim.so 가 가로채 cerary HUD 가 읽는 iAP2 RGD 로 바꿔 /tmp/carplay_rgd.sock 으로
- *   (2026-12-27 Wide View 판 en2aawv-: shim 이 휴대폰 길안내를 직접 읽어 iAP2 로 보내고, 그리기는 EntryNav2 Wide View(mini_hud) —
- *   렌더러를 올리지 않는다. 아래는 예전 aahud- 판 설명.)
- *   보낸다. 윈드실드 렌더링은 cerary hud_bridge("EntryNav2 CarPlay HUD" 탭)를 재사용하므로, 그 기능이
- *   먼저 설치돼 돌고 있어야 한다.
+ * 구조: /opt/aa/entry-aad 를 래퍼로 바꿔(원본은 entry-aad.orig) aa-hud-shim.so 를 LD_PRELOAD 로 붙인다. shim 은 entry-aad 가
+ *   SSL_read 로 받는 Android Auto 길안내(0x8003 / 0x8006 / 0x8007)를 읽기만 해서 iAP2 길안내 메시지로 렌더러에 보낸다.
+ *   - 단독 판(en2aawv-V1.0.1~, {@link #installOwn}): 자기 렌더러 /opt/aa-hud/mini_hud_aa(서비스 en2-aa-hud, 소켓
+ *     /tmp/aahud/carplay_rgd.sock, 설정 /var/local/data/aahud, iDrive 메뉴 'AA HUD 고급설정'). CarPlay HUD 와 겹치는 파일 없음.
+ *   - Wide View 판(en2aawv-V1.0.0): 그리기는 EntryNav2 CarPlay HUD 의 Wide View(mini_hud, /tmp/carplay_rgd.sock).
+ *   - 예전 aahud- 판: 렌더러 cerary hud_bridge 를 함께 올림.
  *
- * 주입: entry-aad 는 systemd 서비스가 아니라 aa-supervisor 가 posix_spawn(…, environ) 으로 띄운다.
- *   그래서 /opt/aa/entry-aad 를 래퍼로 교체한다(원본은 entry-aad.orig 로 보관, 래퍼가 LD_PRELOAD 후 exec).
- *   /opt/aa 는 플래시 → 설치/복구 때 잠깐 remount rw. '복구'로 원본을 되돌리면 순정 동작(완전 가역).
- *
- * 안전: shim 은 send/sendto 를 원본 그대로 통과시키고 0xB006(client 0x7E01)만 들여다본다. 끄려면
- *   /var/local/data/AA/aa-hud-off 파일 하나면 되고(래퍼가 확인), '복구'로 완전히 제거한다.
+ * 주입: entry-aad 는 systemd 서비스가 아니라 aa-supervisor 가 띄운다 → 래퍼 교체. /opt 는 플래시라 설치·복구 때만 잠깐 rw.
+ * 끄기: /var/local/data/AA/aa-hud-off 파일 하나(래퍼가 확인), 완전 제거는 '복구'.
  */
 public final class AahudInstallEngine extends HuEngine {
 
@@ -38,8 +34,6 @@ public final class AahudInstallEngine extends HuEngine {
 
     private static final String DATA = "/var/local/data/AA";
     private static final String OFF = DATA + "/aa-hud-off";
-    private static final String CAP = DATA + "/aa-hud-capture";
-    private static final String CAPLOG = DATA + "/aa-hud-capture.log";
     private static final String SHIMLOG = "/tmp/aa-hud-shim.log";
     private static final String RGD_SOCK = "/tmp/carplay_rgd.sock";
     // Wide View 판: 그리는 것은 EntryNav2 Wide View 렌더러(mini_hud, En2HudInstallEngine) — 영구 설치 또는 RAM 설치
@@ -52,6 +46,7 @@ public final class AahudInstallEngine extends HuEngine {
     private static final String OWN_MENU = "/opt/hmi/data/ro/Plugins/En2AaHudMenu";
     private static final String OWN_SW = "/var/local/data/aahud";      // 메뉴·렌더러 설정(CarPlay 쪽은 /var/local/data/minihud)
     private static final String OWN_LOG = "/tmp/aahud/minihud.log";
+    private static final String OWN_SOCK = "/tmp/aahud/carplay_rgd.sock";
     private static final String CP_SW = "/var/local/data/minihud";
 
     public AahudInstallEngine(ShellExec hu, Log log) { super(hu, log, 180000); }
@@ -99,6 +94,30 @@ public final class AahudInstallEngine extends HuEngine {
         sendVerified(d, path, path, 600000);
     }
 
+    /** 처음 설치: 지금의 entry-aad(ELF)를 entry-aad.orig 로 보관. 이미 보관돼 있으면 그대로, 바이너리가 아니면 멈춤(래퍼를 orig 로 덮지 않게). */
+    private void keepOriginal() throws IOException {
+        if (ok("test -f " + ORIG)) { say("  이전 원본(entry-aad.orig)이 이미 있습니다 — 유지합니다."); return; }
+        if (!ok("head -c4 " + q(ENTRY) + " 2>/dev/null | grep -q ELF"))
+            throw new IOException("현재 " + ENTRY + " 가 정상 바이너리가 아닙니다 — 설치를 멈춥니다(수동 확인 필요).");
+        if (!ok("mv -f " + q(ENTRY) + " " + q(ORIG))) throw new IOException("원본 보관(mv) 실패.");
+        say("  원본을 entry-aad.orig 로 보관했습니다.");
+    }
+
+    private void remountRw() throws IOException {
+        if (!ok("mount -o remount,rw / 2>/dev/null || mount -o remount,rw " + AA))
+            throw new IOException("쓰기 모드로 바꾸지 못했습니다(remount rw 실패).");
+    }
+
+    private void remountRo() throws IOException {
+        if (text(run("sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro " + AA + " || echo '@ro-failed'")).contains("@ro-failed"))
+            say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
+    }
+
+    /** Android Auto 를 새로 띄우게 한다: 래퍼가 exec 한 프로세스 이름은 entry-aad.orig 라 그것도 끈다(전엔 빠져 옛 shim 이 남았음). */
+    private void restartAa() throws IOException {
+        run("pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
+    }
+
     // ------------------------------------------------------------------ 설치
 
     /** 그리기를 맡는 EntryNav2 Wide View(mini_hud)가 영구 또는 RAM 으로 깔려 있는지. */
@@ -130,8 +149,7 @@ public final class AahudInstallEngine extends HuEngine {
         boolean reinstall = isWrapperInstalled();
         say((reinstall ? "다시 설치" : "설치") + ": EntryNav2 AA HUD " + p.version + " — 자기 렌더러·서비스·iDrive 메뉴 (CarPlay HUD 와 따로)…");
         run("systemctl stop " + OWN_UNIT_NAME + " 2>/dev/null; true");
-        if (!ok("mount -o remount,rw /"))
-            throw new IOException("쓰기 모드로 바꾸지 못했습니다(remount rw 실패).");
+        remountRw();
         boolean failed = false; String err = "";
         try {
             if (!ok("mkdir -p " + OWN_DIR + " " + OWN_MENU)) throw new IOException("폴더를 만들지 못했습니다.");
@@ -139,22 +157,14 @@ public final class AahudInstallEngine extends HuEngine {
             putText(p.unit, OWN_UNIT);
             for (java.util.Map.Entry<String, byte[]> f : p.menu.entrySet())
                 putAtomic(f.getValue(), OWN_MENU + "/" + f.getKey(), f.getKey().endsWith(".so") ? "0755" : "0644", 120000);
-            if (!reinstall) {
-                boolean curIsElf = ok("head -c4 " + q(ENTRY) + " 2>/dev/null | grep -q ELF");
-                if (ok("test -f " + ORIG)) say("  이전 원본(entry-aad.orig)이 이미 있습니다 — 유지합니다.");
-                else if (curIsElf) {
-                    if (!ok("mv -f " + q(ENTRY) + " " + q(ORIG))) throw new IOException("원본 보관(mv) 실패.");
-                    say("  원본을 entry-aad.orig 로 보관했습니다.");
-                } else throw new IOException("현재 " + ENTRY + " 가 정상 바이너리가 아닙니다 — 설치를 멈춥니다(수동 확인 필요).");
-            }
+            if (!reinstall) keepOriginal();
             putAtomic(p.shim, SHIM, "0755", 600000);   // 새 파일로 바꿔치기: 돌고 있는 entry-aad 가 쓰는 옛 shim 은 그대로 둠
             putText(p.wrapper, ENTRY);
             if (!ok("chmod 0755 " + q(SHIM) + " " + q(ENTRY))) throw new IOException("실행 권한 설정 실패.");
             putText(p.version + "\n", VERNOTE);
             putText("installed by MINI Custom App Installer (own renderer)\n", MARKER);
         } catch (IOException e) { failed = true; err = e.getMessage(); }
-        HuShell.Result ro = run("sync; mount -o remount,ro / || echo '@ro-failed'");
-        if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
+        remountRo();
         if (failed) { say("  설치 중 오류 — 되돌립니다: " + err); try { uninstall(); } catch (IOException ignore) {} throw new IOException("설치 실패(되돌림): " + err); }
 
         // 설정: 처음이면 CarPlay HUD 설정(있으면)에서 시작, 없으면 기본값. 그 뒤로는 따로(메뉴 'AA HUD 고급설정')
@@ -174,7 +184,7 @@ public final class AahudInstallEngine extends HuEngine {
 
         say("  서비스 " + OWN_UNIT_NAME + " 를 켜고 Android Auto 를 재시작합니다…");
         run("systemctl daemon-reload; systemctl enable " + OWN_UNIT_NAME + " 2>/dev/null; systemctl restart " + OWN_UNIT_NAME + " 2>/dev/null; true");
-        run("pkill -x entry-aad 2>/dev/null; pkill -x entry-aad.orig 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
+        restartAa();
         rm(SHIMLOG);
         boolean up = false;
         for (int i = 0; i < 8 && !up; i++) {
@@ -194,8 +204,7 @@ public final class AahudInstallEngine extends HuEngine {
                 : p.hudBridge == null ? "설치: shim 래퍼를 올립니다(그리기는 EntryNav2 Wide View)…" : "설치: 렌더러와 shim 래퍼를 함께 올립니다…");
 
         say("  루트를 잠깐 쓰기 가능으로…");
-        if (!ok("mount -o remount,rw / 2>/dev/null || mount -o remount,rw " + AA))
-            throw new IOException("쓰기 모드로 바꾸지 못했습니다(remount rw 실패).");
+        remountRw();
 
         boolean failed = false; String err = "";
         try {
@@ -221,18 +230,7 @@ public final class AahudInstallEngine extends HuEngine {
                 putText(p.bridgeUnitPersist, BRIDGE_UNIT);
                 putText("installed by MINI AA HUD\n", RENDERER_OURS);
             }
-            if (!reinstall) {
-                // 현재 entry-aad 가 진짜 바이너리(ELF)인지 확인 후 orig 로 이동(래퍼를 orig 로 덮지 않도록)
-                boolean curIsElf = ok("head -c4 " + q(ENTRY) + " 2>/dev/null | grep -q ELF");
-                if (ok("test -f " + ORIG)) {
-                    say("  이전 원본(entry-aad.orig)이 이미 있습니다 — 유지합니다.");
-                } else if (curIsElf) {
-                    if (!ok("mv -f " + q(ENTRY) + " " + q(ORIG))) throw new IOException("원본 보관(mv) 실패.");
-                    say("  원본을 entry-aad.orig 로 보관했습니다.");
-                } else {
-                    throw new IOException("현재 " + ENTRY + " 가 정상 바이너리가 아닙니다 — 설치를 멈춥니다(수동 확인 필요).");
-                }
-            }
+            if (!reinstall) keepOriginal();
             putBin(p.shim, SHIM);
             putText(p.wrapper, ENTRY);
             if (!ok("chmod 0755 " + q(SHIM) + " " + q(ENTRY))) throw new IOException("실행 권한 설정 실패.");
@@ -241,8 +239,7 @@ public final class AahudInstallEngine extends HuEngine {
         } catch (IOException e) { failed = true; err = e.getMessage(); }
 
         say("  flash 동기화하고 읽기 전용으로…");
-        HuShell.Result ro = run("sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro " + AA + " || echo '@ro-failed'");
-        if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
+        remountRo();
         if (failed) { say("  설치 중 오류 — 복구를 시도합니다: " + err); try { uninstall(); } catch (IOException ignore) {} throw new IOException("설치 실패(되돌림): " + err); }
 
         if (p.hudBridge != null) {
@@ -253,7 +250,7 @@ public final class AahudInstallEngine extends HuEngine {
         } else {
             say("  Android Auto 서비스를 재시작합니다(그리기는 지금 도는 Wide View 그대로)…");
         }
-        run("pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
+        restartAa();
         rm(SHIMLOG);
         say("설치 완료 (버전 " + p.version + "). 폰에서 Android Auto 를 다시 연결하고 길안내를 켜 보세요.");
         say("안 보이면 '검증'으로 확인하세요. 끄기: '복구'(완전 제거) 또는 " + OFF + " 파일 하나로 임시 비활성.");
@@ -278,7 +275,7 @@ public final class AahudInstallEngine extends HuEngine {
         v.shimLoaded = ok("grep -q active " + SHIMLOG + " 2>/dev/null");
         boolean own = ok("test -x " + OWN_BIN);
         v.rendererUp = !text(run(own ? "pidof mini_hud_aa; true" : "pidof mini_hud hud_bridge; true")).isEmpty();
-        v.rgdSock = ok("test -S " + (ok("test -x " + OWN_BIN) ? "/tmp/aahud/carplay_rgd.sock" : RGD_SOCK));
+        v.rgdSock = ok("test -S " + (own ? OWN_SOCK : RGD_SOCK));
 
         say("검증:");
         say("  래퍼 설치: " + (v.wrapper ? "예" : "아니오"));
@@ -297,39 +294,13 @@ public final class AahudInstallEngine extends HuEngine {
         return v;
     }
 
-    // ------------------------------------------------------------------ 캡처(실차 그래프 샘플)
-
-    /** 0xB006 그래프 본문 캡처 켜기/끄기. 켜면 길안내 중 샘플이 쌓이고, '캡처 가져오기'로 받는다. */
-    public boolean setCapture(boolean on) throws IOException {
-        checkUnit();
-        if (on) {
-            ok("mkdir -p " + DATA);
-            putText("", CAP);
-            say("캡처 켬: 폰에서 Android Auto 길안내를 켜고 2~3분 주행/경로안내하면 샘플이 쌓입니다. 끝나면 '캡처 가져오기'.");
-        } else {
-            rm(CAP);
-            say("캡처 끔.");
-        }
-        return true;
-    }
-
-    /** 캡처 로그를 텍스트로 가져온다(그래프 해독 보정용으로 개발자에게 전달). */
-    public String pullCapture() throws IOException {
-        if (!ok("test -s " + CAPLOG)) { say("아직 캡처가 없습니다 — '캡처 켜기' 후 길안내를 한 번 돌려 보세요."); return ""; }
-        String t = text(run("cat " + CAPLOG + " 2>/dev/null; true"));
-        int lines = t.isEmpty() ? 0 : t.split("\n").length;
-        say("캡처 " + lines + "줄을 가져왔습니다. 이 내용을 개발자에게 전달하면 그래프 해독을 맞춥니다.");
-        return t;
-    }
-
     // ------------------------------------------------------------------ 복구
 
     /** 복구 = 원본(entry-aad.orig)으로 되돌리고 shim·래퍼·표식을 지운다. 완전 가역. */
     public boolean uninstall() throws IOException {
         checkUnit();
         say("복구: 순정 entry-aad 로 되돌리고 HUD 연동을 제거합니다…");
-        if (!ok("mount -o remount,rw / 2>/dev/null || mount -o remount,rw " + AA))
-            throw new IOException("쓰기 모드로 바꾸지 못했습니다(remount rw 실패).");
+        remountRw();
         String e = "";
         boolean failed = false;
         try {
@@ -354,12 +325,11 @@ public final class AahudInstallEngine extends HuEngine {
                 run("rm -f " + q(BRIDGE_UNIT) + " " + q(BRIDGE) + " " + q(RENDERER_OURS) + " 2>/dev/null; rmdir " + PORT + " 2>/dev/null; true");
             }
         } catch (IOException ex) { failed = true; e = ex.getMessage(); }
-        HuShell.Result ro = run("sync; mount -o remount,ro / 2>/dev/null || mount -o remount,ro " + AA + " || echo '@ro-failed'");
-        if (text(ro).contains("@ro-failed")) say("  참고: 읽기 전용 복귀 실패 — 재부팅하면 돌아갑니다.");
+        remountRo();
         if (failed) throw new IOException("복구 실패: " + e);
 
         rm(OFF); // 임시 비활성 플래그도 정리(원본으로 돌아갔으므로 불필요)
-        run("pkill -x entry-aad 2>/dev/null; pkill -x aa-supervisor 2>/dev/null; true");
+        restartAa();
         say("복구 완료. 순정 Android Auto 로 돌아갔습니다. 폰을 다시 연결하면 반영됩니다.");
         return true;
     }
@@ -371,7 +341,6 @@ public final class AahudInstallEngine extends HuEngine {
         StringBuilder b = new StringBuilder();
         boolean wrap = isWrapperInstalled();
         String ver = wrap ? text(run("cat " + VERNOTE + " 2>/dev/null; true")) : "";
-        boolean cap = ok("test -f " + CAP);
         boolean off = ok("test -f " + OFF);
         boolean ownR = ok("test -x " + OWN_BIN);
         boolean renderer = !text(run(ownR ? "pidof mini_hud_aa; true" : "pidof mini_hud hud_bridge; true")).isEmpty();
@@ -384,20 +353,17 @@ public final class AahudInstallEngine extends HuEngine {
             String tail = text(run("tail -n 6 " + OWN_LOG + " 2>/dev/null; true")).trim();
             if (!tail.isEmpty()) b.append("렌더러 로그 끝:\n").append(tail).append('\n');
         }
-        b.append("길안내 소켓: ").append(ok("test -S " + RGD_SOCK) ? "준비됨" : "없음");
-        if (cap) b.append('\n').append("그래프 캡처: 켜짐(예전 판 기능)");
+        b.append("길안내 소켓: ").append(ok("test -S " + (ownR ? OWN_SOCK : RGD_SOCK)) ? "준비됨" : "없음");
         return b.toString();
     }
 
     // ------------------------------------------------------------------ 설정 (단독 판: /var/local/data/aahud, CarPlay HUD 와 따로)
 
-    /** 앱에서 켜고 끄는 AA HUD 스위치 — EntryNav2 CarPlay HUD 와 같은 이름·뜻(같은 렌더러), 렌더러 고르기 줄만 없음. */
+    /** 앱에서 켜고 끄는 AA HUD 스위치 — EntryNav2 CarPlay HUD 와 같은 이름·뜻(같은 렌더러), 첫 줄 이름만 Android Auto. */
     public static final String[][] TOGGLES;
     static {
-        java.util.List<String[]> t = new java.util.ArrayList<>();
-        for (String[] x : En2HudInstallEngine.TOGGLES) if (!x[0].equals("renderer-off")) t.add(x);
-        t.set(0, new String[]{"hud_guidance", "HUD 에 Android Auto 길안내 표시"});
-        TOGGLES = t.toArray(new String[0][]);
+        TOGGLES = En2HudInstallEngine.TOGGLES.clone();
+        TOGGLES[0] = new String[]{"hud_guidance", "HUD 에 Android Auto 길안내 표시"};
     }
 
     private void needOwn() throws IOException {
@@ -415,10 +381,7 @@ public final class AahudInstallEngine extends HuEngine {
     }
 
     public void setToggle(String name, boolean on) throws IOException {
-        if (name.equals("hud_lanes_strip")) {
-            setSwitch("hud_lanes_strip", on ? "1" : null);
-            setSwitch("hud_strip_y", on ? "0" : null);
-        } else setSwitch(name, on ? "" : null);
+        setSwitch(name, on ? "" : null);
         say("  " + name + ": " + (on ? "켬" : "끔") + " (몇 초 안에 반영)");
     }
 
@@ -431,18 +394,6 @@ public final class AahudInstallEngine extends HuEngine {
         for (String l : text(run(sb.append("true").toString())).split("\n")) on.add(l.trim());
         for (String[] t : TOGGLES) m.put(t[0], on.contains("@" + t[0]));
         return m;
-    }
-
-    public void setOffArt(int k) throws IOException {
-        if (k < 0 || k >= En2HudInstallEngine.OFFART.length) throw new IOException("그림 번호: " + k);
-        setSwitch("hud_offart", String.valueOf(k));
-        say("  경로 없을 때 그림: " + En2HudInstallEngine.OFFART[k] + " (몇 초 안에 반영)");
-    }
-
-    public void setOffStrip(int k) throws IOException {
-        if (k < 0 || k >= En2HudInstallEngine.OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);
-        setSwitch("hud_offstrip", String.valueOf(k));
-        say("  경로 없을 때 아래 칸: " + En2HudInstallEngine.OFFSTRIP[k] + " (몇 초 안에 반영)");
     }
 
     public void debugOn() throws IOException {

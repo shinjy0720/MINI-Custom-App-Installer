@@ -234,44 +234,20 @@ public final class En2HudInstallEngine extends HuEngine {
         if (name.equals("renderer-off")) restartRenderer();   // 렌더러 선택은 시작할 때 정해진다
     }
 
-    /** 앱 토글 켜고 끄기(차선 칸은 EntryNav2 차선 인스턴스 자기 좌표 hud_strip_y 0 과 함께). */
+    /** 앱 토글 켜고 끄기. */
     public void setToggle(String name, boolean on) throws IOException {
-        if (name.equals("hud_lanes_strip")) {
-            setSwitch("hud_lanes_strip", on ? "1" : null);
-            setSwitch("hud_strip_y", on ? "0" : null);
-        } else {
-            setSwitch(name, on ? "" : null);
-        }
+        setSwitch(name, on ? "" : null);
         say("  " + name + ": " + (on ? "켬" : "끔") + " (몇 초 안에 반영)");
-    }
-
-    /** 경로 없을 때 그림(hud_offart): 0 나침반(EntryNav2 는 GPS 있을 때만, 없으면 비움), 1 MINI, 2 MINI S, 3 MINI JCW, 4 없음(단속 안내만).
-     *  NBT 차 메뉴 'HUD 효과 > 경로 없음'과 같은 스위치. */
-    public static final String[] OFFART = {"나침반", "MINI", "MINI S", "MINI JCW", "없음"};
-
-    public void setOffArt(int k) throws IOException {
-        if (k < 0 || k >= OFFART.length) throw new IOException("그림 번호: " + k);
-        setSwitch("hud_offart", String.valueOf(k));
-        say("  경로 없을 때 그림: " + OFFART[k] + " (몇 초 안에 반영, '경로 없을 때 화면'이 켜져 있어야 보임)");
-    }
-
-    /** 경로 없을 때 아래 칸(hud_offstrip): 0 방위표(GPS 있을 때만), 1 NOT NORMAL, 2 BIG LOVE, 3 없음. NBT 차 메뉴 'HUD 효과 > 경로 없음 — 아래 칸'과 같은 스위치. */
-    public static final String[] OFFSTRIP = {"방위표", "NOT NORMAL", "BIG LOVE", "없음"};
-
-    public void setOffStrip(int k) throws IOException {
-        if (k < 0 || k >= OFFSTRIP.length) throw new IOException("아래 칸 번호: " + k);
-        setSwitch("hud_offstrip", String.valueOf(k));
-        say("  경로 없을 때 아래 칸: " + OFFSTRIP[k] + " (몇 초 안에 반영)");
     }
 
     /** 토글들의 현재 상태(설정 폴더가 없으면 빈 맵). */
     public Map<String, Boolean> readToggles() throws IOException {
+        Map<String, Boolean> m = new LinkedHashMap<>();
+        if (!ok("test -d " + SW)) return m;
         StringBuilder sb = new StringBuilder();
         for (String[] t : TOGGLES) sb.append("test -e ").append(SW).append('/').append(t[0]).append(" && echo @").append(t[0]).append("; ");
         java.util.Set<String> on = new java.util.HashSet<>();
         for (String l : text(run(sb.append("true").toString())).split("\n")) on.add(l.trim());
-        Map<String, Boolean> m = new LinkedHashMap<>();
-        if (!ok("test -d " + SW)) return m;
         for (String[] t : TOGGLES) m.put(t[0], on.contains("@" + t[0]));
         return m;
     }
