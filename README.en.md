@@ -48,7 +48,9 @@ The app first asks for the car (head unit) and then shows only what works on it.
 | | iDrive gauges — MINI Korean custom | [MINI_iDrive_Deck](https://github.com/shinjy0720/MINI_iDrive_Deck) |
 | | CarPlay safe-driving voice patch (guidance voice without a destination) | done inside the app |
 | **EntryNav2** (Linux) | Android Auto | [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto) |
-| | CarPlay HUD · Android Auto HUD guidance | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
+| | CarPlay HUD guidance — Wide View | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
+| | Android Auto HUD guidance — Wide View | [Entrynav2_AA_HUD_Wide_View](https://github.com/shinjy0720/Entrynav2_AA_HUD_Wide_View) |
+| | (development) factory CarPlay engine probe · screen capture test — read-only, results saved as files | in the app |
 | **NBT** (older iDrive) | Android Auto · CarPlay | [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto) |
 
 Every feature has install, undo (remove), status and reboot; some add diagnostic log download, HUD settings and more.

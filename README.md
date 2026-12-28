@@ -47,7 +47,9 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
 | | iDrive 게이지 — MINI 한글 커스텀 | [MINI_iDrive_Deck](https://github.com/shinjy0720/MINI_iDrive_Deck) |
 | | CarPlay 안심주행 (목적지 없을 때 안내음 패치) | 앱 안에서 처리 |
 | **EntryNav2** (리눅스) | Android Auto (한글판) | [shinjy0720/Entrynav2_Android_auto](https://github.com/shinjy0720/Entrynav2_Android_auto) ← 원본 [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto) |
-| | CarPlay HUD · Android Auto HUD 길안내 | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
+| | CarPlay HUD 길안내 — Wide View | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
+| | Android Auto HUD 길안내 — Wide View | [Entrynav2_AA_HUD_Wide_View](https://github.com/shinjy0720/Entrynav2_AA_HUD_Wide_View) |
+| | (개발용) 순정 CarPlay 엔진 조사 · 화면 캡처 시험 — 읽기만 함, 결과를 파일로 | 앱 안에서 처리 |
 | **NBT** (구형 iDrive) | Android Auto · CarPlay | [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto) |
 
 각 기능마다 설치 · 되돌리기(제거) · 상태확인 · 재부팅이 있고, 기능에 따라 진단 로그 가져오기, HUD 설정 등이 더 있습니다.
