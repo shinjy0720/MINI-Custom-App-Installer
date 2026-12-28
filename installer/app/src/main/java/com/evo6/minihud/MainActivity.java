@@ -2301,6 +2301,23 @@ public class MainActivity extends Activity {
         cl.addView(button("디버그 로그 끄기", CARD2, v -> en2Task("HUD 디버그 로그 끄기", false, e -> e.debugOff())));
         cl.addView(sub("① 을 누르고 길안내를 켠 뒤 문제 장면을 재현하고, 재부팅하기 전에 ② 를 누르세요. 커스텀 로그·디코더 로그·설정·서비스 상태·systemd 기록을 한 파일로 저장합니다(읽기만 함)."));
         en2Pane.addView(cl);
+
+        LinearLayout cpr = card();
+        cpr.addView(sectionLabel("순정 CarPlay 엔진 조사 (개발용)"));
+        cpr.addView(button("CarPlay 엔진 조사 (파일로 저장)", OK, v -> onEn2ProbeCarplay()));
+        cpr.addView(sub("아이폰을 CarPlay 로 연결한 채 누르세요. 순정 CarPlay 프로그램이 쓰는 라이브러리와 그 안의 함수 이름(길안내·영상·디코더), 장치 목록을 텍스트로 저장합니다. "
+                + "차에는 아무것도 쓰지 않습니다(읽기만 함, 1~3분). 우리 CarPlay 연결 프로그램(길안내 다시 요청·화면 읽기)을 만드는 데 씁니다."));
+        en2Pane.addView(cpr);
+    }
+
+    private void onEn2ProbeCarplay() {
+        huTask("CarPlay 엔진 조사", null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2CarplayProbe(h, this::log), e -> {
+            log("· 순정 CarPlay 엔진 조사 중… (읽기만 함, 1~3분)");
+            String s = e.probe();
+            String where = saveToDownloads("en2-carplay-probe-" + logStamp() + ".txt", "text/plain", s.getBytes("UTF-8"));
+            log("· 조사 결과 저장 (" + String.format("%,d", s.length()) + "자): " + where);
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
     }
 
     private void onEn2LoadReleases() {

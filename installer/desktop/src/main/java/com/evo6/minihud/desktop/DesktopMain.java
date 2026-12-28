@@ -2563,6 +2563,23 @@ public class DesktopMain {
         r4.add(button("디버그 로그 끄기", BTN, e -> en2Task("HUD 디버그 로그 끄기", false, x -> x.debugOff())));
         r4.add(Box.createHorizontalGlue());
         root.add(r4);
+        root.add(section("순정 CarPlay 엔진 조사 (개발용)"));
+        JPanel r5 = row();
+        r5.add(button("CarPlay 엔진 조사(파일 저장)", OK, e -> onEn2ProbeCarplay()));
+        r5.add(Box.createHorizontalGlue());
+        root.add(r5);
+        root.add(sub("아이폰을 CarPlay 로 연결한 채 누르세요. 순정 CarPlay 프로그램의 라이브러리·함수 이름(길안내·영상·디코더)·장치 목록을 텍스트로 저장합니다(읽기만 함, 1~3분)."));
+    }
+
+    private void onEn2ProbeCarplay() {
+        huTask("CarPlay 엔진 조사", null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2CarplayProbe(h, this::log), e -> {
+            log("· 순정 CarPlay 엔진 조사 중… (읽기만 함, 1~3분)");
+            String s = e.probe();
+            File f = new File(downloadsDir(), "en2-carplay-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+            java.nio.file.Files.write(f.toPath(), s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            log("· 조사 결과 저장 (" + String.format("%,d", s.length()) + "자): " + f.getAbsolutePath());
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
     }
 
     private void onEn2LoadReleases() {
