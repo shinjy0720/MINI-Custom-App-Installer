@@ -49,6 +49,14 @@ public final class En2CarplayProbe extends HuEngine {
         section(b, "GStreamer·영상 라이브러리 위치", "ls /usr/lib/gstreamer-1.0 /usr/local/lib/gstreamer-1.0 2>/dev/null | head -n 80; "
                 + "ls " + "/usr/local/lib 2>/dev/null | grep -iE 'nme|cinemo|carplay|airplay|video|h264|avc|vpu|omx|gst|egl|wayland' | head -n 80; true", 16 * 1024);
 
+        String aad = text(run("pidof entry-aad.orig entry-aad 2>/dev/null | tr ' ' '\\n' | head -n 1; true")).trim();
+        section(b, "Android Auto 프로세스 (entry-aad)", aad.isEmpty() ? "echo '(안 돎: AA 를 연결하면 나옴)'"
+                : "P=/proc/" + aad + "; tr '\\0' ' ' < $P/cmdline; echo; tr '\\0' '\\n' < $P/environ 2>/dev/null | grep -i '^LD_'; "
+                + "awk '$6 ~ /\\.so/ {print $6}' $P/maps 2>/dev/null | sort -u", 16 * 1024);
+        section(b, "화면 구성 (LayerManagerControl)", "L=$(command -v LayerManagerControl || echo /usr/bin/LayerManagerControl); "
+                + "$L get screens 2>&1 | head -n 20; $L get scene 2>&1 | head -n 300; "
+                + "for f in name virtual_size bits_per_pixel stride; do echo \"fb0 $f: $(cat /sys/class/graphics/fb0/$f 2>/dev/null)\"; done", 64 * 1024);
+
         List<String> libs = new ArrayList<>();
         libs.add(BIN);
         if (!pid.isEmpty()) {
@@ -72,6 +80,85 @@ public final class En2CarplayProbe extends HuEngine {
         }
         b.append("\n=== 끝 ===\n");
         return b.toString();
+    }
+
+    /**
+     * 화면 캡처 시험: 지금 화면을 세 가지 길로 떠 본다 — LayerManagerControl 의 화면(screen) 덤프, 보이는 큰 surface 덤프(CarPlay·AA 가
+     * 그리는 칸), /dev/fb0 그대로. 각각 걸린 시간을 적고, 파일은 /tmp(RAM)에 잠깐 만들었다가 받은 뒤 지운다. 이름 → 내용.
+     * "capture-test.txt" 에 결과 요약.
+     */
+    public java.util.Map<String, byte[]> captureTest() throws IOException {
+        java.util.Map<String, byte[]> out = new java.util.LinkedHashMap<>();
+        StringBuilder b = new StringBuilder();
+        b.append("=== EntryNav2 화면 캡처 시험 ===\n");
+        b.append("수집 시각(휴대폰/PC): ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date())).append('\n');
+        String L = text(run("command -v LayerManagerControl || { [ -x /usr/bin/LayerManagerControl ] && echo /usr/bin/LayerManagerControl; }; true")).trim();
+        b.append("LayerManagerControl: ").append(L.isEmpty() ? "없음" : L).append('\n');
+        String screens = L.isEmpty() ? "" : text(run(L + " get screens 2>&1; true"));
+        String scene = L.isEmpty() ? "" : text(run(L + " get scene 2>&1; true"));
+        b.append("\n--- get screens ---\n").append(screens).append("\n--- get scene ---\n").append(scene.length() > 60000 ? scene.substring(0, 60000) : scene).append('\n');
+        run("rm -f /tmp/.en2cap-*; true");
+        try {
+            if (!L.isEmpty()) {
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                java.util.regex.Matcher m = Pattern.compile("(?i)screen\\s*(?:id)?\\s*[:=]?\\s*(\\d+)").matcher(screens);
+                while (m.find() && ids.size() < 3) if (!ids.contains(m.group(1))) ids.add(m.group(1));
+                if (ids.isEmpty()) ids.add("0");
+                for (String id : ids) grab(b, out, "screen" + id + ".bmp", L + " dump screen " + id + " to /tmp/.en2cap-screen" + id + ".bmp", "/tmp/.en2cap-screen" + id + ".bmp");
+                for (String id : surfaces(scene)) grab(b, out, "surface-" + id + ".bmp", L + " dump surface " + id + " to /tmp/.en2cap-surf" + id + ".bmp", "/tmp/.en2cap-surf" + id + ".bmp");
+            }
+            String fb = text(run("for f in virtual_size bits_per_pixel stride; do printf '%s ' \"$(cat /sys/class/graphics/fb0/$f 2>/dev/null)\"; done; true")).trim();
+            b.append("\nfb0 (virtual_size bpp stride): ").append(fb).append('\n');
+            grab(b, out, "fb0-" + fb.replace(',', 'x').replace(' ', '_') + ".raw", "cat /dev/fb0 > /tmp/.en2cap-fb0.raw 2>/dev/null; true", "/tmp/.en2cap-fb0.raw");
+        } finally {
+            run("rm -f /tmp/.en2cap-*; true");
+        }
+        b.append("\n=== 끝 ===\n");
+        java.util.Map<String, byte[]> all = new java.util.LinkedHashMap<>();
+        all.put("capture-test.txt", b.toString().getBytes(StandardCharsets.UTF_8));
+        all.putAll(out);
+        return all;
+    }
+
+    /** get scene 에서 보이는(visibility 1) surface id, 큰 것부터 최대 4개. 모양을 모르면 surface 숫자만 최대 4개. */
+    static java.util.List<String> surfaces(String scene) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        java.util.List<long[]> vis = new java.util.ArrayList<>();
+        String[] parts = scene.split("(?i)(?=\\bsurface\\s+\\d+)");
+        for (String p : parts) {
+            java.util.regex.Matcher id = Pattern.compile("(?i)^surface\\s+(\\d+)").matcher(p.trim());
+            if (!id.find()) continue;
+            boolean visible = !Pattern.compile("(?i)visibility\\s*[:=]\\s*0\\b").matcher(p).find();
+            long area = 0;
+            java.util.regex.Matcher wh = Pattern.compile("(?i)destination region:?\\s*x\\s*=\\s*-?\\d+,\\s*y\\s*=\\s*-?\\d+,\\s*w\\s*=\\s*(\\d+),\\s*h\\s*=\\s*(\\d+)").matcher(p);
+            if (wh.find()) area = Long.parseLong(wh.group(1)) * Long.parseLong(wh.group(2));
+            if (visible) vis.add(new long[] { Long.parseLong(id.group(1)), area });
+        }
+        vis.sort((x, y) -> Long.compare(y[1], x[1]));
+        for (long[] v : vis) if (ids.size() < 4) ids.add(Long.toString(v[0]));
+        return ids;
+    }
+
+    private void grab(StringBuilder b, java.util.Map<String, byte[]> out, String name, String cmd, String file) {
+        long t0 = System.currentTimeMillis();
+        try {
+            HuShell.Result r = exec("a=$(cut -d' ' -f1 /proc/uptime); { " + cmd + "; } 2>&1; z=$(cut -d' ' -f1 /proc/uptime); echo \"@t $a $z\"", 30000);
+            long ms = System.currentTimeMillis() - t0;
+            String msg = text(r);
+            java.util.regex.Matcher tm = Pattern.compile("@t ([0-9.]+) ([0-9.]+)").matcher(msg);
+            String unit = "";
+            if (tm.find()) {
+                unit = "헤드유닛 안에서 " + Math.round((Double.parseDouble(tm.group(2)) - Double.parseDouble(tm.group(1))) * 1000) + " ms, ";
+                msg = msg.substring(0, tm.start()).trim();
+            }
+            byte[] data = fetchOmapSnapshot(file, name);
+            b.append(name).append(": ").append(unit).append("왕복 ").append(ms).append(" ms, ")
+                    .append(data == null ? "파일 없음/빈 파일" : String.format("%,d", data.length) + " 바이트")
+                    .append(msg.isEmpty() ? "" : " — " + (msg.length() > 300 ? msg.substring(0, 300) : msg)).append('\n');
+            if (data != null) out.put(name, data);
+        } catch (IOException e) {
+            b.append(name).append(": 실패 (").append(e.getMessage()).append(")\n");
+        }
     }
 
     static boolean isSystemLib(String p) {

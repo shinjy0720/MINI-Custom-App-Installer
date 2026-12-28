@@ -2566,9 +2566,24 @@ public class DesktopMain {
         root.add(section("순정 CarPlay 엔진 조사 (개발용)"));
         JPanel r5 = row();
         r5.add(button("CarPlay 엔진 조사(파일 저장)", OK, e -> onEn2ProbeCarplay()));
+        r5.add(button("화면 캡처 시험(파일 저장)", OK, e -> onEn2CaptureTest()));
         r5.add(Box.createHorizontalGlue());
         root.add(r5);
-        root.add(sub("아이폰을 CarPlay 로 연결한 채 누르세요. 순정 CarPlay 프로그램의 라이브러리·함수 이름(길안내·영상·디코더)·장치 목록을 텍스트로 저장합니다(읽기만 함, 1~3분)."));
+        root.add(sub("엔진 조사: 아이폰을 CarPlay 로 연결한 채 — 순정 CarPlay·AA 프로그램의 라이브러리·함수 이름·화면 구성을 텍스트로(읽기만 함, 1~3분). "
+                + "화면 캡처 시험: 내비 화면을 띄운 채 — 지금 화면을 세 가지 방법으로 떠서 그림과 걸린 시간을 저장(/tmp 에 잠깐 만들었다 지움)."));
+    }
+
+    private void onEn2CaptureTest() {
+        huTask("화면 캡처 시험", null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2CarplayProbe(h, this::log), e -> {
+            log("· 화면 캡처 시험 중… (1~2분)");
+            String st = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
+            for (java.util.Map.Entry<String, byte[]> f : e.captureTest().entrySet()) {
+                File out = new File(downloadsDir(), "en2-capture-" + st + "-" + f.getKey());
+                java.nio.file.Files.write(out.toPath(), f.getValue());
+                log("· 저장 (" + String.format("%,d", f.getValue().length) + " 바이트): " + out.getAbsolutePath());
+            }
+            log("· 저장된 파일을 모두 채팅에 올려주세요.");
+        });
     }
 
     private void onEn2ProbeCarplay() {

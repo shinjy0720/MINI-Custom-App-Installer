@@ -2305,9 +2305,25 @@ public class MainActivity extends Activity {
         LinearLayout cpr = card();
         cpr.addView(sectionLabel("순정 CarPlay 엔진 조사 (개발용)"));
         cpr.addView(button("CarPlay 엔진 조사 (파일로 저장)", OK, v -> onEn2ProbeCarplay()));
+        cpr.addView(button("화면 캡처 시험 (파일로 저장)", OK, v -> onEn2CaptureTest()));
+        cpr.addView(sub("CarPlay 나 안드로이드 오토 화면에 내비(단속카메라 안내가 보이면 더 좋음)를 띄운 채 누르세요. 지금 화면을 세 가지 방법으로 떠서 "
+                + "그림 파일과 걸린 시간을 저장합니다. /tmp(RAM)에 잠깐 만들었다가 받은 뒤 지웁니다."));
         cpr.addView(sub("아이폰을 CarPlay 로 연결한 채 누르세요. 순정 CarPlay 프로그램이 쓰는 라이브러리와 그 안의 함수 이름(길안내·영상·디코더), 장치 목록을 텍스트로 저장합니다. "
                 + "차에는 아무것도 쓰지 않습니다(읽기만 함, 1~3분). 우리 CarPlay 연결 프로그램(길안내 다시 요청·화면 읽기)을 만드는 데 씁니다."));
         en2Pane.addView(cpr);
+    }
+
+    private void onEn2CaptureTest() {
+        huTask("화면 캡처 시험", null, KIND_ENTRY, h -> new com.evo6.minihud.core.En2CarplayProbe(h, this::log), e -> {
+            log("· 화면 캡처 시험 중… (1~2분)");
+            String st = logStamp();
+            for (java.util.Map.Entry<String, byte[]> f : e.captureTest().entrySet()) {
+                String mime = f.getKey().endsWith(".txt") ? "text/plain" : "application/octet-stream";
+                String where = saveToDownloads("en2-capture-" + st + "-" + f.getKey(), mime, f.getValue());
+                log("· 저장 (" + String.format("%,d", f.getValue().length) + " 바이트): " + where);
+            }
+            log("· 저장된 파일을 모두 채팅에 올려주세요.");
+        });
     }
 
     private void onEn2ProbeCarplay() {
