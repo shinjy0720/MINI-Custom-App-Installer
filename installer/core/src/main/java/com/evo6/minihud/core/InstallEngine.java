@@ -202,6 +202,16 @@ public final class InstallEngine extends HuEngine {
         java.util.LinkedHashMap<String, byte[]> out = new java.util.LinkedHashMap<>();
         for (String name : new String[] { "mainscreen.h264", "cluster.h264" }) {
             byte[] d = fetchOmapSnapshot("/dev/shmem/" + name, "앱 화면 캡처 " + name);
+            // 12/28 (Wide View 1.1.36): a full file becomes <name>.old and a new one starts (the oldest half goes): the two joined, the
+            // older first, as one file (each keyframe decodes on its own)
+            byte[] old = fetchOmapSnapshot("/dev/shmem/" + name + ".old", "앱 화면 캡처 " + name + " (앞부분)");
+            if (old != null && d != null) {
+                byte[] j = new byte[old.length + d.length];
+                System.arraycopy(old, 0, j, 0, old.length);
+                System.arraycopy(d, 0, j, old.length, d.length);
+                d = j;
+            } else if (d == null)
+                d = old;
             if (d != null) out.put(name, d);
         }
         return out;
