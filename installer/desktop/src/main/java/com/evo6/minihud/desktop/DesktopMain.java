@@ -3200,32 +3200,8 @@ public class DesktopMain {
         engines.add(Box.createHorizontalGlue());
         root.add(engines);
         root.add(sub("· 차 엔진을 고르면 부스트 막대 끝값과 변속 알림 RPM 을 맞춥니다(마우스를 올리면 값이 보임). 'HMI 리셋' 뒤에 반영."));
-        JPanel probeRow = row();
-        probeRow.add(new JLabel("게이트웨이 주소"));
-        bdcGwField = new JTextField(java.util.prefs.Preferences.userRoot().node("minihud-installer").get("bdc_gateway", ""), 14);
-        bdcGwField.setMaximumSize(new Dimension(180, 34));
-        bdcGwField.setToolTipText("비워 두면 자동으로 찾습니다. 못 찾으면 cmd 의 'arp -a' 에서 헤드유닛이 아닌 169.254.x 주소");
-        probeRow.add(bdcGwField);
-        probeRow.add(button("BDC·헤드유닛 읽기 (엠비언트)", BTN, e -> onAdas(14)));
-        probeRow.add(button("천장 토글 시험 (2분)", BTN, e -> onAdas(15)));   // 12/21
-        probeRow.add(button("엠비언트 색 쓰기 시험 (DA5F)", BTN, e -> {   // 12/23: DA5F 런타임 쓰기 시험, 되돌림
-            if (JOptionPane.showConfirmDialog(frame,
-                    "살아있는 엠비언트 색(DA5F)에 테스트 색(빨강·초록)을 잠깐 써 보고 되읽어, 코딩 없이 색을 바꿀 수 있는지 확인합니다.\n\n"
-                    + "· 되돌아갑니다: 끝에 원래 색으로 복원하고, 재시동하면 완전 원복.\n"
-                    + "· 27 보안 인증·코딩 지우기는 하지 않습니다(보안 걸리면 거기서 멈춤).\n"
-                    + "· 시동(또는 ACC) 켜고, 시험 동안 천장·도어 조명을 봐 주세요.",
-                    "엠비언트 색 쓰기 시험 (DA5F)", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) onAdas(17);
-        }));
-        probeRow.add(button("BDC 같은 값 다시 쓰기 시험", BTN, e -> {   // 12/22: 처음으로 BDC 에 쓰는 시험, 확인 받고
-            if (JOptionPane.showConfirmDialog(root, "BDC 엠비언트 색 표(3076)를 읽은 값 그대로 다시 써 봅니다. 값이 같아서 조명은 그대로예요.\n"
-                    + "BDC 에 처음 쓰는 시험이라, 먼저 BimmerUtility 로 BDC 백업을 해 두세요. 시동(또는 ACC) 켠 상태에서 하세요.",
-                    "BDC 같은 값 다시 쓰기 시험", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) onAdas(16);
-        }));
-        probeRow.add(Box.createHorizontalGlue());
-        root.add(probeRow);
-        root.add(sub("· 게이트웨이 주소: 비워 두면 자동으로 찾습니다. 못 찾으면 명령 프롬프트에서 'arp -a' 를 쳐서 헤드유닛(169.254.199.99)이 아닌 169.254.x 주소를 넣으세요."));
+        // 12/30 (사용자: "bdc 엠비언트 조사 쪽은 없애줄래"): 게이트웨이 주소 칸과 BDC·엠비언트 조사 버튼들을 화면에서 뺌
         root.add(sub("· '게이지 진단'은 값이 안 뜰 때 쓰세요. 컬렉터를 잠깐 돌려 미니 DME 응답(값/NRC)을 로그로 뽑아 Downloads 에 저장합니다. 엔진 켠 상태에서 누르고, 저장된 로그를 채팅에 올려주세요."));
-        root.add(sub("· 'BDC·헤드유닛 읽기'는 엠비언트 색이 어디에 있는지 찾는 자료(BDC·헤드유닛 코딩, 헤드유닛 설정 파일)를 Downloads 에 저장합니다. 읽기만 합니다. 천장 토글을 앞으로 한 번 밀어 색 하나 → 누르기 → 다음 색 → 한 번 더(MID·SPORT·GREEN 각각, 각 4~8분). 각각 무슨 색이었는지 메모해 두세요."));
         root.add(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
 
         root.add(section("알아둘 것"));
