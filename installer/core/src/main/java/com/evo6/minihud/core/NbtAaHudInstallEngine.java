@@ -232,12 +232,22 @@ public final class NbtAaHudInstallEngine extends HuEngine {
     private static final String RW_MENU = "/var/opt/hmi/data/rw/Plugins/AaHudMenu";
 
     /**
-     * AA Wide View 1.2.0 화면 리더가 RAM 에 남긴 AA 화면 그림(/dev/shmem/aahud-screen.yuv, 최대 24 MB: 경고 앞뒤·빨강이 많은데 못 읽은
+     * AA Wide View 1.2.0 화면 리더가 RAM 에 남긴 AA 화면 그림(/dev/shmem/aahud-screen.yuv, 24 MB 마다 .old 로 돌려 최대 48 MB: 경고 앞뒤·빨강이 많은데 못 읽은
      * 장면·30초마다 한 장, 메뉴 'AA 화면 전체 녹화'를 켜면 전부). 없으면 null.
      */
     public byte[] fetchScreenRecording() throws IOException {
         detectNode();
-        return fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv", "AA 화면 녹화");
+        // 12/29 (AA Wide View 1.1.12): 가득 차면 aahud-screen.yuv -> .old 로 돌리고 새로 시작(예전엔 처음부터 덮어써 내비
+        // 프레임이 날아갔다). .old 를 앞에, 지금 것을 뒤에 붙여 한 파일로(각 프레임은 I420 한 장, 32바이트 머리글로 구분).
+        byte[] cur = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv", "AA 화면 녹화");
+        byte[] old = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv.old", "AA 화면 녹화 (앞부분)");
+        if (old != null && cur != null) {
+            byte[] j = new byte[old.length + cur.length];
+            System.arraycopy(old, 0, j, 0, old.length);
+            System.arraycopy(cur, 0, j, old.length, cur.length);
+            return j;
+        }
+        return cur != null ? cur : old;
     }
 
     /** 메뉴 'AA 화면 전체 녹화 (로그용)'과 같은 스위치(screen_probe): 켜면 리더가 읽는 그림(1초마다)을 전부 남김. */
@@ -246,7 +256,7 @@ public final class NbtAaHudInstallEngine extends HuEngine {
         HuShell.Result r = omap("test -d " + SW + " || { echo '@nosw'; exit 1; }; " + (on ? ": > " : "rm -f ") + SW + "/screen_probe && echo '@ok'", 60000);
         if (utf8(r).contains("@nosw")) throw new IOException("설정 폴더(" + SW + ")가 없습니다 — 먼저 Android Auto HUD 를 설치하세요.");
         if (!utf8(r).contains("@ok")) throw new IOException("screen_probe 쓰기 실패: " + utf8(r));
-        say(on ? "AA 화면 전체 녹화 켬 — 1초마다 한 장(RAM 24 MB 까지, 넘으면 처음부터). 문제 장면 뒤 '로그 가져오기'." : "AA 화면 전체 녹화 끔(경고 앞뒤·30초마다 한 장만).");
+        say(on ? "AA 화면 전체 녹화 켬 — 1초마다 한 장(RAM 24 MB 마다 .old 로 돌려 ~48 MB 보관). 문제 장면 뒤 '로그 가져오기'." : "AA 화면 전체 녹화 끔(경고 앞뒤·30초마다 한 장만).");
     }
 
     /** 한 구역: 명령 출력(NUL 은 빼고), 너무 길면 끝부분만. */
