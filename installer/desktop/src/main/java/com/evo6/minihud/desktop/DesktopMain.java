@@ -108,7 +108,6 @@ public class DesktopMain {
     private JComboBox<String> nbtReleaseCombo;
     private JButton btnNbtLoad, btnNbtPrefetch, btnNbtGwSearch, btnNbtInstall, btnNbtRestart, btnNbtUninstall, btnNbtStatus;
     private JTextField nbtGatewayField;
-    private JTextField bdcGwField;   // 12/20: BDC 읽기용 게이트웨이 주소(게이지 탭) — 예전엔 NBT 화면에만 칸이 있었다
     private volatile List<Ota.Release> nbtReleases = new ArrayList<>();
     // 화면 전환: 차 고르기(home) ↔ 작업(work)
     private CardLayout mainLayout;
@@ -1486,54 +1485,6 @@ public class DesktopMain {
                         File f = new File(downloadsDir(), "vehicle-probe-" + System.currentTimeMillis() + ".zip");
                         try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(z); }
                         log("· 차량 데이터 찾기 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
-                        break;
-                    }
-                    case 14: {  // 12/19: 엠비언트 색이 BDC 어디에 있는지(읽기만)
-                        log("· BDC·헤드유닛 읽기 시작 (읽기만 함, 4~8분). 그때 엠비언트 색을 메모해 두세요.");
-                        String gwTyped = bdcGwField != null ? bdcGwField.getText().trim() : "";
-                        if (gwTyped.isEmpty() && nbtGatewayField != null) gwTyped = nbtGatewayField.getText().trim();
-                        gwTyped = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(gwTyped);   // 이상한 값이면 여기서 알림
-                        java.util.prefs.Preferences.userRoot().node("minihud-installer").put("bdc_gateway", gwTyped);
-                        final String bdc = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gwTyped, (h, p, ms) -> {
-                            java.net.Socket so = new java.net.Socket();
-                            so.connect(new java.net.InetSocketAddress(h, p), ms);
-                            so.setTcpNoDelay(true);
-                            return so;
-                        });
-                        File f = new File(downloadsDir(), "bdc-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
-                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(bdc.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                        log("· BDC 읽기 저장: " + f.getAbsolutePath() + " — 그때 엠비언트 색과 함께 채팅에 올려주세요.");
-                        break;
-                    }
-                    case 15: {  // 12/21: 천장 토글을 누르며 MOST·시스템 로그·이더넷 기록(읽기만)
-                        final String tw = new com.evo6.minihud.core.BdcProbe(hu, this::log).toggleWatch(120);
-                        File f = new File(downloadsDir(), "ambient-toggle-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
-                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(tw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                        log("· 천장 토글 시험 저장: " + f.getAbsolutePath() + " — 토글 누른 시각(초) 메모와 함께 채팅에 올려주세요.");
-                        break;
-                    }
-                    case 16: {  // 12/22: BDC 같은 값 다시 쓰기 시험 (3076)
-                        final String rw = new com.evo6.minihud.core.BdcProbe(hu, this::log).rewriteTest();
-                        File f = new File(downloadsDir(), "bdc-rewrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
-                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(rw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                        log("· BDC 다시 쓰기 시험 저장: " + f.getAbsolutePath() + " — 채팅에 올려주세요.");
-                        break;
-                    }
-                    case 17: {  // 12/23: 엠비언트 색 런타임 쓰기 시험 (DA5F) — 되돌림, 27 보안 우회 없음
-                        log("· 엠비언트 색 쓰기 시험 시작 — 시동(또는 ACC) 켜고 천장·도어 조명을 봐 주세요.");
-                        String gwTyped = bdcGwField != null ? bdcGwField.getText().trim() : "";
-                        if (gwTyped.isEmpty() && nbtGatewayField != null) gwTyped = nbtGatewayField.getText().trim();
-                        gwTyped = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(gwTyped);
-                        java.util.prefs.Preferences.userRoot().node("minihud-installer").put("bdc_gateway", gwTyped);
-                        final String cw = new com.evo6.minihud.core.BdcProbe(hu, this::log).writeTestDa5f(gwTyped, (h, p, ms) -> {
-                            java.net.Socket so = new java.net.Socket();
-                            so.connect(new java.net.InetSocketAddress(h, p), ms);
-                            so.setTcpNoDelay(true);
-                            return so;
-                        }, null);
-                        File f = new File(downloadsDir(), "bdc-colorwrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
-                        try (java.io.OutputStream os = new java.io.FileOutputStream(f)) { os.write(cw.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                        log("· 엠비언트 색 쓰기 시험 저장: " + f.getAbsolutePath() + " — 본 색 변화와 함께 채팅에 올려주세요.");
                         break;
                     }
                     case 11: {
