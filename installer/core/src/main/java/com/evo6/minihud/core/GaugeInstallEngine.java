@@ -332,6 +332,29 @@ public final class GaugeInstallEngine extends HuEngine {
         return out != null && out.length > 2048 ? out : null;
     }
 
+    /**
+     * 12/30 (사용자: "기록 받기 해줘"): MINI APPS 풀스크린 시험판(gauge-v0.9.x)이 헤드유닛 RAM 에 남기는 기록 세 개를 한 글로.
+     * 읽기만 함. /dev/shmem 은 헤드유닛이 꺼지면 비므로 시동을 끄기 전에 받아야 한다. 파일마다 끝 300 kB 까지만.
+     */
+    public String fullscreenLogs() throws IOException {
+        detectNode();
+        String dir = PLUGINS + "/MINIApps";
+        StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v1 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
+        c.append("echo; echo '### 설치된 파일'; ls -l ").append(dir).append(" 2>&1; ");
+        c.append("echo; echo '### 돌고 있는 프로그램'; pidin ar 2>/dev/null | grep -e mini-apps-screen -e mini-most-vehicle -e mini-car-info; ");
+        c.append("echo; echo '### 화면 층'; LayerManagerControl get layer 0x80000000 2>&1 | head -30; ");
+        c.append("echo; echo '### 차 그림 설정'; cat ").append(ROOT).append("/MINIApps.car 2>&1; ");
+        c.append("echo; echo '### 기어 파일'; cat /dev/shmem/miniapps-gear 2>&1; ");
+        for (String f : new String[]{"mini-apps-screen.log", "mini-most-vehicle.log", "mini-car-info.log"}) {
+            String path = "/dev/shmem/" + f;
+            c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(path).append(" ]; then ls -l ").append(path)
+             .append("; tail -c 300000 ").append(path).append(" 2>/dev/null || cat ").append(path)
+             .append("; else echo '(파일 없음 — 그 화면을 안 열었거나 헤드유닛이 꺼졌다 켜졌음)'; fi; ");
+        }
+        c.append("true");
+        return text(sh(c.toString()));
+    }
+
     /** 설치 상태: 각 앱 존재 여부 + HmiMain3D 가 로드했는지. */
     public String status() throws IOException {
         checkUnit();

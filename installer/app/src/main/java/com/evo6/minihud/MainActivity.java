@@ -2918,18 +2918,9 @@ public class MainActivity extends Activity {
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
         g2.addView(btnGaugeDiag);
+        g2.addView(button("풀스크린 기록 받기", CARD2, v -> onGaugeFsLogs()));
         g2.addView(button("테마 파일 받기 (읽기만)", CARD2, v -> onGaugeTheme()));
-        bdcGwField = new EditText(this);
-        bdcGwField.setSingleLine(true);
-        bdcGwField.setHint("게이트웨이 주소 (비우면 자동 찾기)");
-        bdcGwField.setText(getSharedPreferences("minihud", MODE_PRIVATE).getString("bdc_gateway", ""));
-        bdcGwField.setTextColor(TEXT);
-        bdcGwField.setHintTextColor(0xFF7F8C9A);
-        g2.addView(bdcGwField);
-        g2.addView(button("BDC·헤드유닛 읽기 (엠비언트 조사)", CARD2, v -> onBdcProbe()));
-        g2.addView(button("엠비언트 천장 토글 시험 (2분)", CARD2, v -> onAmbientToggle()));   // 12/21
-        g2.addView(button("BDC 같은 값 다시 쓰기 시험 (3076)", CARD2, v -> onBdcRewrite()));   // 12/22
-        g2.addView(button("엠비언트 색 쓰기 시험 (DA5F, 되돌림)", CARD2, v -> onBdcColorWrite()));   // 12/23
+        // 12/30 (사용자: "bdc 엠비언트 조사 쪽은 없애줄래"): 게이트웨이 주소 칸과 BDC·엠비언트 조사 버튼 네 개를 화면에서 뺌
         g2.addView(sectionLabel("엔진 (게이지 눈금·변속 알림)"));
         for (String[] en : com.evo6.minihud.core.GaugeInstallEngine.ENGINES) {
             final String code = en[0], label = en[1];
@@ -2937,7 +2928,7 @@ public class MainActivity extends Activity {
         }
         g2.addView(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
         g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 시동 켜고 게이지 화면은 닫은 채로 누른 뒤, 앱에 '지금 여세요'가 나오면 게이지(부스트) 화면을 여세요(약 2분). 로그를 채팅에 올려주세요."));
-        g2.addView(sub("· 'BDC·헤드유닛 읽기'는 실내 엠비언트 색이 어디에 들어 있는지 찾는 자료(BDC·헤드유닛 코딩, 헤드유닛 설정 파일)를 다운로드 폴더에 저장합니다. 읽기만 합니다(쓰기 없음). 폰은 차 ENET 에 직접 연결. 시동 켠 채 천장 토글을 앞으로 한 번 밀어 색 하나 → 누르기 → 다음 색 → 한 번 더(MID·SPORT·GREEN 각각). 각각 무슨 색이었는지 메모해 두세요. 한 번에 4~8분."));
+        g2.addView(sub("· '풀스크린 기록 받기'는 MINI APPS 풀스크린 판(gauge-v0.9~)에서 화면·타이어·정비 값이 이상할 때: 문제가 보인 뒤 시동을 끄기 전에 누르세요(끄면 기록이 지워집니다)."));
         gaugePane.addView(g2);
 
         LinearLayout g3 = card();
@@ -3035,6 +3026,17 @@ public class MainActivity extends Activity {
                                            diag.getBytes("UTF-8"));
             log("· 진단 로그 저장됨: " + where);
             log("· 이 파일을 채팅에 올려주세요 — 게이트웨이를 찾았는지, 컬렉터가 값을 받는지 봅니다.");
+        });
+    }
+
+    /** 12/30: MINI APPS 풀스크린 시험판의 기록 세 개(창·타이어·정비/기어)를 한 파일로. 읽기만. */
+    private void onGaugeFsLogs() {
+        gaugeTask("풀스크린 기록 받기", false, e -> {
+            log("· 풀스크린 기록 받는 중… (시동을 끄기 전에 받아야 남아 있습니다)");
+            String t = e.fullscreenLogs();
+            String where = saveToDownloads("mini-apps-fullscreen-" + logStamp() + ".log", "text/plain", t.getBytes("UTF-8"));
+            log("· 풀스크린 기록 저장됨: " + where);
+            log("· 이 파일을 채팅에 올려주세요.");
         });
     }
 
