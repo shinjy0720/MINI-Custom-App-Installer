@@ -3183,6 +3183,7 @@ public class DesktopMain {
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
+        actions.add(button("테마 파일 받기", BTN, e -> onGaugeTheme()));
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
         // 12/20: 한 줄에 다 넣어 창 오른쪽으로 잘리던 것 → 엔진 맞추기·엠비언트 조사는 줄을 나눔(엔진 버튼은 짧은 이름 + 풍선 도움말)
@@ -3312,6 +3313,25 @@ public class DesktopMain {
     }
 
     private void gaugeEngine(String code) { gaugeTask("엔진 설정", false, e -> e.setEngine(code)); }
+
+    private void onGaugeTheme() {
+        gaugeTask("테마 파일 받기", false, e -> {
+            log("· iDrive 화면 테마 파일 받는 중… (읽기만 함, 1~3분)");
+            long stamp = System.currentTimeMillis();
+            File f = new File(downloadsDir(), "mini-theme-list-" + stamp + ".txt");
+            try (java.io.OutputStream os = new java.io.FileOutputStream(f)) {
+                os.write(e.themeListing().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            log("· 테마 목록 저장: " + f.getAbsolutePath());
+            byte[] tar = e.themeFiles();
+            if (tar != null) {
+                File t = new File(downloadsDir(), "mini-theme-" + stamp + ".tar");
+                try (java.io.OutputStream os = new java.io.FileOutputStream(t)) { os.write(tar); }
+                log("· 테마 파일 묶음 저장: " + t.getAbsolutePath());
+            } else log("· 테마 파일 묶음: 못 만듦(헤드유닛에 묶음 도구가 없음) — 목록 파일만 올려주세요.");
+            log("· 이 파일들을 채팅에 올려주세요.");
+        });
+    }
 
     private void onGaugeDiagnose() {
         gaugeTask("게이지 진단", false, e -> {

@@ -2918,6 +2918,7 @@ public class MainActivity extends Activity {
         g2.addView(btnGaugeUninstall);
         g2.addView(btnGaugeStatus);
         g2.addView(btnGaugeDiag);
+        g2.addView(button("테마 파일 받기 (읽기만)", CARD2, v -> onGaugeTheme()));
         bdcGwField = new EditText(this);
         bdcGwField.setSingleLine(true);
         bdcGwField.setHint("게이트웨이 주소 (비우면 자동 찾기)");
@@ -3034,6 +3035,20 @@ public class MainActivity extends Activity {
                                            diag.getBytes("UTF-8"));
             log("· 진단 로그 저장됨: " + where);
             log("· 이 파일을 채팅에 올려주세요 — 게이트웨이를 찾았는지, 컬렉터가 값을 받는지 봅니다.");
+        });
+    }
+
+    private void onGaugeTheme() {
+        gaugeTask("테마 파일 받기", false, e -> {
+            log("· iDrive 화면 테마 파일 받는 중… (읽기만 함, 1~3분)");
+            String stamp = logStamp();
+            String list = e.themeListing();
+            log("· 테마 목록 저장 (" + String.format("%,d", list.length()) + "자): "
+                    + saveToDownloads("mini-theme-list-" + stamp + ".txt", "text/plain", list.getBytes("UTF-8")));
+            byte[] tar = e.themeFiles();
+            if (tar != null) log("· 테마 파일 묶음 저장: " + saveToDownloads("mini-theme-" + stamp + ".tar", "application/octet-stream", tar));
+            else log("· 테마 파일 묶음: 못 만듦(헤드유닛에 묶음 도구가 없음) — 목록 파일만 올려주세요.");
+            log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
 

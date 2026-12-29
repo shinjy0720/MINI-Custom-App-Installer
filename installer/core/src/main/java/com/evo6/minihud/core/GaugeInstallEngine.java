@@ -303,6 +303,35 @@ public final class GaugeInstallEngine extends HuEngine {
         return "";
     }
 
+    // ---- 12/30: iDrive 화면 테마 파일(읽기만) — MINI 테마에서 색·그림이 어디 있는지 보려고
+    private static final String THEME_RO = "/fs/sda0/opt/hmi/ID5/data/ro";
+    private static final String THEME_LST = "/dev/shmem/.mini-theme.lst", THEME_TAR = "/dev/shmem/mini-theme.tar";
+
+    /** 테마 폴더 목록(이름·크기)과 헤드유닛에 있는 묶음 도구. 읽기만. */
+    public String themeListing() throws IOException {
+        detectNode();
+        return "ro=" + THEME_RO + "\n" + text(sh("echo '== tools'; for t in pax tar cpio gzip dd find du; do printf '%s: ' $t; which $t 2>&1; done;"
+                + " echo '== top'; ls -l " + THEME_RO + " 2>&1; echo '== size (KB)'; du -sk " + THEME_RO + "/* 2>&1;"
+                + " echo '== all files'; ls -lR " + THEME_RO + " 2>&1"));
+    }
+
+    /**
+     * 테마의 작은 파일들(화면 구성 .pbx, 셰이더 .shd, 등록표, 100 kB 미만 그림)을 한 묶음으로. 플러그인 폴더는 뺌.
+     * 헤드유닛 RAM 에 최대 32 MB 까지만 만들고 받은 뒤 지움. 묶음 도구(pax/cpio)가 없으면 null — 목록만으로 다음을 정함.
+     */
+    public byte[] themeFiles() throws IOException {
+        detectNode();
+        String find = "cd " + THEME_RO + " && find . -type f \\( -name '*.pbx' -o -name '*.shd' -o -name '*.pbvar' -o -name '*.ptr'"
+                + " -o -name '*.xml' -o -name '*.txt' -o -name '*.json' -o -name '*.png' -size -200 \\)"
+                + " ! -path './Plugins/*' ! -path './hmiplugins/*' > " + THEME_LST + " 2>/dev/null; wc -l < " + THEME_LST;
+        say("· 테마 파일 고르는 중… (" + text(sh(find)).trim() + "개)");
+        sh("cd " + THEME_RO + " && { pax -w < " + THEME_LST + " 2>/dev/null || cpio -o < " + THEME_LST + " 2>/dev/null; }"
+                + " | dd bs=1024k count=32 of=" + THEME_TAR + " 2>/dev/null; true");
+        byte[] out = fetchOmapSnapshot(THEME_TAR, "테마 파일 묶음");
+        sh("rm -f " + THEME_LST + " " + THEME_TAR + " /dev/shmem/.mini-theme.tar.snap; true");
+        return out != null && out.length > 2048 ? out : null;
+    }
+
     /** 설치 상태: 각 앱 존재 여부 + HmiMain3D 가 로드했는지. */
     public String status() throws IOException {
         checkUnit();
