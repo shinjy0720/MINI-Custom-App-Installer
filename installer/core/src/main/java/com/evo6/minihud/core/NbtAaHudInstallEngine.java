@@ -237,17 +237,33 @@ public final class NbtAaHudInstallEngine extends HuEngine {
      */
     public byte[] fetchScreenRecording() throws IOException {
         detectNode();
-        // 12/29 (AA Wide View 1.1.12): 가득 차면 aahud-screen.yuv -> .old 로 돌리고 새로 시작(예전엔 처음부터 덮어써 내비
-        // 프레임이 날아갔다). .old 를 앞에, 지금 것을 뒤에 붙여 한 파일로(각 프레임은 I420 한 장, 32바이트 머리글로 구분).
-        byte[] cur = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv", "AA 화면 녹화");
-        byte[] old = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv.old", "AA 화면 녹화 (앞부분)");
-        if (old != null && cur != null) {
-            byte[] j = new byte[old.length + cur.length];
-            System.arraycopy(old, 0, j, 0, old.length);
-            System.arraycopy(cur, 0, j, old.length, cur.length);
-            return j;
-        }
-        return cur != null ? cur : old;
+        // 12/29 (AA Wide View 1.1.14): 리더가 aahud-screen.yuv 와 .old 두 파일을 번갈아 씀(가득 차면 다른 쪽을 비우고 이어 씀).
+        // 어느 쪽이 먼저인지는 정해져 있지 않아 첫 그림의 시각(머리글 "AAS1 w h ms")으로 앞뒤를 정해 한 파일로 붙임.
+        // (1.1.12/1.1.13 은 .old 로 rename 했는데 QNX /dev/shmem 에선 rename 이 안 돼 .old 가 생기지 않았다.)
+        byte[] a = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv", "AA 화면 녹화");
+        byte[] b = fetchOmapSnapshot("/dev/shmem/aahud-screen.yuv.old", "AA 화면 녹화 (두 번째 파일)");
+        return joinRecordings(a, b);
+    }
+
+    /** 두 녹화 파일을 첫 그림 시각 순으로 붙임. 한쪽만 있으면 그쪽. */
+    static byte[] joinRecordings(byte[] a, byte[] b) {
+        if (a == null || a.length == 0) return (b == null || b.length == 0) ? null : b;
+        if (b == null || b.length == 0) return a;
+        long ta = firstPictureMs(a), tb = firstPictureMs(b);
+        byte[] first = a, second = b;
+        if (tb >= 0 && (ta < 0 || tb < ta)) { first = b; second = a; }
+        byte[] j = new byte[first.length + second.length];
+        System.arraycopy(first, 0, j, 0, first.length);
+        System.arraycopy(second, 0, j, first.length, second.length);
+        return j;
+    }
+
+    /** 녹화 첫 머리글 "AAS1 <w> <h> <ms> ..." 의 ms, 없으면 -1. */
+    static long firstPictureMs(byte[] d) {
+        if (d.length < 32) return -1;
+        String[] p = new String(d, 0, 32, java.nio.charset.StandardCharsets.US_ASCII).trim().split("\\s+");
+        if (p.length < 4 || !p[0].equals("AAS1")) return -1;
+        try { return Long.parseLong(p[3]); } catch (NumberFormatException e) { return -1; }
     }
 
     /** 메뉴 'AA 화면 전체 녹화 (로그용)'과 같은 스위치(screen_probe): 켜면 리더가 읽는 그림(1초마다)을 전부 남김. */
