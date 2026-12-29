@@ -3183,6 +3183,7 @@ public class DesktopMain {
         actions.add(btnGaugeInstall); actions.add(btnGaugeRestart);
         actions.add(btnGaugeUninstall); actions.add(btnGaugeStatus);
         actions.add(btnGaugeDiag);
+        actions.add(button("풀스크린 기록 받기", BTN, e -> onGaugeFsLogs()));
         actions.add(button("테마 파일 받기", BTN, e -> onGaugeTheme()));
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
@@ -3313,6 +3314,20 @@ public class DesktopMain {
     }
 
     private void gaugeEngine(String code) { gaugeTask("엔진 설정", false, e -> e.setEngine(code)); }
+
+    /** 12/30: MINI APPS 풀스크린 시험판의 기록 세 개(창·타이어·정비/기어)를 한 파일로. 읽기만. */
+    private void onGaugeFsLogs() {
+        gaugeTask("풀스크린 기록 받기", false, e -> {
+            log("· 풀스크린 기록 받는 중… (시동을 끄기 전에 받아야 남아 있습니다)");
+            String t = e.fullscreenLogs();
+            File f = new File(downloadsDir(), "mini-apps-fullscreen-" + System.currentTimeMillis() + ".log");
+            try (java.io.OutputStream os = new java.io.FileOutputStream(f)) {
+                os.write(t.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            log("· 풀스크린 기록 저장됨: " + f.getAbsolutePath());
+            log("· 이 파일을 채팅에 올려주세요.");
+        });
+    }
 
     private void onGaugeTheme() {
         gaugeTask("테마 파일 받기", false, e -> {
