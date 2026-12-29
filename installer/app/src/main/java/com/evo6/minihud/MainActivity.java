@@ -145,7 +145,6 @@ public class MainActivity extends Activity {
     private Spinner nbtReleaseSpinner;
     private Button btnNbtLoad, btnNbtPrefetch, btnNbtGwSearch, btnNbtInstall, btnNbtRestart, btnNbtUninstall, btnNbtStatus;
     private EditText nbtGatewayField;
-    private EditText bdcGwField;   // 12/20: BDC 읽기용 게이트웨이 주소(게이지 탭)
     private volatile List<Ota.Release> nbtReleases = new ArrayList<>();
 
     private volatile HuShell hu;        // 열린 세션
@@ -3069,84 +3068,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void onBdcProbe() {
-        if (!adasReady()) return;
-        log("· BDC·헤드유닛 읽기 시작 (읽기만 함, 4~8분)");
-        final android.net.Network net = lastNet;
-        String typed = bdcGwField != null ? bdcGwField.getText().toString().trim() : "";
-        if (typed.isEmpty()) typed = nbtGateway();
-        try { typed = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(typed); }
-        catch (java.io.IOException e) { log("· " + e.getMessage()); return; }
-        getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("bdc_gateway", typed).apply();
-        final String gw = typed;
-        new Thread(() -> {
-            try {
-                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).run(gw, (h, p, ms) -> NetTools.open(net, h, p, ms),
-                        net == null ? null : sock -> net.bindSocket(sock));   // 12/20: 게이트웨이 찾기 브로드캐스트를 차 Wi-Fi 로
-                String where = saveToDownloads("bdc-probe-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
-                                               "text/plain", t.getBytes("UTF-8"));
-                log("· BDC 읽기 저장: " + where);
-                log("· 그때 엠비언트가 무슨 색이었는지와 함께 채팅에 올려주세요.");
-            } catch (Exception ex) { log("· BDC 읽기 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
-    private void onBdcRewrite() {   // 12/22: 처음으로 BDC 에 쓰는 시험 — 같은 값이라 차는 그대로, 확인 받고
-        if (!adasReady()) return;
-        new android.app.AlertDialog.Builder(this).setTitle("BDC 같은 값 다시 쓰기 시험")
-            .setMessage("BDC 엠비언트 색 표(3076)를 읽은 값 그대로 다시 써 봅니다. 값이 같아서 조명은 그대로예요.\n\n"
-                + "BDC 에 처음 쓰는 시험이라, 먼저 BimmerUtility 로 BDC 백업을 해 두세요. 시동(또는 ACC) 켠 상태에서 하세요.")
-            .setPositiveButton("시험", (d, w) -> new Thread(() -> {
-                try {
-                    String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).rewriteTest();
-                    String where = saveToDownloads("bdc-rewrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
-                                                   "text/plain", t.getBytes("UTF-8"));
-                    log("· BDC 다시 쓰기 시험 저장: " + where + " — 채팅에 올려주세요.");
-                } catch (Exception ex) { log("· BDC 다시 쓰기 시험 실패: " + ex.getMessage()); }
-            }).start())
-            .setNegativeButton("취소", null).show();
-    }
-
-    private void onBdcColorWrite() {   // 12/23: DA5F(살아있는 색) 런타임 쓰기 시험 — 되돌림, 27 보안 우회 없음
-        if (!adasReady()) return;
-        new android.app.AlertDialog.Builder(this).setTitle("엠비언트 색 쓰기 시험 (DA5F)")
-            .setMessage("살아있는 엠비언트 색(DA5F)에 테스트 색(빨강·초록)을 잠깐 써 보고 되읽어, 코딩 없이 색을 바꿀 수 있는지 확인합니다.\n\n"
-                + "· 되돌아갑니다: 끝에 원래 색으로 복원하고, 재시동하면 완전 원복.\n"
-                + "· 27 보안 인증·코딩 지우기는 하지 않습니다(보안 걸리면 거기서 멈춤).\n"
-                + "· 시동(또는 ACC) 켜고, 시험 동안 천장·도어 조명을 봐 주세요.")
-            .setPositiveButton("시험", (d, w) -> {
-                final android.net.Network net = lastNet;
-                String typed = bdcGwField != null ? bdcGwField.getText().toString().trim() : "";
-                if (typed.isEmpty()) typed = nbtGateway();
-                try { typed = com.evo6.minihud.core.NbtInstallEngine.checkedGateway(typed); }
-                catch (java.io.IOException e) { log("· " + e.getMessage()); return; }
-                getSharedPreferences("minihud", MODE_PRIVATE).edit().putString("bdc_gateway", typed).apply();
-                final String gw = typed;
-                new Thread(() -> {
-                    try {
-                        String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).writeTestDa5f(gw, (h, p, ms) -> NetTools.open(net, h, p, ms),
-                                net == null ? null : sock -> net.bindSocket(sock));
-                        String where = saveToDownloads("bdc-colorwrite-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
-                                                       "text/plain", t.getBytes("UTF-8"));
-                        log("· 엠비언트 색 쓰기 시험 저장: " + where + " — 본 색 변화와 함께 채팅에 올려주세요.");
-                    } catch (Exception ex) { log("· 엠비언트 색 쓰기 시험 실패: " + ex.getMessage()); }
-                }).start();
-            })
-            .setNegativeButton("취소", null).show();
-    }
-
-    private void onAmbientToggle() {   // 12/21: 천장 토글을 누르며 MOST·시스템 로그·이더넷 기록(읽기만)
-        if (!adasReady()) return;
-        new Thread(() -> {
-            try {
-                String t = new com.evo6.minihud.core.BdcProbe(hu, this::log).toggleWatch(120);
-                String where = saveToDownloads("ambient-toggle-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt",
-                                               "text/plain", t.getBytes("UTF-8"));
-                log("· 천장 토글 시험 저장: " + where + " — 토글 누른 시각(초) 메모와 함께 채팅에 올려주세요.");
-            } catch (Exception ex) { log("· 천장 토글 시험 실패: " + ex.getMessage()); }
-        }).start();
-    }
-
     private void onVehicleProbe() {
         if (!adasReady()) return;
         log("· 차량 데이터 찾기 시작 (읽기만 함)");
@@ -4079,12 +4000,10 @@ public class MainActivity extends Activity {
         }, 1000);
     }
 
-    private volatile android.net.Network lastNet;
 
     private void connect(String ip, int port, int mode, String pass) throws Exception {
         closeSession();
         Network net = NetTools.find(this, mode);
-        lastNet = net;  // 12/19: BDC 읽기가 게이트웨이에 같은 네트워크로 붙게
         if (net == null && mode != NetTools.MODE_DEFAULT)
             log("· 선택한 네트워크를 찾지 못해 기본 경로로 시도합니다.");
         log("· 접속: " + ip + ":" + port + (mode == NetTools.MODE_ETHERNET ? " (유선)" : " (무선)"));
