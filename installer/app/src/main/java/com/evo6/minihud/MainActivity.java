@@ -3055,6 +3055,9 @@ public class MainActivity extends Activity {
             byte[] ic = e.themeIcons();
             if (ic != null) log("· 테마 아이콘 저장: " + saveToDownloads("mini-theme-icons-" + stamp + ".zip", "application/zip", ic));
             else log("· 테마 아이콘: 못 받음");
+            byte[] co = e.themeColours();      // 12/31: 색 등록표·상수표·변형표 — 커서·패널 색이 어디 있는지 보려고
+            if (co != null) log("· 테마 색 표 저장: " + saveToDownloads("mini-theme-colours-" + stamp + ".zip", "application/zip", co));
+            else log("· 테마 색 표: 못 받음");
             log("· 이 파일들을 채팅에 올려주세요.");
         });
     }

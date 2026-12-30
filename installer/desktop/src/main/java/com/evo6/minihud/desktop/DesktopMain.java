@@ -3283,6 +3283,12 @@ public class DesktopMain {
                 try (java.io.OutputStream os = new java.io.FileOutputStream(b2)) { os.write(ic); }
                 log("· 테마 아이콘 저장: " + b2.getAbsolutePath());
             } else log("· 테마 아이콘: 못 받음");
+            byte[] co = e.themeColours();      // 12/31: 색 등록표·상수표·변형표 — 커서·패널 색이 어디 있는지 보려고
+            if (co != null) {
+                File b3 = new File(downloadsDir(), "mini-theme-colours-" + stamp + ".zip");
+                try (java.io.OutputStream os = new java.io.FileOutputStream(b3)) { os.write(co); }
+                log("· 테마 색 표 저장: " + b3.getAbsolutePath());
+            } else log("· 테마 색 표: 못 받음");
             log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
