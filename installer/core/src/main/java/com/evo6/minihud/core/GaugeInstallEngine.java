@@ -408,7 +408,7 @@ public final class GaugeInstallEngine extends HuEngine {
         // gauge-v0.9.5 부터 기록은 재부팅해도 남는 곳(ROOT/MINIApps.*.log)에 있다. 예전 자리(/dev/shmem)도 같이 본다.
         StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v2 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
         c.append("echo; echo '### 설치된 파일'; ls -l ").append(dir).append(" 2>&1; ");
-        c.append("echo; echo '### 돌고 있는 프로그램'; pidin ar 2>/dev/null | grep -e mini-apps-screen -e mini-most-vehicle -e mini-car-info; ");
+        c.append("echo; echo '### 돌고 있는 프로그램'; pidin ar 2>/dev/null | grep -e mini-apps-screen -e mini-most-vehicle -e mini-car-info -e mini-most-collector -e boostdeck-collector -e shift-deck -e engine-codes; ");
         // 12/30 실차: ssh 에서 그냥 부르면 "Could not load library libilmClient.cpp-ne.so.1" → HMI 가 쓰는 라이브러리 경로를 준다.
         String lmc = "LD_LIBRARY_PATH=/opt/hmi/lib:/opt/sys/lib:/lib:/usr/lib:/boot/lib /opt/sys/bin/LayerManagerControl";
         c.append("echo; echo '### 화면 층'; ").append(lmc).append(" get layer 0x80000000 2>&1; ");
@@ -418,6 +418,10 @@ public final class GaugeInstallEngine extends HuEngine {
         c.append("echo; echo '### 화면 라이브러리'; ls -l /lib/libscreen.so* /usr/lib/libscreen.so* /opt/hmi/lib/libscreen.so* /opt/sys/lib/libscreen.so* /fs/sda0/lib/libscreen.so* /opt/sys/lib/libilmClient* /opt/hmi/lib/libilmClient* 2>/dev/null; ");
         c.append("echo; echo '### 차 그림 설정'; cat ").append(ROOT).append("/MINIApps.car 2>&1; ");
         c.append("echo; echo '### 기어 파일'; cat /dev/shmem/miniapps-gear 2>&1; ");
+        // 12/30: 시동이 걸려 있는데 실시간 값이 하나도 안 나옴 — 실시간 덱이 2초마다 쓰는 상태 파일(보임·수집기 pid·받은 묶음 수)과 화면 크기 설정
+        c.append("echo; echo '### 실시간 덱 상태'; cat /tmp/boostdeck-status.txt 2>&1; ls -l /tmp/boostdeck-status.txt 2>&1; ");
+        c.append("echo; echo '### 화면 크기 설정'; cat ").append(ROOT).append("/MINIApps.fit 2>&1; ");
+        c.append("echo; echo '### 게이트웨이 설정'; ls -l ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; cat ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; ");
         for (String f : new String[]{ROOT + "/MINIApps.host.log", ROOT + "/MINIApps.screen.log", ROOT + "/MINIApps.vehicle.log",
                 ROOT + "/MINIApps.carinfo.log", "/dev/shmem/mini-apps-screen.log", "/dev/shmem/mini-most-vehicle.log", "/dev/shmem/mini-car-info.log"}) {
             c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(f).append(" ]; then ls -l ").append(f)
