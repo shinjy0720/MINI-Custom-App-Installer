@@ -332,24 +332,80 @@ public final class GaugeInstallEngine extends HuEngine {
         return out != null && out.length > 2048 ? out : null;
     }
 
+    private static final String THEME_BG = "/dev/shmem/mini-theme-bg.bin", THEME_MARK = "@@MINITHEME@@";
+
+    /**
+     * 12/30: 테마 바탕 원본을 zip 으로 — 목록(12/30 실차)에서 찾은 자리: MINI ID6 의 바탕은 그림 파일이다
+     * (mini/id6l/widgetasset/deliveries/Background/id6light_background/bitmaps: backgroundglobal = 라운지, backgroundgokart = 스포츠).
+     * 그 폴더 전부 + 바탕을 고르는 스크립트(script/*.lua) + 자원 찾는 순서(res_hierarchy.config) + 색상 세계 미리보기. 약 4 MB, 읽기만.
+     * 이 헤드유닛에는 pax/cpio/printf/head 가 없어 묶음을 ls·cat·echo 만으로 만든다: 파일마다 표식 줄, ls -l 줄(크기), 내용.
+     * 못 받으면 null.
+     */
+    public byte[] themeBackground() throws IOException {
+        detectNode();
+        String d = "mini/id6l/widgetasset/deliveries/Background", pv = "mini/id6l/assetDB/2D/08_Content_Previews/Farbwelten";
+        String list = d + "/*/* " + d + "/*/*/* mini/id6l/script/*.lua mini/id5/script/*.lua mini/id6l/res_hierarchy.config"
+                + " mini/id5/res_hierarchy.config " + pv + "/*/* version.txt";
+        sh("cd " + THEME_RO + " && for f in " + list + "; do [ -f \"$f\" ] || continue; echo '" + THEME_MARK + "'; ls -l \"$f\"; cat \"$f\"; echo; done"
+                + " > " + THEME_BG + " 2>/dev/null; true");
+        byte[] raw = fetchOmapSnapshot(THEME_BG, "테마 바탕 묶음");
+        sh("rm -f " + THEME_BG + " /dev/shmem/.mini-theme-bg.bin.snap; true");
+        return raw == null ? null : themeBundleToZip(raw);
+    }
+
+    /** themeBackground 의 묶음 → zip. 형식이 어긋나면 거기까지 읽은 파일만(하나도 없으면 null). */
+    static byte[] themeBundleToZip(byte[] raw) throws IOException {
+        byte[] mark = (THEME_MARK + "\n").getBytes("ISO-8859-1");
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        int n = 0, pos = 0;
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(bo)) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            while (pos + mark.length < raw.length) {
+                boolean at = true;
+                for (int i = 0; i < mark.length; i++) if (raw[pos + i] != mark[i]) { at = false; break; }
+                if (!at) break;
+                int eol = pos + mark.length;
+                while (eol < raw.length && raw[eol] != '\n') eol++;
+                if (eol >= raw.length) break;
+                String[] f = new String(raw, pos + mark.length, eol - pos - mark.length, "ISO-8859-1").trim().split("\\s+");
+                long size;
+                try { size = Long.parseLong(f[4]); } catch (RuntimeException e) { break; }
+                String name = f[f.length - 1];
+                int from = eol + 1;
+                if (size < 0 || from + size > raw.length) break;
+                if (seen.add(name)) {
+                    z.putNextEntry(new java.util.zip.ZipEntry(name));
+                    z.write(raw, from, (int) size);
+                    z.closeEntry();
+                    n++;
+                }
+                pos = from + (int) size + 1;               // the newline echo wrote after the content
+            }
+            if (n == 0) z.putNextEntry(new java.util.zip.ZipEntry("empty"));
+        }
+        return n == 0 ? null : bo.toByteArray();
+    }
+
     /**
      * 12/30 (사용자: "기록 받기 해줘"): MINI APPS 풀스크린 시험판(gauge-v0.9.x)이 헤드유닛 RAM 에 남기는 기록 세 개를 한 글로.
-     * 읽기만 함. /dev/shmem 은 헤드유닛이 꺼지면 비므로 시동을 끄기 전에 받아야 한다. 파일마다 끝 300 kB 까지만.
+     * 읽기만 함. gauge-v0.9.5 부터 기록은 헤드유닛을 껐다 켜도 남는다(파일마다 프로그램이 120 kB 안쪽으로 유지).
      */
     public String fullscreenLogs() throws IOException {
         detectNode();
         String dir = PLUGINS + "/MINIApps";
-        StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v1 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
+        // 12/30: 첫 실차(hu-omap)에는 head 가 없어 '화면 층' 줄이 실패했다 → 헤드유닛에 꼭 있는 것만 쓴다(ls, cat, echo, pidin).
+        // gauge-v0.9.5 부터 기록은 재부팅해도 남는 곳(ROOT/MINIApps.*.log)에 있다. 예전 자리(/dev/shmem)도 같이 본다.
+        StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v2 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
         c.append("echo; echo '### 설치된 파일'; ls -l ").append(dir).append(" 2>&1; ");
         c.append("echo; echo '### 돌고 있는 프로그램'; pidin ar 2>/dev/null | grep -e mini-apps-screen -e mini-most-vehicle -e mini-car-info; ");
-        c.append("echo; echo '### 화면 층'; LayerManagerControl get layer 0x80000000 2>&1 | head -30; ");
+        c.append("echo; echo '### 화면 층'; /opt/sys/bin/LayerManagerControl get layer 0x80000000 2>&1; ");
+        c.append("echo; echo '### 우리 창(1290)'; /opt/sys/bin/LayerManagerControl get surface 1290 2>&1; ");
         c.append("echo; echo '### 차 그림 설정'; cat ").append(ROOT).append("/MINIApps.car 2>&1; ");
         c.append("echo; echo '### 기어 파일'; cat /dev/shmem/miniapps-gear 2>&1; ");
-        for (String f : new String[]{"mini-apps-screen.log", "mini-most-vehicle.log", "mini-car-info.log"}) {
-            String path = "/dev/shmem/" + f;
-            c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(path).append(" ]; then ls -l ").append(path)
-             .append("; tail -c 300000 ").append(path).append(" 2>/dev/null || cat ").append(path)
-             .append("; else echo '(파일 없음 — 그 화면을 안 열었거나 헤드유닛이 꺼졌다 켜졌음)'; fi; ");
+        for (String f : new String[]{ROOT + "/MINIApps.host.log", ROOT + "/MINIApps.screen.log", ROOT + "/MINIApps.vehicle.log",
+                ROOT + "/MINIApps.carinfo.log", "/dev/shmem/mini-apps-screen.log", "/dev/shmem/mini-most-vehicle.log", "/dev/shmem/mini-car-info.log"}) {
+            c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(f).append(" ]; then ls -l ").append(f)
+             .append("; cat ").append(f).append("; else echo '(파일 없음)'; fi; ");
         }
         c.append("true");
         return text(sh(c.toString()));
