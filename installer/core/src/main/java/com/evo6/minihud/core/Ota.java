@@ -20,27 +20,27 @@ import java.util.zip.ZipInputStream;
 public final class Ota {
 
     public static final String OWNER = "shinjy0720";
-    public static final String REPO = "MINI-Custom-App-Installer";
+    public static final String REPO = "MINI_Custom_Installer";
     /** CarPlay HUD Wide View(교차로 뷰 칸에 한 장짜리 그림) 릴리스 저장소. payload 는 MINI용 커스텀과 같은 포맷. */
-    public static final String WIDEVIEW_REPO = "Carplay-Hud-Wide-View";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
+    public static final String WIDEVIEW_REPO = "MINI_CP_Wide_View";   // 2026-12-05 이름 변경(예전 MINI-CarplayHUD-AndroidAuto → GitHub 가 넘겨줌)
     /** AA HUD Wide View(Wide View 0.2 의 Android Auto 판) 릴리스 저장소. payload 는 nbt-aahud 와 같은 포맷(nbtaahud/). */
-    public static final String AAWIDE_REPO = "AA_HUD_WIDE_VIEW";
+    public static final String AAWIDE_REPO = "MINI_AA_Wide_View";
     public static final String AAWIDE_TAG_PREFIX = "aawide-";
     /** EntryNav2 CarPlay HUD Wide View(2026-12-16): 별도 저장소, en2wv- 프리릴리스, en2hud 와 같은 payload. */
-    public static final String EN2WV_REPO = "Entrynav2_Carplay_Hud_Wide_View";
+    public static final String EN2WV_REPO = "MINI_EN2_CP_Wide_View";
     /** 2026-12-27 (사용자): EntryNav2 Android Auto 릴리스(한글판 en2aa-, Android Auto HUD aahud-)는 이 레포로 옮김. */
-    public static final String EN2AA_REPO = "Entrynav2_Android_auto";
+    public static final String EN2AA_REPO = "MINI_EN2_Android_Auto";
     public static final String EN2AA_TAG_PREFIX = "en2aa-";
     /** 2026-12-27 (사용자): EntryNav2 Android Auto HUD 릴리스(aahud-)는 이 레포로 옮김. */
-    public static final String EN2AAHUD_REPO = "Entrynav2_AA_HUD_Wide_View";
+    public static final String EN2AAHUD_REPO = "MINI_EN2_AA_Wide_View";
     // iDrive 게이지(MINI GP 한글판) gauge- 릴리스: 2026-12-19 설치 앱 레포에서 분리
-    public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Deck";
+    public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Custom_Apps";
     public static final String EN2WV_TAG_PREFIX = "en2wv-";
     /** 2026-12-16: 'MINI용 커스텀' 빌드가 별도 레포로 분리되고 예전 릴리스도 그리로 옮겨짐 → 그 레포에서만 읽는다. */
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
     public static final String AA_CUSTOM_REPO = "AA_HUD_CUSTOM";
     /** Android Auto(NBT-AAD) 'MINI용 커스텀' 재포장(aa-v*)도 2026-12-16 별도 레포로(예전 릴리스도 옮김). */
-    public static final String AA_REPACK_REPO = "AA-Custom";
+    public static final String AA_REPACK_REPO = "MINI_Android_auto";
 
     /** 릴리스 자산 1개: 파일명 + 다운로드 URL + GitHub 가 계산해 둔 sha256(없으면 null). */
     public static final class Asset {
@@ -193,7 +193,7 @@ public final class Ota {
      *  - AA_OURS / AA_OFFICIAL: Android Auto (우리 재포장 / Sq00ky NBT-AAD 공식)
      *  - NBT_JJ               : NBT AA/CP — JayJay3071/nbt-android-auto (구형 NBT 용)
      *  - ENTRY_J43            : EntryNav2 — Jiraiya43/EntryNav2-Android-Auto (…-armhf.tar)
-     *  - ENTRY_OURS           : EntryNav2 — 우리 한글판(Entrynav2_Android_auto 의 en2aa-, 같은 …-armhf.tar 형식)
+     *  - ENTRY_OURS           : EntryNav2 — 우리 한글판(MINI_EN2_Android_Auto 의 en2aa-, 같은 …-armhf.tar 형식)
      *  - APP_ANDROID / APP_PC : 이 앱 자체의 업데이트(APK / Windows zip) — 로그인 없이 공개 릴리스에서 받음
      */
     public enum Source {
@@ -209,11 +209,11 @@ public final class Ota {
         ENTRY_OURS(Product.ENTRY, OWNER, EN2AA_REPO, EN2AA_TAG_PREFIX, null, null),
         APP_ANDROID(Product.APP, OWNER, REPO, "app-android-v", null, null),
         APP_PC(Product.APP, OWNER, REPO, "app-pc-v", null, null),
-        // iDrive 게이지: MINI 한글 커스텀(MINI_iDrive_Deck 의 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
+        // iDrive 게이지: MINI 한글 커스텀(MINI_iDrive_Custom_Apps 의 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
         GAUGE_KO(Product.GAUGE, OWNER, IDRIVE_DECK_REPO, GAUGE_TAG_PREFIX, null, null),
         GAUGE_UP(Product.GAUGE, "inotbarnacle", "ID6_apps_prerelease", null, null, null),
         // EntryNav2 CarPlay HUD: 우리 저장소의 cphud- 프리릴리스(cerary 코어를 스텁 링크로 크로스컴파일해 재포장)
-        // 12/20 (the user): EntryNav2 builds all live in Entrynav2_Carplay_Hud_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
+        // 12/20 (the user): EntryNav2 builds all live in MINI_EN2_CP_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
         CPHUD(Product.CPHUD, OWNER, EN2WV_REPO, CPHUD_TAG_PREFIX, null, "mini-cphud-payload"),
         // EntryNav2 Android Auto HUD: 우리 저장소의 aahud- 프리릴리스(자작 shim 브리지)
         AAHUD(Product.AAHUD, OWNER, EN2AAHUD_REPO, EN2AAWV_TAG_PREFIX, null, "mini-en2aawv-payload"),

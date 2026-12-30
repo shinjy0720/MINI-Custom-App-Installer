@@ -154,7 +154,7 @@ public final class AaInstallEngine extends HuEngine {
                 send(read(ex), STAGE + "/extra/" + ex.getName(), ex.getName(), true);
             File ver = new File(aaDir, "VERSION.txt");
             if (ver.isFile()) send(read(ver), STAGE + "/VERSION.txt", "VERSION.txt", false);
-            // MINI용 커스텀(AA-Custom, 2026-12-16~): 메뉴에서 뺀 계기판·HUD 설정의 플래그 이름 — 설치 때 /var/opt/aa 에서 지워 기본(꺼짐)으로
+            // MINI용 커스텀(MINI_Android_auto, 2026-12-16~): 메뉴에서 뺀 계기판·HUD 설정의 플래그 이름 — 설치 때 /var/opt/aa 에서 지워 기본(꺼짐)으로
             File cf = new File(aaDir, "clear-flags.txt");
             if (cf.isFile()) send(read(cf), STAGE + "/clear-flags.txt", "clear-flags.txt", false);
         }

@@ -13,7 +13,7 @@
 # 필요: gh(깃허브 CLI)가 설치·로그인돼 있어야 빌드 실행 가능.  설치: https://cli.github.com
 
 set -u
-REPO="shinjy0720/MINI-Custom-App-Installer"
+REPO="shinjy0720/MINI_Custom_Installer"
 EMU_URL="https://claude.ai/artifact/7148gCXE861eBujAn56KZm"
 WF="build-hud-release.yml"
 

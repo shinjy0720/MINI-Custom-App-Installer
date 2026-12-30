@@ -16,7 +16,7 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
 
 ## 받기
 
-[Releases](https://github.com/shinjy0720/MINI-Custom-App-Installer/releases) 에서
+[Releases](https://github.com/shinjy0720/MINI_Custom_Installer/releases) 에서
 
 - **Android**: `app-android-v…` 의 APK
 - **PC(Windows)**: `app-pc-v…` 의 zip — 쓰기 가능한 폴더에 풀고 exe 실행
@@ -41,14 +41,14 @@ BMW/MINI 헤드유닛(NBT Evo · EntryNav2 · 구형 NBT)에 CarPlay HUD 길안�
 
 | 차 | 기능 | 설치 파일을 받는 곳 |
 |---|---|---|
-| **NBT Evo** (iDrive 5·6) | CarPlay HUD 길안내 — Wide View | [Carplay-Hud-Wide-View](https://github.com/shinjy0720/Carplay-Hud-Wide-View) |
-| | Android Auto (NBT-AAD) — MINI용 커스텀 | [AA-Custom](https://github.com/shinjy0720/AA-Custom) |
-| | Android Auto HUD 길안내 — Wide View | [AA_HUD_WIDE_VIEW](https://github.com/shinjy0720/AA_HUD_WIDE_VIEW) |
-| | iDrive 게이지 — MINI 한글 커스텀 | [MINI_iDrive_Deck](https://github.com/shinjy0720/MINI_iDrive_Deck) |
+| **NBT Evo** (iDrive 5·6) | CarPlay HUD 길안내 — Wide View | [MINI_CP_Wide_View](https://github.com/shinjy0720/MINI_CP_Wide_View) |
+| | Android Auto (NBT-AAD) — MINI용 커스텀 | [MINI_Android_auto](https://github.com/shinjy0720/MINI_Android_auto) |
+| | Android Auto HUD 길안내 — Wide View | [MINI_AA_Wide_View](https://github.com/shinjy0720/MINI_AA_Wide_View) |
+| | iDrive 게이지 — MINI 한글 커스텀 | [MINI_iDrive_Custom_Apps](https://github.com/shinjy0720/MINI_iDrive_Custom_Apps) |
 | | CarPlay 안심주행 (목적지 없을 때 안내음 패치) | 앱 안에서 처리 |
-| **EntryNav2** (리눅스) | Android Auto (한글판) | [shinjy0720/Entrynav2_Android_auto](https://github.com/shinjy0720/Entrynav2_Android_auto) ← 원본 [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto) |
-| | CarPlay HUD 길안내 — Wide View | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
-| | Android Auto HUD 길안내 — Wide View | [Entrynav2_AA_HUD_Wide_View](https://github.com/shinjy0720/Entrynav2_AA_HUD_Wide_View) |
+| **EntryNav2** (리눅스) | Android Auto (한글판) | [shinjy0720/MINI_EN2_Android_Auto](https://github.com/shinjy0720/MINI_EN2_Android_Auto) ← 원본 [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto) |
+| | CarPlay HUD 길안내 — Wide View | [MINI_EN2_CP_Wide_View](https://github.com/shinjy0720/MINI_EN2_CP_Wide_View) |
+| | Android Auto HUD 길안내 — Wide View | [MINI_EN2_AA_Wide_View](https://github.com/shinjy0720/MINI_EN2_AA_Wide_View) |
 | | (개발용) 순정 CarPlay 엔진 조사 · 화면 캡처 시험 — 읽기만 함, 결과를 파일로 | 앱 안에서 처리 |
 | **NBT** (구형 iDrive) | Android Auto · CarPlay | [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto) |
 
@@ -128,4 +128,4 @@ tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar --update
 - 앱이 설치하는 각 기능은 원작자 라이선스를 따릅니다:
   CarPlay HUD 렌더러 `nbtevo-carplay-advanced` · NBT-AAD (c) nanaisu · nbt-android-auto (c) Valentin Radu ·
   EntryNav2-Android-Auto (Jiraiya43) — PolyForm Noncommercial 1.0.0 / iDrive 게이지 원작 inotbarnacle ID6 Apps (MIT).
-- 예전 이름: MINI Carplay HUD & Android Auto (저장소 `MINI-CarplayHUD-AndroidAuto` → `MINI-Custom-App-Installer`).
+- 예전 이름: MINI Carplay HUD & Android Auto (저장소 `MINI-CarplayHUD-AndroidAuto` → `MINI_Custom_Installer`).

@@ -17,7 +17,7 @@ An app that installs custom features — CarPlay HUD guidance, Android Auto, iDr
 
 ## Download
 
-From [Releases](https://github.com/shinjy0720/MINI-Custom-App-Installer/releases):
+From [Releases](https://github.com/shinjy0720/MINI_Custom_Installer/releases):
 
 - **Android**: the APK in `app-android-v…`
 - **PC (Windows)**: the zip in `app-pc-v…` — unpack it into a writable folder and run the exe (or the single portable exe)
@@ -42,14 +42,14 @@ The app first asks for the car (head unit) and then shows only what works on it.
 
 | Car | Feature | Install files come from |
 |---|---|---|
-| **NBT Evo** (iDrive 5 / 6) | CarPlay HUD guidance — Wide View | [Carplay-Hud-Wide-View](https://github.com/shinjy0720/Carplay-Hud-Wide-View) |
-| | Android Auto (NBT-AAD) — MINI custom | [AA-Custom](https://github.com/shinjy0720/AA-Custom) |
-| | Android Auto HUD guidance — Wide View | [AA_HUD_WIDE_VIEW](https://github.com/shinjy0720/AA_HUD_WIDE_VIEW) |
-| | iDrive gauges — MINI Korean custom | [MINI_iDrive_Deck](https://github.com/shinjy0720/MINI_iDrive_Deck) |
+| **NBT Evo** (iDrive 5 / 6) | CarPlay HUD guidance — Wide View | [MINI_CP_Wide_View](https://github.com/shinjy0720/MINI_CP_Wide_View) |
+| | Android Auto (NBT-AAD) — MINI custom | [MINI_Android_auto](https://github.com/shinjy0720/MINI_Android_auto) |
+| | Android Auto HUD guidance — Wide View | [MINI_AA_Wide_View](https://github.com/shinjy0720/MINI_AA_Wide_View) |
+| | iDrive gauges — MINI Korean custom | [MINI_iDrive_Custom_Apps](https://github.com/shinjy0720/MINI_iDrive_Custom_Apps) |
 | | CarPlay safe-driving voice patch (guidance voice without a destination) | done inside the app |
 | **EntryNav2** (Linux) | Android Auto | [Jiraiya43/EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto) |
-| | CarPlay HUD guidance — Wide View | [Entrynav2_Carplay_Hud_Wide_View](https://github.com/shinjy0720/Entrynav2_Carplay_Hud_Wide_View) |
-| | Android Auto HUD guidance — Wide View | [Entrynav2_AA_HUD_Wide_View](https://github.com/shinjy0720/Entrynav2_AA_HUD_Wide_View) |
+| | CarPlay HUD guidance — Wide View | [MINI_EN2_CP_Wide_View](https://github.com/shinjy0720/MINI_EN2_CP_Wide_View) |
+| | Android Auto HUD guidance — Wide View | [MINI_EN2_AA_Wide_View](https://github.com/shinjy0720/MINI_EN2_AA_Wide_View) |
 | | (development) factory CarPlay engine probe · screen capture test — read-only, results saved as files | in the app |
 | **NBT** (older iDrive) | Android Auto · CarPlay | [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto) |
 
@@ -129,4 +129,4 @@ tools/qa/engine-transcript.sh path/to/jsch-0.2.16.jar --update
 - Every feature the app installs follows its author's licence:
   CarPlay HUD renderer `nbtevo-carplay-advanced` · NBT-AAD (c) nanaisu · nbt-android-auto (c) Valentin Radu ·
   EntryNav2-Android-Auto (Jiraiya43) — PolyForm Noncommercial 1.0.0 / original iDrive gauges inotbarnacle ID6 Apps (MIT).
-- Former name: MINI Carplay HUD & Android Auto (repo `MINI-CarplayHUD-AndroidAuto` → `MINI-Custom-App-Installer`).
+- Former name: MINI Carplay HUD & Android Auto (repo `MINI-CarplayHUD-AndroidAuto` → `MINI_Custom_Installer`).
