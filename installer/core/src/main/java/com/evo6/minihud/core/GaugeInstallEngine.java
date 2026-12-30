@@ -334,22 +334,24 @@ public final class GaugeInstallEngine extends HuEngine {
 
     /**
      * 12/30 (사용자: "기록 받기 해줘"): MINI APPS 풀스크린 시험판(gauge-v0.9.x)이 헤드유닛 RAM 에 남기는 기록 세 개를 한 글로.
-     * 읽기만 함. /dev/shmem 은 헤드유닛이 꺼지면 비므로 시동을 끄기 전에 받아야 한다. 파일마다 끝 300 kB 까지만.
+     * 읽기만 함. gauge-v0.9.5 부터 기록은 헤드유닛을 껐다 켜도 남는다(파일마다 프로그램이 120 kB 안쪽으로 유지).
      */
     public String fullscreenLogs() throws IOException {
         detectNode();
         String dir = PLUGINS + "/MINIApps";
-        StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v1 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
+        // 12/30: 첫 실차(hu-omap)에는 head 가 없어 '화면 층' 줄이 실패했다 → 헤드유닛에 꼭 있는 것만 쓴다(ls, cat, echo, pidin).
+        // gauge-v0.9.5 부터 기록은 재부팅해도 남는 곳(ROOT/MINIApps.*.log)에 있다. 예전 자리(/dev/shmem)도 같이 본다.
+        StringBuilder c = new StringBuilder("echo \"### mini-apps fullscreen logs v2 node=`uname -n 2>/dev/null` `date 2>/dev/null`\"; ");
         c.append("echo; echo '### 설치된 파일'; ls -l ").append(dir).append(" 2>&1; ");
         c.append("echo; echo '### 돌고 있는 프로그램'; pidin ar 2>/dev/null | grep -e mini-apps-screen -e mini-most-vehicle -e mini-car-info; ");
-        c.append("echo; echo '### 화면 층'; LayerManagerControl get layer 0x80000000 2>&1 | head -30; ");
+        c.append("echo; echo '### 화면 층'; /opt/sys/bin/LayerManagerControl get layer 0x80000000 2>&1; ");
+        c.append("echo; echo '### 우리 창(1290)'; /opt/sys/bin/LayerManagerControl get surface 1290 2>&1; ");
         c.append("echo; echo '### 차 그림 설정'; cat ").append(ROOT).append("/MINIApps.car 2>&1; ");
         c.append("echo; echo '### 기어 파일'; cat /dev/shmem/miniapps-gear 2>&1; ");
-        for (String f : new String[]{"mini-apps-screen.log", "mini-most-vehicle.log", "mini-car-info.log"}) {
-            String path = "/dev/shmem/" + f;
-            c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(path).append(" ]; then ls -l ").append(path)
-             .append("; tail -c 300000 ").append(path).append(" 2>/dev/null || cat ").append(path)
-             .append("; else echo '(파일 없음 — 그 화면을 안 열었거나 헤드유닛이 꺼졌다 켜졌음)'; fi; ");
+        for (String f : new String[]{ROOT + "/MINIApps.host.log", ROOT + "/MINIApps.screen.log", ROOT + "/MINIApps.vehicle.log",
+                ROOT + "/MINIApps.carinfo.log", "/dev/shmem/mini-apps-screen.log", "/dev/shmem/mini-most-vehicle.log", "/dev/shmem/mini-car-info.log"}) {
+            c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(f).append(" ]; then ls -l ").append(f)
+             .append("; cat ").append(f).append("; else echo '(파일 없음)'; fi; ");
         }
         c.append("true");
         return text(sh(c.toString()));

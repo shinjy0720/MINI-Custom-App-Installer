@@ -3245,7 +3245,7 @@ public class DesktopMain {
     /** 12/30: MINI APPS 풀스크린 시험판의 기록 세 개(창·타이어·정비/기어)를 한 파일로. 읽기만. */
     private void onGaugeFsLogs() {
         gaugeTask("풀스크린 기록 받기", false, e -> {
-            log("· 풀스크린 기록 받는 중… (시동을 끄기 전에 받아야 남아 있습니다)");
+            log("· 풀스크린 기록 받는 중…");
             String t = e.fullscreenLogs();
             File f = new File(downloadsDir(), "mini-apps-fullscreen-" + System.currentTimeMillis() + ".log");
             try (java.io.OutputStream os = new java.io.FileOutputStream(f)) {

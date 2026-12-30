@@ -2927,7 +2927,7 @@ public class MainActivity extends Activity {
         }
         g2.addView(sub("설치 후 'HMI 리셋'을 눌러야 iDrive 메뉴(차량 정보)에 앱이 나타납니다. 재부팅/시동 끄기가 아니라 HMI 앱만 다시 뜹니다(appreset)."));
         g2.addView(sub("· '게이지 진단'은 값이 안 뜰 때: 시동 켜고 게이지 화면은 닫은 채로 누른 뒤, 앱에 '지금 여세요'가 나오면 게이지(부스트) 화면을 여세요(약 2분). 로그를 채팅에 올려주세요."));
-        g2.addView(sub("· '풀스크린 기록 받기'는 MINI APPS 풀스크린 판(gauge-v0.9~)에서 화면·타이어·정비 값이 이상할 때: 문제가 보인 뒤 시동을 끄기 전에 누르세요(끄면 기록이 지워집니다)."));
+        g2.addView(sub("· '풀스크린 기록 받기'는 MINI APPS 풀스크린 판(gauge-v0.9~)에서 화면·타이어·정비 값이 이상할 때: 문제가 보인 뒤 누르세요(gauge-v0.9.5 부터 기록은 재부팅해도 남습니다)."));
         gaugePane.addView(g2);
 
         LinearLayout g3 = card();
@@ -3031,7 +3031,7 @@ public class MainActivity extends Activity {
     /** 12/30: MINI APPS 풀스크린 시험판의 기록 세 개(창·타이어·정비/기어)를 한 파일로. 읽기만. */
     private void onGaugeFsLogs() {
         gaugeTask("풀스크린 기록 받기", false, e -> {
-            log("· 풀스크린 기록 받는 중… (시동을 끄기 전에 받아야 남아 있습니다)");
+            log("· 풀스크린 기록 받는 중…");
             String t = e.fullscreenLogs();
             String where = saveToDownloads("mini-apps-fullscreen-" + logStamp() + ".log", "text/plain", t.getBytes("UTF-8"));
             log("· 풀스크린 기록 저장됨: " + where);
