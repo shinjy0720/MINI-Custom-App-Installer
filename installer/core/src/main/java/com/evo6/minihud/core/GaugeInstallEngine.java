@@ -332,6 +332,60 @@ public final class GaugeInstallEngine extends HuEngine {
         return out != null && out.length > 2048 ? out : null;
     }
 
+    private static final String THEME_BG = "/dev/shmem/mini-theme-bg.bin", THEME_MARK = "@@MINITHEME@@";
+
+    /**
+     * 12/30: 테마 바탕 원본을 zip 으로 — 목록(12/30 실차)에서 찾은 자리: MINI ID6 의 바탕은 그림 파일이다
+     * (mini/id6l/widgetasset/deliveries/Background/id6light_background/bitmaps: backgroundglobal = 라운지, backgroundgokart = 스포츠).
+     * 그 폴더 전부 + 바탕을 고르는 스크립트(script/*.lua) + 자원 찾는 순서(res_hierarchy.config) + 색상 세계 미리보기. 약 4 MB, 읽기만.
+     * 이 헤드유닛에는 pax/cpio/printf/head 가 없어 묶음을 ls·cat·echo 만으로 만든다: 파일마다 표식 줄, ls -l 줄(크기), 내용.
+     * 못 받으면 null.
+     */
+    public byte[] themeBackground() throws IOException {
+        detectNode();
+        String d = "mini/id6l/widgetasset/deliveries/Background", pv = "mini/id6l/assetDB/2D/08_Content_Previews/Farbwelten";
+        String list = d + "/*/* " + d + "/*/*/* mini/id6l/script/*.lua mini/id5/script/*.lua mini/id6l/res_hierarchy.config"
+                + " mini/id5/res_hierarchy.config " + pv + "/*/* version.txt";
+        sh("cd " + THEME_RO + " && for f in " + list + "; do [ -f \"$f\" ] || continue; echo '" + THEME_MARK + "'; ls -l \"$f\"; cat \"$f\"; echo; done"
+                + " > " + THEME_BG + " 2>/dev/null; true");
+        byte[] raw = fetchOmapSnapshot(THEME_BG, "테마 바탕 묶음");
+        sh("rm -f " + THEME_BG + " /dev/shmem/.mini-theme-bg.bin.snap; true");
+        return raw == null ? null : themeBundleToZip(raw);
+    }
+
+    /** themeBackground 의 묶음 → zip. 형식이 어긋나면 거기까지 읽은 파일만(하나도 없으면 null). */
+    static byte[] themeBundleToZip(byte[] raw) throws IOException {
+        byte[] mark = (THEME_MARK + "\n").getBytes("ISO-8859-1");
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        int n = 0, pos = 0;
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(bo)) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            while (pos + mark.length < raw.length) {
+                boolean at = true;
+                for (int i = 0; i < mark.length; i++) if (raw[pos + i] != mark[i]) { at = false; break; }
+                if (!at) break;
+                int eol = pos + mark.length;
+                while (eol < raw.length && raw[eol] != '\n') eol++;
+                if (eol >= raw.length) break;
+                String[] f = new String(raw, pos + mark.length, eol - pos - mark.length, "ISO-8859-1").trim().split("\\s+");
+                long size;
+                try { size = Long.parseLong(f[4]); } catch (RuntimeException e) { break; }
+                String name = f[f.length - 1];
+                int from = eol + 1;
+                if (size < 0 || from + size > raw.length) break;
+                if (seen.add(name)) {
+                    z.putNextEntry(new java.util.zip.ZipEntry(name));
+                    z.write(raw, from, (int) size);
+                    z.closeEntry();
+                    n++;
+                }
+                pos = from + (int) size + 1;               // the newline echo wrote after the content
+            }
+            if (n == 0) z.putNextEntry(new java.util.zip.ZipEntry("empty"));
+        }
+        return n == 0 ? null : bo.toByteArray();
+    }
+
     /**
      * 12/30 (사용자: "기록 받기 해줘"): MINI APPS 풀스크린 시험판(gauge-v0.9.x)이 헤드유닛 RAM 에 남기는 기록 세 개를 한 글로.
      * 읽기만 함. gauge-v0.9.5 부터 기록은 헤드유닛을 껐다 켜도 남는다(파일마다 프로그램이 120 kB 안쪽으로 유지).

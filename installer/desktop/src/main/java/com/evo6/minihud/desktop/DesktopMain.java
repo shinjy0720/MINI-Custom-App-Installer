@@ -3270,7 +3270,13 @@ public class DesktopMain {
                 File t = new File(downloadsDir(), "mini-theme-" + stamp + ".tar");
                 try (java.io.OutputStream os = new java.io.FileOutputStream(t)) { os.write(tar); }
                 log("· 테마 파일 묶음 저장: " + t.getAbsolutePath());
-            } else log("· 테마 파일 묶음: 못 만듦(헤드유닛에 묶음 도구가 없음) — 목록 파일만 올려주세요.");
+            } else log("· 테마 파일 묶음: 못 만듦(헤드유닛에 묶음 도구가 없음)");
+            byte[] bg = e.themeBackground();   // 12/30: 바탕 그림 원본(라운지·스포츠)과 그 설정 — 테마를 만들 때 쓸 자료
+            if (bg != null) {
+                File b = new File(downloadsDir(), "mini-theme-background-" + stamp + ".zip");
+                try (java.io.OutputStream os = new java.io.FileOutputStream(b)) { os.write(bg); }
+                log("· 테마 바탕 저장: " + b.getAbsolutePath());
+            } else log("· 테마 바탕: 못 받음");
             log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
