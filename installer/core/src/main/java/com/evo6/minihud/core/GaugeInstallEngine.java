@@ -355,6 +355,19 @@ public final class GaugeInstallEngine extends HuEngine {
         return themeBundle(m + "/* " + m + "/*/* " + m + "/*/*/* " + m + "/*/*/*/* " + v + "/* " + v + "/*/* " + v + "/*/*/* " + v + "/*/*/*/*", "테마 아이콘 묶음");
     }
 
+    /**
+     * 12/31: 색 표로 보이는 파일들(약 3 MB). 읽기만.
+     * 커서·패널 색은 꾸밈 묶음(그림·셰이더·화면 구성) 안에서 못 찾았다. 12/30 목록에 색 등록표가 따로 있다:
+     * mini/id6l/widget/colorregistry.pbc(17,940 B)·CID_colorregistry.pbc, 상수표 constregistry.pbconst, 변형표 variantregistry*.pbvar.
+     * MINI 것 전부(id6l·id5·공통)와, 맞춰 볼 공통(common)·BMW 것(원작 ID6 Apps 가 BMW 에서 바꾸는 색과 비교).
+     */
+    public byte[] themeColours() throws IOException {
+        String a = "mini/id6l/widget", b = "mini/id5/widget", c = "bmw/id6l/widget";
+        return themeBundle(a + "/* " + a + "/*/* " + a + "/*/*/* mini/widget/* mini/widget/*/* " + b + "/* " + b + "/*/* "
+                + "common/widget/*.pbc common/widget/*.pbconst common/widget/*.pbvar " + c + "/* " + c + "/*/* bmw/widget/*.pbvar"
+                + " bmwm/id6l/widget/*.pbc bmwm/id6l/widget/*.pbconst version.txt", "테마 색 표 묶음");
+    }
+
     private byte[] themeBundle(String list, String label) throws IOException {
         detectNode();
         sh("cd " + THEME_RO + " && for f in " + list + "; do [ -f \"$f\" ] || continue; echo '" + THEME_MARK + "'; ls -l \"$f\"; cat \"$f\"; echo; done"
