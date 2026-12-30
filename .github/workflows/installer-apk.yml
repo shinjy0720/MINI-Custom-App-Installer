@@ -103,7 +103,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-android-v${{ env.APP_VER }}-${{ github.run_number }}
-          name: 앱 업데이트 · Android v${{ env.APP_VER }}
+          name: MINI_Custom_Installer Android v${{ env.APP_VER }}
           make_latest: false
           body: |
             MINI Custom App Installer **Android 앱 v${{ env.APP_VER }}**.

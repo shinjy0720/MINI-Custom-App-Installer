@@ -3,7 +3,7 @@
 This document hands the project off to a new maintainer. It explains what the project is,
 how it is built, the hard constraints you must respect, what is finished, and what is open.
 
-- **Repo:** `shinjy0720/MINI-Custom-App-Installer` (branch `main`).
+- **Repo:** `shinjy0720/MINI_Custom_Installer` (branch `main`).
 - **Audience:** community tool for BMW/MINI NBT EVO (ID5/ID6) head-unit modding. Free, non-commercial.
 - **Owner's car:** the maintainer does **not** own a MINI; features targeting the MINI/NBT EVO are
   tested on a loaner "test car", so anything that needs the car is gated on captures from that car.
@@ -313,4 +313,4 @@ Verification: freestanding build clean (no `__aeabi_*`, 0 warnings); `tools/qa/h
 upstream `tests/` unchanged result; emulator in headless Chromium (no JS errors, preset: no overlaps, ~190 polygons);
 engine transcript updated (`hud_adas 0` → `rm -f`). **Not tested on a car.**
 
-- iDrive gauges (gauge-* releases, tools/gauge, gauge-release.yml) moved to shinjy0720/MINI_iDrive_Deck on 2026-12-19.
+- iDrive gauges (gauge-* releases, tools/gauge, gauge-release.yml) moved to shinjy0720/MINI_iDrive_Custom_Apps on 2026-12-19.

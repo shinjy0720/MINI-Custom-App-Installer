@@ -1,7 +1,7 @@
 # 핸드오프 — CarPlay HUD 목표 레이아웃(레퍼런스 사진) 구현
 
 - 작성일: 2026-12-08
-- 대상: MINI-Custom-App-Installer 원 작업자
+- 대상: MINI_Custom_Installer 원 작업자
 - 범위: `nbtevo-carplay-advanced` 렌더러 패치 체인, HUD 에뮬레이터, 설치 엔진
 - 상태: **코드 구현과 PC 검증 완료, 실차 미검증**
 

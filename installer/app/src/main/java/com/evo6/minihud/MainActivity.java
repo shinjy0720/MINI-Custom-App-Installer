@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
     private volatile List<Ota.Release> cphudReleases = new ArrayList<>();
     private volatile List<Ota.Release> en2Releases = new ArrayList<>();   // 커스텀(en2hud-*)
     private Spinner en2ReleaseSpinner;
-    private RadioGroup en2SourceGroup;   // 기존(en2hud) / Wide View(Entrynav2_Carplay_Hud_Wide_View) — 같은 설치 경로
+    private RadioGroup en2SourceGroup;   // 기존(en2hud) / Wide View(MINI_EN2_CP_Wide_View) — 같은 설치 경로
     private final java.util.Map<String, CheckBox> en2Toggles = new java.util.LinkedHashMap<>();
 
     // --- EntryNav2 Android Auto HUD(미니 커스텀 브리지) 탭 ---
@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
 
     // --- NBT Evo Android Auto HUD(nbt-aahud, 별개 플러그인) 탭 ---
     private Spinner nahReleaseSpinner;
-    private RadioGroup nahSourceGroup;   // 기존(nbt-aahud) / Wide View(AA_HUD_WIDE_VIEW) — 같은 설치 경로, 둘 중 하나만
+    private RadioGroup nahSourceGroup;   // 기존(nbt-aahud) / Wide View(MINI_AA_Wide_View) — 같은 설치 경로, 둘 중 하나만
     private volatile List<Ota.Release> nahReleases = new ArrayList<>();
     private volatile java.io.File nahDir;   // 받아 둔 nbtaahud/ 폴더(설치·제거·상태에 필요)
 
@@ -1986,7 +1986,7 @@ public class MainActivity extends Activity {
     private void onEntryLoadReleases() {
         if (busy) return;
         bg("EntryNav2 릴리스", () -> {
-            log("· EntryNav2 릴리스 (한글판 Entrynav2_Android_auto, 없으면 Jiraiya43 원본)");
+            log("· EntryNav2 릴리스 (한글판 MINI_EN2_Android_Auto, 없으면 Jiraiya43 원본)");
             List<Ota.Release> rs = Ota.listEntryLatest(this::log);
             this.entryReleases = rs;
             final String[] names = new String[Math.max(1, rs.size())];
