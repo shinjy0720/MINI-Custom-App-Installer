@@ -420,6 +420,8 @@ public final class GaugeInstallEngine extends HuEngine {
         c.append("echo; echo '### 기어 파일'; cat /dev/shmem/miniapps-gear 2>&1; ");
         // 12/30: 시동이 걸려 있는데 실시간 값이 하나도 안 나옴 — 실시간 덱이 2초마다 쓰는 상태 파일(보임·수집기 pid·받은 묶음 수)과 화면 크기 설정
         c.append("echo; echo '### 실시간 덱 상태'; cat /tmp/boostdeck-status.txt 2>&1; ls -l /tmp/boostdeck-status.txt 2>&1; ");
+        // 12/30: 수집기는 도는데 엔진 값이 0개 — 수집기 자신의 통계(요청·답·거절·무응답 수, 마지막 답)
+        c.append("echo; echo '### 실시간 수집기 통계'; cat /tmp/minimost-status.txt 2>&1; ls -l /tmp/minimost-status.txt 2>&1; ");
         c.append("echo; echo '### 화면 크기 설정'; cat ").append(ROOT).append("/MINIApps.fit 2>&1; ");
         c.append("echo; echo '### 게이트웨이 설정'; ls -l ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; cat ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; ");
         for (String f : new String[]{ROOT + "/MINIApps.host.log", ROOT + "/MINIApps.screen.log", ROOT + "/MINIApps.vehicle.log",
