@@ -342,13 +342,24 @@ public final class GaugeInstallEngine extends HuEngine {
      * 못 받으면 null.
      */
     public byte[] themeBackground() throws IOException {
+        String d = "mini/id6l/widgetasset/deliveries", pv = "mini/id6l/assetDB/2D/08_Content_Previews/Farbwelten";
+        // 12/30 (사용자: "바꿀 수 있는 것을 다 보여줘"): 바탕만이 아니라 꾸밈 묶음 23개 전부(상태 줄·커서·패널·컨트롤러·막대 등, 약 6.5 MB)
+        return themeBundle(d + "/*/* " + d + "/*/*/* " + d + "/*/*/*/* " + d + "/*/*/*/*/*"
+                + " mini/id6l/script/*.lua mini/id5/script/*.lua mini/id6l/res_hierarchy.config mini/id5/res_hierarchy.config "
+                + pv + "/*/* mini/font/* version.txt", "테마 꾸밈 묶음");
+    }
+
+    /** 12/30: 메인 메뉴·내 차량 아이콘(약 5 MB). 읽기만. */
+    public byte[] themeIcons() throws IOException {
+        String m = "mini/id6l/assetDB/Main", v = "mini/id6l/assetDB/MyVehicle";
+        return themeBundle(m + "/* " + m + "/*/* " + m + "/*/*/* " + m + "/*/*/*/* " + v + "/* " + v + "/*/* " + v + "/*/*/* " + v + "/*/*/*/*", "테마 아이콘 묶음");
+    }
+
+    private byte[] themeBundle(String list, String label) throws IOException {
         detectNode();
-        String d = "mini/id6l/widgetasset/deliveries/Background", pv = "mini/id6l/assetDB/2D/08_Content_Previews/Farbwelten";
-        String list = d + "/*/* " + d + "/*/*/* mini/id6l/script/*.lua mini/id5/script/*.lua mini/id6l/res_hierarchy.config"
-                + " mini/id5/res_hierarchy.config " + pv + "/*/* version.txt";
         sh("cd " + THEME_RO + " && for f in " + list + "; do [ -f \"$f\" ] || continue; echo '" + THEME_MARK + "'; ls -l \"$f\"; cat \"$f\"; echo; done"
                 + " > " + THEME_BG + " 2>/dev/null; true");
-        byte[] raw = fetchOmapSnapshot(THEME_BG, "테마 바탕 묶음");
+        byte[] raw = fetchOmapSnapshot(THEME_BG, label);
         sh("rm -f " + THEME_BG + " /dev/shmem/.mini-theme-bg.bin.snap; true");
         return raw == null ? null : themeBundleToZip(raw);
     }

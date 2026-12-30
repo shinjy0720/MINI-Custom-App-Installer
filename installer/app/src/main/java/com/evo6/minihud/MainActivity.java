@@ -3052,6 +3052,9 @@ public class MainActivity extends Activity {
             byte[] bg = e.themeBackground();   // 12/30: 바탕 그림 원본(라운지·스포츠)과 그 설정 — 테마를 만들 때 쓸 자료
             if (bg != null) log("· 테마 바탕 저장: " + saveToDownloads("mini-theme-background-" + stamp + ".zip", "application/zip", bg));
             else log("· 테마 바탕: 못 받음");
+            byte[] ic = e.themeIcons();
+            if (ic != null) log("· 테마 아이콘 저장: " + saveToDownloads("mini-theme-icons-" + stamp + ".zip", "application/zip", ic));
+            else log("· 테마 아이콘: 못 받음");
             log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
