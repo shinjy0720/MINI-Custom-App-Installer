@@ -3277,6 +3277,12 @@ public class DesktopMain {
                 try (java.io.OutputStream os = new java.io.FileOutputStream(b)) { os.write(bg); }
                 log("· 테마 바탕 저장: " + b.getAbsolutePath());
             } else log("· 테마 바탕: 못 받음");
+            byte[] ic = e.themeIcons();
+            if (ic != null) {
+                File b2 = new File(downloadsDir(), "mini-theme-icons-" + stamp + ".zip");
+                try (java.io.OutputStream os = new java.io.FileOutputStream(b2)) { os.write(ic); }
+                log("· 테마 아이콘 저장: " + b2.getAbsolutePath());
+            } else log("· 테마 아이콘: 못 받음");
             log("· 이 파일들을 채팅에 올려주세요.");
         });
     }
