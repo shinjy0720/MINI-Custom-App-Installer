@@ -24,6 +24,9 @@ public final class EngineTranscript {
         int n;
         /** true = 지운 폴더의 스크립트는 실행되지 않는다(실제 헤드유닛처럼 'No such file or directory', 코드 1). */
         boolean strictScripts;
+        /** true = 차에 cksum 이 있다(12/31 큰 파일 비교). 값은 리눅스 cksum 으로 미리 뽑아 둔 것만 안다 — 시험 대상 코드의 계산을 쓰지 않는다. */
+        boolean cksum;
+        static final Map<String, String> KNOWN = new HashMap<>();   // 내용의 sha256 → cksum 출력
         Fake(String unameS, String unameN) { this.unameS = unameS; this.unameN = unameN; }
         public boolean alive() { return true; }
         public void close() {}
@@ -33,6 +36,15 @@ public final class EngineTranscript {
             boolean volatileIn = cmd.contains(".installed-by");                // 설치 표시 파일엔 날짜가 들어감
             w(String.format("  $%02d [t=%d e=%d%s] %s", n, idle, expectOut,
                     stdin == null ? "" : " in=" + stdin.length + (volatileIn ? "" : ":" + sha(stdin).substring(0, 10)), shown));
+            if (cksum && cmd.contains("echo abc | cksum")) return ok("1112837078 4\n");
+            if (cksum && cmd.contains("cksum ")) {
+                byte[] d = find(cmd);
+                return ok(d == null ? "" : KNOWN.getOrDefault(sha(d), "0 " + d.length) + " f\n");
+            }
+            if (cksum) {                                              // 임시 이름으로 올린 파일을 제자리로(mv)
+                java.util.regex.Matcher mv = java.util.regex.Pattern.compile("mv '([^']+)' '([^']+)'").matcher(cmd);
+                if (mv.find() && fs.containsKey(mv.group(1))) fs.put(mv.group(2), fs.remove(mv.group(1)));
+            }
             if (stdin != null && cmd.contains("cat > ")) {
                 fs.put(strip(cmd.substring(cmd.lastIndexOf("cat > ") + 6)), stdin);
                 return ok("");
@@ -221,6 +233,33 @@ public final class EngineTranscript {
         w("== GaugeInstallEngine linux");
         step("install", () -> new GaugeInstallEngine(shell(new Fake("Linux", "entry")), s -> w("  · " + s))
                 .install(GaugePayload.load("g.zip", zb.toByteArray(), ologger()), null));
+
+        // ---- 12/31: 큰 파일은 차의 cksum 으로 비교, iDrive 화면 테마는 고른 것만
+        w("== GaugeInstallEngine themes");
+        step("cksum of 123456789 / empty / abc", () -> GaugeInstallEngine.posixCksum("123456789".getBytes()) + " " + GaugeInstallEngine.posixCksum(new byte[0])
+                + " " + GaugeInstallEngine.posixCksum("abc\n".getBytes()) + " (리눅스 cksum: 930766865 4294967295 1112837078)");
+        byte[] big = new byte[300000];
+        for (int i = 0; i < big.length; i++) big[i] = (byte) ((i * 7 + 3) % 251);
+        Fake.KNOWN.put(sha(big), "1282350445 300000");
+        java.io.ByteArrayOutputStream tb = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(tb)) {
+            for (String[] fe : new String[][]{{"MINIApps.manifest", "m"}, {"MINIApps.xml", "<x/>"}, {"libMINIApps.so", null}, {"themes/themes.txt", "gp\tGP\n"}}) {
+                z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/" + fe[0])); z.write(fe[1] == null ? elf() : fe[1].getBytes(StandardCharsets.UTF_8)); z.closeEntry();
+            }
+            for (String k : new String[]{"gp", "spring"}) { z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/themes/" + k + ".mth")); z.write(big); z.closeEntry(); }
+        }
+        {
+            Fake f = new Fake("QNX", "hu-omap"); f.cksum = true;
+            GaugeInstallEngine e = new GaugeInstallEngine(shell(f), s -> w("  · " + s));
+            step("install, theme gp only", () -> e.install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, new HashSet<>(Arrays.asList("gp"))));
+            step("themes on the car", () -> String.join(" ", new TreeSet<>(f.fs.keySet()).stream().filter(k -> k.contains("/themes/")).toArray(String[]::new)));
+            step("install again, gp and spring: gp is not sent again", () -> e.install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, new HashSet<>(Arrays.asList("gp", "spring"))));
+            step("install, no theme chosen", () -> e.install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, new HashSet<String>()));
+            Fake.KNOWN.put(sha(big), "7 300000");                       // 차에서 다른 값이 나오면: 올린 파일을 믿지 않는다
+            Fake g = new Fake("QNX", "hu-omap"); g.cksum = true;
+            step("a wrong checksum on the car", () -> new GaugeInstallEngine(shell(g), s -> w("  · " + s)).install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, null));
+            step("no cksum on the car: the old way, all themes", () -> new GaugeInstallEngine(shell(new Fake("QNX", "hu-omap")), s -> w("  · " + s)).install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, null));
+        }
 
         // ---------------------------------------------------------------- ADAS capture + HUD layout
         for (String node : new String[]{"hu-jacinto", "hu-omap"}) {

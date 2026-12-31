@@ -3004,7 +3004,23 @@ public class MainActivity extends Activity {
 
     private void onGaugeInstall() {
         if (!ck1.isChecked() || !ck2.isChecked()) { log("· 시작 전 확인 두 항목에 모두 체크하세요."); return; }
-        gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null));
+        if (gaugeSource() == Ota.Source.GAUGE_UP) { gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null)); return; }
+        // 12/31: 설치할 iDrive 화면 테마를 고르게 한다(테마 하나에 약 4 MB). 마지막에 고른 것을 기억.
+        final String[][] T = com.evo6.minihud.core.GaugePayload.THEMES;
+        final android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);
+        final java.util.Set<String> last = new java.util.HashSet<>(java.util.Arrays.asList(sp.getString("gauge_themes", "").split(",")));
+        final String[] names = new String[T.length]; final boolean[] on = new boolean[T.length];
+        for (int i = 0; i < T.length; i++) { names[i] = T[i][1]; on[i] = last.contains(T[i][0]); }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("설치할 테마 고르기 (하나에 약 4 MB · 안 고른 테마는 차에서 지움)")
+                .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
+                .setNegativeButton("취소", null)
+                .setPositiveButton("설치", (d, w) -> {
+                    final java.util.Set<String> themes = new java.util.LinkedHashSet<>();
+                    for (int i = 0; i < T.length; i++) if (on[i]) themes.add(T[i][0]);
+                    sp.edit().putString("gauge_themes", android.text.TextUtils.join(",", themes)).apply();
+                    gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null, themes));
+                }).show();
     }
 
     private void onGaugeRestart() { gaugeTask("HMI 리셋", false, e -> e.restartHmi()); }
