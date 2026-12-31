@@ -3226,7 +3226,26 @@ public class DesktopMain {
 
     private void onGaugeInstall() {
         if (!ck1.isSelected() || !ck2.isSelected()) { log("· 시작 전 확인 두 항목에 모두 체크하세요."); return; }
-        gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null));
+        final java.util.Set<String> themes = gaugeSource() == Ota.Source.GAUGE_UP ? null : askGaugeThemes();
+        if (gaugeSource() != Ota.Source.GAUGE_UP && themes == null) { log("· 설치를 취소했습니다."); return; }
+        gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null, themes));
+    }
+
+    /** 12/31: 설치할 iDrive 화면 테마를 고르게 한다(테마 하나에 약 4 MB). 마지막에 고른 것을 기억. 취소하면 null. */
+    private java.util.Set<String> askGaugeThemes() {
+        java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node("minihud-installer");
+        java.util.Set<String> last = new java.util.HashSet<>(java.util.Arrays.asList(p.get("gauge_themes", "").split(",")));
+        JPanel panel = new JPanel(); panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.add(new JLabel("<html>설치할 iDrive 화면 테마를 고르세요 (MINI APPS 의 '테마' 화면에서 쓰는 것).<br>"
+                + "테마 하나에 약 4 MB 라 고른 만큼 설치 시간이 늘어납니다. 고르지 않은 테마는 차에서 지웁니다.<br>"
+                + "테마가 없는 판(0.9.16 이하)을 설치할 때는 상관없습니다.<br>&nbsp;</html>"));
+        java.util.List<JCheckBox> boxes = new java.util.ArrayList<>();
+        for (String[] t : com.evo6.minihud.core.GaugePayload.THEMES) { JCheckBox cb = new JCheckBox(t[1], last.contains(t[0])); boxes.add(cb); panel.add(cb); }
+        if (JOptionPane.showConfirmDialog(frame, panel, "설치할 테마 고르기", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return null;
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isSelected()) out.add(com.evo6.minihud.core.GaugePayload.THEMES[i][0]);
+        p.put("gauge_themes", String.join(",", out));
+        return out;
     }
 
     private void onGaugeRestart() { gaugeTask("HMI 리셋", false, e -> e.restartHmi()); }

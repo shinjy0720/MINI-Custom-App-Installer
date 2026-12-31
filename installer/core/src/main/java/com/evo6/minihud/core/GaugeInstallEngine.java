@@ -36,12 +36,92 @@ public final class GaugeInstallEngine extends HuEngine {
      * 이름만 바뀌고 새 파일이 제자리에 옴, 다음 실행부터 새 것). 이미 같은 내용이면 건너뛴다.
      */
     private void put(String path, byte[] data, String mode) throws IOException {
+        if (data.length >= BIG_FILE && hasCksum()) { putBig(path, data, mode); return; }
         HuShell.Result cur = hu.exec(omapCmd("test -f " + q(path) + " && cat " + q(path)), null, null, data.length + 1, 120000);
         if (cur.ok() && java.util.Arrays.equals(cur.out, data)) {
             sh("chmod " + mode + " " + q(path));
             return;
         }
         putAtomic(data, path, mode, 600000);
+    }
+
+    // ---- 12/31: 큰 파일(테마 파일 등)은 차에서 체크섬을 계산해 비교한다.
+    // 예전에는 파일마다 세 번 오갔다(차의 파일을 통째로 읽어 비교 → 올림 → 통째로 다시 읽어 비교). 0.9.17 의 테마 여섯 개(23 MB)로
+    // 설치가 20분쯤 걸렸다(사용자 12/31). 차의 cksum(POSIX CRC + 크기)을 쓰면 올리는 한 번만 오간다. 차에 cksum 이 없거나
+    // 값이 우리 계산과 다르게 나오면 예전 방식 그대로.
+    static final int BIG_FILE = 256 * 1024;
+    private Boolean cksumOk;
+
+    private boolean hasCksum() throws IOException {
+        if (cksumOk == null) {
+            long[] c = parseCksum(text(sh("echo abc | cksum 2>/dev/null; true")));
+            cksumOk = c != null && c[0] == posixCksum("abc\n".getBytes(StandardCharsets.US_ASCII)) && c[1] == 4;
+            say(cksumOk ? "  큰 파일은 차에서 체크섬(cksum)으로 비교합니다" : "  이 헤드유닛의 cksum 을 쓸 수 없어 큰 파일도 다시 읽어 비교합니다");
+        }
+        return cksumOk;
+    }
+
+    /** cksum 출력 "<CRC> <크기> [이름]" → {CRC, 크기}. 모양이 다르면 null. */
+    static long[] parseCksum(String out) {
+        String[] f = out.trim().split("\\s+");
+        if (f.length < 2) return null;
+        try { return new long[]{Long.parseLong(f[0]), Long.parseLong(f[1])}; } catch (NumberFormatException e) { return null; }
+    }
+
+    /** POSIX 1003.2 cksum 의 CRC(다항식 04C11DB7, 뒤집지 않음, 길이를 뒤에 붙임, 끝에 보수). */
+    static long posixCksum(byte[] d) {
+        int crc = 0;
+        for (byte b : d) crc = crcStep(crc, b & 0xff);
+        for (long n = d.length; n != 0; n >>>= 8) crc = crcStep(crc, (int) (n & 0xff));
+        return (~crc) & 0xffffffffL;
+    }
+
+    private static int crcStep(int crc, int b) {
+        crc ^= b << 24;
+        for (int i = 0; i < 8; i++) crc = (crc & 0x80000000) != 0 ? (crc << 1) ^ 0x04C11DB7 : crc << 1;
+        return crc;
+    }
+
+    private boolean sameOnCar(String path, byte[] data, long crc) throws IOException {
+        long[] c = parseCksum(text(sh("cksum " + q(path) + " 2>/dev/null; true")));
+        return c != null && c[0] == crc && c[1] == data.length;
+    }
+
+    /** 큰 파일: 차의 것과 체크섬·크기가 같으면 건너뛰고, 다르면 임시 이름으로 올려 차에서 체크섬을 확인한 뒤 제자리로. */
+    private void putBig(String path, byte[] data, String mode) throws IOException {
+        long crc = posixCksum(data);
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        if (sameOnCar(path, data, crc)) {
+            sh("chmod " + mode + " " + q(path));
+            say("  그대로: " + name + " (차에 같은 파일이 있음)");
+            return;
+        }
+        say(String.format("  올리는 중: %s (%.1f MB)…", name, data.length / 1048576.0));
+        String tmp = path + ".tmp";
+        HuShell.Result w = hu.exec(omapCmd("cat > " + q(tmp)), data, null, 0, 600000);
+        if (!w.ok()) throw new IOException(path + " 쓰기 실패: " + text(w));
+        if (!sameOnCar(tmp, data, crc)) {
+            sh("rm -f " + q(tmp));
+            throw new IOException("올린 파일의 체크섬이 다릅니다: " + path);
+        }
+        if (!okSh("chmod " + mode + " " + q(tmp) + " && mv " + q(tmp) + " " + q(path)))
+            throw new IOException(path + " 자리 옮기기 실패");
+    }
+
+    // ---- 12/31: iDrive 화면 테마는 고른 것만 설치한다(사용자: "내가 골라서 선택하는 걸로"). 테마 하나 = themes/<키>.mth, 약 4 MB.
+    private static String themeKey(String rel) {
+        return rel.startsWith("themes/") && rel.endsWith(".mth") && rel.indexOf('/', 7) < 0 ? rel.substring(7, rel.length() - 4) : null;
+    }
+
+    /** 고르지 않은 테마 파일을 뺀 앱. themes == null 이면 전부(그대로). 빠진 테마는 pruneStale 이 차에서도 지운다. */
+    static GaugePayload.App withThemes(GaugePayload.App a, java.util.Set<String> themes) {
+        if (themes == null) return a;
+        java.util.Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, byte[]> f : a.files.entrySet()) {
+            String k = themeKey(f.getKey());
+            if (k == null || themes.contains(k)) m.put(f.getKey(), f.getValue());
+        }
+        return m.size() == a.files.size() ? a : new GaugePayload.App(a.name, m);
     }
 
     public void detectNode() throws IOException { detectEvoNode(true, true); }
@@ -95,10 +175,21 @@ public final class GaugeInstallEngine extends HuEngine {
     }
 
     /** payload 안의 앱 전부(또는 only 에 든 이름만) 설치. */
-    public boolean install(GaugePayload p, List<String> only) throws IOException {
+    public boolean install(GaugePayload p, List<String> only) throws IOException { return install(p, only, null); }
+
+    /** themes: 설치할 iDrive 화면 테마의 키(gp, tailored, spring …). null = 패키지에 든 것 전부. */
+    public boolean install(GaugePayload p, List<String> only, java.util.Set<String> themes) throws IOException {
         checkUnit();
         List<GaugePayload.App> targets = new ArrayList<>();
-        for (GaugePayload.App a : p.apps) if (only == null || only.contains(a.name)) targets.add(a);
+        for (GaugePayload.App a : p.apps) if (only == null || only.contains(a.name)) {
+            GaugePayload.App t = withThemes(a, themes);
+            int had = 0, kept = 0;
+            for (String rel : a.files.keySet()) if (themeKey(rel) != null) had++;
+            for (String rel : t.files.keySet()) if (themeKey(rel) != null) kept++;
+            if (had > 0 && themes != null)
+                say("iDrive 화면 테마: " + had + "개 중 " + kept + "개 설치" + (kept < had ? " (고르지 않은 테마는 올리지 않고, 차에 있으면 지웁니다)" : ""));
+            targets.add(t);
+        }
         if (targets.isEmpty()) throw new IOException("설치할 앱이 없습니다.");
 
         long need = 0; for (GaugePayload.App a : targets) need += a.bytes();

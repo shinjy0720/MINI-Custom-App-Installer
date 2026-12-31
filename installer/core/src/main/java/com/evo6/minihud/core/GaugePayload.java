@@ -39,6 +39,10 @@ public final class GaugePayload {
     public static final String ASSET_KO       = "MINI-iDrive-Gauges-KO.zip";    // MINI 한글 커스텀(게이지 4종 + 엠비언트 MINIAmbient, 바탕·칸 투명 — gauge-v14 부터 테마 하나)
 
     /** 설치 가능한 앱 1개(폴더 이름 + 폴더 안 상대경로→내용). */
+    /** iDrive 화면 테마(gauge-v0.9.17~): 패키지의 themes/<키>.mth. 설치 앱의 '설치할 테마 고르기'에 보이는 순서와 이름. */
+    public static final String[][] THEMES = {{"gp", "GP"}, {"tailored", "테일러드"}, {"spring", "핑크 (봄)"}, {"summer", "아쿠아 (여름)"},
+            {"autumn", "오렌지 (가을)"}, {"winter", "아이스 블루 (겨울)"}};
+
     public static final class App {
         public final String name;                 // 폴더 이름 = 플러그인 이름(예: BoostDeck)
         public final Map<String, byte[]> files;    // App 폴더 기준 상대경로 → 내용
