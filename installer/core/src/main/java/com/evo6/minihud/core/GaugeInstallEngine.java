@@ -181,6 +181,26 @@ public final class GaugeInstallEngine extends HuEngine {
         if (n > 0) say("  " + a.name + ": 이전 버전에만 있던 파일 " + n + "개 정리");
     }
 
+    /** 12/31 (사용자: "예전 버전 따로 실행했던 게이지들은 안 합쳐지네"): MINI APPS(한 앱에 게이지 넷을 합친 판)를 설치할 때,
+     *  예전 판이 따로 설치했던 네 앱 폴더를 지운다 — 내 MINI 메뉴에 옛 항목이 남지 않게. 우리가 설치한 폴더(설치 표시)만,
+     *  그리고 이번에 설치하는 앱이 아닌 것만. 원작 영문판(앱이 따로인 판)을 설치할 때는 아무것도 안 지운다. */
+    static final String MERGED = "MINIApps";
+    static final String[] MERGED_OLD = {"BoostDeck", "ShiftDeck", "LaunchDeck", "EngineCodes"};
+    private void removeMergedApps(List<GaugePayload.App> targets) throws IOException {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (GaugePayload.App a : targets) names.add(a.name);
+        if (!names.contains(MERGED)) return;
+        int n = 0;
+        for (String old : MERGED_OLD) {
+            if (names.contains(old)) continue;
+            String dir = appDir(old);
+            if (!okSh("test -f " + q(dir + "/" + MARKER))) continue;
+            if (okSh("rm -rf " + q(dir))) { n++; say("  예전에 따로 설치된 게이지 지움: " + old + " (MINI APPS 에 들어 있음)"); }
+            else say("  예전 게이지를 지우지 못함: " + old);
+        }
+        if (n > 0) say("  예전 게이지 앱 " + n + "개 정리 — 'HMI 리셋' 뒤 내 MINI 메뉴에서 사라집니다.");
+    }
+
     private static boolean keep(String rel) {
         String name = rel.substring(rel.lastIndexOf('/') + 1);
         return name.equals(MARKER) || name.equals("gateway-ip.txt") || name.endsWith(".prefs") || name.endsWith(".signals");
@@ -219,6 +239,7 @@ public final class GaugeInstallEngine extends HuEngine {
         say(String.format("설치 대상 %d개 앱, 약 %,d 바이트", targets.size(), need));
         // 옛 파일 먼저 정리(이전 버전에만 있던 그림 묶음 등) → 그다음 남은 공간 확인
         for (GaugePayload.App a : targets) pruneStale(a);
+        removeMergedApps(targets);
         long freeKb = freeKb(ROOT);
         long needKb = need / 1024 + 1024;   // 덮어쓰는 동안 잠깐 두 벌 + 여유 1 MB
         if (freeKb >= 0) {
@@ -578,6 +599,10 @@ public final class GaugeInstallEngine extends HuEngine {
         c.append("echo; echo '### 실시간 수집기 통계'; cat /tmp/minimost-status.txt 2>&1; ls -l /tmp/minimost-status.txt 2>&1; ");
         c.append("echo; echo '### 화면 크기 설정'; cat ").append(ROOT).append("/MINIApps.fit 2>&1; ");
         c.append("echo; echo '### 게이트웨이 설정'; ls -l ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; cat ").append(ROOT).append("/Plugins/MINIApps/gateway-ip.txt 2>&1; ");
+        // 12/31 22:38 (실차: 테마 적용이 "이 차의 iDrive 버전에는 맞지 않습니다"): 테마 도구가 어느 파일에서 멈췄는지는 도구의 기록에만 있다
+        c.append("echo; echo '### 테마 도구 기록'; cat ").append(ROOT).append("/MINITheme/applied 2>&1; ls -l ").append(ROOT).append("/MINITheme 2>&1; ")
+         .append("if [ -f ").append(ROOT).append("/MINITheme/log.txt ]; then tail -n 120 ").append(ROOT).append("/MINITheme/log.txt; else echo '(기록 없음)'; fi; ")
+         .append("ls -l ").append(ROOT).append("/Plugins/MINIApps/themes 2>&1; ");
         for (String f : new String[]{ROOT + "/MINIApps.host.log", ROOT + "/MINIApps.screen.log", ROOT + "/MINIApps.vehicle.log",
                 ROOT + "/MINIApps.carinfo.log", "/dev/shmem/mini-apps-screen.log", "/dev/shmem/mini-most-vehicle.log", "/dev/shmem/mini-car-info.log"}) {
             c.append("echo; echo '### ").append(f).append("'; if [ -f ").append(f).append(" ]; then ls -l ").append(f)
