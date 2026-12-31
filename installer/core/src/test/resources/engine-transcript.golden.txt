@@ -1089,18 +1089,18 @@
   $22 [t=300000 e=6] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp'
   $23 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt' 2>&1
   $24 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $25 [t=180000 e=0] echo abc | cksum 2>/dev/null; true 2>&1
+  $25 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
+  $26 [t=600000 e=0 in=11:511a5ce282] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $27 [t=300000 e=11] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $28 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $29 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $30 [t=180000 e=0] echo abc | cksum 2>&1; true 2>&1
   ·   큰 파일은 차에서 체크섬(cksum)으로 비교합니다
-  $26 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
+  $31 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
   ·   올리는 중: gp.mth (0.3 MB)…
-  $27 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
-  $28 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>/dev/null; true 2>&1
-  $29 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
-  $30 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $31 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
-  $32 [t=600000 e=0 in=11:511a5ce282] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
-  $33 [t=300000 e=11] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
-  $34 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $32 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $33 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>/dev/null; true 2>&1
+  $34 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
   $35 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
   $36 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
   $37 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
@@ -1134,23 +1134,23 @@
   $52 [t=120000 e=7] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt'
   $53 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt' 2>&1
   $54 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $55 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
-  $56 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
-  ·   그대로: gp.mth (차에 같은 파일이 있음)
+  $55 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
+  $56 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
   $57 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $58 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>/dev/null; true 2>&1
-  ·   올리는 중: spring.mth (0.3 MB)…
-  $59 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
-  $60 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' 2>/dev/null; true 2>&1
-  $61 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>&1
+  $58 [t=120000 e=16] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth'
+  $59 [t=600000 e=0 in=15:0c83e561c4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $60 [t=300000 e=15] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $61 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' 2>&1
   $62 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $63 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
-  $64 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $63 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
+  $64 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
+  ·   그대로: gp.mth (차에 같은 파일이 있음)
   $65 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $66 [t=120000 e=16] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth'
-  $67 [t=600000 e=0 in=15:0c83e561c4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
-  $68 [t=300000 e=15] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
-  $69 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' 2>&1
+  $66 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>/dev/null; true 2>&1
+  ·   올리는 중: spring.mth (0.3 MB)…
+  $67 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
+  $68 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' 2>/dev/null; true 2>&1
+  $69 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>&1
   $70 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
   $71 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
   ·   MINIApps · 파일 8개 설치·내용 검증 완료
@@ -1215,13 +1215,23 @@
   $22 [t=300000 e=6] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp'
   $23 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt' 2>&1
   $24 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $25 [t=180000 e=0] echo abc | cksum 2>/dev/null; true 2>&1
+  $25 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
+  $26 [t=600000 e=0 in=11:511a5ce282] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $27 [t=300000 e=11] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $28 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $29 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $30 [t=120000 e=16] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth'
+  $31 [t=600000 e=0 in=15:0c83e561c4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $32 [t=300000 e=15] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $33 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' 2>&1
+  $34 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $35 [t=180000 e=0] echo abc | cksum 2>&1; true 2>&1
   ·   큰 파일은 차에서 체크섬(cksum)으로 비교합니다
-  $26 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
+  $36 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
   ·   올리는 중: gp.mth (0.3 MB)…
-  $27 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
-  $28 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>/dev/null; true 2>&1
-  $29 [t=180000 e=0] rm -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>&1
+  $37 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $38 [t=180000 e=0] cksum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>/dev/null; true 2>&1
+  $39 [t=180000 e=0] rm -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>&1
   !! IOException: 올린 파일의 체크섬이 다릅니다: /var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth
 - no cksum on the car: the old way, all themes
   · 게이지 패키지 읽음: 1개 앱 [MINIApps]
@@ -1253,32 +1263,153 @@
   $22 [t=300000 e=6] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp'
   $23 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/themes.txt' 2>&1
   $24 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $25 [t=180000 e=0] echo abc | cksum 2>/dev/null; true 2>&1
-  ·   이 헤드유닛의 cksum 을 쓸 수 없어 큰 파일도 다시 읽어 비교합니다
-  $26 [t=120000 e=300001] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth'
-  $27 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
-  $28 [t=300000 e=300000] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
-  $29 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
-  $30 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $31 [t=120000 e=300001] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth'
-  $32 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
-  $33 [t=300000 e=300000] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
-  $34 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>&1
-  $35 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $36 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
-  $37 [t=600000 e=0 in=11:511a5ce282] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
-  $38 [t=300000 e=11] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
-  $39 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $25 [t=120000 e=12] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth'
+  $26 [t=600000 e=0 in=11:511a5ce282] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $27 [t=300000 e=11] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp'
+  $28 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.icons.mth' 2>&1
+  $29 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $30 [t=120000 e=16] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth'
+  $31 [t=600000 e=0 in=15:0c83e561c4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $32 [t=300000 e=15] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
+  $33 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' 2>&1
+  $34 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $35 [t=180000 e=0] echo abc | cksum 2>&1; true 2>&1
+  ·   이 헤드유닛의 cksum 을 쓸 수 없음 (답: '')
+  $36 [t=120000 e=300001] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth'
+  $37 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $38 [t=300000 e=300000] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $39 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
   $40 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
-  $41 [t=120000 e=16] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth'
-  $42 [t=600000 e=0 in=15:0c83e561c4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
-  $43 [t=300000 e=15] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp'
-  $44 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.icons.mth' 2>&1
+  $41 [t=120000 e=300001] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth'
+  $42 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
+  $43 [t=300000 e=300000] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp'
+  $44 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/spring.mth' 2>&1
   $45 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
   $46 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
   $47 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
   $48 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
   ·   MINIApps · 파일 8개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- no cksum, the theme tool sums: install
+  · 게이지 패키지 읽음: 1개 앱 [MINIApps]
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $02 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 1개 앱, 약 300,133 바이트
+  $03 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  $04 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/MINIApps' && find . -type f 2>/dev/null 2>&1
+  $05 [t=180000 e=0] df -k '/var/opt/hmi/data/ID5' 2>/dev/null | tail -n 1 2>&1
+  · · MINIApps 설치 중…
+  $06 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps' 2>&1
+  $07 [t=120000 e=2] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest'
+  $08 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp'
+  $09 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp'
+  $10 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' 2>&1
+  $11 [t=120000 e=5] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml'
+  $12 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp'
+  $13 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp'
+  $14 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' 2>&1
+  $15 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so'
+  $16 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp'
+  $17 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp'
+  $18 [t=60000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' 2>&1
+  $19 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx'
+  $20 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp'
+  $21 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp'
+  $22 [t=60000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' 2>&1
+  $23 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $24 [t=180000 e=0] echo abc | cksum 2>&1; true 2>&1
+  ·   이 헤드유닛의 cksum 을 쓸 수 없음 (답: '')
+  $25 [t=180000 e=0] echo abc > '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest' && '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' --sum '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest' 2>&1; rm -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest'; true 2>&1
+  ·   큰 파일은 테마 도구로 차에서 체크섬을 계산해 비교합니다
+  $26 [t=180000 e=0] '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' --sum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
+  ·   올리는 중: gp.mth (0.3 MB)…
+  $27 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $28 [t=180000 e=0] '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' --sum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' 2>/dev/null; true 2>&1
+  $29 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
+  $30 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
+  $31 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
+  $32 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
+  $33 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  ·   MINIApps · 파일 5개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- no cksum, the theme tool sums: again, the big file is not sent
+  · 게이지 패키지 읽음: 1개 앱 [MINIApps]
+  $34 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $35 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 1개 앱, 약 300,133 바이트
+  $36 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  $37 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/MINIApps' && find . -type f 2>/dev/null 2>&1
+  $38 [t=180000 e=0] df -k '/var/opt/hmi/data/ID5' 2>/dev/null | tail -n 1 2>&1
+  · · MINIApps 설치 중…
+  $39 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps' 2>&1
+  $40 [t=120000 e=2] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest'
+  $41 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' 2>&1
+  $42 [t=120000 e=5] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml'
+  $43 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' 2>&1
+  $44 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so'
+  $45 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' 2>&1
+  $46 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx'
+  $47 [t=180000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' 2>&1
+  $48 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $49 [t=180000 e=0] '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' --sum '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>/dev/null; true 2>&1
+  $50 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
+  ·   그대로: gp.mth (차에 같은 파일이 있음)
+  $51 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
+  $52 [t=180000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  ·   MINIApps · 파일 5개 설치·내용 검증 완료
+  · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
+  · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
+  => true
+- no cksum, an older theme tool without --sum: the old way
+  · 게이지 패키지 읽음: 1개 앱 [MINIApps]
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $02 [t=180000 e=0] test -d /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5 && test -w /var/opt/hmi/data/ID5 && test ! -L /var/opt/hmi/data/ID5/Plugins && { test ! -e /var/opt/hmi/data/ID5/Plugins || { test -d /var/opt/hmi/data/ID5/Plugins && test -w /var/opt/hmi/data/ID5/Plugins; }; } && echo OKWRITE 2>&1
+  · ID5/Plugins 쓰기 가능 확인
+  · 설치 대상 1개 앱, 약 300,133 바이트
+  $03 [t=180000 e=0] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  $04 [t=180000 e=0] cd '/var/opt/hmi/data/ID5/Plugins/MINIApps' && find . -type f 2>/dev/null 2>&1
+  $05 [t=180000 e=0] df -k '/var/opt/hmi/data/ID5' 2>/dev/null | tail -n 1 2>&1
+  · · MINIApps 설치 중…
+  $06 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps' 2>&1
+  $07 [t=120000 e=2] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest'
+  $08 [t=600000 e=0 in=1:62c66a7a5d] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp'
+  $09 [t=300000 e=1] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp'
+  $10 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.manifest' 2>&1
+  $11 [t=120000 e=5] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml'
+  $12 [t=600000 e=0 in=4:2a31f44da4] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp'
+  $13 [t=300000 e=4] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp'
+  $14 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/MINIApps.xml' 2>&1
+  $15 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so'
+  $16 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp'
+  $17 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp'
+  $18 [t=60000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/libMINIApps.so' 2>&1
+  $19 [t=120000 e=65] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx'
+  $20 [t=600000 e=0 in=64:ed72416088] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp'
+  $21 [t=300000 e=64] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp'
+  $22 [t=60000 e=0] chmod 755 '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' 2>&1
+  $23 [t=180000 e=0] mkdir -p '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes' 2>&1
+  $24 [t=180000 e=0] echo abc | cksum 2>&1; true 2>&1
+  ·   이 헤드유닛의 cksum 을 쓸 수 없음 (답: '')
+  $25 [t=180000 e=0] echo abc > '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest' && '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx' --sum '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest' 2>&1; rm -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/mini-theme-qnx.sumtest'; true 2>&1
+  ·   테마 도구로도 체크섬을 못 구함 (답: '') — 큰 파일도 다시 읽어 비교합니다(오래 걸림)
+  $26 [t=120000 e=300001] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth'
+  $27 [t=600000 e=0 in=300000:4d4ba0875e] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $28 [t=300000 e=300000] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp'
+  $29 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/themes/gp.mth' 2>&1
+  $30 [t=120000 e=17] test -f '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' && cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer'
+  $31 [t=600000 e=0 in=16] cat > '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
+  $32 [t=300000 e=16] cat '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp'
+  $33 [t=60000 e=0] chmod 644 '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' && mv '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer.tmp' '/var/opt/hmi/data/ID5/Plugins/MINIApps/.installed-by-mini-installer' 2>&1
+  ·   MINIApps · 파일 5개 설치·내용 검증 완료
   · 설치 완료. 이제 'HMI 리셋'을 누르세요(화면이 잠깐 꺼졌다 켜지며 메뉴에 앱이 생깁니다).
   · 크레딧: ID6 Apps (inotbarnacle/ID6_apps_prerelease), MIT
   => true

@@ -36,7 +36,7 @@ public final class GaugeInstallEngine extends HuEngine {
      * 이름만 바뀌고 새 파일이 제자리에 옴, 다음 실행부터 새 것). 이미 같은 내용이면 건너뛴다.
      */
     private void put(String path, byte[] data, String mode) throws IOException {
-        if (data.length >= BIG_FILE && hasCksum()) { putBig(path, data, mode); return; }
+        if (data.length >= BIG_FILE && sumCommand() != null) { putBig(path, data, mode); return; }
         HuShell.Result cur = hu.exec(omapCmd("test -f " + q(path) + " && cat " + q(path)), null, null, data.length + 1, 120000);
         if (cur.ok() && java.util.Arrays.equals(cur.out, data)) {
             sh("chmod " + mode + " " + q(path));
@@ -50,15 +50,33 @@ public final class GaugeInstallEngine extends HuEngine {
     // 설치가 20분쯤 걸렸다(사용자 12/31). 차의 cksum(POSIX CRC + 크기)을 쓰면 올리는 한 번만 오간다. 차에 cksum 이 없거나
     // 값이 우리 계산과 다르게 나오면 예전 방식 그대로.
     static final int BIG_FILE = 256 * 1024;
-    private Boolean cksumOk;
+    // 12/31 16:40 실차(ID4 → ID6 로 올린 차): 차의 cksum 을 쓸 수 없어 예전 방식으로 돌아가 여전히 20분. 그래서 게이지 0.9.21 부터
+    // 패키지의 테마 도구(MINIApps/mini-theme-qnx --sum <파일>)가 같은 두 숫자를 계산한다. 차의 cksum 이 안 되면 이 도구로 비교한다.
+    // 도구는 작은 파일이라 다시 읽어 비교하는 예전 방식으로 먼저 올라간다(설치 순서: 작은 파일 → 큰 파일).
+    static final String SUM_TOOL = "mini-theme-qnx";
+    private String sumCmd, sumTool;
+    private boolean cksumTried, toolTried;
 
-    private boolean hasCksum() throws IOException {
-        if (cksumOk == null) {
-            long[] c = parseCksum(text(sh("echo abc | cksum 2>/dev/null; true")));
-            cksumOk = c != null && c[0] == posixCksum("abc\n".getBytes(StandardCharsets.US_ASCII)) && c[1] == 4;
-            say(cksumOk ? "  큰 파일은 차에서 체크섬(cksum)으로 비교합니다" : "  이 헤드유닛의 cksum 을 쓸 수 없어 큰 파일도 다시 읽어 비교합니다");
+    private static boolean sumOfAbc(long[] c) {
+        return c != null && c[0] == posixCksum("abc\n".getBytes(StandardCharsets.US_ASCII)) && c[1] == 4;
+    }
+
+    /** 차에서 "<CRC> <크기>" 를 내는 명령(뒤에 파일 경로를 붙임). 없으면 null = 큰 파일도 다시 읽어 비교. */
+    private String sumCommand() throws IOException {
+        if (!cksumTried) {
+            cksumTried = true;
+            String out = text(sh("echo abc | cksum 2>&1; true")).trim();
+            if (sumOfAbc(parseCksum(out))) { sumCmd = "cksum "; say("  큰 파일은 차에서 체크섬(cksum)으로 비교합니다"); }
+            else say("  이 헤드유닛의 cksum 을 쓸 수 없음 (답: '" + (out.length() > 60 ? out.substring(0, 60) + "…" : out) + "')");
         }
-        return cksumOk;
+        if (sumCmd == null && !toolTried && sumTool != null) {
+            toolTried = true;
+            String t = sumTool + ".sumtest";
+            String out = text(sh("echo abc > " + q(t) + " && " + q(sumTool) + " --sum " + q(t) + " 2>&1; rm -f " + q(t) + "; true")).trim();
+            if (sumOfAbc(parseCksum(out))) { sumCmd = q(sumTool) + " --sum "; say("  큰 파일은 테마 도구로 차에서 체크섬을 계산해 비교합니다"); }
+            else say("  테마 도구로도 체크섬을 못 구함 (답: '" + (out.length() > 60 ? out.substring(0, 60) + "…" : out) + "') — 큰 파일도 다시 읽어 비교합니다(오래 걸림)");
+        }
+        return sumCmd;
     }
 
     /** cksum 출력 "<CRC> <크기> [이름]" → {CRC, 크기}. 모양이 다르면 null. */
@@ -83,7 +101,7 @@ public final class GaugeInstallEngine extends HuEngine {
     }
 
     private boolean sameOnCar(String path, byte[] data, long crc) throws IOException {
-        long[] c = parseCksum(text(sh("cksum " + q(path) + " 2>/dev/null; true")));
+        long[] c = parseCksum(text(sh(sumCmd + q(path) + " 2>/dev/null; true")));
         return c != null && c[0] == crc && c[1] == data.length;
     }
 
@@ -216,7 +234,14 @@ public final class GaugeInstallEngine extends HuEngine {
             // 앱 폴더 안 하위 폴더까지 만들기 위해 각 파일의 부모를 만든다
             if (!okSh("mkdir -p " + q(dir)))
                 throw new IOException(a.name + ": 폴더 생성 실패 " + dir);
-            for (java.util.Map.Entry<String, byte[]> f : a.files.entrySet()) {
+            // 12/31: 작은 파일을 먼저(그 안의 테마 도구가 큰 파일의 체크섬을 계산해 줄 수 있게), 큰 파일은 그 뒤에. 각각 패키지 순서대로.
+            java.util.List<java.util.Map.Entry<String, byte[]>> order = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String, byte[]> f : a.files.entrySet()) if (f.getValue().length < BIG_FILE) order.add(f);
+            int small = order.size();
+            for (java.util.Map.Entry<String, byte[]> f : a.files.entrySet()) if (f.getValue().length >= BIG_FILE) order.add(f);
+            int done = 0;
+            for (java.util.Map.Entry<String, byte[]> f : order) {
+                if (done++ == small && a.files.containsKey(SUM_TOOL)) sumTool = dir + "/" + SUM_TOOL;
                 String rel = f.getKey();
                 byte[] data = f.getValue();
                 String path = dir + "/" + rel;

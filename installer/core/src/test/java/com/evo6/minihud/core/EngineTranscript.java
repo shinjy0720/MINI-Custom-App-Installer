@@ -26,6 +26,8 @@ public final class EngineTranscript {
         boolean strictScripts;
         /** true = 차에 cksum 이 있다(12/31 큰 파일 비교). 값은 리눅스 cksum 으로 미리 뽑아 둔 것만 안다 — 시험 대상 코드의 계산을 쓰지 않는다. */
         boolean cksum;
+        /** true = 차에 cksum 은 없고, 올라간 테마 도구가 --sum 으로 같은 값을 낸다(게이지 0.9.21~). */
+        boolean toolSum;
         static final Map<String, String> KNOWN = new HashMap<>();   // 내용의 sha256 → cksum 출력
         Fake(String unameS, String unameN) { this.unameS = unameS; this.unameN = unameN; }
         public boolean alive() { return true; }
@@ -41,7 +43,13 @@ public final class EngineTranscript {
                 byte[] d = find(cmd);
                 return ok(d == null ? "" : KNOWN.getOrDefault(sha(d), "0 " + d.length) + " f\n");
             }
-            if (cksum) {                                              // 임시 이름으로 올린 파일을 제자리로(mv)
+            if (toolSum && cmd.contains(" --sum ")) {
+                if (cmd.contains(".sumtest")) return ok(fs.keySet().stream().anyMatch(k -> k.endsWith("/mini-theme-qnx")) ? "1112837078 4\n" : "");
+                java.util.regex.Matcher sm = java.util.regex.Pattern.compile(" --sum '([^']+)'").matcher(cmd);   // 도구 경로가 아니라 잰 파일
+                byte[] d = sm.find() ? fs.get(sm.group(1)) : null;
+                return ok(d == null ? "" : KNOWN.getOrDefault(sha(d), "0 " + d.length) + "\n");
+            }
+            if (cksum || toolSum) {                                   // 임시 이름으로 올린 파일을 제자리로(mv)
                 java.util.regex.Matcher mv = java.util.regex.Pattern.compile("mv '([^']+)' '([^']+)'").matcher(cmd);
                 if (mv.find() && fs.containsKey(mv.group(1))) fs.put(mv.group(2), fs.remove(mv.group(1)));
             }
@@ -261,6 +269,20 @@ public final class EngineTranscript {
             Fake g = new Fake("QNX", "hu-omap"); g.cksum = true;
             step("a wrong checksum on the car", () -> new GaugeInstallEngine(shell(g), s -> w("  · " + s)).install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, null));
             step("no cksum on the car: the old way, all themes", () -> new GaugeInstallEngine(shell(new Fake("QNX", "hu-omap")), s -> w("  · " + s)).install(GaugePayload.load("t.zip", tb.toByteArray(), ologger()), null, null));
+            // 12/31 16:40: cksum 이 없는 차(ID4 → ID6) — 패키지의 테마 도구(--sum)로 비교. 도구는 작은 파일이라 먼저 올라간다.
+            Fake.KNOWN.put(sha(big), "1282350445 300000");
+            java.io.ByteArrayOutputStream tb2 = new java.io.ByteArrayOutputStream();
+            try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(tb2)) {
+                // 큰 테마 파일이 도구보다 앞에 적힌 패키지: 그래도 도구가 먼저 올라가야 한다
+                for (String[] fe : new String[][]{{"MINIApps.manifest", "m"}, {"themes/gp.mth", "BIG"}, {"MINIApps.xml", "<x/>"}, {"libMINIApps.so", null}, {"mini-theme-qnx", null}}) {
+                    z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/" + fe[0])); z.write("BIG".equals(fe[1]) ? big : fe[1] == null ? elf() : fe[1].getBytes(StandardCharsets.UTF_8)); z.closeEntry();
+                }
+            }
+            Fake h = new Fake("QNX", "hu-omap"); h.toolSum = true;
+            GaugeInstallEngine eh = new GaugeInstallEngine(shell(h), s -> w("  · " + s));
+            step("no cksum, the theme tool sums: install", () -> eh.install(GaugePayload.load("t2.zip", tb2.toByteArray(), ologger()), null, null));
+            step("no cksum, the theme tool sums: again, the big file is not sent", () -> eh.install(GaugePayload.load("t2.zip", tb2.toByteArray(), ologger()), null, null));
+            step("no cksum, an older theme tool without --sum: the old way", () -> new GaugeInstallEngine(shell(new Fake("QNX", "hu-omap")), s -> w("  · " + s)).install(GaugePayload.load("t2.zip", tb2.toByteArray(), ologger()), null, null));
         }
 
         // ---------------------------------------------------------------- ADAS capture + HUD layout
