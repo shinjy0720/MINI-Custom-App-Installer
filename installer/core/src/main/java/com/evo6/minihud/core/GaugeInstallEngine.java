@@ -489,6 +489,26 @@ public final class GaugeInstallEngine extends HuEngine {
                 + " bmwm/id6l/widget/*.pbc bmwm/id6l/widget/*.pbconst version.txt", "테마 색 표 묶음");
     }
 
+    /**
+     * 12/31 17:30: 메인 화면의 가운데 틀 뒤 둥근 원과 미디어 위젯의 앨범아트(약 7 MB). 읽기만.
+     * 실차 사진(테마 0.9.20): 틀 그림 넷을 바꿔도 뒤에 같은 크기의 회색 원이 남고, 앨범아트는 둥글게 잘려 틀 오른쪽 위에 겹친다.
+     * 12/31 목록에서 찾은 자리(꾸밈 묶음 deliveries 밖이라 지금까지 안 받았음): mainmenu_lens_background(mainmenumask_overlay.png),
+     * mainmenupreviewbg / fg / mask(main_menu_mask_background_gokart.png, mask_mainmenu_lupe_gokart.png, main_menu_mask_alpha.png),
+     * layer_mask_*, cover*, 앨범아트가 없을 때의 자리 그림(assetDB/Entertainment/DefaultCover).
+     */
+    public byte[] themeMainMenu() throws IOException {
+        String w = "mini/id6l/widgetasset", e = "mini/id6l/assetDB/Entertainment";
+        StringBuilder l = new StringBuilder();
+        for (String n : new String[]{"mainmenu_lens_background", "mainmenupreviewbg", "mainmenupreviewfg", "mainmenupreviewmask",
+                "mainmenu_functionbar_cursor", "layer_mask_startmenu", "layer_mask_panel", "layer_mask_panel_cut", "layer_replacement", "lens",
+                "cover", "coverArtBackground", "coverArtForeground", "cover_default", "cover_vertical_default", "coverflow", "MediaTextflat",
+                "padIconBackplate", "calendarPadBg", "background", "panel", "iconandtitle", "homebutton"})
+            l.append(w).append('/').append(n).append("/* ").append(w).append('/').append(n).append("/*/* ").append(w).append('/').append(n).append("/*/*/* ");
+        l.append(e).append("/DefaultCover/* ").append(e).append("/DefaultCover/*/* ").append(e).append("/Common_EntMedia/* ")
+         .append("mini/id5/widgetasset/mainmenu/* mini/id5/widgetasset/mainmenu/*/* mini/id5/widgetasset/mainmenu/*/*/* version.txt");
+        return themeBundle(l.toString(), "메인 화면 원 · 앨범아트 묶음");
+    }
+
     private byte[] themeBundle(String list, String label) throws IOException {
         detectNode();
         sh("cd " + THEME_RO + " && for f in " + list + "; do [ -f \"$f\" ] || continue; echo '" + THEME_MARK + "'; ls -l \"$f\"; cat \"$f\"; echo; done"

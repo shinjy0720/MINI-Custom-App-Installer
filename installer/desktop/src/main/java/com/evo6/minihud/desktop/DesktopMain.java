@@ -3310,6 +3310,12 @@ public class DesktopMain {
                 try (java.io.OutputStream os = new java.io.FileOutputStream(b)) { os.write(bg); }
                 log("· 테마 바탕 저장: " + b.getAbsolutePath());
             } else log("· 테마 바탕: 못 받음");
+            byte[] mm = e.themeMainMenu();     // 12/31 17:30: 가운데 틀 뒤의 둥근 원과 앨범아트 쪽 그림
+            if (mm != null) {
+                File b4 = new File(downloadsDir(), "mini-theme-mainmenu-" + stamp + ".zip");
+                try (java.io.OutputStream os = new java.io.FileOutputStream(b4)) { os.write(mm); }
+                log("· 메인 화면 원 · 앨범아트 저장: " + b4.getAbsolutePath());
+            } else log("· 메인 화면 원 · 앨범아트: 못 받음");
             byte[] ic = e.themeIcons();
             if (ic != null) {
                 File b2 = new File(downloadsDir(), "mini-theme-icons-" + stamp + ".zip");
