@@ -98,6 +98,13 @@ jobs:
           done
           cat build/classes/tile-images/index.txt
 
+      - name: Bundle theme previews (the pictures of '설치할 테마 고르기')
+        shell: bash
+        run: |
+          mkdir -p build/classes/theme-previews
+          cp installer/app/src/main/assets/theme-previews/*.jpg build/classes/theme-previews/
+          ls -la build/classes/theme-previews
+
       - name: Bundle app window icons
         shell: bash
         run: |

@@ -247,6 +247,8 @@ public final class EngineTranscript {
                 z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/" + fe[0])); z.write(fe[1] == null ? elf() : fe[1].getBytes(StandardCharsets.UTF_8)); z.closeEntry();
             }
             for (String k : new String[]{"gp", "spring"}) { z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/themes/" + k + ".mth")); z.write(big); z.closeEntry(); }
+            // 0.9.18~: 테마의 둘째 파일(아이콘) — 같은 테마로 같이 고르거나 같이 빠진다
+            for (String k : new String[]{"gp", "spring"}) { z.putNextEntry(new java.util.zip.ZipEntry("MINIApps/themes/" + k + ".icons.mth")); z.write(("icons of " + k).getBytes()); z.closeEntry(); }
         }
         {
             Fake f = new Fake("QNX", "hu-omap"); f.cksum = true;

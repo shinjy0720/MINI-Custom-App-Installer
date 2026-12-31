@@ -3238,9 +3238,23 @@ public class DesktopMain {
         JPanel panel = new JPanel(); panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.add(new JLabel("<html>설치할 iDrive 화면 테마를 고르세요 (MINI APPS 의 '테마' 화면에서 쓰는 것).<br>"
                 + "테마 하나에 약 4 MB 라 고른 만큼 설치 시간이 늘어납니다. 고르지 않은 테마는 차에서 지웁니다.<br>"
-                + "테마가 없는 판(0.9.16 이하)을 설치할 때는 상관없습니다.<br>&nbsp;</html>"));
+                + "테마가 없는 판(0.9.16 이하)을 설치할 때는 상관없습니다. 그림: 왼쪽 일반 바탕, 오른쪽 스포츠 바탕.<br>&nbsp;</html>"));
         java.util.List<JCheckBox> boxes = new java.util.ArrayList<>();
-        for (String[] t : com.evo6.minihud.core.GaugePayload.THEMES) { JCheckBox cb = new JCheckBox(t[1], last.contains(t[0])); boxes.add(cb); panel.add(cb); }
+        for (String[] t : com.evo6.minihud.core.GaugePayload.THEMES) {
+            JCheckBox cb = new JCheckBox(t[1], last.contains(t[0])); boxes.add(cb);
+            JPanel row = new JPanel(new BorderLayout(10, 0)); row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
+            cb.setPreferredSize(new Dimension(170, 90)); row.add(cb, BorderLayout.WEST);
+            // 12/31 (사용자: "설치할 때 앱에서 테마를 보여 주게"): 왼쪽 일반 바탕, 오른쪽 스포츠 바탕
+            try (java.io.InputStream in = DesktopMain.class.getResourceAsStream("/theme-previews/" + t[0] + ".jpg")) {
+                if (in != null) {
+                    JLabel pic = new JLabel(new ImageIcon(javax.imageio.ImageIO.read(in)));
+                    pic.addMouseListener(new java.awt.event.MouseAdapter() { @Override public void mouseClicked(java.awt.event.MouseEvent e) { cb.setSelected(!cb.isSelected()); } });
+                    row.add(pic, BorderLayout.CENTER);
+                }
+            } catch (java.io.IOException | RuntimeException ignored) {}
+            panel.add(row);
+        }
         if (JOptionPane.showConfirmDialog(frame, panel, "설치할 테마 고르기", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return null;
         java.util.Set<String> out = new java.util.LinkedHashSet<>();
         for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).isSelected()) out.add(com.evo6.minihud.core.GaugePayload.THEMES[i][0]);
