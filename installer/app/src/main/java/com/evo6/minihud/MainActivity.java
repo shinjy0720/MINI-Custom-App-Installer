@@ -3011,9 +3011,35 @@ public class MainActivity extends Activity {
         final java.util.Set<String> last = new java.util.HashSet<>(java.util.Arrays.asList(sp.getString("gauge_themes", "").split(",")));
         final String[] names = new String[T.length]; final boolean[] on = new boolean[T.length];
         for (int i = 0; i < T.length; i++) { names[i] = T[i][1]; on[i] = last.contains(T[i][0]); }
+        // 12/31 (사용자: "설치할 때 앱에서 테마를 보여 주게"): 테마마다 체크 칸과 그림(왼쪽 일반 바탕, 오른쪽 스포츠 바탕)
+        android.widget.LinearLayout list = new android.widget.LinearLayout(this);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        list.setPadding(dp(20), dp(8), dp(20), dp(4));
+        android.widget.TextView note = new android.widget.TextView(this);
+        note.setText("테마 하나에 약 4 MB 라 고른 만큼 설치 시간이 늘어납니다. 고르지 않은 테마는 차에서 지웁니다. 그림: 왼쪽 일반 바탕, 오른쪽 스포츠 바탕.");
+        note.setTextSize(13); list.addView(note);
+        for (int i = 0; i < T.length; i++) {
+            final int k = i;
+            final android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(names[i]); cb.setChecked(on[i]); cb.setTextSize(16);
+            cb.setOnCheckedChangeListener((v, checked) -> on[k] = checked);
+            list.addView(cb);
+            try (java.io.InputStream in = getAssets().open("theme-previews/" + T[i][0] + ".jpg")) {
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
+                if (bm != null) {
+                    android.widget.ImageView pic = new android.widget.ImageView(this);
+                    pic.setImageBitmap(bm); pic.setAdjustViewBounds(true);
+                    pic.setPadding(dp(32), 0, 0, dp(8));
+                    pic.setOnClickListener(v -> cb.toggle());
+                    list.addView(pic, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
+            } catch (java.io.IOException | RuntimeException ignored) {}
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(list);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("설치할 테마 고르기 (하나에 약 4 MB · 안 고른 테마는 차에서 지움)")
-                .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
+                .setTitle("설치할 테마 고르기")
+                .setView(scroll)
                 .setNegativeButton("취소", null)
                 .setPositiveButton("설치", (d, w) -> {
                     final java.util.Set<String> themes = new java.util.LinkedHashSet<>();

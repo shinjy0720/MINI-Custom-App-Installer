@@ -108,9 +108,13 @@ public final class GaugeInstallEngine extends HuEngine {
             throw new IOException(path + " 자리 옮기기 실패");
     }
 
-    // ---- 12/31: iDrive 화면 테마는 고른 것만 설치한다(사용자: "내가 골라서 선택하는 걸로"). 테마 하나 = themes/<키>.mth, 약 4 MB.
-    private static String themeKey(String rel) {
-        return rel.startsWith("themes/") && rel.endsWith(".mth") && rel.indexOf('/', 7) < 0 ? rel.substring(7, rel.length() - 4) : null;
+    // ---- 12/31: iDrive 화면 테마는 고른 것만 설치한다(사용자: "내가 골라서 선택하는 걸로"). 테마 하나 = themes/<키>.mth(바탕·상태 줄)와
+    // themes/<키>.icons.mth(아이콘, gauge-v0.9.18~) — 파일을 나눈 것은 업데이트 때 바뀐 파일만 올라가게 하려는 것. 합쳐 약 4 MB.
+    static String themeKey(String rel) {
+        if (!rel.startsWith("themes/") || !rel.endsWith(".mth") || rel.indexOf('/', 7) >= 0) return null;
+        String name = rel.substring(7, rel.length() - 4);
+        int dot = name.indexOf('.');
+        return dot < 0 ? name : name.substring(0, dot);
     }
 
     /** 고르지 않은 테마 파일을 뺀 앱. themes == null 이면 전부(그대로). 빠진 테마는 pruneStale 이 차에서도 지운다. */
@@ -183,9 +187,10 @@ public final class GaugeInstallEngine extends HuEngine {
         List<GaugePayload.App> targets = new ArrayList<>();
         for (GaugePayload.App a : p.apps) if (only == null || only.contains(a.name)) {
             GaugePayload.App t = withThemes(a, themes);
-            int had = 0, kept = 0;
-            for (String rel : a.files.keySet()) if (themeKey(rel) != null) had++;
-            for (String rel : t.files.keySet()) if (themeKey(rel) != null) kept++;
+            java.util.Set<String> hadK = new java.util.TreeSet<>(), keptK = new java.util.TreeSet<>();
+            for (String rel : a.files.keySet()) if (themeKey(rel) != null) hadK.add(themeKey(rel));
+            for (String rel : t.files.keySet()) if (themeKey(rel) != null) keptK.add(themeKey(rel));
+            int had = hadK.size(), kept = keptK.size();
             if (had > 0 && themes != null)
                 say("iDrive 화면 테마: " + had + "개 중 " + kept + "개 설치" + (kept < had ? " (고르지 않은 테마는 올리지 않고, 차에 있으면 지웁니다)" : ""));
             targets.add(t);
