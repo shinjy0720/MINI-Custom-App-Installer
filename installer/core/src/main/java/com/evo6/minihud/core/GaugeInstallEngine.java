@@ -516,6 +516,7 @@ public final class GaugeInstallEngine extends HuEngine {
      * 12/31 목록에서 찾은 자리(꾸밈 묶음 deliveries 밖이라 지금까지 안 받았음): mainmenu_lens_background(mainmenumask_overlay.png),
      * mainmenupreviewbg / fg / mask(main_menu_mask_background_gokart.png, mask_mainmenu_lupe_gokart.png, main_menu_mask_alpha.png),
      * layer_mask_*, cover*, 앨범아트가 없을 때의 자리 그림(assetDB/Entertainment/DefaultCover).
+     * 1/1: 메인 메뉴 카드의 그림과 메뉴 아이콘(assetDB/2D/Baukasten/MainMenu, assetDB/2D/Icons)도 같이.
      */
     public byte[] themeMainMenu() throws IOException {
         String w = "mini/id6l/widgetasset", e = "mini/id6l/assetDB/Entertainment";
@@ -525,6 +526,11 @@ public final class GaugeInstallEngine extends HuEngine {
                 "cover", "coverArtBackground", "coverArtForeground", "cover_default", "cover_vertical_default", "coverflow", "MediaTextflat",
                 "padIconBackplate", "calendarPadBg", "background", "panel", "iconandtitle", "homebutton"})
             l.append(w).append('/').append(n).append("/* ").append(w).append('/').append(n).append("/*/* ").append(w).append('/').append(n).append("/*/*/* ");
+        // 1/1 (사용자: "메인 카드들 아이콘 정도는 수정하면 좋겠다 — 받아올 수 있게"): 메인 메뉴 카드의 그림(지구본 · CarPlay 타일 · MINI Connected ·
+        // 카드 안의 32×32 아이콘)과 메뉴 아이콘(카드 위의 작은 아이콘 · 모두 보기 · 왼쪽 메뉴 바). 12/31 목록: 166장, 약 1 MB. 읽기만.
+        String k = "mini/id6l/assetDB/2D/Baukasten/MainMenu", ic = "mini/id6l/assetDB/2D/Icons";
+        l.append(k).append("/* ").append(k).append("/*/* ").append(k).append("/*/*/* ").append(k).append("/*/*/*/* ")
+         .append(ic).append("/*/* ").append(ic).append("/*/*/* ").append(ic).append("/*/*/*/* ");
         l.append(e).append("/DefaultCover/* ").append(e).append("/DefaultCover/*/* ").append(e).append("/Common_EntMedia/* ")
          .append("mini/id5/widgetasset/mainmenu/* mini/id5/widgetasset/mainmenu/*/* mini/id5/widgetasset/mainmenu/*/*/* version.txt");
         return themeBundle(l.toString(), "메인 화면 원 · 앨범아트 묶음");
