@@ -84,6 +84,8 @@ public final class EngineTranscript {
                 byte[] d = find(cmd);
                 if (d != null) return new HuShell.Result(0, d, "");
             }
+            if (cmd.contains("clean.sh scan")) return ok("  있음: Android Auto 설정 (/var/opt/aa)\nAA_CLEAN_LEFT 1\n");
+            if (cmd.contains("clean.sh clean")) return ok("지운 뒤:\nAA_CLEAN_OK\n");
             if (cmd.contains("aa.sh") || cmd.contains("install.sh")) return ok("step 1\nAA_OK\n");
             if (cmd.startsWith("test -e ") || cmd.contains(" test -e ")) return new HuShell.Result(1, new byte[0], "");
             // 명령 안의 "echo 표시어"(OKWRITE, @hmi, DONE 등)는 그대로 돌려준다 — 조건이 모두 참인 헤드유닛으로 본다
@@ -179,6 +181,14 @@ public final class EngineTranscript {
             step("status", e::status);
             step("uninstall", e::uninstall);
             step("reboot", e::reboot);
+        }
+        for (String node : new String[]{"hu-jacinto", "hu-omap"}) {
+            w("== AaCleanEngine " + node);
+            Fake f = new Fake("QNX", node);
+            File rs = new File(tmp, "restore.sh"); put(rs, "#!/bin/sh\n");
+            AaCleanEngine e = new AaCleanEngine(shell(f), rs, s -> w("  · " + s));
+            step("scan", () -> e.scan().left);
+            step("clean", () -> e.clean().left);
         }
 
         // ---------------------------------------------------------------- NBT EVO AA HUD

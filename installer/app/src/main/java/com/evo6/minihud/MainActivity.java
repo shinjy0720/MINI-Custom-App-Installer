@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     // --- Android Auto 탭 ---
     private RadioGroup aaSourceGroup;
     private Spinner aaReleaseSpinner;
-    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus;
+    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean;
     private volatile List<Ota.Release> aaReleases = new ArrayList<>();
 
     // --- NBT AA/CP 탭 ---
@@ -3434,6 +3434,12 @@ public class MainActivity extends Activity {
         a3.addView(btnAaReboot);
         a3.addView(btnAaUninstall);
         a3.addView(btnAaStatus);
+        // 2027-01-02: Android Auto + AA Wide View + 홈 타일을 한 번에, 남는 것 없이 (AaCleanEngine). CarPlay HUD 는 안 건드림
+        btnAaScan = button("남은 것 점검 (읽기만)", CARD2, v -> onAaClean(false));
+        btnAaClean = button("클린 삭제 (Android Auto + AA HUD + 홈 타일)", WARN, v -> onAaCleanAsk());
+        a3.addView(btnAaScan);
+        a3.addView(btnAaClean);
+        a3.addView(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. CarPlay HUD 는 그대로 둡니다."));
         a3.addView(sub("설치·업데이트 후 재부팅해야 iDrive 의 미디어/라디오 메뉴에 Android Auto 가 나타납니다. 업데이트 때 이전 버전은 헤드유닛에 백업(.old)으로 남습니다."));
         aaPane.addView(a3);
 
@@ -3743,6 +3749,37 @@ public class MainActivity extends Activity {
             connect(ip, port, mode, pw);
             if (new AaInstallEngine(hu, null, this::log).uninstall())
                 log("· Android Auto 제거 완료. '헤드유닛 재부팅'으로 iDrive 메뉴에서도 사라집니다.");
+        });
+    }
+
+    private void onAaCleanAsk() {
+        if (busy) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("클린 삭제")
+                .setMessage("이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함). CarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?")
+                .setPositiveButton("지우기", (d, w) -> onAaClean(true))
+                .setNegativeButton("취소", null)
+                .show();
+    }
+
+    /** clean=false: 읽기만(남은 것 점검). true: Android Auto + AA Wide View + 홈 타일 전부 지우고 다시 점검. */
+    private void onAaClean(boolean clean) {
+        if (busy) return;
+        final String typed = ipField.getText().toString().trim();
+        final int port = parsePort();
+        final int mode = selectedMode();
+        final String pw = passField.getText().toString();
+        final File nd = nahDir;
+        final File rs = nd == null ? null : new File(nd, "aatile/aa-menu-look/restore.sh");
+        bg(clean ? "AA 클린 삭제" : "AA 남은 것 점검", () -> {
+            String ip = resolveIp(typed, mode, port, pw);
+            connect(ip, port, mode, pw);
+            com.evo6.minihud.core.AaCleanEngine e = new com.evo6.minihud.core.AaCleanEngine(hu, rs, this::log);
+            com.evo6.minihud.core.AaCleanEngine.Result r = clean ? e.clean() : e.scan();
+            if (r.left < 0) return;
+            if (!clean) log(r.left == 0 ? "· 점검: 남은 것이 없습니다." : "· 점검: " + r.left + "가지가 있습니다(위 목록). 아무것도 바꾸지 않았습니다.");
+            else if (r.left == 0) log("· 클린 삭제 완료 — 남은 것이 없습니다. '헤드유닛 재부팅'을 누르면 iDrive 메뉴에서도 사라집니다.");
+            else log("· 클린 삭제를 했지만 " + r.left + "가지가 남았습니다(위 '지운 뒤' 목록). 재부팅 뒤 한 번 더 눌러 보고, 그래도 남으면 이 로그를 보내 주세요.");
         });
     }
 
@@ -4144,7 +4181,7 @@ public class MainActivity extends Activity {
                 b.setAlpha(ready ? 1f : 0.5f);
             }
             for (Button b : new Button[]{btnConnect, btnReboot, btnUninstall, btnStatus, btnLoadReleases, btnPrefetch, btnLogOn, btnLogGetOem, btnLogGetCp,
-                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnNbtLoad,
+                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnNbtLoad,
                     btnNbtPrefetch, btnNbtGwSearch, btnNbtRestart, btnNbtUninstall, btnNbtStatus, btnUpdate,
                     btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryReboot, btnEntryUninstall, btnEntryStatus}) {
                 b.setEnabled(!busy);

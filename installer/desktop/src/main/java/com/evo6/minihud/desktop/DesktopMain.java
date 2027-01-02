@@ -100,7 +100,7 @@ public class DesktopMain {
     // --- Android Auto 탭 ---
     private JRadioButton rbAaOurs, rbAaOfficial;
     private JComboBox<String> aaReleaseCombo;
-    private JButton btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus;
+    private JButton btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean;
     private volatile List<Ota.Release> aaReleases = new ArrayList<>();
     private JLabel subLabel;
 
@@ -3536,6 +3536,14 @@ public class DesktopMain {
         actions.add(Box.createHorizontalGlue());
         root.add(actions);
         root.add(sub("설치·업데이트 후 재부팅해야 iDrive 의 미디어/라디오 메뉴에 Android Auto 가 나타납니다. 업데이트 때 이전 버전은 헤드유닛에 백업(.old)으로 남습니다."));
+        // 2027-01-02: Android Auto + AA Wide View + 홈 타일을 한 번에, 남는 것 없이 (AaCleanEngine). CarPlay HUD 는 안 건드림
+        JPanel cleanRow = row();
+        btnAaScan = button("남은 것 점검 (읽기만)", BTN, e -> onAaClean(false));
+        btnAaClean = button("클린 삭제 (Android Auto + AA HUD + 홈 타일)", WARN, e -> onAaCleanAsk());
+        cleanRow.add(btnAaScan); cleanRow.add(btnAaClean);
+        cleanRow.add(Box.createHorizontalGlue());
+        root.add(cleanRow);
+        root.add(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. CarPlay HUD 는 그대로 둡니다."));
 
         root.add(section("화면 화질 / 최적화 (무선 버벅임)"));
         JPanel aaVid = row();
@@ -3612,6 +3620,33 @@ public class DesktopMain {
             connect(ip, port(), pw);
             if (new AaInstallEngine(hu, null, this::log).uninstall())
                 log("· Android Auto 제거 완료. '재부팅'으로 iDrive 메뉴에서도 사라집니다.");
+        });
+    }
+
+    private void onAaCleanAsk() {
+        if (busy) return;
+        int r = JOptionPane.showConfirmDialog(frame,
+                "이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함).\nCarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?",
+                "클린 삭제", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (r == JOptionPane.YES_OPTION) onAaClean(true);
+    }
+
+    /** clean=false: 읽기만(남은 것 점검). true: Android Auto + AA Wide View + 홈 타일 전부 지우고 다시 점검. */
+    private void onAaClean(boolean clean) {
+        if (busy) return;
+        String typed = ipField.getText().trim();
+        String pw = new String(passField.getPassword());
+        final java.io.File nd = nahDir;
+        final java.io.File rs = nd == null ? null : new java.io.File(nd, "aatile/aa-menu-look/restore.sh");
+        bg(clean ? "AA 클린 삭제" : "AA 남은 것 점검", () -> {
+            String ip = resolveIp(typed, port(), pw);
+            connect(ip, port(), pw);
+            com.evo6.minihud.core.AaCleanEngine e = new com.evo6.minihud.core.AaCleanEngine(hu, rs, this::log);
+            com.evo6.minihud.core.AaCleanEngine.Result r = clean ? e.clean() : e.scan();
+            if (r.left < 0) return;
+            if (!clean) log(r.left == 0 ? "· 점검: 남은 것이 없습니다." : "· 점검: " + r.left + "가지가 있습니다(위 목록). 아무것도 바꾸지 않았습니다.");
+            else if (r.left == 0) log("· 클린 삭제 완료 — 남은 것이 없습니다. '재부팅'을 누르면 iDrive 메뉴에서도 사라집니다.");
+            else log("· 클린 삭제를 했지만 " + r.left + "가지가 남았습니다(위 '지운 뒤' 목록). 재부팅 뒤 한 번 더 눌러 보고, 그래도 남으면 이 로그를 보내 주세요.");
         });
     }
 
@@ -4030,7 +4065,7 @@ public class DesktopMain {
             btnNbtInstall.setEnabled(ready);
             btnEntryInstall.setEnabled(ready);
             for (JButton b : new JButton[]{btnConnect, btnReboot, btnUninstall, btnStatus, btnLoadReleases, btnPrefetch, btnLogOn, btnLogGetOem, btnLogGetCp,
-                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnNbtLoad,
+                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnNbtLoad,
                     btnNbtPrefetch, btnNbtGwSearch, btnNbtRestart, btnNbtUninstall, btnNbtStatus, btnUpdate,
                     btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryReboot, btnEntryUninstall, btnEntryStatus}) b.setEnabled(!busy);
         });
