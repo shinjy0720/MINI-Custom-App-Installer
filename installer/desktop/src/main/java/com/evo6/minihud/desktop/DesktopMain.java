@@ -3539,11 +3539,11 @@ public class DesktopMain {
         // 2027-01-02: Android Auto + AA Wide View + 홈 타일을 한 번에, 남는 것 없이 (AaCleanEngine). CarPlay HUD 는 안 건드림
         JPanel cleanRow = row();
         btnAaScan = button("남은 것 점검 (읽기만)", BTN, e -> onAaClean(false));
-        btnAaClean = button("클린 삭제 (Android Auto + AA HUD + 홈 타일)", WARN, e -> onAaCleanAsk());
+        btnAaClean = button("클린 삭제 (Android Auto + AA HUD + 홈 타일 + NBTApps)", WARN, e -> onAaCleanAsk());
         cleanRow.add(btnAaScan); cleanRow.add(btnAaClean);
         cleanRow.add(Box.createHorizontalGlue());
         root.add(cleanRow);
-        root.add(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. NBTApps 로 설치한 Android Auto 도 NBTApps 의 제거로 같이 지웁니다(NBTApp 에이전트가 켜져 있어야 함). CarPlay HUD 는 그대로 둡니다."));
+        root.add(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. NBTApps 도 통째로 지웁니다(에이전트와 그걸로 설치한 앱 전부 — 이 차의 SSH 가 NBTApps 의 SSH 앱이면 그 뒤로는 연결할 수 없습니다). CarPlay HUD 는 그대로 둡니다."));
 
         root.add(section("화면 화질 / 최적화 (무선 버벅임)"));
         JPanel aaVid = row();
@@ -3626,7 +3626,7 @@ public class DesktopMain {
     private void onAaCleanAsk() {
         if (busy) return;
         int r = JOptionPane.showConfirmDialog(frame,
-                "이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함, NBTApps 로 설치한 Android Auto 도).\nCarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?",
+                "이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함).\nNBTApps 도 통째로 지웁니다: 에이전트, 짝지은 휴대폰, 그걸로 설치한 앱 전부.\n※ 이 차에 SSH 로 들어가는 길이 NBTApps 의 SSH 앱뿐이면, 지운 뒤에는 이 앱으로 다시 연결할 수 없습니다.\nCarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?",
                 "클린 삭제", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (r == JOptionPane.YES_OPTION) onAaClean(true);
     }
@@ -3643,7 +3643,7 @@ public class DesktopMain {
             connect(ip, port(), pw);
             com.evo6.minihud.core.AaCleanEngine e = new com.evo6.minihud.core.AaCleanEngine(hu, rs, this::log);
             com.evo6.minihud.core.AaCleanEngine.Result r = clean ? e.clean() : e.scan();
-            if (r.left < 0) return;
+            if (r.left < 0) { if (clean) log("· NBTApps 를 지우는 중에 iDrive 가 다시 시작되면 여기서 끊길 수 있습니다 — 다시 연결해 '남은 것 점검'을 눌러 보세요."); return; }
             if (!clean) log(r.left == 0 ? "· 점검: 남은 것이 없습니다." : "· 점검: " + r.left + "가지가 있습니다(위 목록). 아무것도 바꾸지 않았습니다.");
             else if (r.left == 0) log("· 클린 삭제 완료 — 남은 것이 없습니다. '재부팅'을 누르면 iDrive 메뉴에서도 사라집니다.");
             else log("· 클린 삭제를 했지만 " + r.left + "가지가 남았습니다(위 '지운 뒤' 목록). 재부팅 뒤 한 번 더 눌러 보고, 그래도 남으면 이 로그를 보내 주세요.");
