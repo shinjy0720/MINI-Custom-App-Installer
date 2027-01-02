@@ -84,6 +84,8 @@ public final class EngineTranscript {
                 byte[] d = find(cmd);
                 if (d != null) return new HuShell.Result(0, d, "");
             }
+            if (cmd.contains("plclean.sh scan")) return ok("  있음: iDrive 앱 (이 설치 앱): MINIApps\nPL_CLEAN_LEFT 1\n");
+            if (cmd.contains("plclean.sh clean")) return ok("지운 뒤:\nPL_CLEAN_OK\n");
             if (cmd.contains("cpclean.sh scan")) return ok("  있음: 백업 폴더 (/var/opt/carplay-advanced-backups)\nCP_CLEAN_LEFT 1\n");
             if (cmd.contains("cpclean.sh clean")) return ok("지운 뒤:\nCP_CLEAN_OK\n");
             if (cmd.contains("clean.sh scan")) return ok("  있음: Android Auto 설정 (/var/opt/aa)\nAA_CLEAN_LEFT 1\n");
@@ -169,6 +171,13 @@ public final class EngineTranscript {
             w("== CpCleanEngine " + node);
             Fake f = new Fake("QNX", node);
             CpCleanEngine e = new CpCleanEngine(shell(f), cp, s -> w("  · " + s));
+            step("scan", () -> e.scan().left);
+            step("clean", () -> e.clean().left);
+        }
+        for (String node : new String[]{"hu-jacinto"}) {
+            w("== PlCleanEngine " + node);
+            Fake f = new Fake("QNX", node);
+            PlCleanEngine e = new PlCleanEngine(shell(f), s -> w("  · " + s));
             step("scan", () -> e.scan().left);
             step("clean", () -> e.clean().left);
         }

@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     // --- Android Auto 탭 ---
     private RadioGroup aaSourceGroup;
     private Spinner aaReleaseSpinner;
-    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean;
+    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean, btnAllScan, btnAllClean;
     private volatile List<Ota.Release> aaReleases = new ArrayList<>();
 
     // --- NBT AA/CP 탭 ---
@@ -492,6 +492,12 @@ public class MainActivity extends Activity {
         btnCpClean = button("클린 삭제 (CarPlay HUD + 백업까지)", WARN, v -> onCpCleanAsk());
         c4.addView(btnCpScan);
         c4.addView(btnCpClean);
+        // 2027-01-02: 전체 클린 삭제 — iDrive 앱·테마(PlCleanEngine) → CarPlay HUD(CpCleanEngine) → Android Auto·NBTApps(AaCleanEngine)
+        btnAllScan = button("전체 남은 것 점검 (읽기만)", CARD2, v -> onAllClean(false));
+        btnAllClean = button("전체 클린 삭제 (이 차에 설치된 것 전부)", WARN, v -> onAllCleanAsk());
+        c4.addView(btnAllScan);
+        c4.addView(btnAllClean);
+        c4.addView(sub("전체 클린 삭제: 이 앱으로 설치한 것과 다른 프로그램(NBTApps, ID6 Apps 등)으로 설치한 것을 모두 지우고 순정으로 되돌립니다 — iDrive 앱·테마, CarPlay HUD, Android Auto·AA HUD·홈 타일, NBTApps. 안심주행 패치는 그 탭의 '복원'으로 따로."));
         c4.addView(btnStatus);
         c4.addView(button("예전 HUD 흔적 찾아 정리", CARD2, v -> onOldHud()));   // 12/20
         c4.addView(sub("예전 CarPlay HUD 위에 덮어 설치한 차에서 예전 것이 남아 HUD 화면이 잠깐씩 끼어들 때. 찾은 파일은 지우지 않고 백업 폴더로 옮깁니다(설치할 때도 자동으로 함). 끝나면 재부팅."));
@@ -3848,6 +3854,52 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void onAllCleanAsk() {
+        if (busy) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("전체 클린 삭제")
+                .setMessage("이 차에 설치된 것을 전부 지웁니다.\n· iDrive 앱과 테마(MINI APPS, 게이지, 다른 프로그램으로 넣은 ID6 Apps 등) — 테마는 순정 화면으로 되돌림\n· CarPlay HUD(백업 포함)\n· Android Auto, Android Auto HUD, 홈 타일\n· NBTApps 와 그걸로 설치한 앱 전부\n\n※ 이 차의 SSH 가 NBTApps 의 SSH 앱으로만 열려 있으면, 지운 뒤에는 다시 연결할 수 없습니다.\n※ 안심주행 패치는 그 탭의 '복원'으로 따로 되돌립니다.\n\n정차·시동 상태에서 하세요. 계속할까요?")
+                .setPositiveButton("전부 지우기", (d, w) -> onAllClean(true))
+                .setNegativeButton("취소", null)
+                .show();
+    }
+
+    /** 전체: iDrive 앱·테마 → CarPlay HUD → Android Auto·NBTApps(맨 마지막: NBTApps 가 iDrive 를 다시 시작하거나 SSH 를 끊을 수 있다). */
+    private void onAllClean(boolean clean) {
+        if (busy) return;
+        final String typed = ipField.getText().toString().trim();
+        final int port = parsePort();
+        final int mode = selectedMode();
+        final String pw = passField.getText().toString();
+        final File nd = nahDir;
+        final File rs = nd == null ? null : new File(nd, "aatile/aa-menu-look/restore.sh");
+        bg(clean ? "전체 클린 삭제" : "전체 남은 것 점검", () -> {
+            File carplay = null;
+            if (clean) { try { carplay = hudPayload(); } catch (Exception ex) { log("· CarPlay HUD 설치 파일을 받지 못했습니다: " + ex.getMessage()); } }
+            String ip = resolveIp(typed, mode, port, pw);
+            connect(ip, port, mode, pw);
+            com.evo6.minihud.core.AaCleanEngine.Result r;
+            int left = 0; boolean cut = false;
+            log("━ 1/3 iDrive 앱·테마 (이 앱과 다른 프로그램으로 설치한 것)");
+            r = clean ? new com.evo6.minihud.core.PlCleanEngine(hu, this::log).clean() : new com.evo6.minihud.core.PlCleanEngine(hu, this::log).scan();
+            if (r.left < 0) cut = true; else left += r.left;
+            log("━ 2/3 CarPlay HUD");
+            try {
+                com.evo6.minihud.core.CpCleanEngine ce = new com.evo6.minihud.core.CpCleanEngine(hu, carplay, this::log);
+                r = clean ? ce.clean() : ce.scan();
+                if (r.left < 0) cut = true; else left += r.left;
+            } catch (java.io.IOException ex) { log("· CarPlay HUD 는 건너뜀: " + ex.getMessage()); cut = true; }
+            log("━ 3/3 Android Auto · AA HUD · 홈 타일 · NBTApps");
+            com.evo6.minihud.core.AaCleanEngine ae = new com.evo6.minihud.core.AaCleanEngine(hu, rs, this::log);
+            r = clean ? ae.clean() : ae.scan();
+            if (r.left < 0) cut = true; else left += r.left;
+            if (cut) log("· 끝까지 확인하지 못한 단계가 있습니다(위 로그). NBTApps 를 지우는 중에 iDrive 가 다시 시작되면 끊길 수 있습니다 — 다시 연결해 '전체 남은 것 점검'을 눌러 보세요.");
+            else if (!clean) log(left == 0 ? "· 전체 점검: 남은 것이 없습니다." : "· 전체 점검: " + left + "가지가 있습니다(위 목록). 아무것도 바꾸지 않았습니다.");
+            else if (left == 0) log("· 전체 클린 삭제 완료 — 남은 것이 없습니다. '헤드유닛 재부팅'을 눌러 주세요.");
+            else log("· 전체 클린 삭제를 했지만 " + left + "가지가 남았습니다(위 목록). 재부팅 뒤 한 번 더 눌러 보고, 그래도 남으면 이 로그를 보내 주세요.");
+        });
+    }
+
     private void onCpCleanAsk() {
         if (busy) return;
         new android.app.AlertDialog.Builder(this)
@@ -4216,7 +4268,7 @@ public class MainActivity extends Activity {
                 b.setAlpha(ready ? 1f : 0.5f);
             }
             for (Button b : new Button[]{btnConnect, btnReboot, btnUninstall, btnStatus, btnLoadReleases, btnPrefetch, btnLogOn, btnLogGetOem, btnLogGetCp,
-                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean, btnNbtLoad,
+                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean, btnAllScan, btnAllClean, btnNbtLoad,
                     btnNbtPrefetch, btnNbtGwSearch, btnNbtRestart, btnNbtUninstall, btnNbtStatus, btnUpdate,
                     btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryReboot, btnEntryUninstall, btnEntryStatus}) {
                 b.setEnabled(!busy);
