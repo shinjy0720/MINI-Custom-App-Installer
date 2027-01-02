@@ -464,6 +464,56 @@
   $35 [t=20000 e=0] on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   · 재부팅 요청됨: on -f hu-jacinto /opt/car/bin/OnOffDSICommander appreset
   => true
+== AaCleanEngine hu-jacinto
+- scan
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-clean; mkdir -p /fs/sda1/opt/mini-aa-clean' 2>&1
+  $03 [t=300000 e=0 in=17445:e8131a34ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-clean/clean.sh'\'''
+  $04 [t=150000 e=17445] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-clean/clean.sh'\'''
+  · 헤드유닛에서 Android Auto 점검 실행 중…
+  $05 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-clean/clean.sh scan /fs/sda1/opt/mini-aa-clean' 2>&1
+  ·   │ 있음: Android Auto 설정 (/var/opt/aa)
+  $06 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-clean' 2>&1
+  => 1
+- clean
+  $07 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $08 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-clean; mkdir -p /fs/sda1/opt/mini-aa-clean' 2>&1
+  $09 [t=300000 e=0 in=17445:e8131a34ca] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-clean/clean.sh'\'''
+  $10 [t=150000 e=17445] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-clean/clean.sh'\'''
+  $11 [t=300000 e=0 in=10:a8076d3d28] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-aa-clean/restore.sh'\'''
+  $12 [t=150000 e=10] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-aa-clean/restore.sh'\'''
+  · 헤드유닛에서 Android Auto 클린 삭제 실행 중…
+  $13 [t=300000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-aa-clean/clean.sh clean /fs/sda1/opt/mini-aa-clean' 2>&1
+  ·   │ 지운 뒤:
+  $14 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-aa-clean' 2>&1
+  => 0
+== AaCleanEngine hu-omap
+- scan
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $02 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-clean; mkdir -p /fs/sda1/opt/mini-aa-clean 2>&1
+  $03 [t=300000 e=0 in=17445:e8131a34ca] cat > '/fs/sda1/opt/mini-aa-clean/clean.sh'
+  $04 [t=150000 e=17445] cat '/fs/sda1/opt/mini-aa-clean/clean.sh'
+  · 헤드유닛에서 Android Auto 점검 실행 중…
+  $05 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-clean/clean.sh scan /fs/sda1/opt/mini-aa-clean 2>&1
+  ·   │ 있음: Android Auto 설정 (/var/opt/aa)
+  $06 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-clean 2>&1
+  => 1
+- clean
+  $07 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-omap (직접)
+  $08 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-clean; mkdir -p /fs/sda1/opt/mini-aa-clean 2>&1
+  $09 [t=300000 e=0 in=17445:e8131a34ca] cat > '/fs/sda1/opt/mini-aa-clean/clean.sh'
+  $10 [t=150000 e=17445] cat '/fs/sda1/opt/mini-aa-clean/clean.sh'
+  $11 [t=300000 e=0 in=10:a8076d3d28] cat > '/fs/sda1/opt/mini-aa-clean/restore.sh'
+  $12 [t=150000 e=10] cat '/fs/sda1/opt/mini-aa-clean/restore.sh'
+  · 헤드유닛에서 Android Auto 클린 삭제 실행 중…
+  $13 [t=300000 e=0] /bin/ksh /fs/sda1/opt/mini-aa-clean/clean.sh clean /fs/sda1/opt/mini-aa-clean 2>&1
+  ·   │ 지운 뒤:
+  $14 [t=300000 e=0] rm -rf /fs/sda1/opt/mini-aa-clean 2>&1
+  => 0
 == NbtAaHudInstallEngine hu-jacinto
 - validate
   => ok

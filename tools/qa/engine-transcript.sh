@@ -14,6 +14,8 @@ javac --release 17 -encoding UTF-8 -nowarn -cp "$JSCH" -d "$OUT/classes" @"$OUT/
 java -Dstdout.encoding=UTF-8 -Dfile.encoding=UTF-8 -cp "$OUT/classes:$JSCH" com.evo6.minihud.core.EngineTranscript > "$OUT/now.txt"
 java -Dfile.encoding=UTF-8 -cp "$OUT/classes:$JSCH" com.evo6.minihud.core.AaScriptDump > "$OUT/aa.sh"
 bash "$ROOT/tools/qa/aa-uninstall-test.sh" "$OUT/aa.sh"
+java -Dfile.encoding=UTF-8 -cp "$OUT/classes:$JSCH" com.evo6.minihud.core.AaCleanScriptDump > "$OUT/clean.sh"
+bash "$ROOT/tools/qa/aa-clean-test.sh" "$OUT/clean.sh"
 GOLD="$ROOT/installer/core/src/test/resources/engine-transcript.golden.txt"
 if [ "${2:-}" = "--update" ]; then cp "$OUT/now.txt" "$GOLD"; echo "기준 갱신: $GOLD"; exit 0; fi
 if diff -u "$GOLD" "$OUT/now.txt"; then echo "엔진 동작 기준과 같음 ($(wc -l < "$GOLD") 줄)"; else echo "엔진 동작이 기준과 다릅니다(위 차이). 의도한 변경이면 --update"; exit 1; fi
