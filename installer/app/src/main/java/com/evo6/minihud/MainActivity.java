@@ -130,10 +130,11 @@ public class MainActivity extends Activity {
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private Spinner gaugeReleaseSpinner;
     private RadioGroup gaugeSourceGroup;
-    private RadioButton rbGaugeUpstream, rbGaugeKo;
+    private RadioButton rbGaugeUpstream, rbGaugeKo, rbGaugeBmw;
     private Button btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
+    private volatile List<Ota.Release> gaugeReleasesBmw = new ArrayList<>();   // 1/2: BMW용(BMW APPS)
 
     // --- Android Auto 탭 ---
     private RadioGroup aaSourceGroup;
@@ -2894,12 +2895,16 @@ public class MainActivity extends Activity {
         gaugeSourceGroup.setOrientation(LinearLayout.VERTICAL);
         rbGaugeKo = radio("MINI 한글 커스텀 (게이지 4종 + 엠비언트)");
         rbGaugeUpstream = radio("원작자 전체 (영문, ID6 Apps 전부)");
+        rbGaugeBmw = radio("BMW용 — BMW APPS (F바디 10.25인치, 시험판)");   // 1/2 (사용자: "iDrive 게이지 탭에 BMW용을 추가, 선택하게")
         // radio() 는 가로 그룹용(너비 0 + weight) 파라미터라 세로 그룹에선 폭이 0이 됨 → 전체 폭으로 교정
         rbGaugeKo.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rbGaugeUpstream.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rbGaugeKo.setId(View.generateViewId());
         rbGaugeUpstream.setId(View.generateViewId());
+        rbGaugeBmw.setLayoutParams(new RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rbGaugeBmw.setId(View.generateViewId());
         gaugeSourceGroup.addView(rbGaugeKo);
+        gaugeSourceGroup.addView(rbGaugeBmw);
         gaugeSourceGroup.addView(rbGaugeUpstream);
         gaugeSourceGroup.check(rbGaugeKo.getId());
         rbGaugeUpstream.setVisibility(View.GONE);   // 12/20: iDrive 게이지는 MINI 한글 커스텀만
@@ -2954,11 +2959,12 @@ public class MainActivity extends Activity {
 
     /** 선택된 소스: 원작자(inotbarnacle 릴리스 직접) vs MINI 한글 커스텀(우리 gauge- 릴리스). */
     private Ota.Source gaugeSource() {
+        if (rbGaugeBmw != null && rbGaugeBmw.isChecked()) return Ota.Source.GAUGE_BMW;
         return (rbGaugeUpstream != null && rbGaugeUpstream.isChecked()) ? Ota.Source.GAUGE_UP : Ota.Source.GAUGE_KO;
     }
 
     private List<Ota.Release> gaugeCache(Ota.Source src) {
-        return src == Ota.Source.GAUGE_UP ? gaugeReleasesUp : gaugeReleasesKo;
+        return src == Ota.Source.GAUGE_UP ? gaugeReleasesUp : src == Ota.Source.GAUGE_BMW ? gaugeReleasesBmw : gaugeReleasesKo;
     }
 
     /** 현재 소스의 캐시 목록을 드롭다운에 표시(네트워크 없음). */
@@ -2978,9 +2984,10 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
+                       : src == Ota.Source.GAUGE_BMW ? "· BMW APPS 릴리스 (" + Ota.OWNER + "/" + Ota.BMW_APPS_REPO + ", 태그 gauge-)"
                        : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.IDRIVE_DECK_REPO + ", 태그 gauge-)");
                 List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
-                if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
+                if (up) gaugeReleasesUp = rs; else if (src == Ota.Source.GAUGE_BMW) gaugeReleasesBmw = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();   // 그새 소스 안 바뀌었으면 표시
             } catch (Exception e) {
                 log("· 게이지 릴리스 불러오기 실패: " + e.getMessage());
@@ -2996,8 +3003,9 @@ public class MainActivity extends Activity {
             log("· 패키지: 원작자 전체(영문)");
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
         }
-        log("· 패키지: MINI 한글 커스텀");
-        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO);
+        final boolean bmw = src == Ota.Source.GAUGE_BMW;
+        log(bmw ? "· 패키지: BMW용 BMW APPS (F바디 10.25인치, 시험판)" : "· 패키지: MINI 한글 커스텀");
+        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, bmw ? com.evo6.minihud.core.GaugePayload.ASSET_BMW : com.evo6.minihud.core.GaugePayload.ASSET_KO);
         if (a == null) a = com.evo6.minihud.core.GaugePayload.pickZip(r);
         return com.evo6.minihud.core.GaugePayload.ensure(r, a, cache, this::log);
     }
@@ -3015,7 +3023,8 @@ public class MainActivity extends Activity {
 
     private void onGaugeInstall() {
         if (!ck1.isChecked() || !ck2.isChecked()) { log("· 시작 전 확인 두 항목에 모두 체크하세요."); return; }
-        if (gaugeSource() == Ota.Source.GAUGE_UP) { gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null)); return; }
+        // BMW용에는 테마가 없다: 고르는 창 없이 그대로 설치
+        if (gaugeSource() == Ota.Source.GAUGE_UP || gaugeSource() == Ota.Source.GAUGE_BMW) { gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null)); return; }
         // 12/31: 설치할 iDrive 화면 테마를 고르게 한다(테마 하나에 약 4 MB). 마지막에 고른 것을 기억.
         final String[][] T = com.evo6.minihud.core.GaugePayload.THEMES;
         final android.content.SharedPreferences sp = getSharedPreferences("minihud", MODE_PRIVATE);

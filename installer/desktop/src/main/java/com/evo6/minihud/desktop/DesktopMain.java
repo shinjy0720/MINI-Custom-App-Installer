@@ -82,10 +82,11 @@ public class DesktopMain {
 
     // --- iDrive 게이지 탭 (ID6 Apps · NBT Evo) ---
     private JComboBox<String> gaugeReleaseCombo;
-    private JRadioButton rbGaugeUpstream, rbGaugeKo;
+    private JRadioButton rbGaugeUpstream, rbGaugeKo, rbGaugeBmw;
     private JButton btnGaugeLoad, btnGaugePrefetch, btnGaugeInstall, btnGaugeRestart, btnGaugeUninstall, btnGaugeStatus, btnGaugeDiag;
     private volatile List<Ota.Release> gaugeReleasesKo = new ArrayList<>();   // 소스별 캐시(토글 시 네트워크 없이 즉시 표시)
     private volatile List<Ota.Release> gaugeReleasesUp = new ArrayList<>();
+    private volatile List<Ota.Release> gaugeReleasesBmw = new ArrayList<>();   // 1/2: BMW용(BMW APPS)
     private JTextField ipField, portField;
     private boolean wasAlive;  // 직전 확인 때 접속돼 있었는지(끊김 순간에 IP 칸 비우기, EDT 에서만 사용)
     private JPasswordField passField;
@@ -3111,8 +3112,9 @@ public class DesktopMain {
         JPanel srcRow = row();
         rbGaugeKo = radio("MINI 한글 (게이지 4종 + 엠비언트)");
         rbGaugeUpstream = radio("원작자 전체 (영문)");
+        rbGaugeBmw = radio("BMW용 — BMW APPS (F바디 10.25인치, 시험판)");   // 1/2 (사용자: "iDrive 게이지 탭에 BMW용을 추가, 선택하게")
         ButtonGroup gg = new ButtonGroup();
-        gg.add(rbGaugeKo); gg.add(rbGaugeUpstream);
+        gg.add(rbGaugeKo); gg.add(rbGaugeUpstream); gg.add(rbGaugeBmw);
         rbGaugeKo.setSelected(true);
         rbGaugeUpstream.setVisible(false);   // 12/20: iDrive 게이지는 MINI 한글 커스텀만
         // 소스를 바꾸면 그 소스의 릴리스를 다시 불러온다(각자의 릴리스).
@@ -3120,8 +3122,8 @@ public class DesktopMain {
             if (e.getStateChange() != java.awt.event.ItemEvent.SELECTED) return;
             showGaugeReleases();   // 캐시만 표시(네트워크 X). 없으면 '불러오기' 안내 → 버튼으로 받는다.
         };
-        rbGaugeKo.addItemListener(gl); rbGaugeUpstream.addItemListener(gl);
-        srcRow.add(rbGaugeKo); srcRow.add(rbGaugeUpstream);
+        rbGaugeKo.addItemListener(gl); rbGaugeUpstream.addItemListener(gl); rbGaugeBmw.addItemListener(gl);
+        srcRow.add(rbGaugeKo); srcRow.add(rbGaugeBmw); srcRow.add(rbGaugeUpstream);
         srcRow.add(Box.createHorizontalGlue());
         root.add(srcRow);
         JPanel relRow = row();
@@ -3179,11 +3181,12 @@ public class DesktopMain {
 
     /** 선택된 소스: 원작자(inotbarnacle 릴리스 직접) vs MINI 한글 커스텀(우리 gauge- 릴리스). */
     private Ota.Source gaugeSource() {
+        if (rbGaugeBmw != null && rbGaugeBmw.isSelected()) return Ota.Source.GAUGE_BMW;
         return (rbGaugeUpstream != null && rbGaugeUpstream.isSelected()) ? Ota.Source.GAUGE_UP : Ota.Source.GAUGE_KO;
     }
 
     private List<Ota.Release> gaugeCache(Ota.Source src) {
-        return src == Ota.Source.GAUGE_UP ? gaugeReleasesUp : gaugeReleasesKo;
+        return src == Ota.Source.GAUGE_UP ? gaugeReleasesUp : src == Ota.Source.GAUGE_BMW ? gaugeReleasesBmw : gaugeReleasesKo;
     }
 
     /** 현재 소스의 캐시 목록을 콤보에 표시(네트워크 없음). */
@@ -3204,9 +3207,10 @@ public class DesktopMain {
         new Thread(() -> {
             try {
                 log(up ? "· 원작자 릴리스 (inotbarnacle/ID6_apps_prerelease)"
+                       : src == Ota.Source.GAUGE_BMW ? "· BMW APPS 릴리스 (" + Ota.OWNER + "/" + Ota.BMW_APPS_REPO + ", 태그 gauge-)"
                        : "· MINI 한글 커스텀 릴리스 (" + Ota.OWNER + "/" + Ota.IDRIVE_DECK_REPO + ", 태그 gauge-)");
                 List<Ota.Release> rs = Ota.listLatestOnly(src, this::log);
-                if (up) gaugeReleasesUp = rs; else gaugeReleasesKo = rs;
+                if (up) gaugeReleasesUp = rs; else if (src == Ota.Source.GAUGE_BMW) gaugeReleasesBmw = rs; else gaugeReleasesKo = rs;
                 if (gaugeSource() == src) showGaugeReleases();
             } catch (Exception e) {
                 log("· 게이지 릴리스 불러오기 실패: " + e.getMessage());
@@ -3222,8 +3226,9 @@ public class DesktopMain {
             log("· 패키지: 원작자 전체(영문)");
             return com.evo6.minihud.core.GaugePayload.ensureUpstream(r, cache, this::log);
         }
-        log("· 패키지: MINI 한글 커스텀");
-        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, com.evo6.minihud.core.GaugePayload.ASSET_KO);
+        final boolean bmw = src == Ota.Source.GAUGE_BMW;
+        log(bmw ? "· 패키지: BMW용 BMW APPS (F바디 10.25인치, 시험판)" : "· 패키지: MINI 한글 커스텀");
+        Ota.Asset a = com.evo6.minihud.core.GaugePayload.pickByName(r, bmw ? com.evo6.minihud.core.GaugePayload.ASSET_BMW : com.evo6.minihud.core.GaugePayload.ASSET_KO);
         if (a == null) a = com.evo6.minihud.core.GaugePayload.pickZip(r);
         return com.evo6.minihud.core.GaugePayload.ensure(r, a, cache, this::log);
     }
@@ -3241,8 +3246,9 @@ public class DesktopMain {
 
     private void onGaugeInstall() {
         if (!ck1.isSelected() || !ck2.isSelected()) { log("· 시작 전 확인 두 항목에 모두 체크하세요."); return; }
-        final java.util.Set<String> themes = gaugeSource() == Ota.Source.GAUGE_UP ? null : askGaugeThemes();
-        if (gaugeSource() != Ota.Source.GAUGE_UP && themes == null) { log("· 설치를 취소했습니다."); return; }
+        final boolean plain = gaugeSource() == Ota.Source.GAUGE_UP || gaugeSource() == Ota.Source.GAUGE_BMW;   // BMW용에는 테마가 없다
+        final java.util.Set<String> themes = plain ? null : askGaugeThemes();
+        if (!plain && themes == null) { log("· 설치를 취소했습니다."); return; }
         gaugeTask("게이지 설치", true, e -> e.install(ensureGaugePayload(), null, themes));
     }
 

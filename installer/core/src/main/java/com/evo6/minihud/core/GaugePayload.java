@@ -37,6 +37,7 @@ public final class GaugePayload {
     /** 릴리스(태그 gauge-…) 안의 두 자산 이름. */
     public static final String ASSET_UPSTREAM = "MINI-iDrive-ID6Apps-EN.zip";   // 원작자 릴리스 전체(영문, 무변경)
     public static final String ASSET_KO       = "MINI-iDrive-Gauges-KO.zip";    // MINI 한글 커스텀(게이지 4종 + 엠비언트 MINIAmbient, 바탕·칸 투명 — gauge-v14 부터 테마 하나)
+    public static final String ASSET_BMW      = "BMW-iDrive-Apps-KO.zip";       // BMW F바디용 BMW APPS (BMW_Custom_Apps, 같은 패키지 짜임 — 테마 없음)
 
     /** 설치 가능한 앱 1개(폴더 이름 + 폴더 안 상대경로→내용). */
     /** iDrive 화면 테마(gauge-v0.9.17~): 패키지의 themes/<키>.mth. 설치 앱의 '설치할 테마 고르기'에 보이는 순서와 이름. */

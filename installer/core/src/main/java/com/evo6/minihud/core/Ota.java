@@ -35,6 +35,8 @@ public final class Ota {
     public static final String EN2AAHUD_REPO = "MINI_EN2_AA_Wide_View";
     // iDrive 게이지(MINI GP 한글판) gauge- 릴리스: 2026-12-19 설치 앱 레포에서 분리
     public static final String IDRIVE_DECK_REPO = "MINI_iDrive_Custom_Apps";
+    // 2027-01-02: BMW F바디(10.25인치)용 BMW APPS — 같은 gauge- 태그, 자산 BMW-iDrive-Apps-KO.zip
+    public static final String BMW_APPS_REPO = "BMW_Custom_Apps";
     public static final String EN2WV_TAG_PREFIX = "en2wv-";
     /** 2026-12-16: 'MINI용 커스텀' 빌드가 별도 레포로 분리되고 예전 릴리스도 그리로 옮겨짐 → 그 레포에서만 읽는다. */
     public static final String CP_CUSTOM_REPO = "Carplay_Hud_Custom";
@@ -211,6 +213,7 @@ public final class Ota {
         APP_PC(Product.APP, OWNER, REPO, "app-pc-v", null, null),
         // iDrive 게이지: MINI 한글 커스텀(MINI_iDrive_Custom_Apps 의 gauge- 릴리스) / 원작자(inotbarnacle 릴리스 직접)
         GAUGE_KO(Product.GAUGE, OWNER, IDRIVE_DECK_REPO, GAUGE_TAG_PREFIX, null, null),
+        GAUGE_BMW(Product.GAUGE, OWNER, BMW_APPS_REPO, GAUGE_TAG_PREFIX, null, null),
         GAUGE_UP(Product.GAUGE, "inotbarnacle", "ID6_apps_prerelease", null, null, null),
         // EntryNav2 CarPlay HUD: 우리 저장소의 cphud- 프리릴리스(cerary 코어를 스텁 링크로 크로스컴파일해 재포장)
         // 12/20 (the user): EntryNav2 builds all live in MINI_EN2_CP_Wide_View (cphud- / aahud- / en2hud- / en2wv-); the old releases copied there
