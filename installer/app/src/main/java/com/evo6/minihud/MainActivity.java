@@ -3439,7 +3439,7 @@ public class MainActivity extends Activity {
         btnAaClean = button("클린 삭제 (Android Auto + AA HUD + 홈 타일)", WARN, v -> onAaCleanAsk());
         a3.addView(btnAaScan);
         a3.addView(btnAaClean);
-        a3.addView(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. CarPlay HUD 는 그대로 둡니다."));
+        a3.addView(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. NBTApps 로 설치한 Android Auto 도 NBTApps 의 제거로 같이 지웁니다(NBTApp 에이전트가 켜져 있어야 함). CarPlay HUD 는 그대로 둡니다."));
         a3.addView(sub("설치·업데이트 후 재부팅해야 iDrive 의 미디어/라디오 메뉴에 Android Auto 가 나타납니다. 업데이트 때 이전 버전은 헤드유닛에 백업(.old)으로 남습니다."));
         aaPane.addView(a3);
 
@@ -3756,7 +3756,7 @@ public class MainActivity extends Activity {
         if (busy) return;
         new android.app.AlertDialog.Builder(this)
                 .setTitle("클린 삭제")
-                .setMessage("이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함). CarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?")
+                .setMessage("이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함, NBTApps 로 설치한 Android Auto 도). CarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?")
                 .setPositiveButton("지우기", (d, w) -> onAaClean(true))
                 .setNegativeButton("취소", null)
                 .show();

@@ -3543,7 +3543,7 @@ public class DesktopMain {
         cleanRow.add(btnAaScan); cleanRow.add(btnAaClean);
         cleanRow.add(Box.createHorizontalGlue());
         root.add(cleanRow);
-        root.add(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. CarPlay HUD 는 그대로 둡니다."));
+        root.add(sub("클린 삭제: Android Auto, Android Auto HUD(Wide View), 홈 화면 타일, 방화벽 규칙, 설정을 한 번에 지우고 남은 것이 없는지 다시 확인합니다. 설치 파일이 없어도 됩니다. NBTApps 로 설치한 Android Auto 도 NBTApps 의 제거로 같이 지웁니다(NBTApp 에이전트가 켜져 있어야 함). CarPlay HUD 는 그대로 둡니다."));
 
         root.add(section("화면 화질 / 최적화 (무선 버벅임)"));
         JPanel aaVid = row();
@@ -3626,7 +3626,7 @@ public class DesktopMain {
     private void onAaCleanAsk() {
         if (busy) return;
         int r = JOptionPane.showConfirmDialog(frame,
-                "이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함).\nCarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?",
+                "이 차의 Android Auto, Android Auto HUD(Wide View), 홈 화면 타일을 모두 지웁니다(설정 포함, NBTApps 로 설치한 Android Auto 도).\nCarPlay HUD 는 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?",
                 "클린 삭제", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (r == JOptionPane.YES_OPTION) onAaClean(true);
     }

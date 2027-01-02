@@ -30,7 +30,7 @@ fresh() { R=$W/r; rm -rf "$R"; rm -f "$W/bin/cp" "$W/stage/restore.sh"
   printf '#!/bin/sh\necho "restored: mini/db/text.db"\nexec rm -rf "%s"\n' "$R/opt/aa/menu-look-backup" > "$R/opt/aa/menu-look-backup/restore.sh"
   echo log > "$R/dev/shmem/aahud.log"; echo log > "$R/dev/shmem/aahud-rghook.log"; echo log > "$R/dev/shmem/nbt-aad.log"; echo 999999 > "$R/dev/shmem/other-keep"
   echo up > "$R/fs/sda1/opt/mini-nbt-aahud-upload/install.sh"; echo t > "$R/fs/sda1/opt/mini-aa-tile-test.log"
-  sed -E "s#(^|[= \"'(])/(opt|fs|var|dev/shmem|etc|bin/pfctl)#\1$R/\2#g" "$SRC" > "$W/clean.sh"; }
+  sed -E "s#(^|[= \"'(])/(opt|fs|var|tmp|dev/shmem|etc|bin/pfctl)#\1$R/\2#g" "$SRC" > "$W/clean.sh"; }
 run() { OUT=$(PATH="$W/bin:$PATH" $S "$W/clean.sh" "${1:-clean}" "$W/stage" 2>&1) && RC=0 || RC=$?; }
 fail() { echo "FAIL [$S] $1"; echo "$OUT"; exit 1; }
 AAPATHS="fs/sda0/opt/aa var/opt/aa opt/hmi/ID5/data/ro/Plugins/NbtAad var/opt/aahud var/opt/hmi/data/rw/Plugins/AaHudMenu var/opt/hmi/data/rw/aahudmenu opt/aa-tile var/opt/aa-tile fs/sda1/opt/mini-nbt-aahud-upload fs/sda1/opt/mini-aa-tile-test.log dev/shmem/aahud.log dev/shmem/aahud-rghook.log dev/shmem/nbt-aad.log var/opt/hmi/data/rw/carplaymenu/.owner-aahud"
@@ -58,10 +58,18 @@ for S in $SHELLS; do
   [ -f "$R/opt/aa/menu-look-backup/files.txt" ] && [ ! -e "$R/opt/aa/nbt-aad" ] && [ ! -e "$R/opt/aa/.mini-aa-extra" ] || fail "이름복구실패: 순정 백업이 지워졌거나 다른 것이 남음"
   fresh; mv "$R/opt/aa/menu-look-backup/restore.sh" "$W/stage/restore.sh"; run; ok 올린복구스크립트; gone 올린복구스크립트
   fresh; rm "$R/opt/aa/menu-look-backup/restore.sh"; run; left 복구스크립트없음; [ -f "$R/opt/aa/menu-look-backup/files.txt" ] || fail "복구스크립트없음: 순정 백업이 지워짐"
-  # NBTApps 판: 패키지는 그대로, 설정 파일에서 우리 줄만 빠지고 막아 둔 사용자 줄은 돌아온다
-  fresh; mkdir -p "$R/var/opt/nbtapp/apps/$PKG" "$R/var/opt/nbtapp/data/$PKG"; echo ELF > "$R/var/opt/nbtapp/apps/$PKG/nbt-aad"
-  printf 'NBT_VID_RES=720\n#aahud-off# NBT_HUDTERM=most\n%s' "$BLOCK" > "$R/var/opt/nbtapp/data/$PKG/nbt-aad.env"; run; ok NBTApps판
-  [ "$(cat "$R/var/opt/nbtapp/data/$PKG/nbt-aad.env")" = $'NBT_VID_RES=720\nNBT_HUDTERM=most' ] && [ -f "$R/var/opt/nbtapp/apps/$PKG/nbt-aad" ] || fail "NBTApps판: 설정 줄이 다르거나 패키지를 건드림"
+  # NBTApps 판: NBTApps 의 nbtctl 로 지운다(에이전트가 켜져 있을 때). 설정 파일의 우리 줄은 그 전에 빠진다
+  nbt() { mkdir -p "$R/var/opt/nbtapp/apps/$PKG" "$R/var/opt/nbtapp/data/$PKG" "$R/var/opt/nbtapp/agent/1.8.0" "$R/tmp"; echo ELF > "$R/var/opt/nbtapp/apps/$PKG/nbt-aad"
+    rm -rf "$R/fs/sda0/opt/aa" "$R/opt/aa" "$R/var/opt/aa"; printf '%s' "$STOCK" > "$R/var/opt/nbtapp/data/$PKG/pf.bak"
+    printf 'NBT_VID_RES=720\n#aahud-off# NBT_HUDTERM=most\n%s' "$BLOCK" > "$R/var/opt/nbtapp/data/$PKG/nbt-aad.env"
+    echo 1.8.0 > "$R/var/opt/nbtapp/agent/current"; echo db > "$R/var/opt/nbtapp/phones.json"
+    printf '#!/bin/sh\necho "$@" > "%s/nbtctl.args"\nrm -rf "%s/var/opt/nbtapp/apps/%s" "%s/opt/hmi/ID5/data/ro/Plugins/NbtAad"\necho "job done, restart needed: hmi"\n' "$R" "$R" "$PKG" "$R" > "$R/var/opt/nbtapp/agent/1.8.0/nbtctl"
+    chmod 755 "$R/var/opt/nbtapp/agent/1.8.0/nbtctl"; }
+  fresh; nbt; : > "$R/tmp/nbtagent.sock"; run; ok NBTApps판; gone NBTApps판; stock NBTApps판
+  [ "$(cat "$R/nbtctl.args")" = "remove --delete-data $PKG" ] && [ ! -e "$R/var/opt/nbtapp/apps/$PKG" ] && [ ! -e "$R/var/opt/nbtapp/data/$PKG" ] && [ -f "$R/var/opt/nbtapp/phones.json" ] && [ -f "$R/var/opt/nbtapp/agent/current" ] || fail "NBTApps판: nbtctl 로 지우지 않았거나 NBTApps 자체를 건드림"
+  fresh; nbt; run; left NBTApps에이전트꺼짐; [ ! -e "$R/nbtctl.args" ] && [ -f "$R/var/opt/nbtapp/apps/$PKG/nbt-aad" ] && [ -f "$R/opt/hmi/ID5/data/ro/Plugins/NbtAad/libNbtAad.so" ] || fail "NBTApps에이전트꺼짐: 패키지나 그 플러그인을 손으로 지움"
+  [ "$(cat "$R/var/opt/nbtapp/data/$PKG/nbt-aad.env")" = $'NBT_VID_RES=720\nNBT_HUDTERM=most' ] && [ ! -e "$R/var/opt/aahud" ] || fail "NBTApps에이전트꺼짐: 설정 줄이 다르거나 AA Wide View 가 남음"
+  fresh; nbt; : > "$R/tmp/nbtagent.sock"; printf '#!/bin/sh\necho "error: busy"\nexit 1\n' > "$R/var/opt/nbtapp/agent/1.8.0/nbtctl"; run; left NBTApps제거실패; [ -f "$R/var/opt/nbtapp/apps/$PKG/nbt-aad" ] || fail "NBTApps제거실패: 패키지를 손으로 지움"
   # 일부만 남은 차: 타일 프로그램 없이 부팅 줄만, AA 는 없고 HUD 설정만
   fresh; rm -rf "$R/fs/sda0/opt/aa" "$R/opt/aa-tile" "$R/var/opt/aahud" "$R/opt/hmi/ID5/data/ro/Plugins/NbtAad"; rm "$R/opt/aa"; run; ok 일부만; gone 일부만; web 일부만; stock 일부만; carplay 일부만
 done
