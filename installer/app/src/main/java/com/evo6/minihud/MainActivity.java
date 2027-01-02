@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     // --- Android Auto 탭 ---
     private RadioGroup aaSourceGroup;
     private Spinner aaReleaseSpinner;
-    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean;
+    private Button btnAaLoad, btnAaDownload, btnAaInstall, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean;
     private volatile List<Ota.Release> aaReleases = new ArrayList<>();
 
     // --- NBT AA/CP 탭 ---
@@ -487,6 +487,11 @@ public class MainActivity extends Activity {
         c4.addView(btnInstall);
         c4.addView(btnReboot);
         c4.addView(btnUninstall);
+        // 2027-01-02: CarPlay HUD 클린 삭제 — 제거 + 그 제거가 남기는 백업·잠금·올린 파일까지 (CpCleanEngine). Android Auto 는 안 건드림
+        btnCpScan = button("남은 것 점검 (읽기만)", CARD2, v -> onCpClean(false));
+        btnCpClean = button("클린 삭제 (CarPlay HUD + 백업까지)", WARN, v -> onCpCleanAsk());
+        c4.addView(btnCpScan);
+        c4.addView(btnCpClean);
         c4.addView(btnStatus);
         c4.addView(button("예전 HUD 흔적 찾아 정리", CARD2, v -> onOldHud()));   // 12/20
         c4.addView(sub("예전 CarPlay HUD 위에 덮어 설치한 차에서 예전 것이 남아 HUD 화면이 잠깐씩 끼어들 때. 찾은 파일은 지우지 않고 백업 폴더로 옮깁니다(설치할 때도 자동으로 함). 끝나면 재부팅."));
@@ -3843,6 +3848,36 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void onCpCleanAsk() {
+        if (busy) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("CarPlay HUD 클린 삭제")
+                .setMessage("이 차의 CarPlay HUD(Wide View, 예전 HUD 흔적 포함)를 제거하고, 제거 뒤 남는 백업 폴더(순정 사본 포함)·설정·올린 파일까지 지웁니다. Android Auto 쪽은 그대로 둡니다.\n\n정차·시동 상태에서 하세요. 계속할까요?")
+                .setPositiveButton("지우기", (d, w) -> onCpClean(true))
+                .setNegativeButton("취소", null)
+                .show();
+    }
+
+    /** clean=false: 읽기만(남은 것 점검). true: CarPlay HUD 제거 + 남는 백업·잠금·올린 파일까지 지우고 다시 점검. */
+    private void onCpClean(boolean clean) {
+        if (busy) return;
+        final String typed = ipField.getText().toString().trim();
+        final int port = parsePort();
+        final int mode = selectedMode();
+        final String pw = passField.getText().toString();
+        bg(clean ? "CarPlay HUD 클린 삭제" : "CarPlay HUD 남은 것 점검", () -> {
+            File carplay = clean ? hudPayload() : null;
+            String ip = resolveIp(typed, mode, port, pw);
+            connect(ip, port, mode, pw);
+            com.evo6.minihud.core.CpCleanEngine e = new com.evo6.minihud.core.CpCleanEngine(hu, carplay, this::log);
+            com.evo6.minihud.core.AaCleanEngine.Result r = clean ? e.clean() : e.scan();
+            if (r.left < 0) return;
+            if (!clean) log(r.left == 0 ? "· 점검: 남은 것이 없습니다." : "· 점검: " + r.left + "가지가 있습니다(위 목록). 아무것도 바꾸지 않았습니다.");
+            else if (r.left == 0) log("· CarPlay HUD 클린 삭제 완료 — 남은 것이 없습니다. '헤드유닛 재부팅'을 눌러 주세요.");
+            else log("· 클린 삭제를 했지만 " + r.left + "가지가 남았습니다(위 목록). 재부팅 뒤 한 번 더 눌러 보고, 그래도 남으면 이 로그를 보내 주세요.");
+        });
+    }
+
     private void onOldHud() {   // 12/20: 예전 HUD 흔적 찾기·정리
         if (busy) return;
         final String typed = ipField.getText().toString().trim();
@@ -4181,7 +4216,7 @@ public class MainActivity extends Activity {
                 b.setAlpha(ready ? 1f : 0.5f);
             }
             for (Button b : new Button[]{btnConnect, btnReboot, btnUninstall, btnStatus, btnLoadReleases, btnPrefetch, btnLogOn, btnLogGetOem, btnLogGetCp,
-                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnNbtLoad,
+                    btnAaLoad, btnAaDownload, btnAaReboot, btnAaUninstall, btnAaStatus, btnAaScan, btnAaClean, btnCpScan, btnCpClean, btnNbtLoad,
                     btnNbtPrefetch, btnNbtGwSearch, btnNbtRestart, btnNbtUninstall, btnNbtStatus, btnUpdate,
                     btnEntryLoad, btnEntryPrefetch, btnEntryCheck, btnEntryReboot, btnEntryUninstall, btnEntryStatus}) {
                 b.setEnabled(!busy);
