@@ -380,6 +380,29 @@
   ·   │ 지운 뒤:
   $23 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-cp-clean' 2>&1
   => 0
+== PlCleanEngine hu-jacinto
+- scan
+  $01 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $02 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-pl-clean; mkdir -p /fs/sda1/opt/mini-pl-clean' 2>&1
+  $03 [t=300000 e=0 in=4923:69f993c9fc] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-pl-clean/plclean.sh'\'''
+  $04 [t=150000 e=4923] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-pl-clean/plclean.sh'\'''
+  · 헤드유닛에서 iDrive 앱 점검 실행 중…
+  $05 [t=600000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-pl-clean/plclean.sh scan' 2>&1
+  ·   │ 있음: iDrive 앱 (이 설치 앱): MINIApps
+  $06 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-pl-clean' 2>&1
+  => 1
+- clean
+  $07 [t=60000 e=0] uname -s; uname -n
+  · 노드: hu-jacinto → on -f hu-omap 로 진입
+  $08 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-pl-clean; mkdir -p /fs/sda1/opt/mini-pl-clean' 2>&1
+  $09 [t=300000 e=0 in=4923:69f993c9fc] on -f hu-omap /bin/sh -c 'cat > '\''/fs/sda1/opt/mini-pl-clean/plclean.sh'\'''
+  $10 [t=150000 e=4923] on -f hu-omap /bin/sh -c 'cat '\''/fs/sda1/opt/mini-pl-clean/plclean.sh'\'''
+  · 헤드유닛에서 iDrive 앱 클린 삭제 실행 중…
+  $11 [t=600000 e=0] on -f hu-omap /bin/sh -c '/bin/ksh /fs/sda1/opt/mini-pl-clean/plclean.sh clean' 2>&1
+  ·   │ 지운 뒤:
+  $12 [t=300000 e=0] on -f hu-omap /bin/sh -c 'rm -rf /fs/sda1/opt/mini-pl-clean' 2>&1
+  => 0
 == InstallEngine wrong node
 - install
   $01 [t=60000 e=0] uname -s; uname -n
